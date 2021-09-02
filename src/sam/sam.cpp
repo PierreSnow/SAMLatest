@@ -74,7 +74,7 @@ Joints::Joints()
         }
     }
 
-   //epos1 = Components::make_component<EPOS>("epos1", "epos1", "/dev/ttyAMA0", 1);
+   epos1 = Components::make_component<EPOS>("epos1", "epos1", "CAN0", 2);
    //epos2 = Components::make_component<EPOS>("epos2", "epos2", "USB1", 1);
 }
 

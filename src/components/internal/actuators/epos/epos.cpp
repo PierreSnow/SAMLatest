@@ -7,10 +7,10 @@ EPOS::EPOS(std::string name, std::string portName, unsigned short nodeId)
     , _name(name)
     , _usNodeId(nodeId)
     , _deviceName("EPOS4")
-    , _protocolStackName("MAXON SERIAL V2") //MAXON_RS232, CANopen ou MAXON SERIAL V2
-    , _interfaceName("RS232") //RS232, USB, CAN_ixx_usb, CAN_kvaser_usb 0, etc.
+    , _protocolStackName("CANopen") //MAXON_RS232, CANopen ou MAXON SERIAL V2
+    , _interfaceName("CAN_mcp251x 0") //RS232, USB, CAN_ixx_usb, CAN_kvaser_usb 0, etc.
     , _portName(portName) //COM1, USB0, CAN0, etc.
-    , _baudrate(115200)
+    , _baudrate(500000)
 {
     _menu->set_description("EPOS4 "+ name);
     _menu->set_code(name);
@@ -64,7 +64,6 @@ int EPOS::OpenDevice()
             {
                 if(VCS_GetProtocolStackSettings(_keyHandle, &lBaudrate, &lTimeout, &errorCode)!=0)
                 {
-                    std::cout << lBaudrate << std::endl;
                     if(_baudrate==lBaudrate)
                     {
                         lResult = MMC_SUCCESS;
