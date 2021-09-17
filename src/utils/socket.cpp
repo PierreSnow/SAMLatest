@@ -46,7 +46,6 @@ std::vector<std::byte> Socket::receive() //simple receive function
 std::vector<std::byte> Socket::receive(struct sockaddr& addr) //receive message and get the IP address from the sender
 {
     socklen_t fromlen;
-    //struct sockaddr addr;
     fromlen = sizeof addr;
     ssize_t n = ::recvfrom(_sock_fd, _buf, _buf_sz, MSG_DONTWAIT, &addr, &fromlen);
     if (n > 0) {
@@ -56,10 +55,11 @@ std::vector<std::byte> Socket::receive(struct sockaddr& addr) //receive message 
     }
 }
 
-bool Socket::send(const char* message, size_t message_length, const struct sockaddr dest_addr)
+bool Socket::send(const char* message, size_t message_length, const struct sockaddr_in dest_addr)
 {
-    ssize_t r = ::sendto(_sock_fd, message, message_length, MSG_CONFIRM, &dest_addr, sizeof dest_addr);
-    return r == 0;
+    errno = 0;
+    ssize_t r = ::sendto(_sock_fd, message, message_length, MSG_CONFIRM, (struct sockaddr*)&dest_addr, sizeof dest_addr);
+    return r>=0; //return 1 if success and 0 if an error occured
 }
 
 

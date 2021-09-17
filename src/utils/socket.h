@@ -14,7 +14,7 @@ public:
     std::vector<std::byte> receive();
     std::vector<std::byte> receive(struct sockaddr& addr);
 
-    bool send(const char* message, size_t message_length, const struct sockaddr dest_addr);
+    bool send(const char* message, size_t message_length, const struct sockaddr_in dest_addr);
 
     bool close();
 
