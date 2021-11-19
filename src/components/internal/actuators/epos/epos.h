@@ -2,6 +2,8 @@
 #define EPOS_H
 
 #include "utils/interfaces/menu_user.h"
+#include "utils/canopen/socket.h"
+#include "utils/canopen/sdo.h"
 #include <string.h>
 
 #ifndef MMC_SUCCESS
@@ -26,19 +28,25 @@ public:
     int stop();
     int PrepareDemo(unsigned int* eErrorCode);
     void GetBaudRate();
+    void sendmessage();
 
 protected:
     virtual void on_exit(){};
 
 private:
+// A enlever ensuite
     std::string _name;
     void* _keyHandle = 0;
-    unsigned short _usNodeId = 1;
+    unsigned short _usNodeId;
     std::string _deviceName;
     std::string _protocolStackName;
     std::string _interfaceName;
     std::string _portName;
     unsigned int _baudrate = 0;
+
+    CANopen::Socket _can;
+
+    void send(const CANopen::SDOMessage msg);
 };
 
 #endif // EPOS_H

@@ -5,28 +5,28 @@
 EPOS::EPOS(std::string name, std::string portName, unsigned short nodeId)
     : MenuUser("", "", [this]() { on_exit(); })
     , _name(name)
-    , _usNodeId(nodeId)
+    , _usNodeId(2)
     , _deviceName("EPOS4")
     , _protocolStackName("CANopen") //MAXON_RS232, CANopen ou MAXON SERIAL V2
     , _interfaceName("CAN_mcp251x 0") //RS232, USB, CAN_ixx_usb, CAN_kvaser_usb 0, etc.
-    , _portName(portName) //COM1, USB0, CAN0, etc.
+    , _portName("CAN0") //COM1, USB0, CAN0, etc.
     , _baudrate(500000)
 {
     _menu->set_description("EPOS4 "+ name);
     _menu->set_code(name);
 
-    if(OpenDevice() == MMC_SUCCESS) {
-        //unsigned int errorCode;
-        //if(PrepareDemo(&errorCode) == MMC_SUCCESS ) {
-            _menu->add_item("s", "Stop", [this](std::string) { stop(); });
-            _menu->add_item("g", "Go to", [this](std::string args) {if (args.length() > 0) move_to(std::stol(args)); });
-            _menu->add_item("v", "Set velocity (deg/s)", [this](std::string args) {if (args.length() > 0) set_velocity(std::stol(args)); });
-        //}
+    /*if(OpenDevice() == MMC_SUCCESS) {
+        _menu->add_item("s", "Stop", [this](std::string) { stop(); });
+        _menu->add_item("g", "Go to", [this](std::string args) {if (args.length() > 0) move_to(std::stol(args)); });
+        _menu->add_item("v", "Set velocity (deg/s)", [this](std::string args) {if (args.length() > 0) set_velocity(std::stol(args)); });
     } else {
         std::cout<<"Unable to open EPOS device"<< std::endl;
-    }
+    }*/
+    //_can.bind();
+
     _menu->add_item("l", "List available interfaces", [this](std::string) { PrintAvailableInterfaces(); });
     _menu->add_item("b", "Get available baudrates", [this](std::string) {GetBaudRate();});
+    _menu->add_item("s", "send", [this](std::string) {sendmessage();});
 }
 
 EPOS::~EPOS(){}
@@ -34,6 +34,12 @@ EPOS::~EPOS(){}
 void EPOS::LogError(std::string functionName, int p_lResult, unsigned int p_ulErrorCode)
 {
     std::cerr << _name << ": " << functionName << " failed (result=" << p_lResult << ", errorCode=0x" << std::hex << p_ulErrorCode << ")"<< std::endl;
+}
+
+void EPOS::sendmessage(){
+    std::cout << "test début" << std::endl;
+    _can.send();
+    std::cout << "test fin" << std::endl;
 }
 
 int EPOS::OpenDevice()
@@ -87,7 +93,7 @@ int EPOS::OpenDevice()
 
 int EPOS::CloseDevice()
 {
-    int lResult = MMC_SUCCESS;
+    /*int lResult = MMC_SUCCESS;
 
     unsigned int errorCode = 0;
 
@@ -102,7 +108,9 @@ int EPOS::CloseDevice()
         }
     }
 
-    return lResult;
+    return lResult;*/
+    //return _can.close();
+    return 1;
 }
 
 int EPOS::move_to(long targetPosition, bool absolute, bool immediately)
@@ -332,3 +340,7 @@ void EPOS::GetBaudRate()
         } 
     }
 }
+
+void EPOS::send(const CANopen::SDOMessage msg){
+}
+
