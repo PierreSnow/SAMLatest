@@ -8,7 +8,7 @@ ElbowCybathlon::ElbowCybathlon()
     _menu->set_description("Elbow Cybathlon - " + read_firmware_version());
     _menu->set_code("elbow");
 
-    _max_velocity = 30;
+    _max_velocity = 50;
 
     set_params_limits(0, 150.);
     set_params_technical(4065, 100);
