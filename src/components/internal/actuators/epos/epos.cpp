@@ -22,7 +22,7 @@ EPOS::EPOS(std::string name, std::string portName, unsigned short nodeId)
     } else {
         std::cout<<"Unable to open EPOS device"<< std::endl;
     }*/
-    //_can.bind();
+    _can.bind();
 
     _menu->add_item("l", "List available interfaces", [this](std::string) { PrintAvailableInterfaces(); });
     _menu->add_item("b", "Get available baudrates", [this](std::string) {GetBaudRate();});
@@ -38,8 +38,10 @@ void EPOS::LogError(std::string functionName, int p_lResult, unsigned int p_ulEr
 
 void EPOS::sendmessage(){
     std::cout << "test début" << std::endl;
-    _can.send();
-    std::cout << "test fin" << std::endl;
+    //_can.send();
+    //std::cout << "test fin" << std::endl;
+    _can.read();
+    std::cout << "fin" << std::endl;
 }
 
 int EPOS::OpenDevice()
@@ -343,4 +345,3 @@ void EPOS::GetBaudRate()
 
 void EPOS::send(const CANopen::SDOMessage msg){
 }
-
