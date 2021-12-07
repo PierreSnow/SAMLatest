@@ -5,6 +5,7 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include "utils/canopen/message.h"
 
 namespace CANopen
 {
@@ -20,10 +21,14 @@ public:
   int bind();
   int send();
   int close();
+  int read();
+  int read(Message & ans);
+
+  bool send(CANopen::Message msg);
 
 private:
-  int socket_fd_; //Can socket
-  //std::mutex socket_mutex_;
+  int socket_fd_; //file descriptor
+  std::mutex socket_mutex_;
   //std::mutex socket_cv_mutex_;
   //std::condition_variable socket_cv_;
 

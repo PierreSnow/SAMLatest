@@ -1,6 +1,7 @@
 #include "epos.h"
 #include <iostream>
 #include <libeposcmd/Definition.h>
+#include "utils/log/log.h"
 
 EPOS::EPOS(std::string name, std::string portName, unsigned short nodeId)
     : MenuUser("", "", [this]() { on_exit(); })
@@ -12,6 +13,7 @@ EPOS::EPOS(std::string name, std::string portName, unsigned short nodeId)
     , _portName("CAN0") //COM1, USB0, CAN0, etc.
     , _baudrate(500000)
 {
+    _last_message = CANopen::Message();
     _menu->set_description("EPOS4 "+ name);
     _menu->set_code(name);
 
@@ -38,10 +40,10 @@ void EPOS::LogError(std::string functionName, int p_lResult, unsigned int p_ulEr
 
 void EPOS::sendmessage(){
     std::cout << "test début" << std::endl;
-    //_can.send();
-    //std::cout << "test fin" << std::endl;
-    _can.read();
-    std::cout << "fin" << std::endl;
+    _can.send();
+    std::cout << "test fin" << std::endl;
+    //_can.read();
+    //std::cout << "fin" << std::endl;
 }
 
 int EPOS::OpenDevice()
@@ -95,7 +97,7 @@ int EPOS::OpenDevice()
 
 int EPOS::CloseDevice()
 {
-    /*int lResult = MMC_SUCCESS;
+    int lResult = MMC_SUCCESS;
 
     unsigned int errorCode = 0;
 
@@ -110,7 +112,7 @@ int EPOS::CloseDevice()
         }
     }
 
-    return lResult;*/
+    return lResult;
     //return _can.close();
     return 1;
 }
@@ -343,5 +345,190 @@ void EPOS::GetBaudRate()
     }
 }
 
-void EPOS::send(const CANopen::SDOMessage msg){
+bool EPOS::sendMessage(const CANopen::SDOMessage msg)
+{
+    bool success = false;
+    _can_socket->send(msg);
+
+    CANopen::SDOMessage ans{};
+    int n = _can_socket->read(ans);
+
+    if (n == static_cast<int>(sizeof(struct can_frame))) {
+        if (ans.function_code() == CANopen::Message::FunctionCode::SDOReceive) {
+            if (ans.is_abort()) {
+                critical(ans.get_abort_message());
+            } else {
+                switch (msg.ccs()) {
+                    case CANopen::SDOMessage::CCS::ReadObject : //If a read command was sent
+                        if (ans.ccs() == CANopen::SDOMessage::CCS::ReadObject
+                            && ans.node_id() == msg.node_id()
+                            && ans.index() == msg.index()
+                            && ans.subindex() == msg.subindex())
+                        {
+                            success = true;
+                            _last_message = ans;
+                        }
+                        break;
+                    case CANopen::SDOMessage::CCS::WriteObject : //If a write command was sent
+                        if (ans.ccs() == CANopen::SDOMessage::CCS::WriteAnswer
+                            && ans.node_id() == msg.node_id()
+                            && ans.index() == msg.index()
+                            && ans.subindex() == msg.subindex())
+                        {
+                            success = true;
+                            _last_message = ans;
+                        }
+                        break;
+                    default :
+                        break;
+                }
+            }
+        } else {
+            debug("Didn't receive a SDO answer");
+        }
+    } else {
+        debug("Received incomplete CAN frame");
+    }
+    return success;
+}
+
+bool EPOS::ActivateProfilePositionMode()
+{
+    auto fn = CANopen::SDOMessage::FunctionCode::SDOTransmit;
+    return sendMessage(CANopen::SDOMessage(fn, _node_id, 0x22, 0x6060, 0, 0x01));
+}
+
+bool EPOS::SetPositionProfile(uint32_t ProfileVelocity, uint32_t ProfileAcceleration, uint32_t ProfileDeceleration)
+{
+    auto fn = CANopen::SDOMessage::FunctionCode::SDOTransmit;
+    if (sendMessage(CANopen::SDOMessage(fn, _node_id, 0x22, 0x6081, 0, ProfileVelocity))) {
+        if (sendMessage(CANopen::SDOMessage(fn, _node_id, 0x22, 0x6083, 0, ProfileAcceleration))) {
+            return sendMessage(CANopen::SDOMessage(fn, _node_id, 0x22, 0x6084, 0, ProfileDeceleration));
+        }
+    }
+    return false;
+}
+
+bool EPOS::GetPositionProfile(uint32_t & ProfileVelocity, uint32_t & ProfileAcceleration, uint32_t & ProfileDeceleration)
+{
+    ProfileVelocity = 0;
+    ProfileAcceleration = 0;
+    ProfileDeceleration = 0;
+    auto fn = CANopen::SDOMessage::FunctionCode::SDOTransmit;
+    if (sendMessage(CANopen::SDOMessage(fn, _node_id, 0x40, 0x6081, 0, 0))) {
+        ProfileVelocity = _last_message.value();
+        if (sendMessage(CANopen::SDOMessage(fn, _node_id, 0x40, 0x6083, 0, 0))) {
+            ProfileAcceleration = _last_message.value();
+            if (sendMessage(CANopen::SDOMessage(fn, _node_id, 0x40, 0x6084, 0, 0))) {
+                ProfileDeceleration = _last_message.value();
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool EPOS::MoveToPosition(int32_t TargetPosition, bool Absolute, bool Immediately)
+{
+    auto fn = CANopen::SDOMessage::FunctionCode::SDOTransmit;
+    if (sendMessage(CANopen::SDOMessage(fn, _node_id, 0x22, 0x607A, 0, TargetPosition))) {
+        bool success;
+        if (Absolute) //absolute position
+        {
+            if (Immediately) //start immediately
+            {
+                success = sendMessage(CANopen::SDOMessage(fn, _node_id, 22, 0x6040, 0, 0x003F));
+            } else { //waits to end of last positioning
+                success = sendMessage(CANopen::SDOMessage(fn, _node_id, 0x22, 0x6040, 0, 0x001F));
+            }
+        } else { //relative position
+            if (Immediately) //start immediately
+            {
+                success = sendMessage(CANopen::SDOMessage(fn, _node_id, 0x22, 0x6040, 0, 0x007F));
+            } else { //waits to end of last positioning
+                success = sendMessage(CANopen::SDOMessage(fn, _node_id, 0x22, 0x6040, 0, 0x005F));
+            }
+        }
+        //Wait for 1ms ?
+        //Toggle "New Setpoint" to start positioning
+        if (success) {
+            return sendMessage(CANopen::SDOMessage(fn, _node_id, 0x22, 0x6040, 0, 0x000F));
+        }
+    }
+    return false;
+}
+
+bool EPOS::GetTargetPosition(int32_t & TargetPosition)
+{
+    TargetPosition = 0;
+    auto fn = CANopen::SDOMessage::FunctionCode::SDOTransmit;
+    if (sendMessage(CANopen::SDOMessage(fn, _node_id, 0x40, 0x607A, 0, 0))) {
+        TargetPosition= _last_message.value();
+        return true;
+    }
+    return false;
+}
+
+bool EPOS::HaltPositionMovement()
+{
+    auto fn = CANopen::SDOMessage::FunctionCode::SDOTransmit;
+    return sendMessage(CANopen::SDOMessage(fn, _node_id, 0x22, 0x6040, 0, 0x010F));
+}
+
+bool EPOS::ActivateProfileVelocityMode()
+{
+    auto fn = CANopen::SDOMessage::FunctionCode::SDOTransmit;
+    return sendMessage(CANopen::SDOMessage(fn, _node_id, 0x22, 0x6060, 0, 0x03));
+}
+
+bool EPOS::SetVelocityProfile(uint32_t ProfileAcceleration, uint32_t ProfileDeceleration)
+{
+    auto fn = CANopen::SDOMessage::FunctionCode::SDOTransmit;
+    if (!sendMessage(CANopen::SDOMessage(fn, _node_id, 0x22, 0x6083, 0, ProfileAcceleration))) {
+        return sendMessage(CANopen::SDOMessage(fn, _node_id, 0x22, 0x6084, 0, ProfileDeceleration));
+    }
+    return false;
+}
+
+bool EPOS::GetVelocityProfile(uint32_t & ProfileAcceleration, uint32_t & ProfileDeceleration)
+{
+    ProfileAcceleration = 0;
+    ProfileDeceleration = 0;
+    auto fn = CANopen::SDOMessage::FunctionCode::SDOTransmit;
+    if (sendMessage(CANopen::SDOMessage(fn, _node_id, 0x40, 0x6083, 0, 0))) {
+        ProfileAcceleration = _last_message.value();
+        if (sendMessage(CANopen::SDOMessage(fn, _node_id, 0x40, 0x6084, 0, 0))) {
+            ProfileDeceleration = _last_message.value();
+            return true;
+        }
+    }
+    return false;
+}
+
+bool EPOS::MoveWithVelocity(int32_t TargetVelocity)
+{
+    auto fn = CANopen::SDOMessage::FunctionCode::SDOTransmit;
+    //Set target velocity
+    if (sendMessage(CANopen::SDOMessage(fn, _node_id, 0x22, 0x60FF, 0, TargetVelocity))) {
+        //Start move
+        return sendMessage(CANopen::SDOMessage(fn, _node_id, 0x22, 0x6040, 0, 0x000F));
+    }
+    return false;
+}
+
+bool EPOS::GetTargetVelocity(int32_t & TargetVelocity)
+{
+    TargetVelocity = 0;
+    auto fn = CANopen::SDOMessage::FunctionCode::SDOTransmit;
+    if (sendMessage(CANopen::SDOMessage(fn, _node_id, 0x40, 0x60FF, 0, 0))) {
+        TargetVelocity = _last_message.value();
+        return true;
+    }
+    return false;
+}
+
+bool EPOS::HaltVelocityMovement()
+{
+    auto fn = CANopen::SDOMessage::FunctionCode::SDOTransmit;
+    return sendMessage(CANopen::SDOMessage(fn, _node_id, 0x22, 0x6040, 0, 0x010F));
 }

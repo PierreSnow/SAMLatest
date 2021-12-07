@@ -30,6 +30,64 @@ public:
     void GetBaudRate();
     void sendmessage();
 
+    //Functions return nonzero if successful, otherwise "0"
+
+    //Operation Mode
+    bool SetOperationMode(int8_t Mode);
+    bool GetOperationMode(int8_t & Mode);
+
+    //State Machine
+    bool ResetDevice();
+    bool SetState(uint16_t State);
+    bool SetEnableState();
+    bool SetDisableState();
+    bool SetQuickStopState();
+    bool ClearFault();
+    bool GetState(uint16_t & State);
+    bool GetEnableState(bool & IsEnabled);
+    bool GetDisableState(bool & IsDisabled);
+    bool GetQuickStopState(bool & IsDisabled);
+    bool GetGetFaultState(bool & IsDisabled);
+
+    //Motion Info
+    bool GetMovementState(int32_t & TargetReached);
+    bool GetPositionIs(int32_t & PositionIs);
+    bool GetVelocityIs(int32_t & VelocityIs);
+    bool GetVelocityIsAveraged(int32_t & VelocityIsAveraged);
+    bool GetCurrentIs(short & CurrentIs);
+    bool GetCurrentIsAveraged(short & CurrentIsAveraged);
+    bool WaitForTargetReached(uint32_t Timeout);
+
+    //Error Handling
+    bool GetNbOfDeviceError(uint8_t & NbDeviceError);
+    bool GetDeviceErrorCode(uint8_t ErrorNumber, uint32_t DeviceErrorCode, uint32_t ErrorCode);
+
+    //Profile Position Mode
+    bool ActivateProfilePositionMode();
+    bool SetPositionProfile(uint32_t ProfileVelocity, uint32_t ProfileAcceleration, uint32_t ProfileDEceleration);
+    bool GetPositionProfile(uint32_t & ProfileVelocity, uint32_t & ProfileAcceleration, uint32_t & ProfileDEceleration);
+    bool MoveToPosition(int32_t TargetPosition, bool Absolute, bool Immediately=true);
+    bool GetTargetPosition(int32_t & TargetPosition);
+    bool HaltPositionMovement();
+
+    //Profile Velocity Mode
+    bool ActivateProfileVelocityMode();
+    bool SetVelocityProfile(uint32_t ProfileAcceleration, uint32_t ProfileDEceleration);
+    bool GetVelocityProfile(uint32_t & ProfileAcceleration, uint32_t & ProfileDEceleration);
+    bool MoveWithVelocity(int32_t TargetVelocity);
+    bool GetTargetVelocity(int32_t & TargetVelocity);
+    bool HaltVelocityMovement();
+
+    //Homing Mode
+    bool ActivateHomingMode();
+    bool SetHomingParameter(uint32_t HomingAcceleration, uint32_t SpeedSwitch, uint32_t SpeedIndex, int32_t HomeOffset, uint32_t CurrentThreshold, int32_t HomePosition);
+    bool GetHomingParameter(uint32_t & HomingAcceleration, uint32_t & SpeedSwitch, uint32_t & SpeedIndex, int32_t & HomeOffset, uint32_t & CurrentThreshold, int32_t & HomePosition);
+    bool FindHome(int8_t HomingMethod);
+    bool StopHoming();
+    bool DefinePosition(int32_t HomePosition);
+    bool GetHomingState(bool & HomingAttained, bool & HomingError);
+    bool WaitForHomingAttained(uint32_t Timeout);
+
 protected:
     virtual void on_exit(){};
 
@@ -46,7 +104,11 @@ private:
 
     CANopen::Socket _can;
 
-    void send(const CANopen::SDOMessage msg);
+    std::shared_ptr<CANopen::Socket> _can_socket;
+    uint8_t _node_id;
+    CANopen::SDOMessage _last_message;
+
+    bool sendMessage(const CANopen::SDOMessage msg);
 };
 
 #endif // EPOS_H

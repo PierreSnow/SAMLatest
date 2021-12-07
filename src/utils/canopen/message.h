@@ -32,8 +32,8 @@ public:
     PDO3Receive = 0x400,
     PDO4Transmit = 0x480,
     PDO4Receive = 0x500,
-    SDOTransmit = 0x580,
-    SDOReceive = 0x600,
+    SDOTransmit = 0x600,
+    SDOReceive = 0x580,
     Heartbeat = 0x700
   };
 
@@ -43,8 +43,8 @@ public:
   Message(uint32_t cob_id, const uint8_t *payload, const std::size_t sz);
   virtual ~Message() = default;
 
-  FunctionCode get_function_code() const;
-  uint8_t get_node_id() const;
+  FunctionCode function_code() const;
+  uint8_t node_id() const;
   virtual std::string to_string() const;
 };
 
