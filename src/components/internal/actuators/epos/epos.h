@@ -4,6 +4,7 @@
 #include "utils/interfaces/menu_user.h"
 #include "utils/canopen/socket.h"
 #include "utils/canopen/sdo.h"
+#include "utils/canopen/nmt.h"
 #include <string.h>
 
 #ifndef MMC_SUCCESS
@@ -47,20 +48,20 @@ public:
     bool GetEnableState(bool & IsEnabled);
     bool GetDisableState(bool & IsDisabled);
     bool GetQuickStopState(bool & IsDisabled);
-    bool GetGetFaultState(bool & IsDisabled);
+    bool GetFaultState(bool & IsDisabled);
+
+   //Error Handling
+    bool GetNbOfDeviceError(uint8_t & NbDeviceError);
+    bool GetDeviceErrorCode(uint8_t ErrorNumber, uint32_t & ErrorCode);
 
     //Motion Info
     bool GetMovementState(int32_t & TargetReached);
     bool GetPositionIs(int32_t & PositionIs);
     bool GetVelocityIs(int32_t & VelocityIs);
     bool GetVelocityIsAveraged(int32_t & VelocityIsAveraged);
-    bool GetCurrentIs(short & CurrentIs);
-    bool GetCurrentIsAveraged(short & CurrentIsAveraged);
+    bool GetCurrentIs(int32_t & CurrentIs);
+    bool GetCurrentIsAveraged(int32_t & CurrentIsAveraged);
     bool WaitForTargetReached(uint32_t Timeout);
-
-    //Error Handling
-    bool GetNbOfDeviceError(uint8_t & NbDeviceError);
-    bool GetDeviceErrorCode(uint8_t ErrorNumber, uint32_t DeviceErrorCode, uint32_t ErrorCode);
 
     //Profile Position Mode
     bool ActivateProfilePositionMode();
@@ -109,6 +110,9 @@ private:
     CANopen::SDOMessage _last_message;
 
     bool sendMessage(const CANopen::SDOMessage msg);
+    bool sendNMT(const CANopen::NMTMessage msg);
+    bool readStatusWord();
+    bool writeControlWord(uint32_t value);
 };
 
 #endif // EPOS_H

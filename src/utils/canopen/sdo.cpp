@@ -83,11 +83,27 @@ uint8_t SDOMessage::subindex() const
   return data[3];
 }
 
-uint32_t SDOMessage::value() const
+uint32_t SDOMessage::valueAsUnsignedInt32() const
 {
   uint32_t value;
   value = (data[7] << 24) | (data[6] << 16) | (data[5] << 8) | data[4];
   return value;
+}
+
+int32_t SDOMessage::valueAsInt32() const
+{
+  int32_t value;
+  value = (data[7] << 24) | (data[6] << 16) | (data[5] << 8) | data[4];
+  return value;
+}
+
+std::array<uint8_t,4> SDOMessage::valueAsArray() const
+{
+    std::array<uint8_t,4> value;
+    for (int i=0 ; i<4; i++) {
+        value[i] = data[i+4];
+    }
+    return value;
 }
 
 void SDOMessage::set_ccs(CCS ccs)
@@ -134,7 +150,7 @@ std::string SDOMessage::get_abort_message() const
   std::stringstream ss;
   if (is_abort()) {
     ss << "SDO aborted " << std::hex << index() << "/" << static_cast<unsigned int>(subindex()) << ": ";
-    switch (value()) {
+    switch (valueAsUnsignedInt32()) {
     case 0x00000000:
       ss << "No error";
       break;
@@ -214,7 +230,7 @@ std::string SDOMessage::get_abort_message() const
       ss << "Wrong NMT state error";
       break;
     default:
-      ss << "Unknown (" << std::setw(8) << std::setfill('0') << value() << ")";
+      ss << "Unknown (" << std::setw(8) << std::setfill('0') << valueAsUnsignedInt32() << ")";
       break;
     }
   }

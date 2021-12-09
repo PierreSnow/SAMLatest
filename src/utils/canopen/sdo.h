@@ -2,6 +2,7 @@
 #define _CANOPEN_SDO_MESSAGE_H_
 
 #include "message.h"
+#include <array>
 
 namespace CANopen
 {
@@ -36,7 +37,9 @@ public:
   uint8_t s() const;
   uint16_t index() const;
   uint8_t subindex() const;
-  uint32_t value() const;
+  uint32_t valueAsUnsignedInt32() const;
+  int32_t valueAsInt32() const;
+  std::array<uint8_t,4> valueAsArray() const;
 
   void set_ccs(CCS ccs);
   void set_n(uint8_t n);
