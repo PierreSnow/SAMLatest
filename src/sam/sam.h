@@ -14,7 +14,7 @@
 #include "components/internal/actuators/wrist_cybathlon.h"
 #include "components/internal/actuators/wrist_flexor.h"
 #include "components/internal/actuators/wrist_rotator.h"
-#include "components/internal/actuators/epos/epos.h"
+#include "components/internal/actuators/epos/test_epos.h"
 #include "components/internal/adc/adafruit_ads1115.h"
 #include "components/internal/gpio/gpio.h"
 #include "components/internal/hand/touch_bionics_hand.h"
@@ -82,8 +82,8 @@ public:
     std::unique_ptr<TouchBionicsHand> hand;
     std::unique_ptr<QuantumHand> hand_quantum;
 
-    std::unique_ptr<EPOS> epos1;
-    std::unique_ptr<EPOS> epos2;
+    std::unique_ptr<TestEPOS> epos1;
+    std::unique_ptr<TestEPOS> epos2;
 };
 
 class Components {

@@ -15,21 +15,19 @@
     #define MMC_FAILED 1
 #endif
 
-class EPOS : public MenuUser {
+class EPOS {
 public:
-    EPOS(std::string name, std::string portName, unsigned short nodeId);
+
+  enum class State: uint32_t {
+    EnableState = 0x0F,
+    DisableState = 0x00,
+    QuickStopState = 0x02,
+  };
+
+    EPOS();
     virtual ~EPOS();
-    void LogError(std::string functionName, int p_lResult, unsigned int p_ulErrorCode);
-    int OpenDevice();
-    int CloseDevice();
-    int move_to(long targetPosition, bool absolute=false, bool immediately=true);
-    int set_velocity(long targetVelocity);
-    int PrintAvailableInterfaces();
-    int PrintAvailablePorts(char* p_pInterfaceNameSel);
-    int stop();
-    int PrepareDemo(unsigned int* eErrorCode);
-    void GetBaudRate();
-    void sendmessage();
+    void init(std::string can_name, uint8_t node_id);
+    inline uint8_t node_id(){return _node_id;};
 
     //Functions return nonzero if successful, otherwise "0"
 
@@ -39,16 +37,15 @@ public:
 
     //State Machine
     bool ResetDevice();
-    bool SetState(uint16_t State);
+    bool SetState(State State);
     bool SetEnableState();
     bool SetDisableState();
     bool SetQuickStopState();
     bool ClearFault();
-    bool GetState(uint16_t & State);
     bool GetEnableState(bool & IsEnabled);
     bool GetDisableState(bool & IsDisabled);
-    bool GetQuickStopState(bool & IsDisabled);
-    bool GetFaultState(bool & IsDisabled);
+    bool GetQuickStopState(bool & IsQuickStopped);
+    bool GetFaultState(bool & IsInFault);
 
    //Error Handling
     bool GetNbOfDeviceError(uint8_t & NbDeviceError);
@@ -93,19 +90,7 @@ protected:
     virtual void on_exit(){};
 
 private:
-// A enlever ensuite
-    std::string _name;
-    void* _keyHandle = 0;
-    unsigned short _usNodeId;
-    std::string _deviceName;
-    std::string _protocolStackName;
-    std::string _interfaceName;
-    std::string _portName;
-    unsigned int _baudrate = 0;
-
-    CANopen::Socket _can;
-
-    std::shared_ptr<CANopen::Socket> _can_socket;
+    static std::shared_ptr<CANopen::Socket> _can_socket;
     uint8_t _node_id;
     CANopen::SDOMessage _last_message;
 
