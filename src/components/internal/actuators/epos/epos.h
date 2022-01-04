@@ -90,7 +90,7 @@ protected:
     virtual void on_exit(){};
 
 private:
-    static std::shared_ptr<CANopen::Socket> _can_socket;
+    std::shared_ptr<CANopen::Socket> _can_socket;
     uint8_t _node_id;
     CANopen::SDOMessage _last_message;
 

@@ -26,6 +26,7 @@ sam_src = [
     'src/components/internal/actuators/epos/epos.cpp',
     'src/components/internal/actuators/epos/actuator_epos.cpp',
     'src/components/internal/actuators/epos/test_epos.cpp',
+    'src/components/internal/actuators/epos/epos_factory.cpp',
     'src/components/internal/actuators/roboclaw/answer.cpp',
     'src/components/internal/actuators/roboclaw/factory.cpp',
     'src/components/internal/actuators/roboclaw/message.cpp',

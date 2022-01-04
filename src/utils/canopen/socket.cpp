@@ -11,8 +11,8 @@
 
 namespace CANopen
 {
-	Socket::Socket()
-		: ifname_("can0")
+	Socket::Socket(std::string can_name)
+		: ifname_(can_name)
 	{
 		/*if ((socket_fd_ = socket(PF_CAN, SOCK_RAW, CAN_RAW)) < 0)
 		{

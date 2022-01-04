@@ -11,6 +11,7 @@ TestEPOS::TestEPOS(std::string name, std::string portName, unsigned short nodeId
     , _interfaceName("CAN_mcp251x 0") //RS232, USB, CAN_ixx_usb, CAN_kvaser_usb 0, etc.
     , _portName("CAN0") //COM1, USB0, CAN0, etc.
     , _baudrate(500000)
+    , _can("can0")
 {
     _menu->set_description("EPOS4 "+ name);
     _menu->set_code(name);

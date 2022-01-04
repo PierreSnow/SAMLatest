@@ -14,7 +14,7 @@ class Socket
 {
 
 public:
-  Socket();
+  Socket(std::string can_name);
   ~Socket();
 
   void set_filter(uint32_t can_id, uint32_t can_filter);

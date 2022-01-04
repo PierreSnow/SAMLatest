@@ -13,6 +13,6 @@ std::shared_ptr<CANopen::Socket> EPOSFactory::get(std::string can_name)
         sock->bind();
         _map.emplace(can_name, sock);
         return sock;
-    } 
+    }
     return _map.at(can_name);
 }

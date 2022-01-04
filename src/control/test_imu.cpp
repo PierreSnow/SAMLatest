@@ -29,15 +29,23 @@ TestIMU::~TestIMU()
 
 bool TestIMU::setup()
 {
-    _serial_port.open("/dev/ttyAMA0",B115200);
-    std::cout << "bonjour" << std::endl;
+    /*_serial_port.open("/dev/ttyAMA0",B115200);
+    std::cout << "bonjour" << std::endl;*/
     return true;
 }
 
 void TestIMU::loop(double dt, clock::time_point time)
 {
-    std::cout << "test" << std::endl;
-    send();
+    /*std::cout << "test" << std::endl;
+    send();*/
+
+    if (_robot->sensors.myoband) {        
+        if (_robot->sensors.myoband->connected()) {
+            std::cout << "myoband connected" << std::endl;
+        } else {
+            std::cout << "created" << std::endl;
+        }
+    }
 }
 
 void TestIMU::cleanup()
