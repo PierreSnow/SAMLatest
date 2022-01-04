@@ -58,6 +58,7 @@ Joints::Joints()
     hand = Components::make_component<TouchBionicsHand>("touchbionics_hand");
     if (!hand) {
         hand_quantum = Components::make_component<QuantumHand>("quantum_hand");
+        hand_taska = Components::make_component<TaskaHand>("taska_hand");
     }
 
     if (!wrist_pronation) {
