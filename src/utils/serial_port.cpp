@@ -26,6 +26,8 @@ SerialPort::~SerialPort()
 
 void SerialPort::open(std::string port_name, unsigned int baudrate)
 {
+    _port_name = port_name;
+    _baudrate = baudrate;
     std::lock_guard<std::mutex> lock(_mutex);
 
     _fd = ::open(port_name.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
