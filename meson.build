@@ -45,6 +45,7 @@ sam_src = [
     'src/components/internal/gpio/gpio.cpp',
     'src/components/internal/hand/quantum_hand.cpp',
     'src/components/internal/hand/touch_bionics_hand.cpp',
+    'src/components/internal/hand/taska_hand.cpp',
     'src/control/algo/lawimu_we.cpp',
     'src/control/algo/lawimu_wrist.cpp',
     'src/control/algo/lawjacobian.cpp',

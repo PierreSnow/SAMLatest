@@ -19,6 +19,7 @@
 #include "components/internal/gpio/gpio.h"
 #include "components/internal/hand/touch_bionics_hand.h"
 #include "components/internal/hand/quantum_hand.h"
+#include "components/internal/hand/taska_hand.h"
 #include "ui/sound/buzzer.h"
 #include "ui/visual/ledstrip.h"
 #include "utils/log/log.h"
@@ -81,6 +82,7 @@ public:
     std::unique_ptr<ShoulderRotator> shoulder_medial_rotation;
     std::unique_ptr<TouchBionicsHand> hand;
     std::unique_ptr<QuantumHand> hand_quantum;
+    std::unique_ptr<TaskaHand> hand_taska;
 
     std::unique_ptr<TestEPOS> epos1;
     std::unique_ptr<TestEPOS> epos2;

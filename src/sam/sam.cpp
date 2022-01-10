@@ -57,7 +57,12 @@ Joints::Joints()
     wrist_flexion = Components::make_component<WristFlexor>("wrist_flexor");
     hand = Components::make_component<TouchBionicsHand>("touchbionics_hand");
     if (!hand) {
-        hand_quantum = Components::make_component<QuantumHand>("quantum_hand");
+        hand_taska= Components::make_component<TaskaHand>("taska_hand");
+        if (!hand_taska) {
+            hand_quantum = Components::make_component<QuantumHand>("quantum_hand");
+        } else {
+            //hand_taska->start();
+        }
     }
 
     if (!wrist_pronation) {
