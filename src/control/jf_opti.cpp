@@ -14,10 +14,11 @@ JacobianFormulationOpti::JacobianFormulationOpti(std::shared_ptr<SAM::Components
     , _lt(40)
     , _pin_up(24)
     , _pin_down(22)
-    , _lsh("lsh(cm)", BaseParam::ReadWrite, this, 5)
+    , _lsh("lsh(cm)", BaseParam::ReadWrite, this, 7)
     , _lua("lua(cm)", BaseParam::ReadWrite, this, 35)
     , _lfa("lfa(cm)", BaseParam::ReadWrite, this, 29)
-    , _lwrist("lwrist(cm)", BaseParam::ReadWrite, this, 7)
+    , _lwrist("lwrist(cm)", BaseParam::ReadWrite, this, 5)
+    , _lhand("lhand(cm)", BaseParam::ReadWrite, this, 7)
     , _lambdaE("lambda elbow", BaseParam::ReadWrite, this, 2)
     , _lambdaWF("lambda wrist flex", BaseParam::ReadWrite, this, 0)
     , _lambdaWPS("lambda wrist PS", BaseParam::ReadWrite, this, 4)
@@ -37,9 +38,6 @@ JacobianFormulationOpti::JacobianFormulationOpti(std::shared_ptr<SAM::Components
     _menu->add_item("tareRed", "Tare red IMU (hand)", [this](std::string) { this->tare_redIMU(); });
     _menu->add_item("calib", "Calibration", [this](std::string) { this->calibrations(); });
     _menu->add_item("elbow90", "Flex elbow at 90 deg", [this](std::string) { this->elbowTo90(); });
-    _menu->add_item("pos0", "Flex elbow at 50 deg, rotate wrist to -90 deg", [this](std::string) { this->toPos0(); });
-    _menu->add_item("pos1", "Flex elbow at 90 deg, rotate wrist to 30 deg", [this](std::string) { this->toPos1(); });
-    _menu->add_item("pos2", "Flex elbow at 100 deg, rotate wrist to -30 deg", [this](std::string) { this->toPos2(); });
     _menu->add_item("opti", "Check OptiTrack", [this](std::string) { this->displayRBnb(); });
 
     _menu->add_item(_robot->joints.elbow_flexion->menu());
@@ -198,75 +196,87 @@ void JacobianFormulationOpti::elbowTo90()
         _robot->joints.elbow_flexion->move_to(-90, 10);
 }
 
-void JacobianFormulationOpti::toPos0()
+void JacobianFormulationOpti::set_velocity_motors(double speed1, double speed2)
 {
-    if (protoCyb)
-        _robot->joints.elbow_flexion->move_to(50, 20);
-    else
-        _robot->joints.elbow_flexion->move_to(-50, 10);
+    if (_robot->joints.wrist_flexion) {
+        // WRIST FLEXION
+        if (_robot->joints.wrist_flexion->is_calibrated() == false) {
+            warning() << "Wrist not calibrated...";
+            return;
+        }
+        int32_t pos_wrist1;
+        double max_angle_wrist1 = _robot->joints.wrist_flexion->get_max_angle();
+        double min_angle_wrist1 = _robot->joints.elbow_flexion->get_min_angle();
+        if (speed1 > 0)
+            pos_wrist1 = static_cast<int32_t>(max_angle_wrist1 * _robot->joints.wrist_flexion->r_incs_per_deg());
+        else
+            pos_wrist1 = static_cast<int32_t>(min_angle_wrist1 * _robot->joints.wrist_flexion->r_incs_per_deg());
 
-    _robot->joints.wrist_pronation->move_to(-90, 40);
-}
+        uint32_t velocity_wrist1 = static_cast<uint32_t>(std::fabs(speed1) * _robot->joints.wrist_flexion->r_incs_per_deg());
+        if (velocity_wrist1 == 0)
+            velocity_wrist1 = 1;
+        uint32_t acc_wrist1 = _robot->joints.wrist_flexion->get_acc();
 
-void JacobianFormulationOpti::toPos1()
-{
-    if (protoCyb)
-        _robot->joints.elbow_flexion->move_to(100, 20);
-    else
-        _robot->joints.elbow_flexion->move_to(-90, 10);
+        // WRIST PRONATION
+        int32_t pos_wrist2;
+        int32_t min_angle_wrist2 = -90;
+        int32_t max_angle_wrist2 = 90;
+        if (speed2 > 0)
+            pos_wrist2 = max_angle_wrist2 * static_cast<int32_t>(_robot->joints.wrist_pronation->r_incs_per_deg());
+        else
+            pos_wrist2 = min_angle_wrist2 * static_cast<int32_t>(_robot->joints.wrist_pronation->r_incs_per_deg());
 
-    _robot->joints.wrist_pronation->move_to(30, 40);
-}
+        uint32_t velocity_wrist2 = static_cast<uint32_t>(std::fabs(speed2) * _robot->joints.wrist_pronation->r_incs_per_deg());
+        if (velocity_wrist2 == 0)
+            velocity_wrist2 = 1;
+        uint32_t acc_wrist2 = 10 * _robot->joints.wrist_pronation->get_acc();
 
-void JacobianFormulationOpti::toPos2()
-{
-    if (protoCyb)
-        _robot->joints.elbow_flexion->move_to(110, 20);
-    else
-        _robot->joints.elbow_flexion->move_to(-100, 10);
+        // SEND COMMAND
+        try {
+            _robot->joints.wrist_flexion->move_to_2motors(acc_wrist2, velocity_wrist2, acc_wrist2, pos_wrist2, acc_wrist1, velocity_wrist1, acc_wrist1, pos_wrist1);
+        } catch (std::runtime_error& e) {
+            std::cout << "Runtime error when sending velocities : " << e.what() << std::endl;
+        }
 
-    _robot->joints.wrist_pronation->move_to(-30, 40);
-}
+    } else {
+        // ELBOW
+        if (_robot->joints.elbow_flexion->is_calibrated() == false) {
+            warning() << "Elbow not calibrated...";
+            return;
+        }
+        int32_t pos_elbow;
+        double max_angle_elbow = _robot->joints.elbow_flexion->get_max_angle();
+        double min_angle_elbow = 5; // _robot->joints.elbow_flexion->get_min_angle();
+        if (speed1 > 0)
+            pos_elbow = static_cast<int32_t>(max_angle_elbow * _robot->joints.elbow_flexion->r_incs_per_deg());
+        else
+            pos_elbow = static_cast<int32_t>(min_angle_elbow * _robot->joints.elbow_flexion->r_incs_per_deg());
 
-void JacobianFormulationOpti::set_velocity_motors(double speed_elbow, double speed_wrist)
-{
-    // ELBOW
-    if (_robot->joints.elbow_flexion->is_calibrated() == false) {
-        warning() << "Elbow not calibrated...";
-        return;
-    }
-    int32_t pos_elbow;
-    double max_angle_elbow = _robot->joints.elbow_flexion->get_max_angle();
-    double min_angle_elbow = 5; // _robot->joints.elbow_flexion->get_min_angle();
-    if (speed_elbow > 0)
-        pos_elbow = static_cast<int32_t>(max_angle_elbow * _robot->joints.elbow_flexion->r_incs_per_deg());
-    else
-        pos_elbow = static_cast<int32_t>(min_angle_elbow * _robot->joints.elbow_flexion->r_incs_per_deg());
+        uint32_t velocity_elbow = static_cast<uint32_t>(std::fabs(speed1) * _robot->joints.elbow_flexion->r_incs_per_deg());
+        if (velocity_elbow == 0)
+            velocity_elbow = 1;
+        uint32_t acc_elbow = _robot->joints.elbow_flexion->get_acc();
 
-    uint32_t velocity_elbow = static_cast<uint32_t>(std::fabs(speed_elbow) * _robot->joints.elbow_flexion->r_incs_per_deg());
-    if (velocity_elbow == 0)
-        velocity_elbow = 1;
-    uint32_t acc_elbow = _robot->joints.elbow_flexion->get_acc();
+        // WRIST PRONATION
+        int32_t pos_wrist;
+        int32_t min_angle_wrist = -130;
+        int32_t max_angle_wrist = 90;
+        if (speed2 > 0)
+            pos_wrist = max_angle_wrist * static_cast<int32_t>(_robot->joints.wrist_pronation->r_incs_per_deg());
+        else
+            pos_wrist = min_angle_wrist * static_cast<int32_t>(_robot->joints.wrist_pronation->r_incs_per_deg());
 
-    // WRIST PRONATION
-    int32_t pos_wrist;
-    int32_t min_angle_wrist = -130;
-    int32_t max_angle_wrist = 90;
-    if (speed_wrist > 0)
-        pos_wrist = max_angle_wrist * static_cast<int32_t>(_robot->joints.wrist_pronation->r_incs_per_deg());
-    else
-        pos_wrist = min_angle_wrist * static_cast<int32_t>(_robot->joints.wrist_pronation->r_incs_per_deg());
+        uint32_t velocity_wrist = static_cast<uint32_t>(std::fabs(speed2) * _robot->joints.wrist_pronation->r_incs_per_deg());
+        if (velocity_wrist == 0)
+            velocity_wrist = 1;
+        uint32_t acc_wrist = 10 * _robot->joints.wrist_pronation->get_acc();
 
-    uint32_t velocity_wrist = static_cast<uint32_t>(std::fabs(speed_wrist) * _robot->joints.wrist_pronation->r_incs_per_deg());
-    if (velocity_wrist == 0)
-        velocity_wrist = 1;
-    uint32_t acc_wrist = 10 * _robot->joints.wrist_pronation->get_acc();
-
-    // SEND COMMAND
-    try {
-        _robot->joints.elbow_flexion->move_to_2motors(acc_elbow, velocity_elbow, acc_elbow, pos_elbow, acc_wrist, velocity_wrist, acc_wrist, pos_wrist);
-    } catch (std::runtime_error& e) {
-        std::cout << "Runtime error when sending velocities : " << e.what() << std::endl;
+        // SEND COMMAND
+        try {
+            _robot->joints.elbow_flexion->move_to_2motors(acc_elbow, velocity_elbow, acc_elbow, pos_elbow, acc_wrist, velocity_wrist, acc_wrist, pos_wrist);
+        } catch (std::runtime_error& e) {
+            std::cout << "Runtime error when sending velocities : " << e.what() << std::endl;
+        }
     }
 }
 
@@ -455,7 +465,7 @@ void JacobianFormulationOpti::loop(double, clock::time_point time)
     qArm.z() = 0.;
 
     for (int i = 0; i < nbRigidBodies; i++) {
-        if (data.rigidBodies[i].ID == 4) {
+        if (data.rigidBodies[i].ID == 2) {
             // acromion position
             posA[0] = data.rigidBodies[i].x * 100;
             posA[1] = data.rigidBodies[i].y * 100;
@@ -504,23 +514,23 @@ void JacobianFormulationOpti::loop(double, clock::time_point time)
         _lambda[1] = _lambdaWPS;
         _lambda[2] = _lambdaE;
         // set arm lengths
-        l[0] = _lwrist; //  from the pronosupination joint to the wrist flexion/ext joint
-        l[1] = _lfa; //  from the wrist flex/ext joint to the elbow flex/ext joint
-        l[2] = _lua; // from the elbow joint to the acromion/shoulder joint
-        l[3] = _lsh; // acromion offset
+        l[0] = _lhand; //  from the hand to the wrist flexion/ext joint
+        l[1] = _lwrist; //  from the wrist flex/ext joint to the wrist pronosupjoint
+        l[2] = _lfa; // from the wrist pronosup joint to the elbow joint
+        l[3] = _lua; // from the elbow joint to the acromion
 
         wristFlexEncoder = _robot->joints.wrist_flexion->read_encoder_position();
         theta[0] = -wristFlexEncoder / _robot->joints.wrist_flexion->r_incs_per_deg();
 
         pronoSupEncoder = _robot->joints.wrist_pronation->read_encoder_position();
-        theta[1] = pronoSupEncoder / _robot->joints.wrist_pronation->r_incs_per_deg();
+        theta[1] = -pronoSupEncoder / _robot->joints.wrist_pronation->r_incs_per_deg();
 
-        theta[2] = -elbowEncoder / _robot->joints.elbow_flexion->r_incs_per_deg();
+        theta[2] = elbowEncoder / _robot->joints.elbow_flexion->r_incs_per_deg();
         //        if (_cnt % 50 == 0)
         //            debug() << "theta(deg): " << theta[0] << ", " << theta[1] << ", " << theta[2] << "\r\n";
-        theta[0] = -M_PI / 2 + theta[0] * M_PI / 180;
-        theta[1] = M_PI / 2 + theta[1] * M_PI / 180;
-        theta[2] = M_PI / 2 + theta[2] * M_PI / 180;
+        theta[0] = theta[0] * M_PI / 180;
+        theta[1] = theta[1] * M_PI / 180;
+        theta[2] = theta[2] * M_PI / 180;
 
     }
     /// PROTO without wrist flexor
@@ -598,19 +608,23 @@ void JacobianFormulationOpti::loop(double, clock::time_point time)
         _lawJ.updateFrames(theta);
         _lawJ.computeOriginsVectors(l, nbDOF);
         _lawJ.scaleDisplacementHip(_cnt);
-        _lawJ.controlLaw_v1(posA, _k, _useIMU, _lambda, _threshold, _cnt);
+        if (nbDOF == 3)
+            _lawJ.controlLaw_v1(_useIMU, _lambda, _k, _threshold, _cnt);
+        if (nbDOF == 2)
+            printf("Control law for 2DOF is with acromion orientation (jfoo menu)");
 
         Eigen::Matrix<double, nbLinks, 1, Eigen::DontAlign> thetaDot_toSend = _lawJ.returnthetaDot_deg();
 
         if (_robot->joints.wrist_flexion) {
-            //            _robot->joints.wrist_flexion->set_velocity_safe(-thetaDot_toSend[0]);
-            //            _robot->joints.wrist_pronation->set_velocity_safe(thetaDot_toSend[1]);
-            //            _robot->joints.elbow_flexion->set_velocity_safe(-thetaDot_toSend[2]);
-            //            if (_cnt % 50 == 0) {
-            //                debug() << "wrist flex vel :" << thetaDot_toSend[0] << "\n";
-            //                debug() << "pronosup vel :" << thetaDot_toSend[1] << "\n";
-            //                debug() << "elbow flex vel :" << thetaDot_toSend[2] << "\n";
-            //            }
+            /// Wrist DOF
+            set_velocity_motors(-thetaDot_toSend[0], -thetaDot_toSend[1]);
+            /// Elbow DOF
+            _robot->joints.elbow_flexion->set_velocity_safe(thetaDot_toSend[2]);
+            if (_cnt % 50 == 0) {
+                debug() << "wrist flex vel :" << thetaDot_toSend[0] << "\n";
+                debug() << "pronosup vel :" << thetaDot_toSend[1] << "\n";
+                debug() << "elbow flex vel :" << thetaDot_toSend[2] << "\n";
+            }
         } else {
 
             if (protoCyb) {
@@ -620,7 +634,7 @@ void JacobianFormulationOpti::loop(double, clock::time_point time)
                     debug() << "elbow flex vel :" << -thetaDot_toSend[1] << "\n";
                 }
             } else {
-                //                set_velocity_motors(thetaDot_toSend[1], -thetaDot_toSend[0]);
+                set_velocity_motors(thetaDot_toSend[1], -thetaDot_toSend[0]);
                 if (_cnt % 50 == 0) {
                     debug() << "pronosup vel :" << -thetaDot_toSend[0] << "\n";
                     debug() << "elbow flex vel :" << thetaDot_toSend[1] << "\n";
@@ -685,9 +699,9 @@ void JacobianFormulationOpti::loop(double, clock::time_point time)
         _lawJ.writeDebugData(debugData, theta);
         /// WRITE DATA
         if (protoCyb)
-            _file << nbDOF << ' ' << timeWithDelta << ' ' << _useIMU << ' ' << electrodes[0] << ' ' << electrodes[1] << ' ' << _lua << ' ' << _lfa << ' ' << _lwrist << ' ' << _lsh;
+            _file << nbDOF << ' ' << timeWithDelta << ' ' << _useIMU << ' ' << electrodes[0] << ' ' << electrodes[1] << ' ' << _lua << ' ' << _lfa << ' ' << _lwrist << ' ' << _lhand;
         else
-            _file << nbDOF << ' ' << timeWithDelta << ' ' << _useIMU << ' ' << pin_down_value << ' ' << pin_up_value << ' ' << _lua << ' ' << _lfa << ' ' << _lwrist << ' ' << _lsh;
+            _file << nbDOF << ' ' << timeWithDelta << ' ' << _useIMU << ' ' << pin_down_value << ' ' << pin_up_value << ' ' << _lua << ' ' << _lfa << ' ' << _lwrist << ' ' << _lhand;
 
         _file << ' ' << _lambda[0] << ' ' << _lambda[1] << ' ' << _lambda[2] << ' ' << _threshold[0] << ' ' << _threshold[1] << ' ' << _threshold[2];
         _file << ' ' << qRed[0] << ' ' << qRed[1] << ' ' << qRed[2] << ' ' << qRed[3] << ' ' << qWhite[0] << ' ' << qWhite[1] << ' ' << qWhite[2] << ' ' << qWhite[3];
@@ -712,8 +726,10 @@ void JacobianFormulationOpti::loop(double, clock::time_point time)
 void JacobianFormulationOpti::cleanup()
 {
     _robot->joints.wrist_pronation->forward(0);
-    if (_robot->joints.wrist_flexion)
+    if (_robot->joints.wrist_flexion) {
         _robot->joints.wrist_flexion->forward(0);
+        _robot->joints.wrist_flexion->move_to(0, 10);
+    }
     _robot->joints.elbow_flexion->set_velocity_safe(0);
     if (_robot->joints.hand)
         _robot->joints.hand->release_ownership();
