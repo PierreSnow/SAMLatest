@@ -26,7 +26,7 @@ Sensors::Sensors()
             }
         }
         ++cnt;
-    } while (!ng_imu && cnt<5);
+    } while (!ng_imu && cnt<3);
 
 
     adc0 = Components::make_component<Adafruit_ADS1115>("adc0", "/dev/i2c-1", 0x48);
@@ -38,6 +38,8 @@ Sensors::Sensors()
     if (optitrack) {
         optitrack->begin(1511);
     }
+
+    touchsensor = Components::make_component<AT42QT1070>("touch", "/dev/i2c-1");
 }
 
 UserFeedback::UserFeedback()

@@ -31,7 +31,7 @@ private:
 
     int _pin1, _pin2;
 
-    bool saveData = false;
+    bool saveData = true;
     bool protoCyb = false;
 
     std::ofstream _file;

@@ -20,10 +20,7 @@ private:
     void tare_yellowIMU();
     void tare_redIMU();
     void elbowTo90();
-    void toPos0();
-    void toPos1();
-    void toPos2();
-    void set_velocity_motors(double speed_elbow, double speed_wrist);
+    void set_velocity_motors(double speed1, double speed2);
     void displayPin();
     void displayRBnb();
     void calibrations();
@@ -55,7 +52,8 @@ private:
     Param<double> _lsh; // acromion offset
     Param<double> _lua; // upperarm length
     Param<double> _lfa; // forearm length
-    Param<double> _lwrist; // wrist length (from wrist to hand)
+    Param<double> _lwrist; // wrist length (between the ywo wrist dof)
+    Param<double> _lhand; //from the hand to the wrist joint
     Param<double> _lambdaE; // gain for elbow velocity control
     Param<double> _lambdaWF; // gain for wrist flexion velocity control
     Param<double> _lambdaWPS; // gain for wrist pronosup velocity control
@@ -64,7 +62,7 @@ private:
     Param<double> _thresholdWPS; // threshold for wrist pronosup deadzone
 
     // boolean to indicate which prototype and whether we save data
-    bool protoCyb = true;
+    bool protoCyb = false;
     bool saveData = true;
 };
 

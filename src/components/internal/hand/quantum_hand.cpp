@@ -110,7 +110,7 @@ void QuantumHand::makeContraction(CONTRACTION_TYPE contraction_type, int emg, ui
     _cfg.n_contractions = 1;
 
     _cfg.opening_before = false;
-    _cfg.time_opening_before_us = 1000000;
+    _cfg.time_opening_before_us = 1100000;
     _cfg.time_limited = true;
 
     switch (contraction_type) {

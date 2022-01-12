@@ -11,10 +11,10 @@
 myo_2electrodes::myo_2electrodes(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("myo_2electrodes", .025)
     , _robot(robot)
-    , _forward_upper("F upper", BaseParam::ReadWrite, this, 3500)
-    , _forward_lower("F lower", BaseParam::ReadWrite, this, 3500)
-    , _backward_upper("B upper", BaseParam::ReadWrite, this, 3500)
-    , _backward_lower("B lower", BaseParam::ReadWrite, this, 3500)
+    , _forward_upper("F upper", BaseParam::ReadWrite, this, 2000)
+    , _forward_lower("F lower", BaseParam::ReadWrite, this, 2000)
+    , _backward_upper("B upper", BaseParam::ReadWrite, this, 2000)
+    , _backward_lower("B lower", BaseParam::ReadWrite, this, 2000)
 {
     if (!check_ptr(_robot->joints.elbow_flexion, _robot->joints.wrist_pronation)) {
         throw std::runtime_error("myo_2electrodes is missing components");
@@ -176,18 +176,17 @@ void myo_2electrodes::calibrations()
     if (_robot->joints.elbow_flexion->is_calibrated())
         debug() << "Calibration elbow: ok \n";
 
-//    // WRIST PRONATION
-//    if (_robot->joints.wrist_pronation->is_calibrated() == false) {
-//        _robot->joints.wrist_pronation->calibrate();
-//    }
-//    if (_robot->joints.wrist_pronation->is_calibrated())
-//        debug() << "Calibration wrist pronation: ok \n";
+    //    // WRIST PRONATION
+    //    if (_robot->joints.wrist_pronation->is_calibrated() == false) {
+    //        _robot->joints.wrist_pronation->calibrate();
+    //    }
+    //    if (_robot->joints.wrist_pronation->is_calibrated())
+    //        debug() << "Calibration wrist pronation: ok \n";
 
     if (protoCyb)
         _robot->joints.elbow_flexion->move_to(100, 20, true);
     else
         _robot->joints.elbow_flexion->move_to(-90, 20, true);
-
 }
 
 void myo_2electrodes::elbowTo90()
@@ -200,7 +199,7 @@ void myo_2electrodes::elbowTo90()
         if (protoCyb)
             _robot->joints.elbow_flexion->move_to(100, 20);
         else
-            _robot->joints.elbow_flexion->move_to(-90,20);
+            _robot->joints.elbow_flexion->move_to(-90, 20);
     }
 }
 
@@ -314,11 +313,11 @@ void myo_2electrodes::loop(double, clock::time_point time)
         static std::unique_ptr<MyoControl::Classifier> myocontrol;
 
         static const unsigned int counts_after_mode_change = 15;
-        static const unsigned int counts_cocontraction = 5;
+        static const unsigned int counts_cocontraction = 3;
         static const unsigned int counts_before_bubble = 2;
-        static const unsigned int counts_after_bubble = 10;
+        static const unsigned int counts_after_bubble = 5;
 
-        static const MyoControl::EMGThresholds thresholds(_forward_upper, _forward_lower, _forward_upper, _backward_upper, _backward_lower, _backward_upper);
+        static const MyoControl::EMGThresholds thresholds(_forward_upper, _forward_lower, 1500, _backward_upper, _backward_lower, 1500);
 
         auto robot = _robot;
 
@@ -443,11 +442,10 @@ void myo_2electrodes::loop(double, clock::time_point time)
         }
 
         double angles[2];
-        if (protoCyb){
+        if (protoCyb) {
             angles[1] = -elbowEncoder / _robot->joints.elbow_flexion->r_incs_per_deg(); // for Cybathlon prototype
             angles[0] = -pronoSupEncoder / _robot->joints.wrist_pronation->r_incs_per_deg();
-        }
-        else{
+        } else {
             angles[1] = elbowEncoder / _robot->joints.elbow_flexion->r_incs_per_deg(); // for Cybathlon prototype
             angles[0] = -pronoSupEncoder / _robot->joints.wrist_pronation->r_incs_per_deg();
         }
@@ -478,7 +476,7 @@ void myo_2electrodes::loop(double, clock::time_point time)
         int btnStart = 0;
         if (saveData) {
             /// WRITE DATA
-            _file << timeWithDelta << ' ' << btnStart << ' ' << _electrodes[0] << ' ' << _electrodes[1] << ' ' << _electrodes[4] << ' ' << _electrodes[5];
+            _file << timeWithDelta << ' ' << pin_up_value << ' ' << pin_down_value << ' ' << btnStart << ' ' << _electrodes[0] << ' ' << _electrodes[1] << ' ' << _electrodes[4] << ' ' << _electrodes[5];
             _file << ' ' << qRed[0] << ' ' << qRed[1] << ' ' << qRed[2] << ' ' << qRed[3] << ' ' << qWhite[0] << ' ' << qWhite[1] << ' ' << qWhite[2] << ' ' << qWhite[3];
             _file << ' ' << qYellow[0] << ' ' << qYellow[1] << ' ' << qYellow[2] << ' ' << qYellow[3];
             _file << ' ' << pronoSupEncoder << ' ' << elbowEncoder << ' ' << angles[0] << ' ' << angles[1];

@@ -36,6 +36,11 @@ void LawJacobian::initialization(Eigen::Quaterniond qHip, unsigned int freq)
     qHip_filt.y() = 0.;
     qHip_filt.z() = 0.;
 
+    qAcr0.w() = 0.;
+    qAcr0.x() = 0.;
+    qAcr0.y() = 0.;
+    qAcr0.z() = 0.;
+
     Y0.w() = 0.0;
     Y0.x() = 0.0;
     Y0.y() = 1.0;
@@ -87,13 +92,11 @@ void LawJacobian::initialization(Eigen::Quaterniond qHip, unsigned int freq)
     thetaDot = Eigen::MatrixXd::Zero(nbLinks, 1);
     eulerT = Eigen::MatrixXd::Zero(3, 1);
     eulerHA = Eigen::MatrixXd::Zero(3, 1);
-    omega = Eigen::MatrixXd::Zero(2, 1);
+    thetaHA = Eigen::MatrixXd::Zero(2, 1);
+    eulerAcr = Eigen::MatrixXd::Zero(3, 1);
+
     J = Eigen::MatrixXd::Zero(3, nbLinks);
-    Jp = Eigen::MatrixXd::Zero(3, 1);
-    Jo = Eigen::MatrixXd::Zero(3, nbLinks - 1);
     dlsJ = Eigen::MatrixXd::Zero(nbLinks, 3);
-    dlsJp = Eigen::RowVector3d::Zero();
-    dlsJo = Eigen::MatrixXd::Zero(nbLinks - 1, 3);
     OO = Eigen::MatrixXd::Zero(3, nbLinks);
     IO = Eigen::Vector3d::Zero();
     disp = Eigen::Vector3d::Zero();
@@ -106,24 +109,30 @@ void LawJacobian::initialization(Eigen::Quaterniond qHip, unsigned int freq)
         //            0., 0., 1.,
         //            1., 0., 0.;
         // if IMU on hand when tare with elbow at 90°
-        R0 << 0., -1., 0.,
-            0., 0., -1.,
-            1., 0., 0.;
+        R0 << -1., 0., 0.,
+            0., -1., 0.,
+            0., 0., 1.;
+        //        R0 << 0., -1., 0.,
+        //            0., 0., -1.,
+        //            1., 0., 0.;
         // if IMU on upper arm
         //        R0 << 0., 1., 0.,
         //            -1., 0., 0.,
         //            0., 0., 1.;
+
+        I << 1., 0.,
+            0., 1.;
     } else if (nbLinks == 3) {
         R0 << 1., 0., 0.,
             0., 0., -1.,
             0., 1., 0.;
+
+        I << 1., 0., 0.,
+            0., 1., 0,
+            0., 0., 1.;
     }
     // Identity matrix
-    I2 << 1., 0.,
-        0., 1.;
-    I3 << 1., 0., 0.,
-        0., 1., 0,
-        0., 0., 1.;
+
     //    I3 = Eigen::Matrix<int, 3, 3>::Identity();
 }
 
@@ -141,23 +150,24 @@ void LawJacobian::initializationOpti(Eigen::Vector3d posA)
 
 void LawJacobian::initializationIMU()
 {
-    qTrunk0.w() = 0.;
-    qTrunk0.x() = 0.;
-    qTrunk0.y() = 0.;
-    qTrunk0.z() = 0.;
-    qArm0.w() = 0.;
-    qArm0.x() = 0.;
-    qArm0.y() = 0.;
-    qArm0.z() = 0.;
-    qRecalT.w() = 0.;
-    qRecalT.x() = 0.;
-    qRecalT.y() = 0.;
-    qRecalT.z() = 0.;
-    qIdealT.w() = 0.;
-    qIdealT.x() = 0.;
-    qIdealT.y() = 0.;
-    qIdealT.z() = 0.;
-    Rframe = Eigen::Matrix3d::Zero();
+
+    qAcr0.w() = 0.;
+    qAcr0.x() = 0.;
+    qAcr0.y() = 0.;
+    qAcr0.z() = 0.;
+    //    qTrunk0.w() = 0.;
+    //    qTrunk0.x() = 0.;
+    //    qTrunk0.y() = 0.;
+    //    qTrunk0.z() = 0.;
+    //    qRecalT.w() = 0.;
+    //    qRecalT.x() = 0.;
+    //    qRecalT.y() = 0.;
+    //    qRecalT.z() = 0.;
+    //    qIdealT.w() = 0.;
+    //    qIdealT.x() = 0.;
+    //    qIdealT.y() = 0.;
+    //    qIdealT.z() = 0.;
+    //    Rframe = Eigen::Matrix3d::Zero();
 }
 /**
  * @brief LawJacobian::initialPositions computes the initial position of the acromion marker = mean over the initCounts first measures of the acromion position
@@ -188,56 +198,60 @@ void LawJacobian::initialPositions(Eigen::Vector3d posA, Eigen::Vector3d posHip,
  * @param initCounter counter
  * @param initCounts number of time steps for the initialization
  */
-void LawJacobian::initialQuat(Eigen::Quaterniond qHip, Eigen::Quaterniond qTrunk, Eigen::Quaterniond qArm, int initCounter, int initCounts)
+void LawJacobian::initialQuat(Eigen::Quaterniond qAcr, int initCounter, int initCounts)
 {
     if (initCounter < initCounts) {
-        qHip0.w() += qHip.w();
-        qHip0.x() += qHip.x();
-        qHip0.y() += qHip.y();
-        qHip0.z() += qHip.z();
-        qTrunk0.w() += qTrunk.w();
-        qTrunk0.x() += qTrunk.x();
-        qTrunk0.y() += qTrunk.y();
-        qTrunk0.z() += qTrunk.z();
-        qArm0.w() += qArm.w();
-        qArm0.x() += qArm.x();
-        qArm0.y() += qArm.y();
-        qArm0.z() += qArm.z();
+        //        qHip0.w() += qHip.w();
+        //        qHip0.x() += qHip.x();
+        //        qHip0.y() += qHip.y();
+        //        qHip0.z() += qHip.z();
+        //        qTrunk0.w() += qTrunk.w();
+        //        qTrunk0.x() += qTrunk.x();
+        //        qTrunk0.y() += qTrunk.y();
+        //        qTrunk0.z() += qTrunk.z();
+        //        qArm0.w() += qArm.w();
+        //        qArm0.x() += qArm.x();
+        //        qArm0.y() += qArm.y();
+        //        qArm0.z() += qArm.z();
+        qAcr0.w() += qAcr.w();
+        qAcr0.x() += qAcr.x();
+        qAcr0.y() += qAcr.y();
+        qAcr0.z() += qAcr.z();
     }
     if (initCounter == initCounts) {
-        qHip0.w() += qHip.w();
-        qHip0.x() += qHip.x();
-        qHip0.y() += qHip.y();
-        qHip0.z() += qHip.z();
-        qHip0.w() = qHip0.w() / initCounts;
-        qHip0.x() = qHip0.x() / initCounts;
-        qHip0.y() = qHip0.y() / initCounts;
-        qHip0.z() = qHip0.z() / initCounts;
-        qHip0 = qHip0.normalized();
+        //        qHip0.w() += qHip.w();
+        //        qHip0.x() += qHip.x();
+        //        qHip0.y() += qHip.y();
+        //        qHip0.z() += qHip.z();
+        //        qHip0.w() = qHip0.w() / initCounts;
+        //        qHip0.x() = qHip0.x() / initCounts;
+        //        qHip0.y() = qHip0.y() / initCounts;
+        //        qHip0.z() = qHip0.z() / initCounts;
+        //        qHip0 = qHip0.normalized();
 
-        qTrunk0.w() += qTrunk.w();
-        qTrunk0.x() += qTrunk.x();
-        qTrunk0.y() += qTrunk.y();
-        qTrunk0.z() += qTrunk.z();
-        qTrunk0.w() = qTrunk0.w() / initCounts;
-        qTrunk0.x() = qTrunk0.x() / initCounts;
-        qTrunk0.y() = qTrunk0.y() / initCounts;
-        qTrunk0.z() = qTrunk0.z() / initCounts;
-        qTrunk0 = qTrunk0.normalized();
+        //        qTrunk0.w() += qTrunk.w();
+        //        qTrunk0.x() += qTrunk.x();
+        //        qTrunk0.y() += qTrunk.y();
+        //        qTrunk0.z() += qTrunk.z();
+        //        qTrunk0.w() = qTrunk0.w() / initCounts;
+        //        qTrunk0.x() = qTrunk0.x() / initCounts;
+        //        qTrunk0.y() = qTrunk0.y() / initCounts;
+        //        qTrunk0.z() = qTrunk0.z() / initCounts;
+        //        qTrunk0 = qTrunk0.normalized();
 
-        qArm0.w() += qArm.w();
-        qArm0.x() += qArm.x();
-        qArm0.y() += qArm.y();
-        qArm0.z() += qArm.z();
-        qArm0.w() = qArm0.w() / initCounts;
-        qArm0.x() = qArm0.x() / initCounts;
-        qArm0.y() = qArm0.y() / initCounts;
-        qArm0.z() = qArm0.z() / initCounts;
-        qArm0 = qArm0.normalized();
+        //        Yinit = qTrunk0.inverse() * Y0 * qTrunk0;
+        //        Ytrunk0 = Yinit.vec();
+        //        Ytrunk0 = Ytrunk0.normalized();
 
-        Yinit = qTrunk0.inverse() * Y0 * qTrunk0;
-        Ytrunk0 = Yinit.vec();
-        Ytrunk0 = Ytrunk0.normalized();
+        qAcr0.w() += qAcr.w();
+        qAcr0.x() += qAcr.x();
+        qAcr0.y() += qAcr.y();
+        qAcr0.z() += qAcr.z();
+        qAcr0.w() = qAcr0.w() / initCounts;
+        qAcr0.x() = qAcr0.x() / initCounts;
+        qAcr0.y() = qAcr0.y() / initCounts;
+        qAcr0.z() = qAcr0.z() / initCounts;
+        qAcr0 = qAcr0.normalized();
     }
 }
 
@@ -399,20 +413,20 @@ void LawJacobian::orientationInHand(Eigen::Vector3d posA, Eigen::Vector3d posHip
         crossP = crossP.normalized();
         // projection of the rotation vector in hand frame
         /// for OPTITRACK quaternions
-        thetaHA = acos(HA0.dot(HA));
-        qHA.w() = cos(-thetaHA / 2);
-        qHA.x() = sin(-thetaHA / 2) * crossP(0);
-        qHA.y() = sin(-thetaHA / 2) * crossP(1);
-        qHA.z() = sin(-thetaHA / 2) * crossP(2);
+        alpha = acos(HA0.dot(HA));
+        qHA.w() = cos(-alpha / 2);
+        qHA.x() = sin(-alpha / 2) * crossP(0);
+        qHA.y() = sin(-alpha / 2) * crossP(1);
+        qHA.z() = sin(-alpha / 2) * crossP(2);
 
         RHA = qHA.toRotationMatrix();
-        //        omega(0) = -atan2(RHA(0, 1), RHA(0, 0)); //rotation around Z-axis
+        //        eulerAcr(0) = -atan2(RHA(0, 1), RHA(0, 0)); //rotation around Z-axis
 
         eulerHA(0) = -atan2(RHA(1, 2), RHA(2, 2)); //rotation around X-axis
         eulerHA(1) = atan(RHA(0, 2) / sqrt(1 - RHA(0, 2) * RHA(0, 2))); //rotation around Y-axis
         eulerHA(2) = -atan2(RHA(0, 1), RHA(0, 0)); //rotation around Z-axis
         //        if (initCounter % 50 == 0)
-        //            debug() << "Rotation around Z0: " << omega(0);
+        //            debug() << "Rotation around Z0: " << eulerAcr(0);
     }
 }
 /**
@@ -439,20 +453,33 @@ void LawJacobian::orientationInWrist(Eigen::Vector3d posA, Eigen::Vector3d posHi
         Eigen::Vector3d crossPw = R01 * R0 * RhandOpti.transpose() * (HA0.cross(HA));
         crossPw = crossPw.normalized();
         /// for OPTITRACK quaternions
-        thetaHA = acos(HA0.dot(HA));
-        qHA.w() = cos(-thetaHA / 2);
-        qHA.x() = sin(-thetaHA / 2) * crossPw(0);
-        qHA.y() = sin(-thetaHA / 2) * crossPw(1);
-        qHA.z() = sin(-thetaHA / 2) * crossPw(2);
+        alpha = acos(HA0.dot(HA));
+        qHA.w() = cos(-alpha / 2);
+        qHA.x() = sin(-alpha / 2) * crossPw(0);
+        qHA.y() = sin(-alpha / 2) * crossPw(1);
+        qHA.z() = sin(-alpha / 2) * crossPw(2);
 
         RHA = qHA.toRotationMatrix();
-        omega(0) = atan(RHA(0, 2) / sqrt(1 - RHA(0, 2) * RHA(0, 2))); //rotation around Y-axis
-        omega(1) = -atan2(RHA(0, 1), RHA(0, 0)); //rotation around Z-axis
+        thetaHA(0) = atan(RHA(0, 2) / sqrt(1 - RHA(0, 2) * RHA(0, 2))); //rotation around Y-axis
+        thetaHA(1) = -atan2(RHA(0, 1), RHA(0, 0)); //rotation around Z-axis
         if (initCounter % 50 == 0) {
             //            debug() << "HA0w: " << HA0(0) << ";" << HA0(1) << ";" << HA0(2);
             //            debug() << "RHA wrist: " << RHA(0, 0) << RHA(0, 1);
-            //            debug() << "Rotation around Z1: " << omega(1);
+            //            debug() << "Rotation around Z1: " << thetaHA(1);
         }
+    }
+}
+
+void LawJacobian::eulerAcromion(Eigen::Quaterniond qHand, Eigen::Quaterniond qAcr, int initCounter)
+{
+    Eigen::Quaterniond q = qHand.conjugate() * qAcr * qAcr0.conjugate() * qHand;
+    RAcr = R0.transpose() * q.toRotationMatrix() * R0;
+    eulerAcr(0) = -atan2(RAcr(1, 2), RAcr(2, 2)); //rotation around X-axis
+    eulerAcr(1) = atan(RAcr(0, 2) / sqrt(1 - RAcr(0, 2) * RAcr(0, 2))); //rotation around Y-axis
+    eulerAcr(2) = -atan2(RAcr(0, 1), RAcr(0, 0)); //rotation around Z-axis
+
+    if (initCounter % 50 == 0) {
+        debug() << "eulerAcr: " << eulerAcr(0) * 180 / M_PI << "; " << eulerAcr(1) * 180 / M_PI << "; " << eulerAcr(2) * 180 / M_PI;
     }
 }
 
@@ -686,33 +713,19 @@ void LawJacobian::updateFramesinEE(double theta[])
  */
 void LawJacobian::computeOriginsVectors(int l[], int nbDOF)
 {
-    if (nbDOF == 2) {
-        /// UPDATE POSITIONS OF CENTERS OF FRAMES
-        OO(0, 0) = -l[0] * z(0, 0) - l[1] * y(0, 1) - l[2] * y(0, 2) - l[3] * z(0, 2);
-        OO(1, 0) = -l[0] * z(1, 0) - l[1] * y(1, 1) - l[2] * y(1, 2) - l[3] * z(0, 2);
-        OO(2, 0) = -l[0] * z(2, 0) - l[1] * y(2, 1) - l[2] * y(2, 2) - l[3] * z(0, 2);
-
-        OO(0, 1) = -l[2] * y(0, 2) - l[3] * z(0, 2);
-        OO(1, 1) = -l[2] * y(1, 2) - l[3] * z(0, 2);
-        OO(2, 1) = -l[2] * y(2, 2) - l[3] * z(0, 2);
-
-        //        debug() << "OO 02: " << OO(0, 0) << "; " << OO(1, 0) << "; " << OO(2, 0) << "\n";
-        //        debug() << "OO 12: " << OO(0, 1) << "; " << OO(1, 1) << "; " << OO(2, 1) << "\n";
-    }
-
     if (nbDOF == 3) {
         /// UPDATE POSITIONS OF CENTERS OF FRAMES
-        OO(0, 0) = (l[0] + l[1]) * z(0, 1) + l[2] * x(0, 3);
-        OO(1, 0) = (l[0] + l[1]) * z(1, 1) + l[2] * x(1, 3);
-        OO(2, 0) = (l[0] + l[1]) * z(2, 1) + l[2] * x(2, 3);
+        OO(0, 0) = -l[0] * x(0, 0) - (l[1] + l[2]) * z(0, 1) - l[3] * y(0, 3);
+        OO(1, 0) = -l[0] * x(1, 0) - (l[1] + l[2]) * z(1, 1) - l[3] * y(1, 3);
+        OO(2, 0) = -l[0] * x(2, 0) - (l[1] + l[2]) * z(2, 1) - l[3] * y(2, 3);
 
-        OO(0, 1) = (l[0] + l[1]) * z(0, 1) + l[2] * x(0, 3);
-        OO(1, 1) = (l[0] + l[1]) * z(1, 1) + l[2] * x(1, 3);
-        OO(2, 1) = (l[0] + l[1]) * z(2, 1) + l[2] * x(2, 3);
+        OO(0, 1) = -l[2] * z(0, 1) - l[3] * y(0, 3);
+        OO(1, 1) = -l[2] * z(1, 1) - l[3] * y(1, 3);
+        OO(2, 1) = -l[2] * z(2, 1) - l[3] * y(2, 3);
 
-        OO(0, 2) = l[2] * x(0, 3);
-        OO(1, 2) = l[2] * x(1, 3);
-        OO(2, 2) = l[2] * x(2, 3);
+        OO(0, 2) = -l[3] * y(0, 3);
+        OO(1, 2) = -l[3] * y(1, 3);
+        OO(2, 2) = -l[3] * y(2, 3);
 
         //        debug() << "OO 04: " << OO(0, 0) << "; " << OO(1, 0) << "; " << OO(2, 0) << "\n";
         //        debug() << "OO 14: " << OO(0, 1) << "; " << OO(1, 1) << "; " << OO(2, 1) << "\n";
@@ -763,7 +776,7 @@ void LawJacobian::scaleDisplacementHip(int _cnt)
  * @param threshold
  * @param _cnt
  */
-void LawJacobian::controlLaw_v1(Eigen::Vector3d posA, int k, int useIMU, double lambda[], double threshold[], int _cnt)
+void LawJacobian::controlLaw_v1(int useIMU, double lambda[], double k, double threshold[], int _cnt)
 {
     /// COMPUTE JACOBIAN
     for (int i = 0; i < nbLinks; i++) {
@@ -774,11 +787,7 @@ void LawJacobian::controlLaw_v1(Eigen::Vector3d posA, int k, int useIMU, double 
     //    pinvJ = pseudoinverse<Eigen::MatrixXd>(J, 1e-3);
 
     /// DAMPED LEAST SQUARE SOLUTION
-    dlsJ = (J.transpose() * J + k * k * I2).inverse() * J.transpose();
-    /// Compute pseudo inverse of J for each joint individually
-    //    for (int i = 0; i < 2; i++) {
-    //        dlsJ.block<1, 3>(i, 0) = (J.block<3, 1>(0, i)).transpose() * (J.block<3, 1>(0, i) * (J.block<3, 1>(0, i)).transpose() + k * k * I3).inverse();
-    //    }
+    dlsJ = (J.transpose() * J + k * k * I).inverse() * J.transpose();
 
     /// PROJECT DISPLACEMENT OF ACROMION IN HAND FRAME
     /// For IMU quaternion
@@ -830,28 +839,20 @@ void LawJacobian::controlLaw_v1(Eigen::Vector3d posA, int k, int useIMU, double 
     }
 }
 
-void LawJacobian::controlLaw_orientation(double k, double lambda[], double threshold[], int _cnt)
+/**
+ * @brief LawJacobian::controlLaw_orientation2DOF control law for the 2DOF prosthesis (pronosupination and elbow flex/ext)
+ * the error signal is the rotation of the hip-acromion vector
+ * @param lambda gain vector of the control
+ * @param threshold
+ * @param _cnt
+ */
+void LawJacobian::controlLaw_orientation2DOF(double lambda[], double threshold[], int _cnt)
 {
-    /// COMPUTE JACOBIAN
-    for (int i = 0; i < nbLinks; i++) {
-        J.block<3, 1>(0, i) = z.block<3, 1>(0, i);
-    }
 
-    /// PSEUDO INVERSE SOLUTION
-    //    pinvJ = pseudoinverse<Eigen::MatrixXd>(J, 1e-3);
-
-    /// DAMPED LEAST SQUARE SOLUTION
-    //    dlsJ = (J.transpose() * J + k * k * I2).inverse() * J.transpose();
-
-    //    thetaNew = dlsJ * eulerHA;
-    //    if (_cnt % 50 == 0) {
-    //        debug() << "thetaNew with dlsJ: " << thetaNew(0) << "; " << thetaNew(1);
-    //    }
-
-    thetaNew(0) = omega(0);
-    thetaNew(1) = omega(1);
+    thetaNew(0) = thetaHA(0);
+    thetaNew(1) = thetaHA(1);
     if (_cnt % 50 == 0) {
-        debug() << "thetaNew with I2: " << omega(0) << "; " << omega(1);
+        debug() << "thetaNew with I2: " << thetaHA(0) << "; " << thetaHA(1);
     }
 
     /// DEADZONE
@@ -890,75 +891,24 @@ void LawJacobian::controlLaw_orientation(double k, double lambda[], double thres
 }
 
 /**
- * @brief LawJacobian::controlLaw_v2 position and orientation separated with two different jacobians. Elbow(1DOF) -> position, wrist(1 or 2DOF) -> orientation.
- * @param k
- * @param lambda
+ * @brief LawJacobian::controlLaw_orientation3DOF delta = Euler angles sequence of acromion, expressed in hand frame
+ * @param lambda gain
  * @param threshold
  * @param _cnt
  */
-void LawJacobian::controlLaw_v2(int k, double lambda[], double threshold[], int _cnt)
+void LawJacobian::controlLaw_orientation3DOF(double lambda[], double k, double threshold[], int _cnt)
 {
-    // Jacobian matrix for position control, taking only elbow into account
-    Jp.block<3, 1>(0, 1) = z.block<3, 1>(0, nbLinks).cross(OO.block<3, 1>(0, nbLinks));
-    // Jacobian matrix for orientation control, taking only wrist into account
-    for (int i = 0; i < nbLinks - 1; i++) {
-        Jo.block<3, 1>(0, i) = z.block<3, 1>(0, i);
+    /// COMPUTE JACOBIAN
+    for (int i = 0; i < nbLinks; i++) {
+        J.block<3, 1>(0, i) = z.block<3, 1>(0, i);
     }
     /// DAMPED LEAST SQUARE SOLUTION
-    dlsJp = Jp.transpose() * (Jp * Jp.transpose() + k * k * I3).inverse();
-    dlsJo = Jo.transpose() * (Jo * Jo.transpose() + k * k * I3).inverse();
-    // wrist angles
-    thetaNew.block<nbLinks - 1, 1>(0, 0) = dlsJo * eulerT;
-    // OR other version for wrist
-    thetaNew(0) = eulerT(2); // rotation around Zhand
-    thetaNew(1) = eulerT(0); // rotation around Xhand
+    dlsJ = (J.transpose() * J + k * k * I).inverse() * J.transpose();
 
-    // elbow angle
-    delta = R0 * Rhand * Rhip.transpose() * (posA0inHip - posAinHip);
-    thetaNew(nbLinks) = dlsJp * delta;
+    /// COMPUTE ANG. VELOCITIES
+    thetaNew = dlsJ * eulerAcr;
 
-    // deadzone
-    for (int i = 0; i < nbLinks; i++) {
-        if (abs(thetaNew(i)) < threshold[i])
-            thetaNew(i) = 0;
-        else if (thetaNew(i) >= threshold[i])
-            thetaNew(i) = thetaNew(i) - threshold[i];
-        else if (thetaNew(i) <= -threshold[i])
-            thetaNew(i) = thetaNew(i) + threshold[i];
-    }
-    // Angular velocities
-    for (int i = 0; i < nbLinks; i++) {
-        thetaDot(i) = lambda[i] * thetaNew(i);
-        // speed limits
-        if (abs(thetaDot(i)) > 60 * M_PI / 180) {
-            thetaDot(i) = thetaDot(i) / abs(thetaDot(i)) * 60 * M_PI / 180;
-        }
-    }
-}
-
-/**
- * @brief LawJacobian::controlLaw_v3 each DOF is taken as independant. delta = angular velocity of the trunk expressed at acromion point
- * @param lt trunk length
- * @param lsh neck-> shoulder length
- * @param k
- * @param lambda
- * @param threshold
- * @param _cnt
- */
-void LawJacobian::controlLaw_v3(int lt, int lsh, int k, double lambda[], double threshold[], int _cnt)
-{
-    for (int i = 0; i < nbLinks; i++) {
-        J.block<3, 1>(0, i) = z.block<3, 1>(0, i).cross(OO.block<3, 1>(0, i));
-    }
-    for (int i = 0; i < nbLinks; i++) {
-        dlsJ.block<1, 3>(i, 0) = (J.block<3, 1>(0, i)).transpose() * (J.block<3, 1>(0, i) * (J.block<3, 1>(0, i)).transpose() + k * k * I3).inverse();
-    }
-
-    IO = R0 * Rhand * Rtrunk.transpose() * (lt * yref + lsh * xref);
-    delta = (-eulerT).cross(R0 * Rhand * Rtrunk.transpose() * (lt * yref + lsh * xref));
-    thetaNew = dlsJ * delta;
-
-    // deadzone
+    /// DEADZONE
     for (int i = 0; i < nbLinks; i++) {
         if (abs(thetaNew(i)) < threshold[i])
             thetaNew(i) = 0;
@@ -968,15 +918,22 @@ void LawJacobian::controlLaw_v3(int lt, int lsh, int k, double lambda[], double 
             thetaNew(i) = thetaNew(i) + threshold[i];
     }
 
+    /// DISPLAY DATA
     if (_cnt % 50 == 0) {
-        debug() << "delta: " << delta(0) << "; " << delta(1) << "; " << delta(2) << "\r\n";
+        //        debug() << "delta: " << delta(0) << "; " << delta(1) << "; " << delta(2) << "\r\n";
+        //        debug() << "deltaOpti: " << deltaOpti(0) << "; " << deltaOpti(1) << "; " << deltaOpti(2) << "\r\n";
+        //        debug() << "pinvJ: " << pinvJ(0, 0) << "; " << pinvJ(0, 1) << "; " << pinvJ(0, 2) << "\r\n";
         debug() << "thetaNew(after threshold, deg): ";
         for (int i = 0; i < nbLinks; i++) {
             debug() << thetaNew(i) * 180 / M_PI;
         }
+        //        debug() << "thetaNewOpti (after threshold, deg): ";
+        //        for (int i = 0; i < nbLinks; i++) {
+        //            debug() << thetaNewOpti(i) * 180 / M_PI;
+        //        }
     }
 
-    // Angular velocities
+    /// COMPUTE ANGULAR VELOCITIES
     for (int i = 0; i < nbLinks; i++) {
         thetaDot(i) = lambda[i] * thetaNew(i);
         // speed limits
@@ -1005,72 +962,6 @@ void LawJacobian::scaleDisplacementIMU(int lt, int _cnt)
     }
 }
 
-/**
- * @brief LawJacobian::controlLaw_v4 elbow + wrist pronation solved with 2DOF model
- * wrist flexion = angle around hand z0-axis due to shoulder rotation w/r to the trunk
- * @param lt
- * @param lsh
- * @param k
- * @param lambda
- * @param threshold
- * @param _cnt
- */
-void LawJacobian::controlLaw_v4(int lt, int lsh, int k, double lambda[], double threshold[], int _cnt)
-{
-    // jacobian only for 2DOF
-    for (int i = 0; i < 2; i++) {
-        J.block<3, 1>(0, i) = z.block<3, 1>(0, i).cross(OO.block<3, 1>(0, i));
-    }
-    for (int i = 0; i < 2; i++) {
-        dlsJ.block<1, 3>(i, 0) = (J.block<3, 1>(0, i)).transpose() * (J.block<3, 1>(0, i) * (J.block<3, 1>(0, i)).transpose() + k * k * I3).inverse();
-    }
-
-    // delta = displacement of the sternum
-    //    delta = R0 * Rhand * lt * (Ytrunk0 - Ytrunk);
-    delta = R0 * Rhand * disp; // backward displacements of the trunk are penalized
-
-    // delta = ang. velocity of the trunk expressed at acromion;
-    //    IO = R0 * Rhand * Rtrunk.transpose() * (lt * yref + lsh * xref);
-    //    delta = (-eulerT).cross(R0 * Rhand * Rtrunk.transpose() * (lt * yref)); // + lsh * xref));
-
-    if (nbLinks == 2) { // no wrist flexion
-        thetaNew = dlsJ * delta;
-    } else if (nbLinks == 3) { // wrist flexion -> from shoulder rotation
-        thetaNew.block<2, 1>(1, 0) = dlsJ * delta;
-        thetaNew(0) = eulerA(3);
-    }
-
-    // wrist pronosup control with forearm rotation
-    //thetaNew(0) = -atan(Rhand_rel(0, 2) / sqrt(1 - Rhand_rel(0, 2) * Rhand_rel(0, 2))); //rotation around Y-axis
-
-    // deadzone
-    for (int i = 0; i < nbLinks; i++) {
-        if (abs(thetaNew(i)) < threshold[i])
-            thetaNew(i) = 0;
-        else if (thetaNew(i) >= threshold[i])
-            thetaNew(i) = thetaNew(i) - threshold[i];
-        else if (thetaNew(i) <= -threshold[i])
-            thetaNew(i) = thetaNew(i) + threshold[i];
-    }
-
-    if (_cnt % 50 == 0) {
-        //        debug() << "delta: " << delta(0) << "; " << delta(1) << "; " << delta(2) << "\r\n";
-        debug() << "thetaNew(after threshold, deg): ";
-        for (int i = 0; i < nbLinks; i++) {
-            debug() << thetaNew(i) * 180 / M_PI;
-        }
-    }
-
-    // Angular velocities
-    for (int i = 0; i < nbLinks; i++) {
-        thetaDot(i) = lambda[i] * thetaNew(i);
-        // speed limits
-        if (abs(thetaDot(i)) > 60 * M_PI / 180) {
-            thetaDot(i) = thetaDot(i) / abs(thetaDot(i)) * 60 * M_PI / 180;
-        }
-    }
-}
-
 void LawJacobian::writeDebugData(double d[], double theta[])
 {
     for (int i = 0; i < nbLinks; i++) {
@@ -1078,28 +969,25 @@ void LawJacobian::writeDebugData(double d[], double theta[])
         d[i + nbLinks] = thetaNew(i);
         d[i + 2 * nbLinks] = thetaDot(i);
     }
-    //    for (int i = 0; i < nbLinks; i++) {
-    //        for (int j = 0; j < 3; j++) {
-    //            d[3 * nbLinks + j + 3 * i] = OO(j, i);
-    //        }
-    //    }
-
-    d[3 * nbLinks] = thetaHA;
-    d[3 * nbLinks + 1] = qHA.w();
-    d[3 * nbLinks + 2] = qHA.x();
-    d[3 * nbLinks + 3] = qHA.y();
-    d[3 * nbLinks + 4] = qHA.z();
+    for (int i = 0; i < nbLinks; i++) {
+        for (int j = 0; j < 3; j++) {
+            d[3 * nbLinks + j + 3 * i] = J(j, i);
+        }
+    }
 
     for (int j = 0; j < 3; j++) {
-        d[6 * nbLinks + j] = HA(j);
+        d[6 * nbLinks + 3 + j] = dispOpti(j);
+    }
+    for (int j = 0; j < 3; j++) {
+        d[6 * nbLinks + 6 + j] = deltaOpti(j);
+    }
+    for (int j = 0; j < 3; j++) {
+        d[6 * nbLinks + 9 + j] = eulerAcr(j);
+    }
+    for (int j = 0; j < 3; j++) {
+        d[6 * nbLinks + 12 + j] = posAinHipOpti(j);
     }
     for (int j = 0; j < 2; j++) {
-        d[6 * nbLinks + 3 + j] = omega(j);
-    }
-    for (int j = 0; j < 3; j++) {
-        d[6 * nbLinks + 6 + j] = posA0(j);
-    }
-    for (int j = 0; j < 3; j++) {
-        d[6 * nbLinks + 9 + j] = eulerHA(j);
+        d[6 * nbLinks + 15 + j] = thetaHA(j);
     }
 }

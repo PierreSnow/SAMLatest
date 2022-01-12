@@ -90,20 +90,22 @@ void SAManager::fill_menus()
     // _main_menu->add_submenu_from_user(_vc);
     _main_menu->add_submenu_from_user(_rm);
     _main_menu->add_submenu_from_user(_mr);
+    _main_menu->add_submenu_from_user(_mo);
     _main_menu->add_submenu_from_user(_imu);
     //    _main_menu->add_submenu_from_user(_opti);
     _main_menu->add_submenu_from_user(_demo);
-    _main_menu->add_submenu_from_user(_testimu);
+    _main_menu->add_submenu_from_user(_test);
+    _main_menu->add_submenu_from_user(_hololens);
     // _main_menu->add_submenu_from_user(_demoimu);
     // _main_menu->add_submenu_from_user(_pb);
     _main_menu->add_submenu_from_user(_myo2);
     _main_menu->add_submenu_from_user(_jfOpti);
     _main_menu->add_submenu_from_user(_jfOptiOrientation);
-    // _main_menu->add_submenu_from_user(_jfIMU4);
     // _main_menu->add_submenu_from_user(_recordData);
     _main_menu->add_submenu_from_user(_bretelles);
     _main_menu->add_submenu_from_user(_robot->joints.epos1);
     _main_menu->add_submenu_from_user(_robot->joints.epos2);
+    _main_menu->add_submenu_from_user(_robot->sensors.touchsensor);
 
     _main_menu->activate();
 }
@@ -131,6 +133,10 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) {
     }
     try {
+        _mo = std::make_unique<MatlabOptimization>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
         _opti = std::make_unique<CompensationOptitrack>(_robot);
     } catch (std::exception&) {
     }
@@ -155,28 +161,19 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) {
     }
     try {
-        _testimu = std::make_unique<Test>(_robot);
+        _test = std::make_unique<Test>(_robot);
     } catch (std::exception&) {
     }
-
+    try {
+        _hololens = std::make_unique<Hololens>(_robot);
+    } catch (std::exception&) {
+    }
     try {
         _jfOpti = std::make_unique<JacobianFormulationOpti>(_robot);
     } catch (std::exception&) {
     }
     try {
         _jfOptiOrientation = std::make_unique<JFOptiOrientation>(_robot);
-    } catch (std::exception&) {
-    }
-    //    try {
-    //        _jfIMU1 = std::make_unique<JacobianFormulationIMU>(_robot);
-    //    } catch (std::exception&) {
-    //    }
-    //    try {
-    //        _jfIMU3 = std::make_unique<JFIMU_v3>(_robot);
-    //    } catch (std::exception&) {
-    //    }
-    try {
-        _jfIMU4 = std::make_unique<JFIMU_v4>(_robot);
     } catch (std::exception&) {
     }
     try {

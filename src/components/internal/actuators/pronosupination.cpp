@@ -18,3 +18,9 @@ void PronoSupination::set_velocity_safe(double deg_s)
 {
     set_velocity(deg_s);
 }
+
+void PronoSupination::calibrate()
+{
+    set_encoder_position(0);
+    set_calibrated(true);
+}
