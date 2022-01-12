@@ -155,7 +155,7 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) {
     }
     try {
-        _testimu = std::make_unique<TestIMU>(_robot);
+        _testimu = std::make_unique<Test>(_robot);
     } catch (std::exception&) {
     }
 

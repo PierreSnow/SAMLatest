@@ -68,7 +68,7 @@ sam_src = [
     'src/control/read_adc.cpp',
     'src/control/recorddata.cpp',
     'src/control/remote_computer_control.cpp',
-    'src/control/test_imu.cpp',
+    'src/control/test.cpp',
     'src/control/voluntary_control.cpp',
     'src/sam/sam.cpp',
     'src/sam/samanager.cpp',

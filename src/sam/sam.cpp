@@ -61,7 +61,7 @@ Joints::Joints()
         if (!hand_taska) {
             hand_quantum = Components::make_component<QuantumHand>("quantum_hand");
         } else {
-            //hand_taska->start();
+            hand_taska->connect("88:6B:0F:A6:68:1D");
         }
     }
 
