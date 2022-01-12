@@ -142,7 +142,7 @@ namespace CANopen
 
 	bool Socket::send(CANopen::Message msg)
 	{
-		struct can_frame frame;
+		//struct can_frame frame;
 		int32_t n = -1;
 		//std::unique_lock lock(socket_mutex_);
 		n = write(socket_fd_, &msg , sizeof(struct can_frame));
@@ -176,8 +176,9 @@ namespace CANopen
 		}
 		std::cout << "0x%03X [%d] " << frame.can_id << frame.can_dlc;
 		for (int i = 0; i < frame.can_dlc; i++)
-			std::cout <<"%02X ",frame.data[i];
+			std::cout <<"%02X " << frame.data[i];
 		std::cout << std::endl;
+        return nbytes;
 	}
 
     int Socket::read(Message & ans)

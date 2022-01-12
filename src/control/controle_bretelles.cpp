@@ -81,7 +81,7 @@ bool ControleBretelles::setup()
 void ControleBretelles::loop(double, clock::time_point)
 {
     static double pronoSupEncoder = 0;
-    int keyStatus = _robot->sensors.touchsensor->readKeyStatus();
+    // int keyStatus = _robot->sensors.touchsensor->readKeyStatus();
     static int prev_pin_status_value = 1;
     while (_socket.available()) {
         std::vector<std::byte> buf = _socket.receive();

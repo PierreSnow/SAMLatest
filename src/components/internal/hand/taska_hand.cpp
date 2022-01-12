@@ -132,7 +132,6 @@ std::vector<std::byte> TaskaHand::send(std::vector<std::byte> msg)
 {
     int to = 500;
     std::vector<std::byte> ans;
-    int n = 0;
 
     _sp.take_ownership();
     _sp.read_all();

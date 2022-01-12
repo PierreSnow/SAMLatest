@@ -90,13 +90,7 @@ void pushButtons::loop(double, clock::time_point time)
 
     double timeWithDelta = (time - _start_time).count();
 
-    double debugData[40];
-
     static std::unique_ptr<MyoControl::Classifier> myocontrol;
-
-    static int control_mode = 0;
-    static int counter_auto_control = 0, move_elbow_counter = 0;
-    static const int max_acc_change_mode = 15;
 
     static const unsigned int counts_after_mode_change = 15;
     static const unsigned int counts_cocontraction = 5;
@@ -191,7 +185,7 @@ void pushButtons::loop(double, clock::time_point time)
 
 #if OPTITRACK
         _file << ' ' << data.nRigidBodies;
-        for (int i = 0; i < data.nRigidBodies; i++) {
+        for (unsigned int i = 0; i < data.nRigidBodies; i++) {
             _file << ' ' << data.rigidBodies[i].ID << ' ' << data.rigidBodies[i].bTrackingValid << ' ' << data.rigidBodies[i].fError;
             _file << ' ' << data.rigidBodies[i].qw << ' ' << data.rigidBodies[i].qx << ' ' << data.rigidBodies[i].qy << ' ' << data.rigidBodies[i].qz;
             _file << ' ' << data.rigidBodies[i].x << ' ' << data.rigidBodies[i].y << ' ' << data.rigidBodies[i].z;

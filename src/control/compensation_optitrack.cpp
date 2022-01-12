@@ -6,6 +6,8 @@
 CompensationOptitrack::CompensationOptitrack(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("compensation_optitrack", 0.0167)
     , _robot(robot)
+    , _l(0.)
+    , _pinArduino(0)
     , _lt("lt(cm)", BaseParam::ReadWrite, this, 40)
     , _lua("lua(cm)", BaseParam::ReadWrite, this, 30)
     , _lfa("lfa(cm)", BaseParam::ReadWrite, this, 20)
@@ -13,8 +15,6 @@ CompensationOptitrack::CompensationOptitrack(std::shared_ptr<SAM::Components> ro
     , _lambdaWPS("lambda wrist PS", BaseParam::ReadWrite, this, 0)
     , _thresholdE("threshold E", BaseParam::ReadWrite, this, 5)
     , _thresholdWPS("threshold WPS", BaseParam::ReadWrite, this, 5)
-    , _l(0.)
-    , _pinArduino(0)
 {
     if (!check_ptr(_robot->joints.elbow_flexion)) { // _robot->sensors.yellow_imu, _robot->sensors.white_imu, _robot->sensors.optitrack)) {
         throw std::runtime_error("Optitrack Compensation is missing components");
@@ -537,7 +537,7 @@ void CompensationOptitrack::on_def()
         debug() << buf;
 
         std::istringstream ts(buf);
-        int tmp;
+        //        int tmp;
 
         //        ts >> tmp;
         //        _Lua = tmp;

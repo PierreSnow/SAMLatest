@@ -94,7 +94,7 @@ void Cybathlon::readAllADC() //Optimized function to read all 6 electrodes
         ADS1015_REG_CONFIG_OS_SINGLE; // Set 'start single-conversion' bit
 
     uint16_t config_c0 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_0; //for channel 0
-    uint16_t config_c1 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_1; //for channel 1
+    //uint16_t config_c1 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_1; //for channel 1
     uint16_t config_c2 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_2; //for channel 2
     uint16_t config_c3 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_3; //for channel 3
 
@@ -260,7 +260,7 @@ void Cybathlon::processTouch()
             etatCourant = 2;
         else if (keyStatus != 8)
             etatCourant = 17;
-            previous = 8;
+        previous = 8;
         break;
     case 2:
         if (keyStatus==2)
@@ -288,7 +288,7 @@ void Cybathlon::processTouch()
             etatCourant = 6;
         else if (keyStatus != 2)
             etatCourant = 17;
-            previous = 2;
+        previous = 2;
         break;
     case 6:
         if (keyStatus==8)
@@ -316,7 +316,7 @@ void Cybathlon::processTouch()
             etatCourant = 10;
         else if (keyStatus != 1)
             etatCourant = 17;
-            previous = 1;
+        previous = 1;
         break;
     case 10:
         if (keyStatus==4)
@@ -344,7 +344,7 @@ void Cybathlon::processTouch()
             etatCourant = 14;
         else if (keyStatus != 4)
             etatCourant = 17;
-            previous = 4;
+        previous = 4;
         break;
     case 14:
         if (keyStatus==1)

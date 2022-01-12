@@ -77,8 +77,6 @@ void RecordData::loop(double, clock::time_point time)
     _robot->sensors.optitrack->update();
     optitrack_data_t data = _robot->sensors.optitrack->get_last_data();
 
-    double debugData[40];
-
     /// WRITE FILE HEADERS
     if (_need_to_write_header) {
         _file << " time,";

@@ -119,7 +119,7 @@ bool MatlabOptimization::setup()
     _lambda[1] = 2;
     _threshold[0] = 5;
     _threshold[1] = 5;
-    for (int i = 0; i < sizeof(_qd) / sizeof(*_qd); i++) {
+    for (unsigned int i = 0; i < sizeof(_qd) / sizeof(*_qd); i++) {
         _qd[i] = 400.;
     }
     // OPEN AND NAME DATA FILE
@@ -163,7 +163,6 @@ void MatlabOptimization::loop(double, clock::time_point time)
     static double elbowEncoder = 0;
     static double tmpEncoder = 0;
 
-    int init_cnt = 10;
     double timeWithDelta = (time - _start_time).count();
     //    std::cout << timeWithDelta << std::endl;
 
@@ -282,7 +281,7 @@ void MatlabOptimization::listenMatlab()
 
         std::cout << buf << std::endl;
         std::istringstream ts(buf);
-        for (int i = 0; i < (sizeof(_qd) / sizeof(*_qd)); i++) {
+        for (unsigned int i = 0; i < (sizeof(_qd) / sizeof(*_qd)); i++) {
             ts >> _qd[i];
         }
     }

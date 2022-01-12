@@ -87,7 +87,7 @@ void VoluntaryControl::loop(double, clock::time_point)
     if (_need_to_write_header) {
         //        _file.write("period, btnUp, btnDown, beta");
         _file << "period, btnUp, btnDown, wristAngle";
-        for (int i = 0; i < data.nRigidBodies; i++) {
+        for (unsigned int i = 0; i < data.nRigidBodies; i++) {
             _file << ", ID, bTrackingValid, fError, qw, qx, qy, qz, x, y, z";
         }
         _file << std::endl;
