@@ -14,11 +14,11 @@ namespace CANopen
 	Socket::Socket(std::string can_name)
 		: ifname_(can_name)
 	{
-		/*if ((socket_fd_ = socket(PF_CAN, SOCK_RAW, CAN_RAW)) < 0)
+		if ((socket_fd_ = socket(PF_CAN, SOCK_RAW, CAN_RAW)) < 0)
 		{
 			std::cout << "Error while opening socket: " << strerror(errno) << std::endl;
 			throw std::runtime_error("Error while opening socket");
-		}*/
+		}
 
 		/*if (fcntl(socket_fd_, F_SETFL, O_NONBLOCK) < 0)
 		{
@@ -40,7 +40,7 @@ namespace CANopen
 		}
 		else
 		{
-			std::cout << "closing" << std::endl;
+			//std::cout << "closing" << std::endl;
 			return 0;
 		}
 	}
@@ -56,7 +56,7 @@ namespace CANopen
 
 	int Socket::bind()
 	{
-		/*struct ifreq ifr;
+		struct ifreq ifr;
 		strcpy(ifr.ifr_name, "can0");
 		if (ioctl(socket_fd_, SIOCGIFINDEX, &ifr) < 0)
 		{
@@ -74,7 +74,7 @@ namespace CANopen
 				std::cout << "Failed to bind socket: " << strerror(errno) << std::endl;
 				return -errno;
 			}
-		}*/
+		}
 		return 0;
 	}
 
@@ -142,10 +142,10 @@ namespace CANopen
 
 	bool Socket::send(CANopen::Message msg)
 	{
-		//struct can_frame frame;
+		struct can_frame cf = msg;
 		int32_t n = -1;
 		//std::unique_lock lock(socket_mutex_);
-		n = write(socket_fd_, &msg , sizeof(struct can_frame));
+		n = write(socket_fd_, &cf , sizeof(struct can_frame));
 		std::cout << n << std::endl;
 		std::cout << static_cast<ssize_t>(sizeof(struct can_frame)) << std::endl;
 
@@ -159,8 +159,6 @@ namespace CANopen
 		{
 			std::cout << "envoi ok" << std::endl;
 		}
-		
-		close();
 
 		return 0;		
 	}

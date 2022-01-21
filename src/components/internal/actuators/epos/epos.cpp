@@ -109,6 +109,10 @@ bool EPOS::SetState(State State){
 
 bool EPOS::SetEnableState(){
     if (writeControlWord(0x06)) {
+            auto t1 = std::chrono::steady_clock::now();
+            while(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t1).count() < 1) {
+                //just wait for 1ms
+            }
         return SetState(State::EnableState);
     }
     return false;

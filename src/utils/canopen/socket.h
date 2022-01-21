@@ -29,8 +29,6 @@ public:
 private:
   int socket_fd_; //file descriptor
   std::mutex socket_mutex_;
-  //std::mutex socket_cv_mutex_;
-  //std::condition_variable socket_cv_;
 
   std::string ifname_; // CAN interface name
 

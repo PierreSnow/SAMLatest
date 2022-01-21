@@ -7,6 +7,11 @@ ActuatorEPOS::ActuatorEPOS(std::string name)
     , MenuUser("", "", [this]() { on_exit(); })
     , _name(name)
 {
+    _menu->add_item("s", "Stop", [this](std::string) { SetQuickStopState(); });
+    _menu->add_item("ppm", "Profile Position Mode", [this](std::string args) {ActivateProfilePositionMode(); SetEnableState();});
+    _menu->add_item("g", "Go to", [this](std::string args) {if (args.length() > 0) {MoveToPosition(std::stoi(args)); }});
+    _menu->add_item("pvm", "Profile Velocity Mide", [this](std::string args) {ActivateProfileVelocityMode(); SetEnableState();});
+    _menu->add_item("v", "Set velocity", [this](std::string args) {if (args.length() > 0) {MoveWithVelocity(std::stoi(args));}});
 }
 
 void ActuatorEPOS::on_exit()

@@ -82,8 +82,7 @@ Joints::Joints()
         }
     }
 
-   epos1 = Components::make_component<TestEPOS>("epos1", "epos1", "CAN0", 2);
-   //epos2 = Components::make_component<TestEPOS>("epos2", "epos2", "USB1", 1);
+    moteur_test = Components::make_component<MoteurTest>("moteur_test");
 }
 
 Components::Components()

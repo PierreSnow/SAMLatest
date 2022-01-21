@@ -7,14 +7,6 @@
 #include "utils/canopen/nmt.h"
 #include <string.h>
 
-#ifndef MMC_SUCCESS
-    #define MMC_SUCCESS 0
-#endif
-
-#ifndef MMC_FAILED
-    #define MMC_FAILED 1
-#endif
-
 class EPOS {
 public:
 
@@ -64,7 +56,7 @@ public:
     bool ActivateProfilePositionMode();
     bool SetPositionProfile(uint32_t ProfileVelocity, uint32_t ProfileAcceleration, uint32_t ProfileDEceleration);
     bool GetPositionProfile(uint32_t & ProfileVelocity, uint32_t & ProfileAcceleration, uint32_t & ProfileDEceleration);
-    bool MoveToPosition(int32_t TargetPosition, bool Absolute, bool Immediately=true);
+    bool MoveToPosition(int32_t TargetPosition, bool Absolute=true, bool Immediately=true);
     bool GetTargetPosition(int32_t & TargetPosition);
     bool HaltPositionMovement();
 

@@ -24,10 +24,6 @@ SAManager::~SAManager()
     _menu_mqtt_binding->show_message("Exited gracefully.");
     if (_robot->user_feedback.leds)
         _robot->user_feedback.leds->set(LedStrip::none, 11);
-    if (_robot->joints.epos1)
-        _robot->joints.epos1->CloseDevice();
-    if (_robot->joints.epos2)
-        _robot->joints.epos2->CloseDevice();   
     _robot->mosfet_gpio = false;
     //    if (_robot->joints.elbow_flexion) {
     //        _robot->joints.elbow_flexion->move_to(0, 20);
@@ -87,6 +83,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_robot->joints.hand);
     _main_menu->add_submenu_from_user(_robot->joints.hand_quantum);
     _main_menu->add_submenu_from_user(_robot->joints.hand_taska);
+    _main_menu->add_submenu_from_user(_robot->joints.moteur_test);
     // _main_menu->add_submenu_from_user(_vc);
     _main_menu->add_submenu_from_user(_rm);
     _main_menu->add_submenu_from_user(_mr);
@@ -103,8 +100,6 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_jfOptiOrientation);
     // _main_menu->add_submenu_from_user(_recordData);
     _main_menu->add_submenu_from_user(_bretelles);
-    _main_menu->add_submenu_from_user(_robot->joints.epos1);
-    _main_menu->add_submenu_from_user(_robot->joints.epos2);
     _main_menu->add_submenu_from_user(_robot->sensors.touchsensor);
 
     _main_menu->activate();
