@@ -12,7 +12,7 @@ Demo::Demo(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Demo", .01)
     , _robot(robot)
 {
-    if (!check_ptr(_robot->joints.elbow_flexion, _robot->joints.wrist_pronation, _robot->joints.hand)) {
+    if (!check_ptr(_robot->joints.elbow_flexion, _robot->joints.wrist_pronation)) {
         throw std::runtime_error("Demo is missing components");
     }
 
@@ -26,7 +26,11 @@ Demo::Demo(std::shared_ptr<SAM::Components> robot)
     }
     _menu->add_item(_robot->joints.elbow_flexion->menu());
     _menu->add_item(_robot->joints.wrist_pronation->menu());
-    _menu->add_item(_robot->joints.hand->menu());
+    if (_robot->joints.hand) { //si robolimb
+        _menu->add_item(_robot->joints.hand->menu());
+    } else if (_robot->joints.hand_taska) { //si taska
+        _menu->add_item(_robot->joints.hand_taska->menu());
+    }
 }
 
 Demo::~Demo()
@@ -36,8 +40,10 @@ Demo::~Demo()
 
 bool Demo::setup()
 {
-    _robot->joints.hand->take_ownership();
-    _robot->joints.hand->init_sequence();
+    if (_robot->joints.hand) { //si robolimb
+        _robot->joints.hand->take_ownership();
+        _robot->joints.hand->init_sequence();
+    }
     _robot->joints.elbow_flexion->calibrate();
     if (_robot->joints.wrist_flexion) {
         _robot->joints.wrist_flexion->calibrate();
@@ -66,20 +72,30 @@ void Demo::loop(double, clock::time_point)
     MyoControl::Action elbow(
         "Elbow", [robot]() { robot->joints.elbow_flexion->set_velocity_safe(-35); }, [robot]() { robot->joints.elbow_flexion->set_velocity_safe(35); }, [robot]() { robot->joints.elbow_flexion->set_velocity_safe(0); });
     MyoControl::Action wrist_pronosup(
-        "Wrist rotation", [robot]() { robot->joints.wrist_pronation->set_velocity_safe(40); }, [robot]() { robot->joints.wrist_pronation->set_velocity_safe(-40); }, [robot]() { robot->joints.wrist_pronation->set_velocity_safe(0); });
+        "Wrist rotation", [robot]() { robot->joints.wrist_pronation->forward(40); }, [robot]() { robot->joints.wrist_pronation->backward(40); }, [robot]() { robot->joints.wrist_pronation->forward(0); });
     MyoControl::Action wrist_flex(
         "Wrist flexion", [robot]() { robot->joints.wrist_flexion->set_velocity_safe(20); }, [robot]() { robot->joints.wrist_flexion->set_velocity_safe(-20); }, [robot]() { robot->joints.wrist_flexion->set_velocity_safe(0); });
     MyoControl::Action shoulder(
         "Shoulder", [robot]() { robot->joints.shoulder_medial_rotation->set_velocity_safe(35); }, [robot]() { robot->joints.shoulder_medial_rotation->set_velocity_safe(-35); }, [robot]() { robot->joints.shoulder_medial_rotation->set_velocity_safe(0); });
-    MyoControl::Action hand(
-        "Hand", [robot]() { robot->joints.hand->move(TouchBionicsHand::HAND_OPENING_ALL); }, [robot]() { robot->joints.hand->move(TouchBionicsHand::HAND_CLOSING_ALL); }, [robot]() { robot->joints.hand->move(TouchBionicsHand::STOP); });
-
-    std::vector<MyoControl::Action> s1 { hand, wrist_pronosup, elbow };
+    
+    std::vector<MyoControl::Action> s1 {wrist_pronosup, elbow };
     if (_robot->joints.wrist_flexion)
         s1.insert(s1.begin() + 2, wrist_flex);
     if (_robot->joints.shoulder_medial_rotation)
         s1.push_back(shoulder);
-    std::vector<MyoControl::Action> s2 { hand, wrist_pronosup };
+    std::vector<MyoControl::Action> s2 {wrist_pronosup };
+
+    if (_robot->joints.hand) { //si robolimb
+        MyoControl::Action hand(
+            "Hand", [robot]() { robot->joints.hand->move(TouchBionicsHand::HAND_OPENING_ALL); }, [robot]() { robot->joints.hand->move(TouchBionicsHand::HAND_CLOSING_ALL); }, [robot]() { robot->joints.hand->move(TouchBionicsHand::STOP); });
+        s1.insert(s1.begin(), hand);
+        s2.insert(s2.begin(), hand);
+    } else if (_robot->joints.hand_taska) { //si taska
+        MyoControl::Action hand(
+            "Hand", [robot]() { robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1); }, [robot]() { robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2); }, [robot]() { robot->joints.hand_taska->makeContraction(TaskaHand::STOP); });
+        s1.insert(s1.begin(), hand);
+        s2.insert(s2.begin(), hand);
+    }
 
     static LedStrip::color current_color = LedStrip::none;
 
@@ -190,5 +206,8 @@ void Demo::cleanup()
     _robot->joints.elbow_flexion->move_to(0, 10);
 
     _robot->user_feedback.leds->set(LedStrip::white, 11);
-    _robot->joints.hand->release_ownership();
+
+    if (_robot->joints.hand) { //si robolimb
+        _robot->joints.hand->release_ownership();
+    }
 }
