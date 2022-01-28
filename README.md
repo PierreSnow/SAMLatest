@@ -1,62 +1,60 @@
 # SAM
 
-## QtCreator setup
+## SDK
 
-### Device
+Download the latest SDK.
 
-Tools > Options > Devices
+Install it in a /opt/sam-sdk folder :
+```
+sudo mkdir -p /opt/sam-sdk
+sudo chown $USER:$USER /opt/sam-sdk
+tar -xf arm-buildroot-linux-gnueabihf_sdk-buildroot.tar.gz --directory /opt/sam-sdk
+```
 
-Add a new `Generic Linux Device` with these parameters:
+## Ubuntu essentials
 
-- Hostname/IP address: `10.10.0.1`
-- Username: `root`
+Install ninja-build package : `sudo apt install ninja-build`
 
-### Kit
+Install meson with pip (do not use the apt package that is too old):
+```
+sudo apt install python3-pip
+pip3 install --user meson
+```
 
-Tools > Options > Kits
+## GitKraken
 
-Add the debugger: `/path/to/sdk/sysroots/x86_64-soysdk-linux/usr/bin/arm-oe-linux-gnueabi/arm-oe-linux-gnueabi-gdb`
+Download GitKraken stand-alone version from this [link](https://www.gitkraken.com/download-stand-alone?utm_source=sales&utm_medium=email&utm_campaign=Sorbonne) and install it. 
 
-Add the compiler: `/path/to/sdk/sysroots/x86_64-soysdk-linux/usr/bin/arm-oe-linux-gnueabi/arm-oe-linux-gnueabi-g++`
+Download the license for GitKraken from Sorbonne Université. 
 
-(Optional) Add CMake: `/path/to/sdk/sysroots/x86_64-soysdk-linux/usr/bin/cmake`
+At frist opening, GitKraken ask for the .dat license file, select the file previously downloaded. 
 
-Finally, create the kit: 
+Clone the SAM repo : `Clone > Clone from URL` with this URL : `https://gitlab.isir.upmc.fr/team-sam/SAM.git`
 
-- Device type: `Generic Linux Device`
-- Device: Use the one you created earlier
-- Sysroot: `/path/to/sdk/sysroots/cortexa7t2hf-neon-vfpv4-oe-linux-gnueabi`
-- Compiler: 
-  - C: `<No compiler>`
-  - C++: Use the one you created earlier
-- Debugger: Use the one you created earlier
-- (Optional) CMake Tool: Use the one you created earlier
-- CMake generator:
-  - Generator: `Unix Makefiles`
-  - Extra generator: `<none>`
-- Qt version: `None`
-  
-### CMake configuration
+![Screenshot from GitKraken for cloning with URL](/doc/GitKraken_clone.png)
 
-Projects > Build > Cmake > Add File
+If GitKraken ask you to "connect to the service", enter your ISIR id and password.
 
-![Image](/doc/images/cmake_toolchain_file.png)
+Select **Yes** to initialise submodules.
 
-Key | Value
------------- | -------------
-CMAKE_TOOLCHAIN_FILE | /path/to/sdk/sysroots/x86_64-soysdk-linux/usr/share/cmake/OEToolchainConfig.cmake
+> We need the stand-alone version as the SAM repo is a private GitLab repo and cannot be handle by the free GitKraken client. To date, the given license file is for 2021-2022 only. If we don't have a license file for the next years or if we stop using GitKraken, maybe we'll have to use a public repo (or find another solution). Git command-lines might be enough if you don't want to use GitKraken, but be careful that the /src/ux/mosquittopp folder is a submodule.
 
-Projects > Build > Cmake > Add String
 
-Key | Value
------------- | -------------
-CMAKE_TRY_COMPILE_TARGET_TYPE | STATIC_LIBRARY
+## Visual Studio Code
 
-Projects > Run > Alternate executable on device: `/opt/sam`
+### Setting up Visual Studio Code
 
-### Formatting
+Download and install Visual Studio Code : https://code.visualstudio.com/
 
-- Help > About plugins > Enable Beautifier
-- Tools > Settings > Beautifier
-  - General tab > Select `ClangFormat` and tick `Enable auto format on file save`
-  - Clang Format tab > Select `WebKit` as the predefined style
+Open Visual Studio Code.
+
+Install the Meson extension.
+
+Open the SAM folder in Visual Studio Code.
+
+### Using Visual Code
+
+Some specific commands were defined for our project in Visual Studio Code. To use them, press `Ctrl + Shift + B`. Then select :
+- Setup Meson (Use it the first time and every time the meson.build file is modified. It is also executed automatically by the Build command when needed.)
+- Build 
+- Deploy 
