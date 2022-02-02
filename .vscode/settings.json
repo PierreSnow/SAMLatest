@@ -59,7 +59,9 @@
         "complex": "cpp",
         "cstring": "cpp",
         "map": "cpp",
-        "fstream": "cpp"
+        "fstream": "cpp",
+        "can.h": "c",
+        "raw.h": "c"
     },
     "mesonbuild.configureOnOpen": true
 }
