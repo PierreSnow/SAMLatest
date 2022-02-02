@@ -94,7 +94,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_test);
     _main_menu->add_submenu_from_user(_train);
     _main_menu->add_submenu_from_user(_hololens);
-    // _main_menu->add_submenu_from_user(_demoimu);
+    _main_menu->add_submenu_from_user(_demoimu);
     // _main_menu->add_submenu_from_user(_pb);
     _main_menu->add_submenu_from_user(_myo2);
     _main_menu->add_submenu_from_user(_jfOpti);
@@ -191,10 +191,17 @@ void SAManager::autostart_demo()
     if (_robot->demo_gpio) {
         _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
     } else {
-        if (_demo) {
+        /*if (_demo) {
             _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
             _main_menu->activate_item("demo");
             _demo->start();
+        } else {
+            _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+        }*/
+        if (_train) {
+            _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+            _main_menu->activate_item("train");
+            _train->start();
         } else {
             _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
         }
