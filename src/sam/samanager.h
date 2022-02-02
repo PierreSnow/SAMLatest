@@ -17,6 +17,7 @@
 #include "control/recorddata.h"
 #include "control/remote_computer_control.h"
 #include "control/test.h"
+#include "control/training_box.h"
 #include "control/hololens.h"
 #include "control/voluntary_control.h"
 #include "sam/sam.h"
@@ -62,6 +63,7 @@ private:
     std::unique_ptr<Test> _test;
     std::unique_ptr<ControleBretelles> _bretelles;
     std::unique_ptr<Hololens> _hololens;
+    std::unique_ptr<TrainingBox> _train;
 
     std::unique_ptr<MenuBackend> _main_menu;
     std::unique_ptr<MenuMQTT> _menu_mqtt_binding;

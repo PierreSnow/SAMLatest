@@ -92,6 +92,7 @@ void SAManager::fill_menus()
     //    _main_menu->add_submenu_from_user(_opti);
     _main_menu->add_submenu_from_user(_demo);
     _main_menu->add_submenu_from_user(_test);
+    _main_menu->add_submenu_from_user(_train);
     _main_menu->add_submenu_from_user(_hololens);
     // _main_menu->add_submenu_from_user(_demoimu);
     // _main_menu->add_submenu_from_user(_pb);
@@ -157,6 +158,10 @@ void SAManager::instantiate_controllers()
     }
     try {
         _test = std::make_unique<Test>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _train = std::make_unique<TrainingBox>(_robot);
     } catch (std::exception&) {
     }
     try {
