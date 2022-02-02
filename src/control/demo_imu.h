@@ -37,6 +37,8 @@ private:
     GPIO _pin_mode2; // 0 = open-loop with buttons; 1 = ergonomic with IMU
     GPIO _pin_status; // 0 -> change status: start or stop
     bool _start; // indicates weither the loop is working
+
+    bool protoFDS = 0; //indicates if we are using the "Fête de la science" setup or another prototype
 };
 
 #endif // COMPENSATION_IMU_H

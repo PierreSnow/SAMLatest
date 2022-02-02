@@ -71,30 +71,63 @@ void DemoIMU::loop(double dt, clock::time_point time)
 
     double timeWithDelta = (time - _start_time).count();
     std::cout << timeWithDelta << std::endl;
-    // Read pin for status
-    static int prev_pin_status_value = 0;
-    int pin_status_value = _pin_status;
-    if (_start == false) {
-        action_loop_pb();
-        // do nothing by default
-        if ((pin_status_value == 0) && (prev_pin_status_value == 1)) { // putton pressed to start
-            _start = true;
-            _cnt = 0;
-            _robot->joints.wrist_pronation->set_encoder_position(0);
-            _start_time = clock::now();
+
+    if (protoFDS) {
+        // Read pin for status
+        static int prev_pin_status_value = 0;
+        int pin_status_value = _pin_status;
+        if (_start == false) {
+            action_loop_pb();
+            // do nothing by default
+            if ((pin_status_value == 0) && (prev_pin_status_value == 1)) { // putton pressed to start
+                _start = true;
+                _cnt = 0;
+                _robot->joints.wrist_pronation->set_encoder_position(0);
+                _start_time = clock::now();
+                action_loop_imu();
+            }
+            prev_pin_status_value = pin_status_value;
+        } else if (_start) {
             action_loop_imu();
+            if ((pin_status_value == 0) && (prev_pin_status_value == 1)) { // putton pressed to stop
+                _start = false;
+                _robot->joints.wrist_pronation->forward(0);
+            }
+            prev_pin_status_value = pin_status_value;
         }
-        prev_pin_status_value = pin_status_value;
-    } else if (_start) {
-        action_loop_imu();
-        if ((pin_status_value == 0) && (prev_pin_status_value == 1)) { // putton pressed to stop
-            _start = false;
-            _robot->joints.wrist_pronation->forward(0);
+    } else {
+        static int prev_pin_status_value = 0;
+        int pin_status_value = 1;
+        if (!_robot->btn1 && !_robot->btn2) {
+            pin_status_value = 0;
+        } else {
+            pin_status_value = 1;
         }
-        prev_pin_status_value = pin_status_value;
+
+        if (_start == false) {
+            action_loop_pb();
+            // do nothing by default
+            if ((pin_status_value == 0) && (prev_pin_status_value == 1)) { // putton pressed to start
+                _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+                _start = true;
+                _cnt = 0;
+                _robot->joints.wrist_pronation->set_encoder_position(0);
+                _start_time = clock::now();
+                action_loop_imu();
+            }
+            prev_pin_status_value = pin_status_value;
+        } else if (_start) {
+            action_loop_imu();
+            if ((pin_status_value == 0) && (prev_pin_status_value == 1)) { // putton pressed to stop
+                _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+                _start = false;
+                _robot->joints.wrist_pronation->forward(0);
+            }
+            prev_pin_status_value = pin_status_value;
+        }
     }
 
-    //    std::cout << std::chrono::duration_cast<std::chrono::milliseconds>(time.time_since_epoch()).count() << "ms" << std::endl;
+    std::cout << std::chrono::duration_cast<std::chrono::milliseconds>(time.time_since_epoch()).count() << "ms" << std::endl;
 }
 
 void DemoIMU::action_loop_imu()
@@ -104,7 +137,7 @@ void DemoIMU::action_loop_imu()
     // Read pin for mode
     int pin_mode_value2 = _pin_mode2;
 
-    if (pin_mode_value2 == 1) {
+    if (pin_mode_value2 == 1 || !protoFDS) {
         /// ERGONOMIC MODE
         double qFA[4];
         _robot->sensors.white_imu->get_quat(qFA);
@@ -138,21 +171,40 @@ void DemoIMU::action_loop_imu()
 
 void DemoIMU::action_loop_pb()
 {
+    if (protoFDS) {
     // Read pin for mode
-    int pin_mode_value1 = _pin_mode1;
+        int pin_mode_value1 = _pin_mode1;
 
-    if (pin_mode_value1 == 1) {
+        if (pin_mode_value1 == 1) {
+            /// OPEN-LOOP WITH PUSH BUTTONS
+            static int prev_pin_up_value = 0, prev_pin_down_value = 0;
+            int pin_down_value = _pin_down;
+            int pin_up_value = _pin_up;
+
+            /// WRIST
+            if (pin_down_value == 1 && prev_pin_down_value == 0) {
+                _robot->joints.wrist_pronation->backward(80);
+            } else if (pin_up_value == 1 && prev_pin_up_value == 0) {
+                _robot->joints.wrist_pronation->forward(80);
+            } else if ((pin_down_value == 0 && pin_up_value == 0) && (prev_pin_down_value == 1 || prev_pin_up_value == 1)) {
+                _robot->joints.wrist_pronation->forward(0);
+            }
+
+            prev_pin_down_value = pin_down_value;
+            prev_pin_up_value = pin_up_value;
+        }
+    } else {
         /// OPEN-LOOP WITH PUSH BUTTONS
         static int prev_pin_up_value = 0, prev_pin_down_value = 0;
-        int pin_down_value = _pin_down;
-        int pin_up_value = _pin_up;
 
-        /// WRIST
-        if (pin_down_value == 1 && prev_pin_down_value == 0) {
+        int pin_down_value = _robot->btn1;
+        int pin_up_value = _robot->btn2;
+
+        if (pin_down_value == 1 && pin_up_value == 0) {
             _robot->joints.wrist_pronation->backward(80);
-        } else if (pin_up_value == 1 && prev_pin_up_value == 0) {
+        } else if (pin_up_value == 1 && pin_down_value == 0) {
             _robot->joints.wrist_pronation->forward(80);
-        } else if ((pin_down_value == 0 && pin_up_value == 0) && (prev_pin_down_value == 1 || prev_pin_up_value == 1)) {
+        } else if ((pin_down_value == 0 && pin_up_value == 0) || (pin_down_value == 1 && pin_up_value == 1)) {
             _robot->joints.wrist_pronation->forward(0);
         }
 
