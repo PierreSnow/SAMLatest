@@ -23,6 +23,9 @@ Test::Test(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(_robot->joints.elbow_flexion->menu());
     _menu->add_item(_robot->joints.wrist_pronation->menu());
     _menu->add_item(_robot->joints.hand_taska->menu());
+    if (_robot->joints.wrist_flexion) {
+        _menu->add_item(_robot->joints.wrist_flexion->menu());
+    }
 
     _th[0] = 3500;
     _th[1] = 3500;
@@ -188,6 +191,9 @@ Test::~Test()
 {
     _robot->joints.elbow_flexion->forward(0);
     _robot->joints.wrist_pronation->forward(0);
+    if (_robot->joints.wrist_flexion) {
+        _robot->joints.wrist_flexion->forward(0);
+    }
     stop_and_join();
 }
 
@@ -196,6 +202,11 @@ bool Test::setup()
     if (_robot->joints.elbow_flexion->is_calibrated() == false)
         _robot->joints.elbow_flexion->calibrate();
     _robot->joints.wrist_pronation->set_encoder_position(0);
+    _robot->joints.wrist_pronation->set_calibrated(true);
+
+    if (_robot->joints.wrist_flexion) {
+        _robot->joints.wrist_flexion->calibrate();
+    }
 
     _robot->user_feedback.leds->set(LedStrip::white, 11);
 
@@ -279,22 +290,41 @@ void Test::loop(double, clock::time_point time)
             elbow_available = 1;
 
             if (_electrodes[2]>_th[2] && _electrodes[3]<_electrodes[2]+500 && _electrodes[4]<_electrodes[2] &&_electrodes[5]<_electrodes[2]+500 ) { //EMG3 activation
-                _robot->joints.elbow_flexion->set_velocity_safe(25); //Elbow flexion
+                if (_robot->joints.wrist_flexion) {
+                    _robot->joints.wrist_flexion->set_velocity_safe(20);
+                    _robot->joints.elbow_flexion->set_velocity_safe(0);
+                } else {
+                    _robot->joints.elbow_flexion->set_velocity_safe(25); //Elbow flexion
+                }
                 _robot->joints.wrist_pronation->set_velocity_safe(0);
                 colors[3] = LedStrip::LedStrip::purple;
             } else if (_electrodes[4]>_th[4] && _electrodes[2]<_electrodes[4] && _electrodes[3]<_electrodes[4] && _electrodes[5]<_electrodes[4]) { //EMG5 activation
-                _robot->joints.elbow_flexion->set_velocity_safe(-25); //Elbow extension
+                if (_robot->joints.wrist_flexion) {
+                    _robot->joints.wrist_flexion->set_velocity_safe(-20);
+                    _robot->joints.elbow_flexion->set_velocity_safe(0);
+                } else {
+                    _robot->joints.elbow_flexion->set_velocity_safe(-25); //Elbow extension
+                }
                 _robot->joints.wrist_pronation->set_velocity_safe(0);
                 colors[5] = LedStrip::LedStrip::purple;
             } else if (_electrodes[5]>_th[5] && _electrodes[2]<_electrodes[5] && _electrodes[3]<(_electrodes[5]+500) && _electrodes[4]<_electrodes[5]) { //EMG6 activation
+                if (_robot->joints.wrist_flexion) {
+                    _robot->joints.wrist_flexion->set_velocity_safe(0);
+                }
                 _robot->joints.elbow_flexion->set_velocity_safe(0);
                 _robot->joints.wrist_pronation->set_velocity_safe(127); //Wrist
                 colors[6] = LedStrip::LedStrip::purple;
             } else if (_electrodes[3]>_th[3] && _electrodes[2]<_electrodes[3] && _electrodes[4]<_electrodes[3] && (_electrodes[5]<_electrodes[3]-500)) { //EMG4 activation
+                if (_robot->joints.wrist_flexion) {
+                    _robot->joints.wrist_flexion->set_velocity_safe(0);
+                }
                 _robot->joints.elbow_flexion->set_velocity_safe(0);
                 _robot->joints.wrist_pronation->set_velocity_safe(-127); //Wrist
                 colors[4] = LedStrip::LedStrip::purple;
             } else {
+                if (_robot->joints.wrist_flexion) {
+                    _robot->joints.wrist_flexion->set_velocity_safe(0);
+                }
                 _robot->joints.elbow_flexion->set_velocity_safe(0);
                 _robot->joints.wrist_pronation->set_velocity_safe(0);
             }
@@ -305,6 +335,9 @@ void Test::loop(double, clock::time_point time)
             }
             elbow_available = 0;
             colors[5] = LedStrip::red_bright;
+            if (_robot->joints.wrist_flexion) {
+                    _robot->joints.wrist_flexion->set_velocity_safe(0);
+                }
             _robot->joints.elbow_flexion->set_velocity_safe(0);
 
             //EMG4 and EMG6 = wrist rotator
@@ -372,11 +405,20 @@ void Test::loop(double, clock::time_point time)
             elbow_available = 1;
 
             if (_electrodes[2]>_th[2] && _electrodes[3]<_electrodes[2]+500 && _electrodes[4]<_electrodes[2] && _electrodes[5]<_electrodes[2]+500 ) { //EMG3 activation
-                _robot->joints.elbow_flexion->set_velocity_safe(25); //Elbow flexion
+                if (_robot->joints.wrist_flexion) {
+                    _robot->joints.wrist_flexion->set_velocity_safe(20);
+                    _robot->joints.elbow_flexion->set_velocity_safe(0);
+                } else {
+                    _robot->joints.elbow_flexion->set_velocity_safe(25); //Elbow flexion
+                }
                 colors[3] = LedStrip::LedStrip::purple;
             } else if (_electrodes[4]>_th[4] && _electrodes[2]<_electrodes[4] && _electrodes[3]<_electrodes[4] && _electrodes[5]<_electrodes[4]) { //EMG5 activation
-                _robot->joints.elbow_flexion->set_velocity_safe(-25); //Elbow extension
-                colors[5] = LedStrip::LedStrip::purple;
+                if (_robot->joints.wrist_flexion) {
+                    _robot->joints.wrist_flexion->set_velocity_safe(-20);
+                    _robot->joints.elbow_flexion->set_velocity_safe(0);
+                } else {
+                    _robot->joints.elbow_flexion->set_velocity_safe(-25); //Elbow extension
+                }                colors[5] = LedStrip::LedStrip::purple;
             } /* else {
                 _robot->joints.elbow_flexion->set_velocity_safe(0);
             } */
@@ -387,6 +429,9 @@ void Test::loop(double, clock::time_point time)
             }
             elbow_available = 0;
             colors[5] = LedStrip::red_bright;
+            if (_robot->joints.wrist_flexion) {
+                _robot->joints.wrist_flexion->set_velocity_safe(0);
+            }
             _robot->joints.elbow_flexion->set_velocity_safe(0);
         }
     }
@@ -409,6 +454,9 @@ void Test::cleanup()
     _robot->joints.wrist_pronation->forward(0);
     _robot->joints.wrist_pronation->set_velocity_safe(0);
     _robot->joints.elbow_flexion->set_velocity_safe(0);
+    if (_robot->joints.wrist_flexion) {
+        _robot->joints.wrist_flexion->set_velocity_safe(0);
+    }
     _robot->user_feedback.leds->set(LedStrip::white, 11);
     _file.close();
 }
