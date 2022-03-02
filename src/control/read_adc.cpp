@@ -108,18 +108,37 @@ void ReadADC::loop(double, clock::time_point time)
 {
     double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - _start_time).count();
 
-    readAllADC();
-
-    //Publish EMG values with MQTT
     for (uint16_t i = 0; i < _n_electrodes; i++) {
-        _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(_electrodes[i]));
-        std::cout << _electrodes[i] << "\t";
+        _electrodes[i]=0;
     }
-    std::cout << std::endl;
+
+    if (_robot->sensors.myoband) {
+        if (_robot->sensors.myoband->connected()) {
+            std::vector<int32_t> rms = _robot->sensors.myoband->get_emgs_rms();
+            if (rms.size() < 8)
+                return;
+            for (uint16_t i = 0; i < _n_electrodes; i++) {
+                _electrodes[i]=rms[i];
+            }
+        } else {
+            readAllADC();
+        }
+    }
+
+    //Publish EMG values with MQTT and terminal
+    static bool publish = 1;
+    if (publish) {
+        for (uint16_t i = 0; i < _n_electrodes; i++) {
+            _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(_electrodes[i]));
+            std::cout << _electrodes[i] << "\t";
+        }
+        std::cout << std::endl;
+    }
+    publish = !publish;
 
     // Write in .txt file
     if (saveData) {
-    _file << timeWithDelta << "\t" << _electrodes[0] << "\t" << _electrodes[1] << "\t" << _electrodes[2] << "\t" << _electrodes[3] << "\t" << _electrodes[4] << "\t" << _electrodes[5];
+    _file << timeWithDelta << "\t" << _electrodes[0] << "\t" << _electrodes[1] << "\t" << _electrodes[2] << "\t" << _electrodes[3] << "\t" << _electrodes[4] << "\t" << _electrodes[5] << "\t" << _electrodes[6] << "\t" << _electrodes[7];
     _file << std::endl;
     }
 }
