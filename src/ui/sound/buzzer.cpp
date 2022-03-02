@@ -42,7 +42,8 @@ void Buzzer::makeNoise(BUZZ_TYPE buzz_type, int freq)
         _thread.join();
     }
 
-    _cfg.n_pulses = 500;
+    //_cfg.n_pulses = 500;
+    _cfg.n_pulses = static_cast<int>(freq/20);
     _cfg.half_period_us = static_cast<int>(1000000. / freq);
     _cfg.time_between_buzzes_us = 200000;
     _cfg.n_buzzes = 1;
@@ -61,7 +62,8 @@ void Buzzer::makeNoise(BUZZ_TYPE buzz_type, int freq)
         _cfg.n_buzzes = 3;
         break;
     case SHORT_BUZZ:
-        _cfg.n_pulses = 200;
+        //_cfg.n_pulses = 200;
+        _cfg.n_pulses = static_cast<int>(freq/50);
         break;
     case ERROR_BUZZ:
         _cfg.n_pulses = 200;
