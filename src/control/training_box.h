@@ -25,6 +25,11 @@ private:
 
     static const uint16_t _order_filter = 3;
     double _filter_coef[_order_filter+1];
+    
+    clock::time_point _start_time;
+    std::ofstream _file;
+
+    bool _start = 1;
 };
 
 #endif // TRAININGBOX_H
