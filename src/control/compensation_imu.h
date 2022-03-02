@@ -17,6 +17,7 @@ private:
     void tare_IMU();
     void displayPin();
     void calibration();
+    void processQuantumHand(int emg2, int emg1, int16_t btn_posture);
 
     bool setup() override;
     void loop(double dt, clock::time_point time) override;

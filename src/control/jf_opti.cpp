@@ -10,10 +10,10 @@ JacobianFormulationOpti::JacobianFormulationOpti(std::shared_ptr<SAM::Components
     : ThreadedLoop("Jacobian Formulation Optitrack", 0.025)
     , _robot(robot)
     , _lt(40)
-    , _k("k", BaseParam::ReadWrite, this, 5)
-    , _useIMU("useIMU", BaseParam::ReadWrite, this, 0)
     , _pin_up(24)
     , _pin_down(22)
+    , _k("k", BaseParam::ReadWrite, this, 5)
+    , _useIMU("useIMU", BaseParam::ReadWrite, this, 0)
     , _lsh("lsh(cm)", BaseParam::ReadWrite, this, 7)
     , _lua("lua(cm)", BaseParam::ReadWrite, this, 35)
     , _lfa("lfa(cm)", BaseParam::ReadWrite, this, 29)
@@ -430,7 +430,6 @@ void JacobianFormulationOpti::loop(double, clock::time_point time)
 
     ///GET DATA
     /// OPTITRACK
-    int index_acromion = -1, index_hip = -1, index_hand = -1;
     Eigen::Vector3d posA = Eigen::Vector3d::Zero(), posHip = Eigen::Vector3d::Zero();
     Eigen::Quaterniond qHip;
     qHip.w() = 0.;
@@ -470,7 +469,6 @@ void JacobianFormulationOpti::loop(double, clock::time_point time)
             posA[0] = data.rigidBodies[i].x * 100;
             posA[1] = data.rigidBodies[i].y * 100;
             posA[2] = data.rigidBodies[i].z * 100;
-            index_acromion = i;
         } else if (data.rigidBodies[i].ID == 7) {
             // hip position and orientation
             posHip[0] = data.rigidBodies[i].x * 100;
@@ -480,19 +478,14 @@ void JacobianFormulationOpti::loop(double, clock::time_point time)
             qHipOpti.x() = data.rigidBodies[i].qx;
             qHipOpti.y() = data.rigidBodies[i].qy;
             qHipOpti.z() = data.rigidBodies[i].qz;
-            index_hip = i;
         } else if (data.rigidBodies[i].ID == 1) {
             // hand orientation
             qHandOpti.w() = data.rigidBodies[i].qw;
             qHandOpti.x() = data.rigidBodies[i].qx;
             qHandOpti.y() = data.rigidBodies[i].qy;
             qHandOpti.z() = data.rigidBodies[i].qz;
-            index_hand = i;
         }
     }
-    //    if (_cnt % 50 == 0) {
-    //        debug() << "posA: " << posA[0] << "; " << posA[1] << "; " << posA[2];
-    //    }
 
     /// ELBOW
     try {

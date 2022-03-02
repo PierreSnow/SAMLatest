@@ -152,7 +152,7 @@ OscError Hololens::processHololensData(char* addressPattern)
         debug() << "OSC address pattern not recognised : " << addressPattern;
         oscError = OscErrorUndefinedAddressPattern;
     }
-    return OscErrorNone;
+    return oscError;
 }
 
 OscError Hololens::processHandMessage(char* addressPattern)
@@ -386,7 +386,6 @@ void Hololens::processQuantumHand(int emg1, int emg2, int16_t btn_posture) {
     static unsigned int btn_counter = 0;
     static unsigned int before_bubble_counter = 0;
     static unsigned int after_bubble_counter = 0;
-    static unsigned int activated_emg = 1;
 
     static int16_t posture_th1 = 9000;
     static int16_t posture_th2 = 17000;
@@ -423,7 +422,6 @@ void Hololens::processQuantumHand(int emg1, int emg2, int16_t btn_posture) {
                     btn_counter = 0;
                     if (emg1 > _th[0] && emg2 < emg1) {
                         ++before_bubble_counter;
-                        activated_emg = 1;
                         if (posture==2) {
                             _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION,1,2); //fermer main lentement
                         } else if (posture==1){
@@ -433,11 +431,9 @@ void Hololens::processQuantumHand(int emg1, int emg2, int16_t btn_posture) {
                         }
                     } else if (emg2 > _th[1] && emg1 < emg2) {
                         ++before_bubble_counter;
-                        activated_emg = 2;
                         _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION,2,4); //ouvrir main rapidement
                     } else if (emg1 < _th[0] && emg2 < _th[1]) {
                         _robot->joints.hand_quantum->makeContraction(QuantumHand::STOP);
-                        activated_emg = 0;
                         before_bubble_counter = 0;
                     }
 
@@ -449,7 +445,6 @@ void Hololens::processQuantumHand(int emg1, int emg2, int16_t btn_posture) {
             } else {
                 if (emg1 > _th[0] && emg2 < emg1) {
                     after_bubble_counter = 0;
-                    activated_emg = 1;
                     if (posture==2) {
                         _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION,1,2); //fermer main lentement
                     } else if (posture==1){
@@ -459,11 +454,9 @@ void Hololens::processQuantumHand(int emg1, int emg2, int16_t btn_posture) {
                     }
                 } else if (emg2 > _th[1] && emg1 < emg2) {
                     after_bubble_counter = 0;
-                    activated_emg = 2;
                     _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION,2,4); //ouvrir main rapidement
                 } else if (emg1 < _th[0] && emg2 < _th[1]) {
                     _robot->joints.hand_quantum->makeContraction(QuantumHand::STOP);
-                    activated_emg = 0;
                     ++after_bubble_counter;
                 }
 

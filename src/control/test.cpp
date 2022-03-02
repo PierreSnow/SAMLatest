@@ -117,13 +117,10 @@ void Test::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
     static unsigned int btn_counter = 0;
     static unsigned int before_bubble_counter = 0;
     static unsigned int after_bubble_counter = 0;
-    static unsigned int activated_emg = 1;
 
     static int16_t posture_th1 = 9000;
     static int16_t posture_th2 = 17000;
     static int16_t posture_th3 = 25000;
-
-    static int posture = 0;
 
     if (mode_changed_counter > counts_after_mode_change) { //si on a laissé assez de temps après le changement de posture
         if (btn_posture < posture_th1) { //si on a bien relaché le bouton
@@ -140,13 +137,10 @@ void Test::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                         if (btn_posture > posture_th3) {
                             //_robot->joints.hand_taska->makeContraction(TaskaHand::HOLD);
                             _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_OPPOSITION);
-                            posture = 3;
                         } else if (btn_posture > posture_th2) {
                             _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_CLOSEPINCER);
-                            posture = 2;
                         } else {
                             _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_KEY);
-                            posture = 1;
                         }
                     } else {
                         btn_counter++;
@@ -155,15 +149,12 @@ void Test::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                     btn_counter = 0;
                     if (emg1 > _th[0] && emg2 < emg1) {
                         ++before_bubble_counter;
-                        activated_emg = 1;
                         _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,1,6); //fermer main
                     } else if (emg2 > _th[1] && emg1 < emg2) {
                         ++before_bubble_counter;
-                        activated_emg = 2;
                         _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,2,6); //ouvrir main rapidement
                     } else if (emg1 < _th[0] && emg2 < _th[1]) {
                         _robot->joints.hand_taska->makeContraction(TaskaHand::STOP);
-                        activated_emg = 0;
                         before_bubble_counter = 0;
                     }
 
@@ -175,15 +166,12 @@ void Test::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
             } else {
                 if (emg1 > _th[0] && emg2 < emg1) {
                     after_bubble_counter = 0;
-                    activated_emg = 1;
                     _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,1,6); //fermer main lentement
                 } else if (emg2 > _th[1] && emg1 < emg2) {
                     after_bubble_counter = 0;
-                    activated_emg = 2;
                     _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,2,6); //ouvrir main rapidement
                 } else if (emg1 < _th[0] && emg2 < _th[1]) {
                     _robot->joints.hand_taska->makeContraction(TaskaHand::STOP);
-                    activated_emg = 0;
                     ++after_bubble_counter;
                 }
 

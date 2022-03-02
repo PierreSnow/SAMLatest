@@ -93,6 +93,104 @@ void CompensationIMU::calibration()
     //        _robot->joints.elbow_flexion->move_to(-90, 20);
 }
 
+void CompensationIMU::processQuantumHand(int emg2, int emg1, int16_t btn_posture)
+{
+    static const unsigned int counts_after_mode_change = 15;
+    static const unsigned int counts_btn = 1;
+    static const unsigned int counts_before_bubble = 2;
+    static const unsigned int counts_after_bubble = 10;
+    static bool smoothly_changed_mode = false;
+    static bool has_to_check_btn = false;
+    static unsigned int mode_changed_counter = 0;
+    static unsigned int btn_counter = 0;
+    static unsigned int before_bubble_counter = 0;
+    static unsigned int after_bubble_counter = 0;
+
+    static int16_t posture_th1 = 9000;
+    static int16_t posture_th2 = 17000;
+    static int16_t posture_th3 = 25000;
+    static int _th[2];
+    _th[0] = 3500;
+    _th[1] = 3500;
+
+    static int posture = 0;
+
+    if (mode_changed_counter > counts_after_mode_change) { //si on a laissé assez de temps après le changement de posture
+        if (btn_posture < posture_th1) { //si on a bien relaché le bouton
+            smoothly_changed_mode = true;
+        }
+        if (smoothly_changed_mode) { //si le bouton a bien été relaché depuis le dernier changement de mode
+            if (has_to_check_btn) { //s'il s'est écoulé suffisamment de temps depuis la dernière contraction
+                if (btn_posture > posture_th1) { //si appui sur le bouton
+                    if (btn_counter > counts_btn) { //si le bouton est maintenu assez longtemps
+                        btn_counter = 0;
+                        mode_changed_counter = 0;
+                        smoothly_changed_mode = false;
+                        _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+                        if (btn_posture > posture_th3) {
+                            _robot->joints.hand_quantum->makeContraction(QuantumHand::TRIPLE_CONTRACTION);
+                            posture = 3;
+                        } else if (btn_posture > posture_th2) {
+                            _robot->joints.hand_quantum->makeContraction(QuantumHand::DOUBLE_CONTRACTION);
+                            posture = 2;
+                        } else {
+                            _robot->joints.hand_quantum->makeContraction(QuantumHand::CO_CONTRACTION);
+                            posture = 1;
+                        }
+                    } else {
+                        btn_counter++;
+                    }
+                } else {
+                    btn_counter = 0;
+                    if (emg1 > _th[0] && emg2 < emg1) {
+                        ++before_bubble_counter;
+                        if (posture == 2) {
+                            _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 2); //fermer main lentement
+                        } else if (posture == 1) {
+                            _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 4); //fermer main rapidement
+                        } else {
+                            _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 3); //fermer main très rapidement
+                        }
+                    } else if (emg2 > _th[1] && emg1 < emg2) {
+                        ++before_bubble_counter;
+                        _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 2, 4); //ouvrir main rapidement
+                    } else if (emg1 < _th[0] && emg2 < _th[1]) {
+                        _robot->joints.hand_quantum->makeContraction(QuantumHand::STOP);
+                        before_bubble_counter = 0;
+                    }
+
+                    if (before_bubble_counter > counts_before_bubble) {
+                        has_to_check_btn = false;
+                        after_bubble_counter = 0;
+                    }
+                }
+            } else {
+                if (emg1 > _th[0] && emg2 < emg1) {
+                    after_bubble_counter = 0;
+                    if (posture == 2) {
+                        _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 2); //fermer main lentement
+                    } else if (posture == 1) {
+                        _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 4); //fermer main rapidement
+                    } else {
+                        _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 3); //fermer main très rapidement
+                    }
+                } else if (emg2 > _th[1] && emg1 < emg2) {
+                    after_bubble_counter = 0;
+                    _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 2, 4); //ouvrir main rapidement
+                } else if (emg1 < _th[0] && emg2 < _th[1]) {
+                    _robot->joints.hand_quantum->makeContraction(QuantumHand::STOP);
+                    ++after_bubble_counter;
+                }
+
+                if (after_bubble_counter > counts_after_bubble) {
+                    has_to_check_btn = true;
+                }
+            }
+        }
+    } else
+        mode_changed_counter++;
+}
+
 bool CompensationIMU::setup()
 {
     // ADC setup
@@ -249,55 +347,13 @@ void CompensationIMU::loop(double dt, clock::time_point time)
 void CompensationIMU::law_elbowAndWrist(int init_cnt, double debugData[], double beta)
 {
     /// HAND
+    static int16_t hand_btn;
     _emg[0] = _robot->sensors.adc0->readADC_SingleEnded(2);
     _emg[1] = _robot->sensors.adc0->readADC_SingleEnded(3);
-    static std::unique_ptr<MyoControl::Classifier> handcontrol;
+    hand_btn = _robot->sensors.adc1->readADC_SingleEnded(0);
+    processQuantumHand(_emg[0], _emg[1], hand_btn);
 
-    static const unsigned int counts_after_mode_change = 15;
-    static const unsigned int counts_btn = 2;
-    static const unsigned int counts_before_bubble = 2;
-    static const unsigned int counts_after_bubble = 2;
-
-    static const MyoControl::EMGThresholds thresholds(5000, 1500, 0, 5000, 1500, 0);
-
-    auto robot = _robot;
-
-    MyoControl::Action co_contraction("Co contraction",
-        [robot]() { robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 4); },
-        [robot]() { robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 2); },
-        [robot]() { robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 2, 4); },
-        [robot]() { robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 2, 2); },
-        [robot]() { robot->joints.hand_quantum->makeContraction(QuantumHand::CO_CONTRACTION); });
-    MyoControl::Action double_contraction("Double contraction",
-        [robot]() { robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 4); },
-        [robot]() { robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 2); },
-        [robot]() { robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 2, 4); },
-        [robot]() { robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 2, 2); },
-        [robot]() { robot->joints.hand_quantum->makeContraction(QuantumHand::DOUBLE_CONTRACTION); });
-    MyoControl::Action triple_contraction("Triple contraction",
-        [robot]() { robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 4); },
-        [robot]() { robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 2); },
-        [robot]() { robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 2, 4); },
-        [robot]() { robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 2, 2); },
-        [robot]() { robot->joints.hand_quantum->makeContraction(QuantumHand::TRIPLE_CONTRACTION); });
-
-    std::vector<MyoControl::Action> s1{ co_contraction, double_contraction, triple_contraction };
-
-    static bool first = true;
-    if (first) {
-        handcontrol = std::make_unique<MyoControl::QuantumClassifier>(s1, thresholds, counts_after_mode_change, counts_btn, counts_before_bubble, counts_after_bubble);
-        first = false;
-    }
-
-    //EMG1 and EMG2 = hand
-    static bool btn = 0;
-    if (!_robot->btn1) {
-        btn = 1;
-    } else {
-        btn = 0;
-    }
-    handcontrol->process(_emg[0], _emg[1], btn);
-
+    /// CONTROL
     if (_cnt == 0) {
         _lawimuWE.initialization(_lt, _lua, _lfa, _lsh);
         printf("Elbow and Wrist\n");
@@ -352,44 +408,6 @@ void CompensationIMU::law_wristOnly(int init_cnt, double debugData[])
     }
 
     _lawimu.writeDebugData(debugData);
-
-    /// read EMG
-    // Set configuration bits
-    //    _emg[0] = _robot->sensors.adc0->readADC_SingleEnded(2);
-    //    _emg[1] = _robot->sensors.adc0->readADC_SingleEnded(3);
-    //    debug() << "emg : " << _emg[0] << "; " << _emg[1];
-    //    uint16_t config_global = ADS1015_REG_CONFIG_CQUE_NONE | // Disable the comparator (defau_lt val)
-    //        ADS1015_REG_CONFIG_CLAT_NONLAT | // Non-latching (defau_lt val)
-    //        ADS1015_REG_CONFIG_CPOL_ACTVLOW | // Alert/Rdy active low   (defau_lt val)
-    //        ADS1015_REG_CONFIG_CMODE_TRAD | // Traditional comparator (defau_lt val)
-    //        ADS1015_REG_CONFIG_DR_3300SPS | // 3300 samples per second (ie 860sps pour un ADS1115)
-    //        ADS1015_REG_CONFIG_MODE_SINGLE | // Single-shot mode (defau_lt)
-    //        _robot->sensors.adc0->getGain() | //Set PGA/vo_ltage range
-    //        ADS1015_REG_CONFIG_OS_SINGLE; // Set 'start single-conversion' bit
-
-    //    uint16_t config_c0 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_0; //for channel 0
-    //    uint16_t config_c1 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_1; //for channel 1
-    //    uint16_t config_c2 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_2; //for channel 2
-    //    uint16_t config_c3 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_3; //for channel 3
-    //    //Write config register to the ADC
-    //    _robot->sensors.adc0->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c1);
-    //    // Wait for the conversion to complete
-    //    while (!(_robot->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONFIG) >> 15))
-    //        ;
-    //    // Read the conversion resu_lts
-    //    _emg[0] = _robot->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONVERT);
-    //    //Write config register to the ADC
-    //    _robot->sensors.adc0->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c3);
-    //    // Wait for the conversion to complete
-    //    while (!(_robot->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONFIG) >> 15))
-    //        ;
-    //    // Read the conversion resu_lts
-    //    _emg[1] = _robot->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONVERT);
-    //    for (uint16_t i = 0; i < 2; i++) {
-    //        if (_emg[i] > 65500) {
-    //            _emg[i] = 0;
-    //        }
-    //    }
 }
 
 void CompensationIMU::cleanup()

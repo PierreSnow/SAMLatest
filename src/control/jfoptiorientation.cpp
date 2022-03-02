@@ -463,7 +463,6 @@ void JFOptiOrientation::loop(double, clock::time_point time)
 
     ///GET DATA
     /// OPTITRACK
-    int index_acromion = -1, index_hip = -1, index_hand = -1;
     Eigen::Vector3d posA = Eigen::Vector3d::Zero(), posHip = Eigen::Vector3d::Zero();
     Eigen::Quaterniond qHip;
     qHip.w() = 0.;
@@ -506,7 +505,6 @@ void JFOptiOrientation::loop(double, clock::time_point time)
             qAcrOpti.x() = data.rigidBodies[i].qx;
             qAcrOpti.y() = data.rigidBodies[i].qy;
             qAcrOpti.z() = data.rigidBodies[i].qz;
-            index_acromion = i;
         } else if (data.rigidBodies[i].ID == 7) {
             // hip position and orientation
             posHip[0] = data.rigidBodies[i].x * 100;
@@ -516,14 +514,12 @@ void JFOptiOrientation::loop(double, clock::time_point time)
             qHipOpti.x() = data.rigidBodies[i].qx;
             qHipOpti.y() = data.rigidBodies[i].qy;
             qHipOpti.z() = data.rigidBodies[i].qz;
-            index_hip = i;
         } else if (data.rigidBodies[i].ID == 1) {
             // hand orientation
             qHandOpti.w() = data.rigidBodies[i].qw;
             qHandOpti.x() = data.rigidBodies[i].qx;
             qHandOpti.y() = data.rigidBodies[i].qy;
             qHandOpti.z() = data.rigidBodies[i].qz;
-            index_hand = i;
         }
     }
 

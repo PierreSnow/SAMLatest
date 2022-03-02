@@ -57,7 +57,6 @@ void CompensationOptitrack::zero()
 
 void CompensationOptitrack::display_opti()
 {
-    int index_acromion = -1;
     Eigen::Vector3f posA = Eigen::Vector3f::Zero();
     _robot->sensors.optitrack->update();
 
@@ -68,7 +67,6 @@ void CompensationOptitrack::display_opti()
             posA[0] = data.rigidBodies[i].x * 100;
             posA[1] = data.rigidBodies[i].y * 100;
             posA[2] = data.rigidBodies[i].z * 100;
-            index_acromion = static_cast<int>(i);
         }
     }
     debug() << "posA: " << posA[0] << " " << posA[1] << " " << posA[2];
@@ -109,9 +107,8 @@ void CompensationOptitrack::display_lengths()
 
 void CompensationOptitrack::read_optiData(optitrack_data_t data)
 {
-    unsigned int opti_freq = 100;
+    //unsigned int opti_freq = 100;
 
-    int index_acromion = -1, index_EE = -1, index_elbow = -1, index_hip = -1;
     Eigen::Vector3f posA = Eigen::Vector3f::Zero();
     Eigen::Vector3f posElbow = Eigen::Vector3f::Zero();
     Eigen::Vector3f posFA = Eigen::Vector3f::Zero();
@@ -133,7 +130,6 @@ void CompensationOptitrack::read_optiData(optitrack_data_t data)
             posA[0] = data.rigidBodies[i].x * 100;
             posA[1] = data.rigidBodies[i].y * 100;
             posA[2] = data.rigidBodies[i].z * 100;
-            index_acromion = static_cast<int>(i);
         } else if (data.rigidBodies[i].ID == 3) {
             posFA[0] = data.rigidBodies[i].x * 100;
             posFA[1] = data.rigidBodies[i].y * 100;
@@ -147,12 +143,10 @@ void CompensationOptitrack::read_optiData(optitrack_data_t data)
             posElbow[0] = data.rigidBodies[i].x * 100;
             posElbow[1] = data.rigidBodies[i].y * 100;
             posElbow[2] = data.rigidBodies[i].z * 100;
-            index_elbow = static_cast<int>(i);
         } else if (data.rigidBodies[i].ID == 2) {
             posEE[0] = data.rigidBodies[i].x * 100;
             posEE[1] = data.rigidBodies[i].y * 100;
             posEE[2] = data.rigidBodies[i].z * 100;
-            index_EE = static_cast<int>(i);
         } else if (data.rigidBodies[i].ID == 10) {
             posHip[0] = data.rigidBodies[i].x * 100;
             posHip[1] = data.rigidBodies[i].y * 100;
@@ -161,7 +155,6 @@ void CompensationOptitrack::read_optiData(optitrack_data_t data)
             qHip.x() = data.rigidBodies[i].qx;
             qHip.y() = data.rigidBodies[i].qy;
             qHip.z() = data.rigidBodies[i].z;
-            index_hip = static_cast<int>(i);
         }
     }
 

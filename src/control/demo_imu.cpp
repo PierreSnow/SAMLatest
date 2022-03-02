@@ -195,8 +195,6 @@ void DemoIMU::action_loop_pb()
         }
     } else {
         /// OPEN-LOOP WITH PUSH BUTTONS
-        static int prev_pin_up_value = 0, prev_pin_down_value = 0;
-
         int pin_down_value = _robot->btn1;
         int pin_up_value = _robot->btn2;
 
@@ -207,9 +205,6 @@ void DemoIMU::action_loop_pb()
         } else if ((pin_down_value == 0 && pin_up_value == 0) || (pin_down_value == 1 && pin_up_value == 1)) {
             _robot->joints.wrist_pronation->forward(0);
         }
-
-        prev_pin_down_value = pin_down_value;
-        prev_pin_up_value = pin_up_value;
     }
 }
 
