@@ -20,8 +20,7 @@ public:
 
 private:
     void readAllADC();
-    void processQuantumHand(int emg1, int emg2, int16_t btn_posture);
-    void changeFilter();
+    void processTaskaHand(int emg1, int emg2, int16_t btn_posture);
     void processTouch();
     void changeTouch();
 

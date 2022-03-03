@@ -12,7 +12,7 @@ Test::Test(std::shared_ptr<SAM::Components> robot)
     , _lambdaW("lambda wrist", BaseParam::ReadWrite, this, 2)
     , _thresholdW("threshold wrist", BaseParam::ReadWrite, this, 5.)
 {
-    if (!check_ptr(_robot->joints.elbow_flexion, _robot->joints.wrist_pronation, _robot->joints.hand_taska)) {
+    if (!check_ptr(_robot->joints.elbow_flexion, _robot->joints.wrist_pronation, _robot->joints.hand_quantum)) {
         throw std::runtime_error("Demo is missing components");
     }
 
@@ -22,7 +22,7 @@ Test::Test(std::shared_ptr<SAM::Components> robot)
 
     _menu->add_item(_robot->joints.elbow_flexion->menu());
     _menu->add_item(_robot->joints.wrist_pronation->menu());
-    _menu->add_item(_robot->joints.hand_taska->menu());
+    _menu->add_item(_robot->joints.hand_quantum->menu());
     if (_robot->joints.wrist_flexion) {
         _menu->add_item(_robot->joints.wrist_flexion->menu());
     }
@@ -109,7 +109,8 @@ void Test::readAllADC() //Optimized function to read all 6 electrodes
     }
 }
 
-void Test::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
+void Test::processQuantumHand(int emg2, int emg1, int16_t btn_posture)
+{
     static const unsigned int counts_after_mode_change = 15;
     static const unsigned int counts_btn = 1;
     static const unsigned int counts_before_bubble = 2;
@@ -125,6 +126,8 @@ void Test::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
     static int16_t posture_th2 = 17000;
     static int16_t posture_th3 = 25000;
 
+    static int posture = 0;
+
     if (mode_changed_counter > counts_after_mode_change) { //si on a laissé assez de temps après le changement de posture
         if (btn_posture < posture_th1) { //si on a bien relaché le bouton
             smoothly_changed_mode = true;
@@ -138,12 +141,14 @@ void Test::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                         smoothly_changed_mode = false;
                         _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
                         if (btn_posture > posture_th3) {
-                            //_robot->joints.hand_taska->makeContraction(TaskaHand::HOLD);
-                            _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_OPPOSITION);
+                            _robot->joints.hand_quantum->makeContraction(QuantumHand::TRIPLE_CONTRACTION);
+                            posture = 3;
                         } else if (btn_posture > posture_th2) {
-                            _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_CLOSEPINCER);
+                            _robot->joints.hand_quantum->makeContraction(QuantumHand::DOUBLE_CONTRACTION);
+                            posture = 2;
                         } else {
-                            _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_KEY);
+                            _robot->joints.hand_quantum->makeContraction(QuantumHand::CO_CONTRACTION);
+                            posture = 1;
                         }
                     } else {
                         btn_counter++;
@@ -152,12 +157,18 @@ void Test::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                     btn_counter = 0;
                     if (emg1 > _th[0] && emg2 < emg1) {
                         ++before_bubble_counter;
-                        _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,1,6); //fermer main
+                        if (posture == 2) {
+                            _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 2); //fermer main lentement
+                        } else if (posture == 1) {
+                            _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 4); //fermer main rapidement
+                        } else {
+                            _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 3); //fermer main très rapidement
+                        }
                     } else if (emg2 > _th[1] && emg1 < emg2) {
                         ++before_bubble_counter;
-                        _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,2,6); //ouvrir main rapidement
+                        _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 2, 4); //ouvrir main rapidement
                     } else if (emg1 < _th[0] && emg2 < _th[1]) {
-                        _robot->joints.hand_taska->makeContraction(TaskaHand::STOP);
+                        _robot->joints.hand_quantum->makeContraction(QuantumHand::STOP);
                         before_bubble_counter = 0;
                     }
 
@@ -169,12 +180,18 @@ void Test::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
             } else {
                 if (emg1 > _th[0] && emg2 < emg1) {
                     after_bubble_counter = 0;
-                    _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,1,6); //fermer main lentement
+                    if (posture == 2) {
+                        _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 2); //fermer main lentement
+                    } else if (posture == 1) {
+                        _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 4); //fermer main rapidement
+                    } else {
+                        _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 1, 3); //fermer main très rapidement
+                    }
                 } else if (emg2 > _th[1] && emg1 < emg2) {
                     after_bubble_counter = 0;
-                    _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,2,6); //ouvrir main rapidement
+                    _robot->joints.hand_quantum->makeContraction(QuantumHand::SHORT_CONTRACTION, 2, 4); //ouvrir main rapidement
                 } else if (emg1 < _th[0] && emg2 < _th[1]) {
-                    _robot->joints.hand_taska->makeContraction(TaskaHand::STOP);
+                    _robot->joints.hand_quantum->makeContraction(QuantumHand::STOP);
                     ++after_bubble_counter;
                 }
 
@@ -235,28 +252,28 @@ void Test::loop(double, clock::time_point time)
 {
     double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - _start_time).count();
     static std::vector<LedStrip::color> colors(11, LedStrip::white);
-    static uint16_t tmp_elec[_n_electrodes][_order_filter+1]={{0}};
-    static uint16_t elec_filt[_n_electrodes] = {0};
-    static double tmp_elec_filt[_n_electrodes] = {0.};
+    static uint16_t tmp_elec[_n_electrodes][_order_filter + 1] = { { 0 } };
+    static uint16_t elec_filt[_n_electrodes] = { 0 };
+    static double tmp_elec_filt[_n_electrodes] = { 0. };
 
     readAllADC();
 
     //Filter EMG signal
-    for (int i=0; i<_n_electrodes; i++) {
-        for (int j=_order_filter; j>0; j--) {
-            tmp_elec[i][j] = tmp_elec[i][j-1];
+    for (int i = 0; i < _n_electrodes; i++) {
+        for (int j = _order_filter; j > 0; j--) {
+            tmp_elec[i][j] = tmp_elec[i][j - 1];
         }
         tmp_elec[i][0] = _electrodes[i];
         tmp_elec_filt[i] = 0.;
     }
-    for (int i=0; i<_n_electrodes; i++) {
-        for (int j=0; j<_order_filter+1; j++) {
-            tmp_elec_filt[i] = tmp_elec_filt[i] + static_cast<double>(tmp_elec[i][j])*_filter_coef[j];
+    for (int i = 0; i < _n_electrodes; i++) {
+        for (int j = 0; j < _order_filter + 1; j++) {
+            tmp_elec_filt[i] = tmp_elec_filt[i] + static_cast<double>(tmp_elec[i][j]) * _filter_coef[j];
         }
         elec_filt[i] = static_cast<uint16_t>(tmp_elec_filt[i]);
     }
     if (_filter) {
-        for (int i=0; i<_n_electrodes; i++) {
+        for (int i = 0; i < _n_electrodes; i++) {
             _electrodes[i] = elec_filt[i];
         }
     }
@@ -274,22 +291,22 @@ void Test::loop(double, clock::time_point time)
     //CONTROL
     static int previous_value_wrist = 1;
     static bool elbow_available = 1;
-    if(_robot->btn2) { //Mode myo complet
-        if (previous_value_wrist==1) {
+    if (_robot->btn2) { //Mode myo complet
+        if (previous_value_wrist == 1) {
             _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
         }
         previous_value_wrist = 0;
 
         //EMG1 and EMG2 = hand
-        processTaskaHand(_electrodes[0], _electrodes[1], hand_btn);
+        processQuantumHand(_electrodes[0], _electrodes[1], hand_btn);
 
         if (_robot->btn1) { //si coude ok
-            if (elbow_available==0) {
+            if (elbow_available == 0) {
                 _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
             }
             elbow_available = 1;
 
-            if (_electrodes[2]>_th[2] && _electrodes[3]<_electrodes[2]+500 && _electrodes[4]<_electrodes[2] &&_electrodes[5]<_electrodes[2]+500 ) { //EMG3 activation
+            if (_electrodes[2] > _th[2] && _electrodes[3] < _electrodes[2] + 500 && _electrodes[4] < _electrodes[2] && _electrodes[5] < _electrodes[2] + 500) { //EMG3 activation
                 if (_robot->joints.wrist_flexion) {
                     _robot->joints.wrist_flexion->set_velocity_safe(20);
                     _robot->joints.elbow_flexion->set_velocity_safe(0);
@@ -298,7 +315,7 @@ void Test::loop(double, clock::time_point time)
                 }
                 _robot->joints.wrist_pronation->set_velocity_safe(0);
                 colors[3] = LedStrip::LedStrip::purple;
-            } else if (_electrodes[4]>_th[4] && _electrodes[2]<_electrodes[4] && _electrodes[3]<_electrodes[4] && _electrodes[5]<_electrodes[4]) { //EMG5 activation
+            } else if (_electrodes[4] > _th[4] && _electrodes[2] < _electrodes[4] && _electrodes[3] < _electrodes[4] && _electrodes[5] < _electrodes[4]) { //EMG5 activation
                 if (_robot->joints.wrist_flexion) {
                     _robot->joints.wrist_flexion->set_velocity_safe(-20);
                     _robot->joints.elbow_flexion->set_velocity_safe(0);
@@ -307,14 +324,14 @@ void Test::loop(double, clock::time_point time)
                 }
                 _robot->joints.wrist_pronation->set_velocity_safe(0);
                 colors[5] = LedStrip::LedStrip::purple;
-            } else if (_electrodes[5]>_th[5] && _electrodes[2]<_electrodes[5] && _electrodes[3]<(_electrodes[5]+500) && _electrodes[4]<_electrodes[5]) { //EMG6 activation
+            } else if (_electrodes[5] > _th[5] && _electrodes[2] < _electrodes[5] && _electrodes[3] < (_electrodes[5] + 500) && _electrodes[4] < _electrodes[5]) { //EMG6 activation
                 if (_robot->joints.wrist_flexion) {
                     _robot->joints.wrist_flexion->set_velocity_safe(0);
                 }
                 _robot->joints.elbow_flexion->set_velocity_safe(0);
                 _robot->joints.wrist_pronation->set_velocity_safe(127); //Wrist
                 colors[6] = LedStrip::LedStrip::purple;
-            } else if (_electrodes[3]>_th[3] && _electrodes[2]<_electrodes[3] && _electrodes[4]<_electrodes[3] && (_electrodes[5]<_electrodes[3]-500)) { //EMG4 activation
+            } else if (_electrodes[3] > _th[3] && _electrodes[2] < _electrodes[3] && _electrodes[4] < _electrodes[3] && (_electrodes[5] < _electrodes[3] - 500)) { //EMG4 activation
                 if (_robot->joints.wrist_flexion) {
                     _robot->joints.wrist_flexion->set_velocity_safe(0);
                 }
@@ -330,21 +347,21 @@ void Test::loop(double, clock::time_point time)
             }
 
         } else { //si coude bloqué
-            if (elbow_available==1) {
+            if (elbow_available == 1) {
                 _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
             }
             elbow_available = 0;
             colors[5] = LedStrip::red_bright;
             if (_robot->joints.wrist_flexion) {
                     _robot->joints.wrist_flexion->set_velocity_safe(0);
-                }
+            }
             _robot->joints.elbow_flexion->set_velocity_safe(0);
 
             //EMG4 and EMG6 = wrist rotator
-            if (_electrodes[5]>_th[5] && _electrodes[2]<_electrodes[5] && (_electrodes[3]<_electrodes[5]+500) && _electrodes[4]<_electrodes[5]) { //EMG6 activation
+            if (_electrodes[5] > _th[5] && _electrodes[2] < _electrodes[5] && (_electrodes[3] < _electrodes[5] + 500) && _electrodes[4] < _electrodes[5]) { //EMG6 activation
                 _robot->joints.wrist_pronation->set_velocity_safe(127);
                 colors[6] = LedStrip::LedStrip::purple;
-            } else if (_electrodes[3]>_th[3] && _electrodes[2]<_electrodes[3] && _electrodes[4]<_electrodes[3] && (_electrodes[5]<_electrodes[3]-500)) { //EMG4 activation
+            } else if (_electrodes[3] > _th[3] && _electrodes[2] < _electrodes[3] && _electrodes[4] < _electrodes[3] && (_electrodes[5] < _electrodes[3] - 500)) { //EMG4 activation
                 _robot->joints.wrist_pronation->set_velocity_safe(-127);
                 colors[4] = LedStrip::LedStrip::purple;
             } else {
@@ -395,16 +412,16 @@ void Test::loop(double, clock::time_point time)
         ++_cnt_imu;
 
         //EMG1 and EMG2 = hand
-        processTaskaHand(_electrodes[0], _electrodes[1], hand_btn);
+        processQuantumHand(_electrodes[0], _electrodes[1], hand_btn);
 
         //EMG3 and EMG5 = elbow
         if (_robot->btn1) {
-            if (elbow_available==0) {
+            if (elbow_available == 0) {
                 _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
             }
             elbow_available = 1;
 
-            if (_electrodes[2]>_th[2] && _electrodes[3]<_electrodes[2]+500 && _electrodes[4]<_electrodes[2] && _electrodes[5]<_electrodes[2]+500 ) { //EMG3 activation
+            if (_electrodes[2] > _th[2] && _electrodes[3] < _electrodes[2] + 500 && _electrodes[4] < _electrodes[2] && _electrodes[5] < _electrodes[2] + 500) { //EMG3 activation
                 if (_robot->joints.wrist_flexion) {
                     _robot->joints.wrist_flexion->set_velocity_safe(20);
                     _robot->joints.elbow_flexion->set_velocity_safe(0);
@@ -412,19 +429,20 @@ void Test::loop(double, clock::time_point time)
                     _robot->joints.elbow_flexion->set_velocity_safe(25); //Elbow flexion
                 }
                 colors[3] = LedStrip::LedStrip::purple;
-            } else if (_electrodes[4]>_th[4] && _electrodes[2]<_electrodes[4] && _electrodes[3]<_electrodes[4] && _electrodes[5]<_electrodes[4]) { //EMG5 activation
+            } else if (_electrodes[4] > _th[4] && _electrodes[2] < _electrodes[4] && _electrodes[3] < _electrodes[4] && _electrodes[5] < _electrodes[4]) { //EMG5 activation
                 if (_robot->joints.wrist_flexion) {
                     _robot->joints.wrist_flexion->set_velocity_safe(-20);
                     _robot->joints.elbow_flexion->set_velocity_safe(0);
                 } else {
                     _robot->joints.elbow_flexion->set_velocity_safe(-25); //Elbow extension
-                }                colors[5] = LedStrip::LedStrip::purple;
+                }
+                colors[5] = LedStrip::LedStrip::purple;
             } /* else {
                 _robot->joints.elbow_flexion->set_velocity_safe(0);
             } */
 
         } else {
-            if (elbow_available==1) {
+            if (elbow_available == 1) {
                 _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
             }
             elbow_available = 0;
@@ -442,10 +460,37 @@ void Test::loop(double, clock::time_point time)
         colors[i] = LedStrip::white;
     }
 
+    // Read encoders
+    static double pronoSupEncoder = 0;
+    static double elbowEncoder = 0;
+    static double tmpEncoder = 0;
+    double _theta[2];
+
+    /// READ ENCODER WRIST
+    try {
+        tmpEncoder = pronoSupEncoder;
+        pronoSupEncoder = _robot->joints.wrist_pronation->read_encoder_position();
+    } catch (std::runtime_error& e) {
+        std::cout << "Runtime error when reading wrist encoder: " << e.what() << std::endl;
+        pronoSupEncoder = tmpEncoder;
+    }
+    // READ ELBOW ENCODER
+    try {
+        tmpEncoder = elbowEncoder;
+        elbowEncoder = _robot->joints.elbow_flexion->read_encoder_position();
+    } catch (std::runtime_error& e) {
+        std::cout << "Runtime error when reading elbow encoder: " << e.what() << std::endl;
+        elbowEncoder = tmpEncoder;
+    }
+
+    _theta[0] = pronoSupEncoder / _robot->joints.wrist_pronation->r_incs_per_deg();
+    _theta[1] = elbowEncoder / _robot->joints.elbow_flexion->r_incs_per_deg();
+
     _file << timeWithDelta << "\t" << tmp_elec[0][0] << "\t" << tmp_elec[1][0] << "\t" << tmp_elec[2][0] << "\t" << tmp_elec[3][0] << "\t" << tmp_elec[4][0] << "\t" << tmp_elec[5][0];
     _file << "\t" << hand_btn << "\t" << previous_value_wrist << "\t" << elbow_available;
     _file << "\t" << elec_filt[0] << "\t" << elec_filt[1] << "\t" << elec_filt[2] << "\t" << elec_filt[3] << "\t" << elec_filt[4] << "\t" << elec_filt[5];
     _file << "\t" << _filter;
+    _file << "\t" << pronoSupEncoder << "\t" << elbowEncoder << "\t" << _theta[0] << "\t" << _theta[1];
     _file << std::endl;
 }
 

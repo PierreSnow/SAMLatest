@@ -21,10 +21,7 @@ public:
 
 private:
     void readAllADC();
-    void processTaskaHand(int emg1, int emg2, int16_t btn_posture);
-    void changeFilter();
-    void processTouch();
-    void changeTouch();
+    void processQuantumHand(int emg1, int emg2, int16_t btn_posture);
 
     std::shared_ptr<SAM::Components> _robot;
 
