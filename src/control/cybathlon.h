@@ -44,7 +44,9 @@ private:
     double _filter_coef[_order_filter+1];
     bool _filter = 1;
 
-    bool _touch = 0;
+    bool _touch = 0; 
+
+    bool _elbow = 1; //switch between elbow and wrist flexion (if no wrist flexion, deactivate elbow)
 
     std::ofstream _file;
 };
