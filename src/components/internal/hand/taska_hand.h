@@ -82,6 +82,9 @@ public:
     void moveAllFingers(std::array<uint8_t,6> positions, std::array<uint8_t,6> speeds, uint8_t amperage=50, uint8_t stall_time=50);
     uint16_t getFingerPosition(FINGER finger);
     std::array<uint8_t,6> getFingersPositions();
+    uint16_t getFingerAmperage(FINGER finger);
+    std::vector<std::byte> getMotorCPU(uint8_t I2C_INDEX);
+    std::vector<std::byte> getMotorCPU(FINGER finger);
 
     //EMG commands
     void makeContraction(CONTRACTION_TYPE contraction_type=CONTRACTION, int emg=2, uint16_t intensity=6);

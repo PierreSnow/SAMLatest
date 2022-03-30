@@ -26,9 +26,10 @@ TaskaHand::TaskaHand()
     _menu->add_item("eer","Enable encoder read",[this](std::string) {enableEncoderRead();});
     _menu->add_item("fps","Get virtual position",[this](std::string) {std::array<uint8_t,6> pos = getFingersPositions(); for (auto i : pos) {std::cout << i-1+1 << " ";} std::cout << std::endl;});
     _menu->add_item("fp","Get encoder position",[this](std::string) {uint16_t pos = getFingerPosition(FINGER::RING_FINGER); std::cout << pos << std::endl;});
-    _menu->add_item("m","Move grip",[this](std::string args) { if(args.length() == 0) args = "0"; moveGripPattern(std::stoi(args)); });
+    _menu->add_item("m","Move grip",[this](std::string args) { if(args.length() == 0) args = "0"; moveGripPattern(std::stoi(args));});
     _menu->add_item("of","Open one finger",[this](std::string args) { if(args.length() == 0) args = "3"; moveOneFinger(static_cast<TaskaHand::FINGER>(std::stoi(args)),255,0); });
     _menu->add_item("cf","Close one finger",[this](std::string args) { if(args.length() == 0) args = "3"; moveOneFinger(static_cast<TaskaHand::FINGER>(std::stoi(args)),40,255); });
+    _menu->add_item("fa","Get finger amperage",[this](std::string) {uint16_t amp = getFingerAmperage(FINGER::INDEX_FINGER); std::cout << amp << std::endl;});
 }
 
 TaskaHand::~TaskaHand()
@@ -295,9 +296,48 @@ void TaskaHand::moveAllFingers(std::array<uint8_t,6> positions, std::array<uint8
     send(cmd);
 }
 
-uint16_t TaskaHand::getFingerPosition(FINGER finger)
+std::vector<std::byte> TaskaHand::getMotorCPU(uint8_t I2C_INDEX)
 {
     std::vector<std::byte> cmd;
+    cmd.push_back(static_cast<std::byte>('#'));
+    cmd.push_back(static_cast<std::byte>('m'));
+    cmd.push_back(static_cast<std::byte>(I2C_INDEX));
+    cmd.push_back(static_cast<std::byte>(5));
+    int checksum = (35+109+I2C_INDEX+5) % 256;
+    cmd.push_back(static_cast<std::byte>(checksum));
+    std::vector<std::byte> ans;
+    ans = send(cmd);
+    return ans;
+}
+
+std::vector<std::byte> TaskaHand::getMotorCPU(FINGER finger)
+{
+    uint8_t I2C_INDEX = 0;
+    if (finger==FINGER::THUMB_ROTATOR || finger==FINGER::LITTLE_FINGER) {
+        I2C_INDEX = 11;
+    } else {
+        if (finger==FINGER::RING_FINGER || finger==FINGER::MIDDLE_FINGER) {
+            I2C_INDEX = 12;
+        } else {
+            if (finger==FINGER::INDEX_FINGER || finger==FINGER::THUMB) {
+                I2C_INDEX = 13;
+            }
+        }  
+    }
+    std::vector<std::byte> ans;
+    ans = getMotorCPU(I2C_INDEX); 
+    std::vector<std::byte> subans;  
+    if (finger==FINGER::THUMB_ROTATOR || finger==FINGER::RING_FINGER || finger==FINGER::INDEX_FINGER) {
+        std::copy(ans.begin(), ans.begin()+21, back_inserter(subans));
+    } else {
+        std::copy(ans.begin()+22, ans.end(), back_inserter(subans));
+    }
+    return subans;
+}
+
+uint16_t TaskaHand::getFingerPosition(FINGER finger)
+{
+    /*std::vector<std::byte> cmd;
     uint8_t I2C_INDEX = 0;
     if (finger==FINGER::THUMB_ROTATOR || finger==FINGER::LITTLE_FINGER) {
         I2C_INDEX = 11;
@@ -322,9 +362,45 @@ uint16_t TaskaHand::getFingerPosition(FINGER finger)
     if (finger==FINGER::THUMB_ROTATOR || finger==FINGER::RING_FINGER || finger==FINGER::INDEX_FINGER) {
         pos = static_cast<std::uint8_t>(ans.at(7))+256*static_cast<std::uint8_t>(ans.at(8));
     } else {
-        pos = static_cast<std::uint8_t>(ans.at(29))+256*static_cast<std::uint8_t>(ans.at(30));
+        pos = static_cast<std::uint8_t>(ans.at(28))+256*static_cast<std::uint8_t>(ans.at(29));
     }
+    return pos;*/
+    std::vector<std::byte> subans;
+    subans = getMotorCPU(finger);
+    uint16_t pos = static_cast<std::uint8_t>(subans.at(7))+256*static_cast<std::uint8_t>(subans.at(8));
     return pos;
+}
+
+uint16_t TaskaHand::getFingerAmperage(FINGER finger)
+{
+    std::vector<std::byte> cmd;
+    uint8_t I2C_INDEX = 0;
+    if (finger==FINGER::THUMB_ROTATOR || finger==FINGER::LITTLE_FINGER) {
+        I2C_INDEX = 11;
+    } else {
+        if (finger==FINGER::RING_FINGER || finger==FINGER::MIDDLE_FINGER) {
+            I2C_INDEX = 12;
+        } else {
+            if (finger==FINGER::INDEX_FINGER || finger==FINGER::THUMB) {
+                I2C_INDEX = 13;
+            }
+        }  
+    }
+    cmd.push_back(static_cast<std::byte>('#'));
+    cmd.push_back(static_cast<std::byte>('m'));
+    cmd.push_back(static_cast<std::byte>(I2C_INDEX));
+    cmd.push_back(static_cast<std::byte>(5));
+    int checksum = (35+109+I2C_INDEX+5) % 256;
+    cmd.push_back(static_cast<std::byte>(checksum));
+    std::vector<std::byte> ans;
+    ans = send(cmd);
+    uint16_t amp = 0;
+    if (finger==FINGER::THUMB_ROTATOR || finger==FINGER::RING_FINGER || finger==FINGER::INDEX_FINGER) {
+        amp = static_cast<std::uint8_t>(ans.at(11))+256*static_cast<std::uint8_t>(ans.at(12));
+    } else {
+        amp = static_cast<std::uint8_t>(ans.at(32))+256*static_cast<std::uint8_t>(ans.at(33));
+    }
+    return amp;
 }
 
 std::array<uint8_t,6> TaskaHand::getFingersPositions()
