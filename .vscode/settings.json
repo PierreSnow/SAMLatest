@@ -61,7 +61,8 @@
         "map": "cpp",
         "fstream": "cpp",
         "can.h": "c",
-        "raw.h": "c"
+        "raw.h": "c",
+        "core": "cpp"
     },
     "mesonbuild.configureOnOpen": true
 }
