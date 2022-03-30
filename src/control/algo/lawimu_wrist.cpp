@@ -34,6 +34,8 @@ void LawIMU_wrist::initialization()
 
     wristAngle_new = 0.;
     wristVel = 0.;
+    wristFlexAngle_new = 0.;
+    wristFlexVel = 0.;
     R = Eigen::Matrix3d::Zero();
 }
 /**
@@ -86,9 +88,16 @@ void LawIMU_wrist::controlLawWrist(int lambdaW, double thresholdW)
     //    debug() << "wrist angle: " << wristAngle_new * M_PI / 180 << "\n";
     theta = -atan(R_FA(0, 2) / sqrt(1 - R_FA(0, 2) * R_FA(0, 2))); //rotation around Y-axis
     psi = atan2(R_FA(0, 1), R_FA(0, 0)); //rotation around Z-axis
-    if (abs(wristAngle_new) < thresholdW)
+    wristFlexVel = 0;
+    if (abs(wristAngle_new) < thresholdW) {
         wristVel = 0.;
-    else if (wristAngle_new <= -thresholdW) {
+        wristFlexAngle_new =  theta;
+        if (wristFlexAngle_new <= -thresholdW) {
+            wristFlexVel = lambdaW * (wristFlexAngle_new + thresholdW);
+        } else if (wristFlexAngle_new >= thresholdW) {
+            wristFlexVel = lambdaW * (wristFlexAngle_new - thresholdW);
+        }
+    } else if (wristAngle_new <= -thresholdW) {
         wristVel = lambdaW * (wristAngle_new + thresholdW);
     } else if (wristAngle_new >= thresholdW) {
         wristVel = lambdaW * (wristAngle_new - thresholdW);

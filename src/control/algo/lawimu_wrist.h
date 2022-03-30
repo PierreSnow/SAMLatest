@@ -17,6 +17,7 @@ public:
     void writeDebugData(double debug[]);
     void displayData();
     double returnWristVel_deg() { return wristVel * 180. / M_PI; }
+    double returnWristFlexVel_deg() { return wristFlexVel * 180. / M_PI; }
 
 private:
     Eigen::Quaternion<double, Eigen::DontAlign> qFA, qFA0, qFA_relative; // quaternion of forearm cluster
@@ -25,8 +26,8 @@ private:
     double R11, R12, R13, R21, R22, R23, R31, R32, R33;
     Eigen::Matrix<double, 3, 1, Eigen::DontAlign> ea;
     Eigen::Matrix<double, 3, 1, Eigen::DontAlign> z0, zFA;
-    double wristAngle_new, theta, psi, phi; // euler angles for wrist frame
-    double wristVel;
+    double wristAngle_new, wristFlexAngle_new, theta, psi, phi; // euler angles for wrist frame
+    double wristVel, wristFlexVel;
 };
 
 #endif // LawIMU_wrist_H
