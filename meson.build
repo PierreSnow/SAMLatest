@@ -58,6 +58,7 @@ sam_src = [
     'src/control/cybathlon.cpp',
     'src/control/demo.cpp',
     'src/control/demo_imu.cpp',
+    'src/control/demo_imu_2dof.cpp',
     'src/control/hololens.cpp',
     'src/control/jf_opti.cpp',
     'src/control/jfoptiorientation.cpp',

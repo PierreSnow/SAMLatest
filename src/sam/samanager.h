@@ -7,6 +7,7 @@
 #include "control/controle_bretelles.h"
 #include "control/demo.h"
 #include "control/demo_imu.h"
+#include "control/demo_imu_2dof.h"
 #include "control/jf_opti.h"
 #include "control/jfoptiorientation.h"
 #include "control/matlab_optimization.h"
@@ -56,6 +57,7 @@ private:
     std::unique_ptr<MatlabReceiver> _mr;
     std::unique_ptr<Demo> _demo;
     std::unique_ptr<DemoIMU> _demoimu;
+    std::unique_ptr<DemoIMU2dof> _demoimu2dof;
     std::unique_ptr<SystemMonitor> _sm;
     std::unique_ptr<ReadADC> _adc;
     std::unique_ptr<CompensationIMU> _imu;
