@@ -128,7 +128,7 @@ void Cybathlon::readAllADC() //Optimized function to read all 6 electrodes
     }
 }
 
-void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
+void Cybathlon::processTaskaHand(int emg2, int emg1, int16_t btn_posture) {
     const unsigned int counts_after_mode_change = 15;
     const unsigned int counts_btn = 1;
     static bool smoothly_changed_mode = false;
@@ -280,7 +280,7 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                         if (cnt_hand>cocontraction_max) { //si pas de contraction ensuite, c'était une double contraction
                             _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
                             if(previous == 02) {
-                                if (_robot->joints.hand_taska->getGripPattern()==TaskaHand::GRIP::GRIP_OPPOSITION)
+                                if (_robot->joints.hand_taska->getGripPattern()==TaskaHand::GRIP::GRIP_KEY)
                                     _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_CLOSEPINCER);
                                 else 
                                     _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_KEY);
@@ -473,6 +473,8 @@ void Cybathlon::processTouch() //trying to use capacitive sensors to change hand
 
 bool Cybathlon::setup()
 {
+    if (_robot->joints.hand_taska->isconnected() == false)
+        _robot->joints.hand_taska->connect("88:6B:0F:A6:67:E3");
     if (_robot->joints.elbow_flexion->is_calibrated() == false)
         _robot->joints.elbow_flexion->calibrate();
     //_robot->joints.wrist_pronation->set_encoder_position(0);
@@ -480,9 +482,10 @@ bool Cybathlon::setup()
     if (_robot->joints.wrist_pronation->is_calibrated() == false) {
         _robot->joints.wrist_pronation->calibrate();
     }
-
-    if (_robot->joints.wrist_flexion->is_calibrated() == false) {
-        _robot->joints.wrist_flexion->calibrate();
+    if (_robot->joints.wrist_flexion) {
+        if (_robot->joints.wrist_flexion->is_calibrated() == false) {
+            _robot->joints.wrist_flexion->calibrate();
+        }
     }
 
     _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_CLOSEPINCER);
