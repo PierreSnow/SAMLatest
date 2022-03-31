@@ -123,6 +123,8 @@ void ReadADC::loop(double, clock::time_point time)
         } else {
             readAllADC();
         }
+    }  else {
+        readAllADC();
     }
 
     //Publish EMG values with MQTT and terminal

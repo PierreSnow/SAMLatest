@@ -128,7 +128,7 @@ void Cybathlon::readAllADC() //Optimized function to read all 6 electrodes
     }
 }
 
-void Cybathlon::processTaskaHand(int emg2, int emg1, int16_t btn_posture) {
+void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
     const unsigned int counts_after_mode_change = 15;
     const unsigned int counts_btn = 1;
     static bool smoothly_changed_mode = false;
@@ -156,7 +156,7 @@ void Cybathlon::processTaskaHand(int emg2, int emg1, int16_t btn_posture) {
                     smoothly_changed_mode = false;
                     _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
                     if (btn_posture > posture_th3) {
-                        _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_OPPOSITION);
+                        _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_TRIPOD);
                     } else if (btn_posture > posture_th2) {
                         _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_CLOSEPINCER);
                     } else {
@@ -204,7 +204,7 @@ void Cybathlon::processTaskaHand(int emg2, int emg1, int16_t btn_posture) {
                             cnt_hand++;
                         }*/ //Uncomment this part if you need to add the detection of triple contractions
                     } else if (previous == 19) {
-                        _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,1,6);
+                        _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,2,6);
                     }
                 } else if (emg2 > _th[1] && emg1 < emg2) { // si contraction emg2
                     if (previous==0) { //si on était dans un état neutre
@@ -243,7 +243,7 @@ void Cybathlon::processTaskaHand(int emg2, int emg1, int16_t btn_posture) {
                             cnt++;
                         }*/ //Uncomment this part if you need to add the detection of triple contractions
                     }  else if (previous == 29) {
-                        _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,2,6);
+                        _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,1,6);
                     }
                 
                 } else if (emg1 < _th[0] && emg2 < _th[1]) { // si pas de contraction
