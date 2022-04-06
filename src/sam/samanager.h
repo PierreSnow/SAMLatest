@@ -21,6 +21,7 @@
 #include "control/training_box.h"
 #include "control/hololens.h"
 #include "control/voluntary_control.h"
+#include "src/control/lda/meta_classif.h"
 #include "sam/sam.h"
 #include "sam/system_monitor.h"
 #include "ui/menu/menu_console.h"
@@ -66,6 +67,7 @@ private:
     std::unique_ptr<ControleBretelles> _bretelles;
     std::unique_ptr<Hololens> _hololens;
     std::unique_ptr<TrainingBox> _train;
+    std::unique_ptr<MetaClassif> _lda;
 
     std::unique_ptr<MenuBackend> _main_menu;
     std::unique_ptr<MenuMQTT> _menu_mqtt_binding;

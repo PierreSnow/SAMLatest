@@ -2,9 +2,10 @@
 #include <filesystem>
 #include <iostream>
 
-MAV::MAV(std::shared_ptr<SAM::Components> robot)
+MAV::MAV(std::shared_ptr<SAM::Components> robot, std::string username)
     : ThreadedLoop("MAV", .01)
     , _robot(robot)
+    , _username(username)
 {
     _menu->set_description("Get means and variance");
     _menu->set_code("mav");
@@ -17,9 +18,17 @@ MAV::~MAV()
 
 bool MAV::setup()
 {
+    if (_robot->sensors.myoband) {
+        if (!_robot->sensors.myoband->connected()) {
+            std::cout << "pas de myoband connecté" << std::endl;
+            return false;
+        }
+    } else {
+        std::cout << "pas de myoband" << std::endl;
+        return false;
+    }
+
     //Initialize variables
-    username = "test";
-    int counter = 0;
     for(int i=0; i<NUMCHANNELS ; i++) {
         mean[i] = 0.;
         max[i] = 0.;
@@ -28,37 +37,35 @@ bool MAV::setup()
     }
 
     // Save data in txt file
-    std::string directory("lda/");
-    std::string filename("/mav");
+    std::string directory("./lda/");
     std::string suffix;
-    int cnt_file = 0;
-    std::string extension(".txt");
+    int cnt_dir = 0;
     do {
-        ++cnt_file;
-        suffix = "_" + std::to_string(cnt_file);
-    } while (std::filesystem::exists(directory + username + filename + suffix + extension));
-    _file = std::ofstream(directory + username + filename + suffix + extension);
+        ++cnt_dir;
+        suffix = "_" + std::to_string(cnt_dir) + "/";
+    } while (std::filesystem::exists(directory + _username + suffix));
+    std::filesystem::create_directories(directory + _username + suffix);
+    std::string filename("mav.txt");
+    _file = std::ofstream(directory + _username + suffix + filename);
     if (!_file.good()) {
-        critical() << "Failed to open" << (filename + suffix + extension);
+        critical() << "Failed to open " << (directory + _username + suffix + filename);
         return false;
     }
     _file << std::scientific;
 
     std::cout << "Do strong mouvements !" << std::endl;
-    _start_time = clock::now();
     
     return true;
 }
 
 void MAV::loop(double, clock::time_point time)
 {
-    //double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - _start_time).count();
     double inputs[NUMCHANNELS];
 
     // get new input
     if (_robot->sensors.myoband) {
         if (_robot->sensors.myoband->connected()) {
-            std::vector<int32_t> emgs = _robot->sensors.myoband->get_emgs();
+            std::vector<int8_t> emgs = _robot->sensors.myoband->get_emgs();
             if (emgs.size() < 8)
                 return;
             for (uint16_t i = 0; i < NUMCHANNELS; i++) {

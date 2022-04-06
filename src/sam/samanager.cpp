@@ -73,6 +73,8 @@ void SAManager::fill_menus()
         _main_menu->add_item(ngimu_submenu);
     }
 
+    _main_menu->add_submenu_from_user(_lda);
+
     _main_menu->add_submenu_from_user(_adc);
     _main_menu->add_submenu_from_user(_cyb);
 
@@ -109,6 +111,10 @@ void SAManager::fill_menus()
 
 void SAManager::instantiate_controllers()
 {
+    try {
+        _lda = std::make_unique<MetaClassif>(_robot);
+    } catch (std::exception&) {
+    }
     try {
         _vc = std::make_unique<VoluntaryControl>(_robot);
     } catch (std::exception&) {

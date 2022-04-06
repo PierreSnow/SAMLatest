@@ -2,9 +2,10 @@
 #include <filesystem>
 #include <iostream>
 
-Thresholds::Thresholds(std::shared_ptr<SAM::Components> robot)
+Thresholds::Thresholds(std::shared_ptr<SAM::Components> robot, std::string username)
     : ThreadedLoop("thresholds", .01)
     , _robot(robot)
+    , _username(username)
 {
     _menu->set_description("Get thresholds values");
     _menu->set_code("thresholds");
@@ -16,11 +17,13 @@ Thresholds::~Thresholds()
 }
 
 bool Thresholds::setup()
-{    if (_robot->sensors.myoband) {
+{   if (_robot->sensors.myoband) {
         if (!_robot->sensors.myoband->connected()) {
+            std::cout << "pas de myoband connecté" << std::endl;
             return false;
         }
     } else {
+        std::cout << "pas de myoband" << std::endl;
         return false;
     }
 
@@ -33,36 +36,41 @@ bool Thresholds::setup()
             window[i][j] = 0.;
 
     // Save data in txt file
-    std::string directory("lda/");
-    std::string filename("/thresholds");
+    std::string directory("./lda/");
     std::string suffix;
-    int cnt_file = 0;
-    std::string extension(".txt");
+    int cnt_dir = 0;
     do {
-        ++cnt_file;
-        suffix = "_" + std::to_string(cnt_file);
-    } while (std::filesystem::exists(directory + username + filename + suffix + extension));
-    _file = std::ofstream(directory + username + filename + suffix + extension);
+        ++cnt_dir;
+        suffix = "_" + std::to_string(cnt_dir);
+    } while (std::filesystem::exists(directory + _username + suffix));
+    if (cnt_dir > 1) {
+        cnt_dir--;
+        suffix = "_" + std::to_string(cnt_dir);
+    } else {
+        critical() << "You must use mav before thresholds";
+        return false;
+    }
+    std::string filename("/thresholds.txt");
+    _file = std::ofstream(directory + _username + suffix + filename);
     if (!_file.good()) {
-        critical() << "Failed to open" << (filename + suffix + extension);
+        critical() << "Failed to open " << (directory + _username + suffix + filename);
         return false;
     }
     _file << std::scientific;
 
+
     std::cout << "Do not move !" << std::endl;
-    _start_time = clock::now();
     return true;
 }
 
 void Thresholds::loop(double, clock::time_point time)
 {
-    double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - _start_time).count();
     static std::array<double, NUMCHANNELS> inputs = {0};
     static std::array<double, NUMCHANNELS> currentRMS = {0};
 
     // Get EMG value
     if (_robot->sensors.myoband->connected()) {
-        std::vector<int32_t> emgs = _robot->sensors.myoband->get_emgs();
+        std::vector<int8_t> emgs = _robot->sensors.myoband->get_emgs();
         if (emgs.size() < 8)
             return;
         for (uint16_t i = 0; i < NUMCHANNELS; i++) {
@@ -87,7 +95,6 @@ void Thresholds::loop(double, clock::time_point time)
         //Compute RMS
         for(int i=0; i<NUMCHANNELS ; i++) {
             double sumsquared;
-            double RMS = 0;
             sumsquared = 0;
             for (int j = 0; j<WINSIZE; j++)
                 sumsquared += window[i][j]*window[i][j];

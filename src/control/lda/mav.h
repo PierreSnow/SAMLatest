@@ -2,14 +2,17 @@
 #define MAV_H
 
 #include "sam/sam.h"
-#include "meta_classif.h"
 #include "utils/threaded_loop.h"
 #include <fstream>
+
+#define NUMCHANNELS 8
+#define WINSIZE 256
+#define WININC 64
 
 class MAV : public ThreadedLoop
 {
 public:
-    MAV(std::shared_ptr<SAM::Components> robot);
+    MAV(std::shared_ptr<SAM::Components> robot, std::string username);
     ~MAV() override;
 
     bool setup() override;
@@ -23,10 +26,8 @@ private:
     std::array<double, NUMCHANNELS> realStd;
     int counter;
 
-    std::string username;
-
     std::shared_ptr<SAM::Components> _robot;
-    clock::time_point _start_time;
+    std::string _username;
     std::ofstream _file;
 };
 
