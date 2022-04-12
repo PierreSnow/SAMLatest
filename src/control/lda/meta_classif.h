@@ -15,6 +15,10 @@ public:
     MetaClassif(std::shared_ptr<SAM::Components> robot);
     ~MetaClassif() override;
 
+    /*bool setup() override;
+    void loop(double dt, clock::time_point time) override;
+    void cleanup() override;*/
+
     std::unique_ptr<MAV> _mav;
     std::unique_ptr<Thresholds> _thresholds;
     std::unique_ptr<Learn> _learn;
@@ -22,6 +26,14 @@ public:
     std::shared_ptr<SAM::Components> _robot;
 
     std::string _username;
+
+private:
+    /*void start_mav();
+    void start_thresholds();
+    void start_learning();
+
+    int _mode = 0;*/
+
 
 };
 
