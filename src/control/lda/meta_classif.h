@@ -7,6 +7,7 @@
 
 #include "mav.h"
 #include "thresholds.h"
+#include "learn.h"
 
 class MetaClassif : public MenuUser
 {
@@ -16,6 +17,7 @@ public:
 
     std::unique_ptr<MAV> _mav;
     std::unique_ptr<Thresholds> _thresholds;
+    std::unique_ptr<Learn> _learn;
 
     std::shared_ptr<SAM::Components> _robot;
 

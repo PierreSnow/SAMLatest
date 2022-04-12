@@ -28,17 +28,25 @@ private:
     double extractSampEn(const double* data, unsigned int m, double r, unsigned int N, double sigma); //Sample Entropy
     std::vector<double> extractAR(const double* data, unsigned int N, unsigned int coeffNum); // Returns the coeffNum coefficients from raw data
 
-    double window[NUMCHANNELS][WINSIZE];    // moving window
     std::shared_ptr<SAM::Components> _robot;
+    //Files data
     std::string _username;
+    std::string _suffix;
     std::ofstream _learningRawFile;
-    std::ofstream _learningFile;
-    std::array<int,NUMOFEXP> _shuffleExpLabels;
-    double _thresMax[NUMCHANNELS];
-    unsigned int _totalFeatures;
-    int _idEvent;
-    const int ARnum = 4; 
+
+    std::array<double,NUMCHANNELS> _thresMax;
     std::array<float,NUMCHANNELS> _tolerances;
+    int _idLearning;
+    int _idEvent;
+    std::vector<int> currentLabels;
+    std::vector<int> askedLabels;
+    std::vector<int> idEvents;
+
+    const int ARnum = 4; 
+    std::array<int,NUMOFEXP> _shuffleExpLabels;
+    std::vector<std::array<double, NUMCHANNELS>> _rawData;
+
+    clock::time_point _start_time;
 };
 
 #endif // LEARN_H

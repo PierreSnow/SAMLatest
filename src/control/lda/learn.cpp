@@ -4,9 +4,11 @@
 #include <random>
 
 Learn::Learn(std::shared_ptr<SAM::Components> robot, std::string username)
-    : ThreadedLoop("learn", .01)
+    : ThreadedLoop("learn", .001)
     , _robot(robot)
     , _username(username)
+    , _idLearning(0)
+    , _idEvent(0)
 {
     _menu->set_description("6 classes learning");
     _menu->set_code("learn");
@@ -30,13 +32,6 @@ bool Learn::setup()
         return false;
     }
 
-    _totalFeatures = 0;
-    _totalFeatures = _totalFeatures + NUMCHANNELS;
-    _totalFeatures = _totalFeatures + NUMCHANNELS;
-    _totalFeatures = _totalFeatures + NUMCHANNELS;
-    _totalFeatures = _totalFeatures + NUMCHANNELS;
-    _totalFeatures = _totalFeatures + ARnum * NUMCHANNELS;
-
     // Variables for experiments
     unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
     _shuffleExpLabels = {11,11,11,11,11,12,12,12,12,12,13,13,13,13,13,14,14,14,14,14,15,15,15,15,15,16,16,16,16,16} ;
@@ -44,37 +39,36 @@ bool Learn::setup()
 
     // Select last directory
     std::string directory("./lda/");
-    std::string suffix;
     int cnt_dir = 0;
     do {
         ++cnt_dir;
-        suffix = "_" + std::to_string(cnt_dir);
-    } while (std::filesystem::exists(directory + _username + suffix));
+        _suffix = "_" + std::to_string(cnt_dir);
+    } while (std::filesystem::exists(directory + _username + _suffix));
     if (cnt_dir > 1) {
         cnt_dir--;
-        suffix = "_" + std::to_string(cnt_dir);
+        _suffix = "_" + std::to_string(cnt_dir);
     } else {
         critical() << "You must use mav before thresholds";
         return false;
     }
 
     // Read learning files info
-    int idLearning = 0;
-    _idEvent = 0;
-    std::ifstream learningInfoFile = std::ifstream(directory + _username + suffix + "/learningInfo.txt");
-    if (learningInfoFile.good()) {
-        std::string number_string;
-        std::getline(learningInfoFile, number_string);
-        idLearning = std::stoi(number_string) + 1;
-        std::getline(learningInfoFile, number_string);
-        _idEvent = std::stoi(number_string);
-        learningInfoFile.close();
+    if (std::filesystem::exists(directory + _username + _suffix + "/learningInfo.txt")) {
+        std::ifstream learningInfoFile = std::ifstream(directory + _username + _suffix + "/learningInfo.txt");
+        if (learningInfoFile.good()) {
+            std::string number_string;
+            std::getline(learningInfoFile, number_string);
+            _idLearning = std::stoi(number_string) + 1;
+            std::getline(learningInfoFile, number_string);
+            _idEvent = std::stoi(number_string);
+            learningInfoFile.close();
+        }
     }
 
     // Read mean and variance
     //double mean[NUMCHANNELS];
     double variance[NUMCHANNELS];
-    std::ifstream mav_in = std::ifstream(directory + _username + suffix + "/mav.txt");
+    std::ifstream mav_in = std::ifstream(directory + _username + _suffix + "/mav.txt");
     if (!mav_in.good()) {
         critical("Error opening mean and variance file");
         return false;
@@ -93,7 +87,7 @@ bool Learn::setup()
     }
 
     // Read thresholds
-    std::ifstream thresInFile = std::ifstream(directory + _username + suffix + "/thresholds.txt");
+    std::ifstream thresInFile = std::ifstream(directory + _username + _suffix + "/thresholds.txt");
     if (!thresInFile.good()) {
         critical("Error opening threshold file");
         return false;
@@ -110,22 +104,20 @@ bool Learn::setup()
     for(int i=0; i<NUMCHANNELS ; i++)
         _tolerances[i] = 0.2 * variance[i];
 
-    // Init window
-    for(int i=0; i<NUMCHANNELS ; i++)
-        for(int j=0; j<WINSIZE; j++)
-            window[i][j] = 0.;
-
     // Files variables
-    _learningRawFile = std::ofstream(directory + _username + suffix + "/learningRaw" + std::to_string(idLearning) + ".txt"); // learning raw (label, emgvalue1, ..., emgvalue8)
+    _learningRawFile = std::ofstream(directory + _username + _suffix + "/learningRaw" + std::to_string(_idLearning) + ".txt"); // learning raw (label, emgvalue1, ..., emgvalue8)
     _learningRawFile << std::scientific;
-    _learningFile = std::ofstream(directory + _username + suffix + "/learning" + std::to_string(idLearning) + ".txt");    // learning file (label, feature0, feature1, ..., featureN)
 
     std::cout << "Start learning..." << std::endl;
+    _start_time = clock::now();
     return true;
 }
 
 void Learn::loop(double, clock::time_point time)
 {
+    /*static double previoustimewithdelta = 0;
+    double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - _start_time).count();*/
+    
     // Classical variables for loop
     static int askedLabel = 0;
     static int oldAskedLabel = 0;
@@ -133,47 +125,13 @@ void Learn::loop(double, clock::time_point time)
     static int oldLabel = 0;
     static int activeLabelsCounter = 0;
     static int restLabelsCounter = 0;
-    static const int activeLabelsCounts = 47;
-    static const int restLabelsCounts = 47;
+    const int activeLabelsCounts = 47;
+    const int restLabelsCounts = 47;
     static bool isActiveLabel = false;
     static int indexOfExpLabels = 0;
     static int WindowCounter = 0;
     float thresholdGain = 1.7;
-    double featuresVector[_totalFeatures];
-
-    // Choose labeling
-    oldAskedLabel = askedLabel;
-
-    // Special exp
-    if(isActiveLabel) {
-        if(activeLabelsCounter >= activeLabelsCounts) {
-            isActiveLabel = false;
-            askedLabel = 0;
-            //buzzer.makeNoise(Buzzer::TRIPLE_BUZZ);
-            activeLabelsCounter = 0;
-        } else {
-            askedLabel = oldAskedLabel;
-            activeLabelsCounter++; // TO THINK !
-        }
-    } else {
-        if(restLabelsCounter >= restLabelsCounts) {
-            if(indexOfExpLabels < NUMOFEXP) {
-                isActiveLabel = true;
-                askedLabel = _shuffleExpLabels[indexOfExpLabels++];
-                //buzzer.makeNoise(Buzzer::SHORT_BUZZ);
-                restLabelsCounter = 0;
-            } else {
-                stop();
-            }
-        } else {
-            askedLabel = 0;
-            restLabelsCounter++;
-        }
-    }
-
-    // Print class through console
-    if(askedLabel != oldAskedLabel)
-        std::cout << "class : " << askedLabel << " - " << indexOfExpLabels <<"/" << NUMOFEXP << std::endl;
+    static double window[NUMCHANNELS][WINSIZE] = {{0}}; // Moving window
 
     // Get EMG value
     static std::array<double, NUMCHANNELS> inputs = {0};
@@ -185,6 +143,8 @@ void Learn::loop(double, clock::time_point time)
             inputs[i]=emgs[i];
         }
     }
+
+    _rawData.push_back(inputs);
 
     //Save raw data
     _learningRawFile << currentLabel;
@@ -204,17 +164,51 @@ void Learn::loop(double, clock::time_point time)
     if(WindowCounter % WINSIZE == 0)
         WindowCounter = 0;
     
-    if(WindowCounter % WININC == 0) {
+    if(WindowCounter % WININC == 0) { // Si la fenêtre s'est décalée de l'incrément
+        // Choose labeling
+        oldAskedLabel = askedLabel;
+
+        // Special exp
+        if(isActiveLabel) {
+            if(activeLabelsCounter >= activeLabelsCounts) {
+                isActiveLabel = false;
+                askedLabel = 0;
+                //buzzer.makeNoise(Buzzer::TRIPLE_BUZZ);
+                activeLabelsCounter = 0;
+            } else {
+                askedLabel = oldAskedLabel;
+                activeLabelsCounter++; // TO THINK !
+            }
+        } else {
+            if(restLabelsCounter >= restLabelsCounts) {
+                if(indexOfExpLabels < NUMOFEXP) {
+                    isActiveLabel = true;
+                    askedLabel = _shuffleExpLabels[indexOfExpLabels++];
+                    //buzzer.makeNoise(Buzzer::SHORT_BUZZ);
+                    restLabelsCounter = 0;
+                } else {
+                    stop();
+                }
+            } else {
+                askedLabel = 0;
+                restLabelsCounter++;
+            }
+        }
+
+        // Print class through console
+        if(askedLabel != oldAskedLabel)
+            std::cout << "class : " << askedLabel << " - " << indexOfExpLabels <<"/" << NUMOFEXP << std::endl;
+
         oldLabel = currentLabel;
 
         // Threshold filter on RMS
         double currentRMS[NUMCHANNELS];
-        for(int i=0; i<NUMCHANNELS ; i++)
-            currentRMS[i] = extractRMS(window[i], WINSIZE);
         bool isDoingNothing = true;
-        for(int i=0 ; i<NUMCHANNELS ; i++)
+        for(int i=0; i<NUMCHANNELS ; i++) {
+            currentRMS[i] = extractRMS(window[i], WINSIZE);
             if(currentRMS[i] > thresholdGain*_thresMax[i])
                 isDoingNothing = false;
+        }
 
         // Associate real label depending on rms activations
         oldLabel = currentLabel;
@@ -234,56 +228,71 @@ void Learn::loop(double, clock::time_point time)
         if(oldLabel <= 0 && currentLabel > 0)
             _idEvent++;
 
-        
-        /// Features extraction ///
-        // RMS
-        for(int i=0; i<NUMCHANNELS; i++)
-            featuresVector[i] = currentRMS[i];
-
-        // WL
-        double currentWL[NUMCHANNELS];
-        for(int i=0; i<NUMCHANNELS ; i++) {
-            currentWL[i] = extractWL(window[i], WINSIZE);
-            featuresVector[i + NUMCHANNELS] = currentWL[i];
-        }
-
-        // SmEn
-        double currentSmEn[NUMCHANNELS];
-        for(int i=0; i<NUMCHANNELS ; i++) {
-            currentSmEn[i] = extractSampEn(window[i], 2, _tolerances[i], WINSIZE, 1);
-            featuresVector[i + 2*NUMCHANNELS] = currentSmEn[i];
-        }
-
-        // ZC
-        int currentZC[NUMCHANNELS];
-        for(int i=0; i<NUMCHANNELS ; i++) {
-            currentZC[i] = extractZC(window[i], WINSIZE);
-            featuresVector[i + 3*NUMCHANNELS] = currentZC[i];
-        }
-
-        // AR
-        std::vector<double> currentAR[NUMCHANNELS];
-        for(int i=0; i<NUMCHANNELS ; i++)
-            currentAR[i] = extractAR(window[i], WINSIZE, ARnum+1);
-        for(int i=0 ; i<NUMCHANNELS; i++) {
-            for(unsigned int j=0; j<ARnum ; j++) {
-                featuresVector[4*NUMCHANNELS + i*ARnum + j] = currentAR[i][j];
-            }
-        }
-
-        /// Save labeled features
-        _learningFile << _idEvent << "," << currentLabel << "," << askedLabel << std::scientific;
-        _learningFile.precision(10);
-        for(unsigned int i=0; i<_totalFeatures; ++i) {
-            _learningFile << "," << featuresVector[i];
-        }
+        askedLabels.push_back(askedLabel);
+        currentLabels.push_back(currentLabel);
+        idEvents.push_back(_idEvent);
     }
+
+    /*std::cout << timeWithDelta-previoustimewithdelta << std::endl;
+    previoustimewithdelta = timeWithDelta;*/
 }
 
 void Learn::cleanup()
 {
     _learningRawFile.close();
-    _learningFile.close();
+    std::cout << "Saving features..." << std::endl;
+    std::ofstream learningFile = std::ofstream("./lda/" + _username + _suffix + "/learning" + std::to_string(_idLearning) + ".txt");    // learning file (label, feature0, feature1, ..., featureN)
+
+    int totalFeatures = 4 * NUMCHANNELS + ARnum * NUMCHANNELS; // RMS + WL + ZC + SampEn + AR
+    double featuresVector[totalFeatures] = {0};
+    double window[NUMCHANNELS][WINSIZE] = {{0}};
+    int beginIndex = 0;
+    int loopCount = 0;
+    while (beginIndex+WINSIZE<=_rawData.size()) { //Tant qu'on n'est pas à la fin du vecteur raw
+        // Fill window
+        for(int i=0; i < NUMCHANNELS; i++) {
+            for (int j=0; j<WINSIZE; j++)
+                window[i][j] = _rawData[j+beginIndex][i];  //Move all values to the left
+        }
+        beginIndex += WININC; // Décaler la prochaine fenêtre
+
+        // Features extraction
+        std::vector<double> currentAR[NUMCHANNELS];
+        for(int i=0; i<NUMCHANNELS; i++) {
+            //RMS
+            featuresVector[i] = extractRMS(window[i], WINSIZE);
+            //WL
+            featuresVector[i + NUMCHANNELS] = extractWL(window[i], WINSIZE);
+            //SmEn
+            featuresVector[i + 2*NUMCHANNELS] = extractSampEn(window[i], 2, _tolerances[i], WINSIZE, 1);
+            //ZC
+            featuresVector[i + 3*NUMCHANNELS] = extractZC(window[i], WINSIZE);
+            //AR
+            currentAR[i] = extractAR(window[i], WINSIZE, ARnum+1);
+            for(unsigned int j=0; j<ARnum ; j++) {
+                featuresVector[4*NUMCHANNELS + i*ARnum + j] = currentAR[i][j];
+            }
+        }
+
+        // Save labeled features
+        learningFile << idEvents[loopCount] << "," << currentLabels[loopCount] << "," << askedLabels[loopCount] << std::scientific;
+        learningFile.precision(10);
+        for(unsigned int i=0; i<totalFeatures; ++i) {
+            learningFile << "," << featuresVector[i];
+        }
+        learningFile << std::endl;
+
+        loopCount++;
+    }
+
+    learningFile.close();
+
+    // New info file
+    std::ofstream newLearningInfoFile = std::ofstream("./lda/" + _username + _suffix + "/learningInfo.txt");    
+    newLearningInfoFile << _idLearning << "\n" << _idEvent << std::endl;
+    newLearningInfoFile.close();
+
+    std::cout << "End of learning." << std::endl;
 }
 
 
@@ -350,7 +359,6 @@ double Learn::extractSampEn(const double* data, unsigned int m, double r, unsign
     else
         return 0.0;
 }
-
 
 std::vector<double> Learn::extractAR(const double* data, unsigned int N,unsigned int coeffNum)
 {
