@@ -106,12 +106,11 @@ bool Learn::setup()
         thresInFile.close();
     }
 
-    // Neon SmEn variables
+    // Tolerances variables
     for(int i=0; i<NUMCHANNELS ; i++)
         _tolerances[i] = 0.2 * variance[i];
-    SampEnExtractor sm;
-    sm.init_thread_pool(4);
 
+    // Init window
     for(int i=0; i<NUMCHANNELS ; i++)
         for(int j=0; j<WINSIZE; j++)
             window[i][j] = 0.;
@@ -243,27 +242,24 @@ void Learn::loop(double, clock::time_point time)
 
         // WL
         double currentWL[NUMCHANNELS];
-        for(int i=0; i<NUMCHANNELS ; i++)
+        for(int i=0; i<NUMCHANNELS ; i++) {
             currentWL[i] = extractWL(window[i], WINSIZE);
-        for(int i=0; i<NUMCHANNELS; i++)
             featuresVector[i + NUMCHANNELS] = currentWL[i];
+        }
 
         // SmEn
-        // Copy double to float for neon sample entropy computation
-        std::vector<std::vector<float>> windowF;
-        for (unsigned int i = 0; i < NUMCHANNELS; ++i) {
-            windowF.push_back(std::vector<float>(window[i], window[i] + WINSIZE));
-        }
-        std::vector<float> currentSmEn = sm.extract_sampen_neon_parallel(windowF, _tolerances);
-        for(int i=0; i<NUMCHANNELS; i++)
+        double currentSmEn[NUMCHANNELS];
+        for(int i=0; i<NUMCHANNELS ; i++) {
+            currentSmEn[i] = extractSampEn(window[i], 2, _tolerances[i], WINSIZE, 1);
             featuresVector[i + 2*NUMCHANNELS] = currentSmEn[i];
+        }
 
         // ZC
         int currentZC[NUMCHANNELS];
-        for(int i=0; i<NUMCHANNELS ; i++)
+        for(int i=0; i<NUMCHANNELS ; i++) {
             currentZC[i] = extractZC(window[i], WINSIZE);
-        for(int i=0; i<NUMCHANNELS; i++)
             featuresVector[i + 3*NUMCHANNELS] = currentZC[i];
+        }
 
         // AR
         std::vector<double> currentAR[NUMCHANNELS];
@@ -321,6 +317,40 @@ double Learn::extractWL(double array[], int size)
         WL += abs(array[i+1] - array[i]);
     return WL;
 }
+
+double Learn::extractSampEn(const double* data, unsigned int m, double r, unsigned int N, double sigma)
+{
+    int Cm = 0, Cm1 = 0;
+    double err = 0.0;
+
+    err = sigma * r;
+    const unsigned int testI = N - (m + 1) + 1;
+
+    for(unsigned int i = 0; i < testI; ++i) {
+        for (unsigned int j = i + 1; j < testI; ++j) {
+            bool eq = true;
+            //m - length series
+            for (unsigned int k = 0; k < m; ++k) {
+                if (abs(data[i+k] - data[j+k]) > err) {
+                    eq = false;
+                    break;
+                }
+            }
+            if (eq) ++Cm;
+
+            //m+1 - length series
+            int k = m;
+            if (eq && abs(data[i+k] - data[j+k]) <= err)
+                ++Cm1;
+        }
+    }
+
+    if (Cm > 0 && Cm1 > 0)
+        return log((double)Cm / (double)Cm1);
+    else
+        return 0.0;
+}
+
 
 std::vector<double> Learn::extractAR(const double* data, unsigned int N,unsigned int coeffNum)
 {

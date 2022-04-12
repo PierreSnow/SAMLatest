@@ -25,6 +25,7 @@ private:
     double extractRMS(double array[], int size); //RMS 
     int extractZC(double array[], int size); //Zero Crossing
     double extractWL(double array[], int size); //WL
+    double extractSampEn(const double* data, unsigned int m, double r, unsigned int N, double sigma); //Sample Entropy
     std::vector<double> extractAR(const double* data, unsigned int N, unsigned int coeffNum); // Returns the coeffNum coefficients from raw data
 
     double window[NUMCHANNELS][WINSIZE];    // moving window

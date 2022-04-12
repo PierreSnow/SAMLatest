@@ -55,6 +55,7 @@ sam_src = [
     'src/control/lda/meta_classif.cpp',
     'src/control/lda/mav.cpp',
     'src/control/lda/thresholds.cpp',
+    'src/control/lda/ar.h',
     'src/control/compensation_imu.cpp',
     'src/control/compensation_optitrack.cpp',
     'src/control/controle_bretelles.cpp',
