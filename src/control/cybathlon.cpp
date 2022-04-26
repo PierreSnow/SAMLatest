@@ -284,8 +284,6 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                                     _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_CLOSEPINCER);
                                 else 
                                     _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_KEY);
-                            } else {
-                                _elbow = !_elbow;
                             }
                             previous = 0;
                         } else {
@@ -562,27 +560,11 @@ void Cybathlon::loop(double dt, clock::time_point time)
     processTaskaHand(_electrodes[0], _electrodes[1], hand_btn);
     //ELBOW AND WRIST FLEXION CONTROL
     static bool emg_elbow = 0;
-    static bool previous_btn1 = _robot->btn1;
-    if ((_robot->btn1 && !previous_btn1) || (!_robot->btn1 && previous_btn1)) { //can use the physical switch to change between elbow and wrist flexion
-        _elbow = !_elbow;
-        _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-        previous_btn1 = _robot->btn1;
-    }
     if (_electrodes[2]>_th[2] && _electrodes[3]<_electrodes[2]+500 && _electrodes[4]<_electrodes[2] &&_electrodes[5]<_electrodes[2]+500 ) { //EMG3 activation
-        if (_elbow) {
-            _robot->joints.elbow_flexion->set_velocity_safe(25); //Elbow flexion
-        } else if (_robot->joints.wrist_flexion) {
-            _robot->joints.wrist_flexion->set_velocity_safe(20); //Wrist flexion
-            _robot->joints.elbow_flexion->set_velocity_safe(0);
-        }
+        _robot->joints.elbow_flexion->set_velocity_safe(25); //Elbow flexion
         emg_elbow = 1;
     } else if (_electrodes[4]>_th[4] && _electrodes[2]<_electrodes[4] && _electrodes[3]<_electrodes[4] && _electrodes[5]<_electrodes[4]) { //EMG5 activation
-        if (_elbow) {
-            _robot->joints.elbow_flexion->set_velocity_safe(-25); //Elbow flexion
-        } else if (_robot->joints.wrist_flexion) {
-            _robot->joints.wrist_flexion->set_velocity_safe(-20); //Wrist flexion
-            _robot->joints.elbow_flexion->set_velocity_safe(0);
-        }
+        _robot->joints.elbow_flexion->set_velocity_safe(-25); //Elbow flexion
         emg_elbow = 1;
     } else {
         _robot->joints.elbow_flexion->set_velocity_safe(0);
@@ -628,6 +610,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
             }
         }
         ++_cnt_imu;
+        led_color = LedStrip::red;
     } else { // Myo control of the wrist
         if (previous_value_wrist==1) {
             _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
@@ -641,180 +624,10 @@ void Cybathlon::loop(double dt, clock::time_point time)
         } else {
             _robot->joints.wrist_pronation->set_velocity_safe(0); //Wrist
         }
+        led_color = LedStrip::green;
     }
-
-    /*if(_robot->btn2) { //Mode myo complet
-        if (previous_value_wrist==1) {
-            _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-        }
-        previous_value_wrist = 0;
-
-        //EMG1 and EMG2 = hand
-        processTaskaHand(_electrodes[0], _electrodes[1], hand_btn);
-
-        if (_robot->btn1) { //si coude ok
-            if (elbow_available==0) {
-                _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            }
-            elbow_available = 1;
-
-            if (_electrodes[2]>_th[2] && _electrodes[3]<_electrodes[2]+500 && _electrodes[4]<_electrodes[2] &&_electrodes[5]<_electrodes[2]+500 ) { //EMG3 activation
-                if (_robot->joints.wrist_flexion && flex) {
-                    _robot->joints.wrist_flexion->set_velocity_safe(20);
-                    _robot->joints.elbow_flexion->set_velocity_safe(0);
-                } else {
-                    _robot->joints.elbow_flexion->set_velocity_safe(25); //Elbow flexion
-                }
-                _robot->joints.wrist_pronation->set_velocity_safe(0);
-                colors[3] = LedStrip::LedStrip::purple;
-            } else if (_electrodes[4]>_th[4] && _electrodes[2]<_electrodes[4] && _electrodes[3]<_electrodes[4] && _electrodes[5]<_electrodes[4]) { //EMG5 activation
-                if (_robot->joints.wrist_flexion && flex) {
-                    _robot->joints.wrist_flexion->set_velocity_safe(-20);
-                    _robot->joints.elbow_flexion->set_velocity_safe(0);
-                } else {
-                    _robot->joints.elbow_flexion->set_velocity_safe(-25); //Elbow extension
-                }
-                _robot->joints.wrist_pronation->set_velocity_safe(0);
-                colors[5] = LedStrip::LedStrip::purple;
-            } else if (_electrodes[5]>_th[5] && _electrodes[2]<_electrodes[5] && _electrodes[3]<(_electrodes[5]+500) && _electrodes[4]<_electrodes[5]) { //EMG6 activation
-                if (_robot->joints.wrist_flexion) {
-                    _robot->joints.wrist_flexion->set_velocity_safe(0);
-                }
-                _robot->joints.elbow_flexion->set_velocity_safe(0);
-                _robot->joints.wrist_pronation->set_velocity_safe(127); //Wrist
-                colors[6] = LedStrip::LedStrip::purple;
-            } else if (_electrodes[3]>_th[3] && _electrodes[2]<_electrodes[3] && _electrodes[4]<_electrodes[3] && (_electrodes[5]<_electrodes[3]-500)) { //EMG4 activation
-                if (_robot->joints.wrist_flexion) {
-                    _robot->joints.wrist_flexion->set_velocity_safe(0);
-                }
-                _robot->joints.elbow_flexion->set_velocity_safe(0);
-                _robot->joints.wrist_pronation->set_velocity_safe(-127); //Wrist
-                colors[4] = LedStrip::LedStrip::purple;
-            } else {
-                if (_robot->joints.wrist_flexion) {
-                    _robot->joints.wrist_flexion->set_velocity_safe(0);
-                }
-                _robot->joints.elbow_flexion->set_velocity_safe(0);
-                _robot->joints.wrist_pronation->set_velocity_safe(0);
-            }
-
-        } else { //si coude bloqué
-            if (elbow_available==1) {
-                _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            }
-            elbow_available = 0;
-            colors[5] = LedStrip::red_bright;
-            if (_robot->joints.wrist_flexion) {
-                    _robot->joints.wrist_flexion->set_velocity_safe(0);
-                }
-            _robot->joints.elbow_flexion->set_velocity_safe(0);
-
-            //EMG4 and EMG6 = wrist rotator
-            if (_electrodes[5]>_th[5] && _electrodes[2]<_electrodes[5] && (_electrodes[3]<_electrodes[5]+500) && _electrodes[4]<_electrodes[5]) { //EMG6 activation
-                _robot->joints.wrist_pronation->set_velocity_safe(127);
-                colors[6] = LedStrip::LedStrip::purple;
-            } else if (_electrodes[3]>_th[3] && _electrodes[2]<_electrodes[3] && _electrodes[4]<_electrodes[3] && (_electrodes[5]<_electrodes[3]-500)) { //EMG4 activation
-                _robot->joints.wrist_pronation->set_velocity_safe(-127);
-                colors[4] = LedStrip::LedStrip::purple;
-            } else {
-                _robot->joints.wrist_pronation->set_velocity_safe(0);
-            }
-        }
-
-        previous_value_wrist = 0;
-
-    } else { //si poignet+main bloqués
-
-        if (previous_value_wrist==0) {
-             _cnt_imu = 0;
-            _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-        }
-        previous_value_wrist = 1;
-        colors[4] = LedStrip::green;
-
-
-        //compensation IMU poignet
-        int init_cnt_imu = 10;
-
-        double qFA[4];
-        if (_robot->sensors.ng_imu) {
-            _robot->sensors.ng_imu->get_quat(qFA);
-        }
-
-        Eigen::Quaterniond qFA_record;
-        qFA_record.w() = qFA[0];
-        qFA_record.x() = qFA[1];
-        qFA_record.y() = qFA[2];
-        qFA_record.z() = qFA[3];
-
-        if (_cnt_imu == 0) {
-            _lawimu.initialization();
-        } else if (_cnt_imu <= init_cnt_imu) {
-            _lawimu.initialPositions(qFA_record, _cnt_imu, init_cnt_imu);
-        } else {
-            _lawimu.rotationMatrices(qFA_record);
-            _lawimu.controlLawWrist(_lambdaW, _thresholdW * M_PI / 180);
-
-            _robot->joints.wrist_pronation->set_velocity_safe(_lawimu.returnWristVel_deg());
-
-            if (_cnt_imu % 50 == 0) {
-                _lawimu.displayData();
-            }
-        }
-        ++_cnt_imu;
-
-        //EMG1 and EMG2 = hand
-        processTaskaHand(_electrodes[0], _electrodes[1], hand_btn);
-
-        //EMG3 and EMG5 = elbow
-        if (_robot->btn1) {
-            if (elbow_available==0) {
-                _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            }
-            elbow_available = 1;
-
-            if (_electrodes[2]>_th[2] && _electrodes[3]<_electrodes[2]+500 && _electrodes[4]<_electrodes[2] && _electrodes[5]<_electrodes[2]+500 ) { //EMG3 activation
-                if (_robot->joints.wrist_flexion && flex) {
-                    _robot->joints.wrist_flexion->set_velocity_safe(20);
-                    _robot->joints.elbow_flexion->set_velocity_safe(0);
-                } else {
-                    _robot->joints.elbow_flexion->set_velocity_safe(25); //Elbow flexion
-                }
-                colors[3] = LedStrip::LedStrip::purple;
-            } else if (_electrodes[4]>_th[4] && _electrodes[2]<_electrodes[4] && _electrodes[3]<_electrodes[4] && _electrodes[5]<_electrodes[4]) { //EMG5 activation
-                if (_robot->joints.wrist_flexion && flex) {
-                    _robot->joints.wrist_flexion->set_velocity_safe(-20);
-                    _robot->joints.elbow_flexion->set_velocity_safe(0);
-                } else {
-                    _robot->joints.elbow_flexion->set_velocity_safe(-25); //Elbow extension
-                }
-                colors[5] = LedStrip::LedStrip::purple;
-            } // else {
-            //    _robot->joints.elbow_flexion->set_velocity_safe(0);
-            //} 
-
-        } else {
-            if (elbow_available==1) {
-                _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            }
-            elbow_available = 0;
-            colors[5] = LedStrip::red_bright;
-            if (_robot->joints.wrist_flexion) {
-                _robot->joints.wrist_flexion->set_velocity_safe(0);
-            }
-            _robot->joints.elbow_flexion->set_velocity_safe(0);
-        }
-    } */
 
     //LED FEEDBACK
-    if (_elbow)
-        led_color = LedStrip::green;
-    else 
-        led_color = LedStrip::red;
-    /*for (uint16_t i = 0; i < 11; i++) {
-        colors[i] = led_color;
-    }
-    _robot->user_feedback.leds->set(colors);*/
     _robot->user_feedback.leds->set(led_color, 11);
 
     //SAVING DATA IN FILE
