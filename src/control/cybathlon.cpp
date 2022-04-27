@@ -204,7 +204,10 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                             cnt_hand++;
                         }*/ //Uncomment this part if you need to add the detection of triple contractions
                     } else if (previous == 19) {
-                        _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,2,6);
+                        if (emg1 > _th[0] + 2000)
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,2,6); // fermer main rapidement
+                        else 
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,2,5);
                     }
                 } else if (emg2 > _th[1] && emg1 < emg2) { // si contraction emg2
                     if (previous==0) { //si on était dans un état neutre
@@ -243,7 +246,10 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                             cnt++;
                         }*/ //Uncomment this part if you need to add the detection of triple contractions
                     }  else if (previous == 29) {
-                        _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,1,6);
+                        if (emg2 > _th[1] + 2000)
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,1,6);
+                        else 
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,1,5);
                     }
                 
                 } else if (emg1 < _th[0] && emg2 < _th[1]) { // si pas de contraction
@@ -278,8 +284,8 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                         }
                     } else if (previous==02 || previous==05) { // si on était déjà dans la transition entre les 2 contractions
                         if (cnt_hand>cocontraction_max) { //si pas de contraction ensuite, c'était une double contraction
-                            _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
                             if(previous == 02) {
+                                _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
                                 if (_robot->joints.hand_taska->getGripPattern()==TaskaHand::GRIP::GRIP_KEY)
                                     _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_CLOSEPINCER);
                                 else 
