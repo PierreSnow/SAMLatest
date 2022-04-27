@@ -10,7 +10,7 @@ WristCybathlon::WristCybathlon()
 
     set_params_limits(-60., 35.);
     set_params_technical(102, 100);
-    set_params_velocity(5.63265f, 0.58411f, 0, 5625);
+    set_params_velocity(5.63265f, 0.58411f, 0, 6500);
     set_params_position(11.5974f, 0., 0., 0., 0., -180., 180.);
 }
 
