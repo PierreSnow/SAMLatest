@@ -204,10 +204,7 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                             cnt_hand++;
                         }*/ //Uncomment this part if you need to add the detection of triple contractions
                     } else if (previous == 19) {
-                        if (emg1 > _th[0] + 2000)
-                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,2,6); // fermer main rapidement
-                        else 
-                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,2,5);
+                        _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,2,6); // fermer main rapidement
                     }
                 } else if (emg2 > _th[1] && emg1 < emg2) { // si contraction emg2
                     if (previous==0) { //si on était dans un état neutre
@@ -246,10 +243,7 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                             cnt++;
                         }*/ //Uncomment this part if you need to add the detection of triple contractions
                     }  else if (previous == 29) {
-                        if (emg2 > _th[1] + 2000)
-                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,1,6);
-                        else 
-                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,1,5);
+                        _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,1,6);
                     }
                 
                 } else if (emg1 < _th[0] && emg2 < _th[1]) { // si pas de contraction
