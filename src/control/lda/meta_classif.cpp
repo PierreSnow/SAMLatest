@@ -2,27 +2,15 @@
 #include <filesystem>
 #include <iostream>
 #include <random>
+#include "mylda.h"
 
 MetaClassif::MetaClassif(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("lda", 0.001)
     , _robot(robot)
     , _username("test")
+    , _directory("./lda/")
 {
-    /*try {
-        _mav = std::make_unique<MAV>(_robot, _username);
-    } catch (std::exception&) {
-    }
-    try {
-        _thresholds = std::make_unique<Thresholds>(_robot, _username);
-    } catch (std::exception&) {
-    }
-    try {
-        _learn = std::make_unique<Learn>(_robot, _username);
-    } catch (std::exception&) {
-    }
-    _menu->add_submenu_from_user(_mav);
-    _menu->add_submenu_from_user(_thresholds);
-    _menu->add_submenu_from_user(_learn);*/
+    _totalFeatures = 4 * NUMCHANNELS + ARnum * NUMCHANNELS; // RMS + WL + ZC + SampEn + AR
 
     _menu->set_description("Meta classif");
     _menu->set_code("lda");
@@ -30,6 +18,7 @@ MetaClassif::MetaClassif(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("mav", "Get means and variance", [this](std::string) {this->start_mav();});
     _menu->add_item("thresholds", "Get thresholds values", [this](std::string) {this->start_thresholds();});
     _menu->add_item("learn", "6 classes learning", [this](std::string) {this->start_learning();});
+    _menu->add_item("process", "Compute LDA", [this](std::string) {this->process();});
 }
 
 MetaClassif::~MetaClassif()
@@ -49,7 +38,6 @@ bool MetaClassif::setup()
         return false;
     }
 
-    std::string directory("./lda/");
     std::string filename("mav.txt");
     int cnt_dir = 0;
     counter = 0;
@@ -60,7 +48,7 @@ bool MetaClassif::setup()
     do {
         ++cnt_dir;
         _suffix = "_" + std::to_string(cnt_dir);
-    } while (std::filesystem::exists(directory + _username + _suffix));
+    } while (std::filesystem::exists(_directory + _username + _suffix));
 
     switch (_mode)
     {
@@ -72,11 +60,11 @@ bool MetaClassif::setup()
         realStd = {0.};
 
         // Save data in txt file
-        std::filesystem::create_directories(directory + _username + _suffix);
+        std::filesystem::create_directories(_directory + _username + _suffix);
         filename = "/mav.txt";
-        _file = std::ofstream(directory + _username + _suffix + filename);
+        _file = std::ofstream(_directory + _username + _suffix + filename);
         if (!_file.good()) {
-            critical() << "Failed to open " << (directory + _username + _suffix + filename);
+            critical() << "Failed to open " << (_directory + _username + _suffix + filename);
             return false;
         }
         _file << std::scientific;
@@ -97,9 +85,9 @@ bool MetaClassif::setup()
             return false;
         }
         filename  = "/thresholds.txt";
-        _file = std::ofstream(directory + _username + _suffix + filename);
+        _file = std::ofstream(_directory + _username + _suffix + filename);
         if (!_file.good()) {
-            critical() << "Failed to open " << (directory + _username + _suffix + filename);
+            critical() << "Failed to open " << (_directory + _username + _suffix + filename);
             return false;
         }
         _file << std::scientific;
@@ -124,8 +112,8 @@ bool MetaClassif::setup()
         }
 
         // Read learning files info
-        if (std::filesystem::exists(directory + _username + _suffix + "/learningInfo.txt")) {
-            std::ifstream learningInfoFile = std::ifstream(directory + _username + _suffix + "/learningInfo.txt");
+        if (std::filesystem::exists(_directory + _username + _suffix + "/learningInfo.txt")) {
+            std::ifstream learningInfoFile = std::ifstream(_directory + _username + _suffix + "/learningInfo.txt");
             if (learningInfoFile.good()) {
                 std::string number_string;
                 std::getline(learningInfoFile, number_string);
@@ -139,7 +127,7 @@ bool MetaClassif::setup()
         // Read mean and variance
         //double mean[NUMCHANNELS];
         double variance[NUMCHANNELS];
-        std::ifstream mav_in = std::ifstream(directory + _username + _suffix + "/mav.txt");
+        std::ifstream mav_in = std::ifstream(_directory + _username + _suffix + "/mav.txt");
         if (!mav_in.good()) {
             critical("Error opening mean and variance file");
             return false;
@@ -158,7 +146,7 @@ bool MetaClassif::setup()
         }
 
         // Read thresholds
-        std::ifstream thresInFile = std::ifstream(directory + _username + _suffix + "/thresholds.txt");
+        std::ifstream thresInFile = std::ifstream(_directory + _username + _suffix + "/thresholds.txt");
         if (!thresInFile.good()) {
             critical("Error opening threshold file");
             return false;
@@ -176,7 +164,7 @@ bool MetaClassif::setup()
             _tolerances[i] = 0.2 * variance[i];
 
         // Files variables
-        _learningRawFile = std::ofstream(directory + _username + _suffix + "/learningRaw" + std::to_string(_idLearning) + ".txt"); // learning raw (label, emgvalue1, ..., emgvalue8)
+        _learningRawFile = std::ofstream(_directory + _username + _suffix + "/learningRaw" + std::to_string(_idLearning) + ".txt"); // learning raw (label, emgvalue1, ..., emgvalue8)
         _learningRawFile << std::scientific;
 
         std::cout << "Start learning..." << std::endl;
@@ -408,8 +396,7 @@ void MetaClassif::cleanup()
         std::cout << "Saving features..." << std::endl;
         std::ofstream learningFile = std::ofstream("./lda/" + _username + _suffix + "/learning" + std::to_string(_idLearning) + ".txt");    // learning file (label, feature0, feature1, ..., featureN)
 
-        int totalFeatures = 4 * NUMCHANNELS + ARnum * NUMCHANNELS; // RMS + WL + ZC + SampEn + AR
-        double featuresVector[totalFeatures] = {0};
+        double featuresVector[_totalFeatures] = {0};
         double window[NUMCHANNELS][WINSIZE] = {{0}};
         int beginIndex = 0;
         int loopCount = 0;
@@ -442,7 +429,7 @@ void MetaClassif::cleanup()
             // Save labeled features
             learningFile << idEvents[loopCount] << "," << currentLabels[loopCount] << "," << askedLabels[loopCount] << std::scientific;
             learningFile.precision(10);
-            for(unsigned int i=0; i<totalFeatures; ++i) {
+            for(unsigned int i=0; i<_totalFeatures; ++i) {
                 learningFile << "," << featuresVector[i];
             }
             learningFile << std::endl;
@@ -479,6 +466,197 @@ void MetaClassif::start_thresholds() {
 void MetaClassif::start_learning() {
     _mode = 3;
     start();
+}
+
+void MetaClassif::process() {
+    /// NB : only the last learning file is processed
+
+    // Read learning files info
+    if (std::filesystem::exists(_directory + _username + _suffix + "/learningInfo.txt")) {
+        std::ifstream learningInfoFile = std::ifstream(_directory + _username + _suffix + "/learningInfo.txt");
+        if (learningInfoFile.good()) {
+            std::string number_string;
+            std::getline(learningInfoFile, number_string);
+            _idLearning = std::stoi(number_string);
+            std::getline(learningInfoFile, number_string);
+            _idEvent = std::stoi(number_string);
+            learningInfoFile.close();
+        }
+    }
+
+    // Get number of training file lines and alloc memory
+    std::string learningPath = _directory + _username + _suffix + "/learning" + std::to_string(_idLearning) + ".txt";
+    std::ifstream f_train(learningPath);
+    std::string line_train;
+    int numTraining;
+    for (numTraining = 0; getline(f_train, line_train); numTraining++) {};
+    double learningVectors[_totalFeatures][numTraining];
+    int learningVectorsLabels[3][numTraining];
+    f_train.close();
+
+    // Read learning file
+    char* path;
+    path = &learningPath[0];
+    FILE* learningFile = fopen(path, "r");
+    if(learningFile == NULL) {
+        printf("Error opening %s\n", learningPath);
+        return;
+    }
+    for(unsigned int k=0; k<numTraining ; ++k) {
+        fscanf(learningFile,"%d,%d,%d", &learningVectorsLabels[0][k], &learningVectorsLabels[1][k], &learningVectorsLabels[2][k]);
+        for(unsigned int i=0; i<_totalFeatures; ++i) {
+            fscanf(learningFile, ",%lf", &learningVectors[i][k]);
+        }
+        fscanf(learningFile, "\n");
+    }
+    fclose(learningFile);
+    std::cout<< "Success reading" << learningPath << " : " << numTraining << " num of training" << std::endl;
+
+    /// Create LDA inputs
+    // Labels
+    std::vector<int> labels (numTraining);
+    for (unsigned int i = 0; i < numTraining; i++) {
+        labels[i] = (int) learningVectorsLabels[1][i];
+        if(labels[i]<0)
+            labels[i] = 0;
+    }
+
+    // Features
+    // Check used features
+    unsigned int totalFeaturesUsed = 0;
+    totalFeaturesUsed = totalFeaturesUsed + NUMCHANNELS;
+    totalFeaturesUsed = totalFeaturesUsed + NUMCHANNELS;
+    totalFeaturesUsed = totalFeaturesUsed + NUMCHANNELS;
+    totalFeaturesUsed = totalFeaturesUsed + ARnum * NUMCHANNELS;
+    std::cout << "Features used vs total features : " << totalFeaturesUsed << "/" <<_totalFeatures << std::endl;
+
+    // Extract features from learning vectors
+    cv::Mat features(numTraining, totalFeaturesUsed, CV_64FC1);
+    double *p;
+    for(unsigned int iWin=0; iWin<numTraining; iWin++) {
+        p = features.ptr<double>(iWin);
+        int iFeature = 0;
+
+        for(int i=0; i<NUMCHANNELS; i++)
+            p[i] = learningVectors[i][iWin];
+        iFeature = iFeature + NUMCHANNELS;
+
+        for(int i=0; i<NUMCHANNELS; i++)
+            p[i + iFeature] = learningVectors[i + NUMCHANNELS][iWin];
+        iFeature = iFeature + NUMCHANNELS;
+
+        for(int i=0; i<NUMCHANNELS; i++)
+            p[i + iFeature] = learningVectors[i + 3*NUMCHANNELS][iWin];
+        iFeature = iFeature + NUMCHANNELS;
+
+        for(int i=0 ; i<NUMCHANNELS; i++) {
+            for(unsigned int j=0; j<ARnum ; j++) {
+                p[iFeature + i*ARnum + j] = learningVectors[4*NUMCHANNELS + i*ARnum + j][iWin];
+            }
+        }
+    }
+
+
+    // Compute lda
+    std::cout << "Computing LDA..." << std::endl;
+    MyLDA lda;
+    lda.computeMyLDA(features, labels);
+    std::cout <<"DONE." << std::endl;
+    std::cout << lda.getLabelsNumber() << " classes." << std::endl;
+
+    // Save centroids position to file
+    std::ofstream learningConfusionFile = std::ofstream(_directory + _username + _suffix + "/learningConfusion" + std::to_string(_idLearning) + ".txt");
+    std::cout << "CONFUSION LEARNING" << std::endl;
+    for(int i=0; i<lda.getLabelsNumber() ;i++) {
+        learningConfusionFile << lda.getLabelFromNumber(i);
+        for(int j=0; j<lda.getLabelsNumber(); j++) {
+            learningConfusionFile << "," << lda.getLabelFromNumber(j) << "," << lda.getDistanceBetweenCentroids(i,j);
+        }
+        learningConfusionFile << std::endl;
+
+        std::cout << lda.getLabelFromNumber(i) << " - ";
+        for(int j=i+1; j<lda.getLabelsNumber(); j++) {
+            std::cout << "\t" << lda.getLabelFromNumber(j) << "|" << lda.getDistanceBetweenCentroids(i,j);
+        }
+        std::cout << std::endl;
+    }
+    learningConfusionFile.close();
+
+
+    std::cout << "CONFUSION NORMALIZED LEARNING" << std::endl;
+    for(int i=0; i<lda.getLabelsNumber() ;i++) {
+        std::cout << lda.getLabelFromNumber(i) << " -";
+        for(int j=i+1; j<lda.getLabelsNumber(); j++) {
+            std::cout << "\t" << lda.getLabelFromNumber(j) << "|" << lda.getDistanceBetweenNormalizedCentroids(i,j);
+        }
+        std::cout << std::endl;
+    }
+
+    // Print 3 worst distances
+    double worstDist[3];
+    int worstClasses[6];
+    for(int i=0; i<6; i++)
+        worstClasses[i] = -80;
+    worstDist[0] = 1000.; worstDist[1] = 10001.; worstDist[2] = 10001.;
+    for(int i=0; i<lda.getLabelsNumber() ;i++) {
+        if(lda.getLabelFromNumber(i) != -3 && lda.getLabelFromNumber(i) != 0) {
+            for(int j=i+1; j<lda.getLabelsNumber(); j++) {
+                double tmpDist = lda.getDistanceBetweenNormalizedCentroids(i,j);
+                if(tmpDist < worstDist[0]) {
+                    worstDist[2] = worstDist[1];
+                    worstDist[1] = worstDist[0];
+                    worstDist[0] = tmpDist;
+                    worstClasses[5] = worstClasses[3];
+                    worstClasses[4] = worstClasses[2];
+                    worstClasses[3] = worstClasses[1];
+                    worstClasses[2] = worstClasses[0];
+                    worstClasses[1] = i;
+                    worstClasses[0] = j;
+                } else if(tmpDist < worstDist[1]) {
+                    worstDist[2] = worstDist[1];
+                    worstDist[1] = tmpDist;
+                    worstClasses[5] = worstClasses[3];
+                    worstClasses[4] = worstClasses[2];
+                    worstClasses[3] = i;
+                    worstClasses[2] = j;
+                } else if(tmpDist < worstDist[2]) {
+                    worstDist[2] = tmpDist;
+                    worstClasses[5] = i;
+                    worstClasses[4] = j;
+                }
+            }
+        }
+    }
+    std::cout << "WORST CASES :" << std::endl;
+    for(int i=0; i<3 ; i++)
+        std::cout << lda.getLabelFromNumber(worstClasses[2*i]) << "|" << lda.getLabelFromNumber(worstClasses[2*i+1]) << "\t: " << worstDist[i] << std::endl;
+    std::cout << std::endl;
+
+    std::cout << "CENTROIDS COORDINATES :" << std::endl;
+    for(int i=0 ; i<lda.getLabelsNumber() ; i++) {
+        std::vector<double> tmpVect(lda.getCoordinatesOfCentroid(i));
+        std::cout << "class " << lda.getLabelFromNumber(i) << " : ";
+        for(unsigned int j=0; j<tmpVect.size() ; j++)
+            std::cout << tmpVect[j] << " ";
+        std::cout << std::endl;
+    }
+    std::cout << std::endl;
+
+    std::cout << "NORMALIZED CENTROIDS COORDINATES : " << std::endl;
+    for(int i=0 ; i<lda.getLabelsNumber() ; i++) {
+        std::vector<double> tmpVect(lda.getCoordinatesOfNormalizedCentroid(i));
+        printf("class %d : ", lda.getLabelFromNumber(i));
+        for(unsigned int j=0; j<tmpVect.size() ; j++)
+            printf("%.2e ", tmpVect[j]);
+        std::cout << std::endl;
+    }
+    std::cout << std::endl;
+
+    std::cout << "EIGENVECTORS : " << std::endl;
+    std::cout << lda.eigenvectors() << std::endl;
+
+    std::cout << "EIGENVALUES : " << std::endl;
+    std::cout << lda.eigenvalues() << std::endl;
 }
 
 double MetaClassif::extractRMS(double array[], int size)

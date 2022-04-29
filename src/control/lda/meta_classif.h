@@ -6,10 +6,6 @@
 #include <fstream>
 #include "ar.h"
 
-/*#include "mav.h"
-#include "thresholds.h"
-#include "learn.h"*/
-
 #define NUMCHANNELS 8
 #define WINSIZE 256
 #define WININC 64
@@ -25,14 +21,11 @@ public:
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
 
-    /*std::unique_ptr<MAV> _mav;
-    std::unique_ptr<Thresholds> _thresholds;
-    std::unique_ptr<Learn> _learn;*/
-
 private:
     void start_mav();
     void start_thresholds();
     void start_learning();
+    void process();
 
     //Features functions
     double extractRMS(double array[], int size); //RMS 
@@ -45,6 +38,8 @@ private:
 
     std::shared_ptr<SAM::Components> _robot;
     std::string _username;
+    std::string _directory;
+    int _totalFeatures;
 
     // MAV and thresholds
     std::array<double, NUMCHANNELS> mean;
