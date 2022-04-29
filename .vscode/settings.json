@@ -62,7 +62,8 @@
         "fstream": "cpp",
         "can.h": "c",
         "raw.h": "c",
-        "core": "cpp"
+        "core": "cpp",
+        "set": "cpp"
     },
     "mesonbuild.configureOnOpen": true
 }
