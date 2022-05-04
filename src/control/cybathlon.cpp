@@ -135,8 +135,10 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
     static unsigned int mode_changed_counter = 0;
     static unsigned int btn_counter = 0;
 
-    const int cocontraction_min = 50 / 25; //time wanted for the contraction to be valid, in ms, divided by the loop period
-    const int cocontraction_max = 200 / 25;
+    const int cocontraction_min = 80 / 40; //time wanted for the contraction to be valid, in ms, divided by the loop period 50/25
+    const int cocontraction_max = 200 / 40; //200/25
+    const int contraction_transition_min = 120 / 40; //50/25
+    const int contraction_transition_max = 280 / 40; //200/25
     static int previous = 0;
     static int cnt_hand = 0;
 
@@ -178,7 +180,7 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                             cnt_hand++;
                         }
                     } else if (previous==01) { // si on était dans la transition entre les 2 contractions
-                        if (cnt_hand<cocontraction_min) { //si la transition était trop courte
+                        if (cnt_hand<contraction_transition_min) { //si la transition était trop courte
                             previous = 0;
                         } else { // si la transition avant une durée correcte, on passe à la deuxième contraction
                             previous = 12;
@@ -191,7 +193,7 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                             cnt_hand++;
                         }
                     /*} else if (previous==02) { // si on était dans la deuxième transition
-                        if (cnt_hand<cocontraction_min) { //si la transition était trop courte
+                        if (cnt_hand<contraction_transition_min) { //si la transition était trop courte
                             previous = 0;
                         } else { // si la transition avant une durée correcte, on passe à la troisième contraction
                             previous = 13;
@@ -217,7 +219,7 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                             cnt_hand++;
                         }
                     } else if (previous==04) { // si on était dans la transition entre les 2 contractions
-                        if (cnt_hand<cocontraction_min) { //si la transition était trop courte
+                        if (cnt_hand<contraction_transition_min) { //si la transition était trop courte
                             previous = 0;
                         } else { // si la transition avant une durée correcte, on passe à la deuxième contraction
                             previous = 22;
@@ -230,7 +232,7 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                             cnt_hand++;
                         }
                     /*} else if (previous==05) { // si on était dans la deuxième transition
-                        if (cnt_hand<cocontraction_min) { //si la transition était trop courte
+                        if (cnt_hand<contraction_transition_min) { //si la transition était trop courte
                             previous = 0;
                         } else { // si la transition avant une durée correcte, on passe à la troisième contraction
                             previous = 23;
@@ -261,7 +263,7 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                             cnt_hand=1;
                         }
                     } else if (previous==01 || previous==04) { // si on était déjà dans la transition entre les 2 contractions
-                        if (cnt_hand>cocontraction_max) { //si la transition est trop longue
+                        if (cnt_hand>contraction_transition_max) { //si la transition est trop longue
                             previous = 0;
                         } else {
                             cnt_hand++;
@@ -277,7 +279,7 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                             cnt_hand = 1;
                         }
                     } else if (previous==02 || previous==05) { // si on était déjà dans la transition entre les 2 contractions
-                        if (cnt_hand>cocontraction_max) { //si pas de contraction ensuite, c'était une double contraction
+                        if (cnt_hand>contraction_transition_max) { //si pas de contraction ensuite, c'était une double contraction
                             if(previous == 02) {
                                 _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
                                 if (_robot->joints.hand_taska->getGripPattern()==TaskaHand::GRIP::GRIP_KEY)
@@ -300,7 +302,7 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                             cnt_hand=1;
                         }
                     } else if (previous==03 || previous==06) { // si on était déjà dans la transition entre les 2 contractions
-                        if (cnt_hand>cocontraction_max) { //si pas de contraction ensuite, c'était une triple contraction
+                        if (cnt_hand>contraction_transition_max) { //si pas de contraction ensuite, c'était une triple contraction
                             previous = 0;
                             _robot->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
                             if(_robot->joints.hand_taska)
