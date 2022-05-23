@@ -28,8 +28,8 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
         _menu->add_item(_robot->joints.wrist_flexion->menu());
     }
 
-    _th[0] = 3500;
-    _th[1] = 3500;
+    _th[0] = 4000;
+    _th[1] = 4000;
     _th[2] = 3000;
     _th[3] = 2500;
     _th[4] = 1200;
@@ -136,11 +136,12 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
     static unsigned int btn_counter = 0;
 
     const int cocontraction_min = 80 / 40; //time wanted for the contraction to be valid, in ms, divided by the loop period 50/25
-    const int cocontraction_max = 200 / 40; //200/25
-    const int contraction_transition_min = 120 / 40; //50/25
-    const int contraction_transition_max = 280 / 40; //200/25
+    const int cocontraction_max = 240 / 40; //200/25
+    const int contraction_transition_min = 80 / 40; //50/25
+    const int contraction_transition_max = 320 / 40; //200/25
     static int previous = 0;
     static int cnt_hand = 0;
+    static int posture = 1;
 
     const int16_t posture_th1 = 9000;
     const int16_t posture_th2 = 17000;
@@ -159,10 +160,13 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                     _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
                     if (btn_posture > posture_th3) {
                         _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_TRIPOD);
+                        posture = 3;
                     } else if (btn_posture > posture_th2) {
                         _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_CLOSEPINCER);
+                        posture = 1;
                     } else {
                         _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_KEY);
+                        posture = 2;
                     }
                 } else {
                     btn_counter++;
@@ -206,7 +210,10 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                             cnt_hand++;
                         }*/ //Uncomment this part if you need to add the detection of triple contractions
                     } else if (previous == 19) {
-                        _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,2,6); // fermer main rapidement
+                        if (posture == 2)
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,2,8); // fermer main plus rapidement
+                        else
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,2,5); // fermer main
                     }
                 } else if (emg2 > _th[1] && emg1 < emg2) { // si contraction emg2
                     if (previous==0) { //si on était dans un état neutre
@@ -245,7 +252,11 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                             cnt++;
                         }*/ //Uncomment this part if you need to add the detection of triple contractions
                     }  else if (previous == 29) {
-                        _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,1,6);
+                        if (posture == 2) {
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,1,8); // ouvrir main plus rapidement
+                        } else {
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION,1,5); // ouvrir main
+                        }
                     }
                 
                 } else if (emg1 < _th[0] && emg2 < _th[1]) { // si pas de contraction
@@ -282,10 +293,13 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                         if (cnt_hand>contraction_transition_max) { //si pas de contraction ensuite, c'était une double contraction
                             if(previous == 02) {
                                 _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-                                if (_robot->joints.hand_taska->getGripPattern()==TaskaHand::GRIP::GRIP_KEY)
+                                if (_robot->joints.hand_taska->getGripPattern()==TaskaHand::GRIP::GRIP_KEY) {
                                     _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_CLOSEPINCER);
-                                else 
+                                    posture = 1;
+                                } else {
                                     _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_KEY);
+                                    posture = 2;
+                                }
                             }
                             previous = 0;
                         } else {
