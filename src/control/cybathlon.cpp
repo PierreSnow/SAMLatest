@@ -577,10 +577,10 @@ void Cybathlon::loop(double dt, clock::time_point time)
     //ELBOW AND WRIST FLEXION CONTROL
     static bool emg_elbow = 0;
     if (_electrodes[2]>_th[2] && _electrodes[3]<_electrodes[2]+500 && _electrodes[4]<_electrodes[2] &&_electrodes[5]<_electrodes[2]+500 ) { //EMG3 activation
-        _robot->joints.elbow_flexion->set_velocity_safe(25); //Elbow flexion
+        _robot->joints.elbow_flexion->set_velocity_safe(40); //Elbow flexion
         emg_elbow = 1;
-    } else if (_electrodes[4]>_th[4] && _electrodes[2]<_electrodes[4] && _electrodes[3]<_electrodes[4] && _electrodes[5]<_electrodes[4]) { //EMG5 activation
-        _robot->joints.elbow_flexion->set_velocity_safe(-25); //Elbow flexion
+    } else if (_electrodes[4]>_th[4] && _electrodes[2]<_electrodes[4] && (_electrodes[3]<_electrodes[4]-500) && _electrodes[5]<_electrodes[4]) { //EMG5 activation
+        _robot->joints.elbow_flexion->set_velocity_safe(-30); //Elbow extension
         emg_elbow = 1;
     } else {
         _robot->joints.elbow_flexion->set_velocity_safe(0);
