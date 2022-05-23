@@ -61,3 +61,30 @@ GPIO::operator bool()
         return 0;
     }
 }
+
+void GPIO::setPin(int pin) {
+    bcm2835_gpio_set_pud(_pin, BCM2835_GPIO_PUD_OFF);
+
+    _pin = pin;
+
+    switch (_dir) {
+    case DIR_INPUT:
+        bcm2835_gpio_fsel(_pin, BCM2835_GPIO_FSEL_INPT);
+        break;
+    case DIR_OUTPUT:
+        bcm2835_gpio_fsel(_pin, BCM2835_GPIO_FSEL_OUTP);
+        break;
+    }
+
+    switch (_pull) {
+    case PULL_UP:
+        bcm2835_gpio_set_pud(_pin, BCM2835_GPIO_PUD_UP);
+        break;
+    case PULL_DOWN:
+        bcm2835_gpio_set_pud(_pin, BCM2835_GPIO_PUD_DOWN);
+        break;
+    case PULL_NONE:
+        bcm2835_gpio_set_pud(_pin, BCM2835_GPIO_PUD_OFF);
+        break;
+    }
+}

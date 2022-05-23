@@ -99,7 +99,7 @@ public:
 
     GPIO mosfet_gpio;
     GPIO demo_gpio;
-    GPIO adc_gpio;
+    GPIO epos_gpio;
     GPIO btn1;
     GPIO btn2;
     GPIO btn3;

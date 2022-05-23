@@ -34,11 +34,14 @@ public:
     ~LedStrip();
     void set(std::vector<color> colors);
     void set(color c, unsigned int n);
+    void init();
+    void setEpos(bool epos) {_epos = epos;}
 
 private:
     void send_opening_bytes();
     void send_closing_bytes();
     void send_color_bytes(color c);
+    bool _epos;
 };
 
 #endif // LEDSTRIP_H

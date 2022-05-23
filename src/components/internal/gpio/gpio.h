@@ -21,6 +21,8 @@ public:
     operator int();
     operator bool();
 
+    void setPin(int pin);
+
 private:
     int _pin;
     Direction _dir;

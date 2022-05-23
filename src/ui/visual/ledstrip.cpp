@@ -12,23 +12,17 @@ LedStrip::color LedStrip::blue(0, 0, led_value, 1);
 LedStrip::color LedStrip::purple(led_value, 0, led_value, 1);
 LedStrip::color LedStrip::none(0, 0, 0, 0);
 
-LedStrip::LedStrip()
+LedStrip::LedStrip() : _epos(false)
 {
-    if (bcm2835_spi_begin() < 0) {
-        critical() << "bcm2835_spi_begin failed";
-    }
-    bcm2835_spi_setClockDivider(BCM2835_SPI_CLOCK_DIVIDER_512);
-    bcm2835_spi_chipSelect(BCM2835_SPI_CS0);
-    /*if (bcm2835_aux_spi_begin() < 0) {
-        critical() << "bcm2835_aux_spi_begin failed";
-    }
-    bcm2835_aux_spi_setClockDivider(BCM2835_SPI_CLOCK_DIVIDER_512);*/
 }
 
 LedStrip::~LedStrip()
 {
-    bcm2835_spi_end();
-    //bcm2835_aux_spi_end();
+    if (_epos) {
+        bcm2835_aux_spi_end();
+    } else {
+        bcm2835_spi_end();
+    }
 }
 
 void LedStrip::set(std::vector<color> colors)
@@ -52,15 +46,21 @@ void LedStrip::set(color c, unsigned int n)
 void LedStrip::send_opening_bytes()
 {
     char buf[4] = { 0x00, 0x00, 0x00, 0x00 };
-    bcm2835_spi_writenb(reinterpret_cast<char*>(&buf), 4);
-    //bcm2835_aux_spi_writenb(reinterpret_cast<char*>(&buf), 4);
+    if (_epos) {
+        bcm2835_aux_spi_writenb(reinterpret_cast<char*>(&buf), 4);
+    } else {
+        bcm2835_spi_writenb(reinterpret_cast<char*>(&buf), 4);
+    }
 }
 
 void LedStrip::send_closing_bytes()
 {
     char buf[4] = { 0xff, 0xff, 0xff, 0xff };
-    bcm2835_spi_writenb(reinterpret_cast<char*>(&buf), 4);
-    //bcm2835_aux_spi_writenb(reinterpret_cast<char*>(&buf), 4);
+    if (_epos) {
+        bcm2835_aux_spi_writenb(reinterpret_cast<char*>(&buf), 4);
+    } else {
+        bcm2835_spi_writenb(reinterpret_cast<char*>(&buf), 4);
+    }
 }
 
 void LedStrip::send_color_bytes(color c)
@@ -71,6 +71,25 @@ void LedStrip::send_color_bytes(color c)
     led_frame[2] = c.g;
     led_frame[3] = c.r;
 
-    bcm2835_spi_writenb(reinterpret_cast<char*>(&led_frame), 4);
-    //bcm2835_aux_spi_writenb(reinterpret_cast<char*>(&led_frame), 4);
+    if (_epos) {
+        bcm2835_aux_spi_writenb(reinterpret_cast<char*>(&led_frame), 4);
+    } else {
+        bcm2835_spi_writenb(reinterpret_cast<char*>(&led_frame), 4);
+    }
+}
+
+void LedStrip::init()
+{
+    if (_epos) {
+        if (bcm2835_aux_spi_begin() < 0) {
+            critical() << "bcm2835_aux_spi_begin failed";
+        }
+        bcm2835_aux_spi_setClockDivider(BCM2835_SPI_CLOCK_DIVIDER_512);
+    } else {
+            if (bcm2835_spi_begin() < 0) {
+            critical() << "bcm2835_spi_begin failed";
+        }
+        bcm2835_spi_setClockDivider(BCM2835_SPI_CLOCK_DIVIDER_512);
+        bcm2835_spi_chipSelect(BCM2835_SPI_CS0);
+    }
 }

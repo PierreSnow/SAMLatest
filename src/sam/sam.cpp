@@ -87,11 +87,18 @@ Joints::Joints()
 
 Components::Components()
     : mosfet_gpio(23, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN)
-    , demo_gpio(20, GPIO::DIR_INPUT, GPIO::PULL_UP)
-    , adc_gpio(16, GPIO::DIR_INPUT, GPIO::PULL_UP)
+    , demo_gpio(27, GPIO::DIR_INPUT, GPIO::PULL_UP)
+    , epos_gpio(17, GPIO::DIR_INPUT, GPIO::PULL_UP)
     , btn1(19, GPIO::DIR_INPUT, GPIO::PULL_UP)
     , btn2(6, GPIO::DIR_INPUT, GPIO::PULL_UP)
     , btn3(26, GPIO::DIR_INPUT, GPIO::PULL_UP)
 {
+    if (!epos_gpio) { //si c'est le nouveau shield spécial EPOS
+        btn1.setPin(5);
+        btn3.setPin(13);
+        mosfet_gpio.setPin(18);
+        user_feedback.leds->setEpos(true);
+    }
+    user_feedback.leds->init();
 }
 }
