@@ -12,6 +12,7 @@ ActuatorEPOS::ActuatorEPOS(std::string name)
     _menu->add_item("g", "Go to", [this](std::string args) {if (args.length() > 0) {MoveToPosition(std::stoi(args)); }});
     _menu->add_item("pvm", "Profile Velocity Mide", [this](std::string args) {ActivateProfileVelocityMode(); SetEnableState();});
     _menu->add_item("v", "Set velocity", [this](std::string args) {if (args.length() > 0) {MoveWithVelocity(std::stoi(args));}});
+    _menu->add_item("c", "Clear fault",[this](std::string args) {ClearFault();});
 }
 
 void ActuatorEPOS::on_exit()

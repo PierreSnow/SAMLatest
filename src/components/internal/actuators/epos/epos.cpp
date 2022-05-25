@@ -15,6 +15,16 @@ void EPOS::init(std::string can_name, uint8_t node_id)
 {
     _can_socket = EPOSFactory::get(can_name);
     _node_id = node_id;
+
+    int cnt = 0;
+    bool success = 0;
+    do {
+        success = readStatusWord();
+        cnt++;
+    } while (success==0 && cnt <3);
+    if (!success) {
+        throw std::runtime_error("Impossible to join EPOS with node ID " + _node_id);
+    }
 }
 
 bool EPOS::sendMessage(const CANopen::SDOMessage msg)

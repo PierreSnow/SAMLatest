@@ -19,11 +19,8 @@ public:
 
   void set_filter(uint32_t can_id, uint32_t can_filter);
   int bind();
-  int send();
   int close();
-  int read();
   int read(Message & ans);
-
   bool send(CANopen::Message msg);
 
 private:
