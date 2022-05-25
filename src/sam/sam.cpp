@@ -93,7 +93,7 @@ Components::Components()
     , btn2(6, GPIO::DIR_INPUT, GPIO::PULL_UP)
     , btn3(26, GPIO::DIR_INPUT, GPIO::PULL_UP)
 {
-    if (!epos_gpio) { //si c'est le nouveau shield spécial EPOS
+    if (epos_gpio) { //si c'est le nouveau shield spécial EPOS
         btn1.setPin(5);
         btn3.setPin(13);
         mosfet_gpio.setPin(18);

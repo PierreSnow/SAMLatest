@@ -54,9 +54,9 @@ public:
 
     //Profile Position Mode
     bool ActivateProfilePositionMode();
-    bool SetPositionProfile(uint32_t ProfileVelocity, uint32_t ProfileAcceleration, uint32_t ProfileDEceleration);
-    bool GetPositionProfile(uint32_t & ProfileVelocity, uint32_t & ProfileAcceleration, uint32_t & ProfileDEceleration);
-    bool MoveToPosition(int32_t TargetPosition, bool Absolute=true, bool Immediately=true);
+    bool SetPositionProfile(uint32_t ProfileVelocity, uint32_t ProfileAcceleration, uint32_t ProfileDeceleration);
+    bool GetPositionProfile(uint32_t & ProfileVelocity, uint32_t & ProfileAcceleration, uint32_t & ProfileDeceleration);
+    bool MoveToPosition(int32_t TargetPosition, bool Absolute=false, bool Immediately=true);
     bool GetTargetPosition(int32_t & TargetPosition);
     bool HaltPositionMovement();
 
