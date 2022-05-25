@@ -12,6 +12,10 @@ Buzzer::~Buzzer()
     stop_and_join();
 }
 
+void Buzzer::setPin(int pin) {
+    _gpio.setPin(pin);
+}
+
 bool Buzzer::setup()
 {
     return true;

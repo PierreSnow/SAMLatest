@@ -97,6 +97,7 @@ Components::Components()
         btn1.setPin(5);
         btn3.setPin(13);
         mosfet_gpio.setPin(18);
+        user_feedback.buzzer->setPin(26);
         user_feedback.leds->setEpos(true);
     }
     user_feedback.leds->init();

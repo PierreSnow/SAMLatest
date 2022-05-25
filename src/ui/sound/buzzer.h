@@ -27,6 +27,7 @@ public:
 
     Buzzer(int pin);
     ~Buzzer() override;
+    void setPin(int pin);
 
     void makeNoise(BUZZ_TYPE buzz_type = STANDARD_BUZZ, int freq = 10000);
 
