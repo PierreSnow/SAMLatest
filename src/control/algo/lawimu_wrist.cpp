@@ -77,6 +77,32 @@ void LawIMU_wrist::rotationMatrices(Eigen::Quaterniond qFA_record)
     R_FA = qFA_relative.toRotationMatrix();
     //    ///  From quaternions to orientation
 }
+
+void LawIMU_wrist::rotationMatrices2DoF(Eigen::Quaterniond qFA_record, double prono_angle)
+{
+    qFA = qFA_record;
+    //    debug() << "qFA: " << qFA.w() << "; " << qFA.x() << "; " << qFA.y();
+
+    //qFA_relative = qFA.normalized() * qFA0.conjugate();
+
+     //nat
+    prono_angle = (prono_angle) * M_PI / 180.;
+
+    //using namespace Eigen;
+    qHC = Eigen::AngleAxisd(0.0, Eigen::Vector3d::UnitX())
+    * Eigen::AngleAxisd(0.0, Eigen::Vector3d::UnitY())
+    * Eigen::AngleAxisd(prono_angle, Eigen::Vector3d::UnitZ());
+    
+    qHC_relative = qHC.normalized() * qFA.normalized() * qFA0.conjugate();
+    
+    /// For optitrack quaternion definition
+    //R_FA = qFA_relative.toRotationMatrix();
+    R_HC = qHC_relative.toRotationMatrix();
+    //    ///  From quaternions to orientation
+    //
+
+}
+
 /**
  * @brief LawIMU_wrist::controlLawWrist control law for prono-supination
  * @param lambdaW gain of the integrator for wrist
@@ -88,6 +114,10 @@ void LawIMU_wrist::controlLawWrist(int lambdaW, double thresholdW)
     //    debug() << "wrist angle: " << wristAngle_new * M_PI / 180 << "\n";
     theta = -atan(R_FA(0, 2) / sqrt(1 - R_FA(0, 2) * R_FA(0, 2))); //rotation around Y-axis
     psi = atan2(R_FA(0, 1), R_FA(0, 0)); //rotation around Z-axis
+
+    theta_new = -atan(R_HC(0, 2) / sqrt(1 - R_HC(0, 2) * R_HC(0, 2))); //rotation around Y-axis
+    std::cout << "theta: "<< wristAngle_new  * 180/ M_PI<< " theta_new: " << theta_new  * 180/ M_PI<< std::endl;
+
     wristFlexVel = 0;
     if (abs(wristAngle_new) < thresholdW) {
         wristVel = 0.;
@@ -102,6 +132,25 @@ void LawIMU_wrist::controlLawWrist(int lambdaW, double thresholdW)
     } else if (wristAngle_new >= thresholdW) {
         wristVel = lambdaW * (wristAngle_new - thresholdW);
     }
+    //wristFlexVel = 0;
+    
+    /*if (abs(wristAngle_new) < thresholdW) {
+        wristVel = 0.;
+    } else if (wristAngle_new <= -thresholdW) {
+        wristVel = lambdaW * (wristAngle_new + thresholdW);
+    } else if (wristAngle_new >= thresholdW) {
+        wristVel = lambdaW * (wristAngle_new - thresholdW);
+    }*/
+    ///stelarc
+    /*wristFlexAngle_new=theta_new;
+    if (abs(wristFlexAngle_new) < thresholdW) {
+        wristFlexVel = 0.;
+    } else if (wristFlexAngle_new <= -thresholdW) {
+        wristFlexVel = lambdaW * (wristFlexAngle_new + thresholdW);
+    } else if (wristFlexAngle_new >= thresholdW) {
+        wristFlexVel = lambdaW * (wristFlexAngle_new - thresholdW);
+    }*/
+    
     //    debug() << "wrist vel: " << wristVel << "\n";
 }
 
