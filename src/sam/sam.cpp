@@ -60,11 +60,12 @@ Joints::Joints()
     hand = Components::make_component<TouchBionicsHand>("touchbionics_hand");
     if (!hand) {
         hand_taska= Components::make_component<TaskaHand>("taska_hand");
-        if (!hand_taska) {
-            hand_quantum = Components::make_component<QuantumHand>("quantum_hand");
-        } else {
+        if (hand_taska) {
             hand_taska->connect("88:6B:0F:A6:67:E3"); //Right hand
             //hand_taska->connect("88:6B:0F:A6:68:1D"); //Left hand
+        } else {
+            hand_rsl = Components::make_component<RSLHand>("rsl_hand");
+            // hand_quantum = Components::make_component<QuantumHand>("quantum_hand");
         }
     }
 
@@ -89,6 +90,7 @@ Components::Components()
     : mosfet_gpio(23, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN)
     , demo_gpio(27, GPIO::DIR_INPUT, GPIO::PULL_UP)
     , epos_gpio(17, GPIO::DIR_INPUT, GPIO::PULL_UP)
+    , autostart_gpio(22, GPIO::DIR_INPUT, GPIO::PULL_UP)
     , btn1(19, GPIO::DIR_INPUT, GPIO::PULL_UP)
     , btn2(6, GPIO::DIR_INPUT, GPIO::PULL_UP)
     , btn3(26, GPIO::DIR_INPUT, GPIO::PULL_UP)

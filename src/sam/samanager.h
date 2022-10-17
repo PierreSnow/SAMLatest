@@ -6,6 +6,7 @@
 #include "control/cybathlon.h"
 #include "control/controle_bretelles.h"
 #include "control/demo.h"
+#include "control/demo_fds.h"
 #include "control/demo_imu.h"
 #include "control/demo_imu_2dof.h"
 #include "control/jf_opti.h"
@@ -39,7 +40,7 @@ public:
 private:
     void fill_menus();
     void instantiate_controllers();
-    void autostart_demo();
+    bool autostart_demo();
     void autostart_adc();
 
     std::condition_variable _cv;
@@ -56,6 +57,7 @@ private:
     std::unique_ptr<MatlabOptimization> _mo;
     std::unique_ptr<MatlabReceiver> _mr;
     std::unique_ptr<Demo> _demo;
+    std::unique_ptr<DemoFDS> _demofds;
     std::unique_ptr<DemoIMU> _demoimu;
     std::unique_ptr<DemoIMU2dof> _demoimu2dof;
     std::unique_ptr<SystemMonitor> _sm;

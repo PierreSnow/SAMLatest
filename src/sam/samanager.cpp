@@ -51,10 +51,13 @@ void SAManager::run()
 
     instantiate_controllers();
     fill_menus();
-    autostart_demo();
+    bool keepRunning = autostart_demo();
 
-    std::unique_lock lock(_cv_mutex);
-    _cv.wait(lock);
+    if (keepRunning) {
+        std::unique_lock lock(_cv_mutex);
+        _cv.wait(lock);
+    }
+    std::cout << "Exiting..." << std::endl;
 }
 
 void SAManager::fill_menus()
@@ -83,6 +86,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_robot->joints.hand);
     _main_menu->add_submenu_from_user(_robot->joints.hand_quantum);
     _main_menu->add_submenu_from_user(_robot->joints.hand_taska);
+    _main_menu->add_submenu_from_user(_robot->joints.hand_rsl);
     _main_menu->add_submenu_from_user(_robot->joints.moteur_test);
     // _main_menu->add_submenu_from_user(_vc);
     _main_menu->add_submenu_from_user(_rm);
@@ -94,6 +98,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_test);
     _main_menu->add_submenu_from_user(_train);
     _main_menu->add_submenu_from_user(_hololens);
+    _main_menu->add_submenu_from_user(_demofds);
     _main_menu->add_submenu_from_user(_demoimu);
     _main_menu->add_submenu_from_user(_demoimu2dof);
     // _main_menu->add_submenu_from_user(_pb);
@@ -146,6 +151,10 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) {
     }
     try {
+        _demofds = std::make_unique<DemoFDS>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
         _demoimu = std::make_unique<DemoIMU>(_robot);
     } catch (std::exception&) {
     }
@@ -191,24 +200,38 @@ void SAManager::instantiate_controllers()
     }
 }
 
-void SAManager::autostart_demo()
+bool SAManager::autostart_demo()
 {
-    if (_robot->demo_gpio) {
-        _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-    } else {
+    bool ret = true;
+
+    if (_robot->autostart_gpio) {  // Jumper switch 3
+        _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+        if (_cyb) {
+            std::cout << "Autostart cyb" << std::endl;
+            /* @SM autostart Cybathlon
+            _main_menu->activate_item("cyb");
+            _cyb->start();
+            */
+        } else if (_train) {
+            std::cout << "Autostart train" << std::endl;
+            _main_menu->activate_item("train");
+            _train->start();
+        } else if (_demofds) {
+            std::cout << "Autostart demofds" << std::endl;
+            _main_menu->activate_item("demofds");
+            _demofds->start();
+        }
         /*if (_demo) {
             _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
             _main_menu->activate_item("demo");
             _demo->start();
-        } else {
-            _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
         }*/
-        if (_train) {
-            _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-            _main_menu->activate_item("train");
-            _train->start();
-        } else {
-            _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-        }
+    } else if (_robot->demo_gpio) {  // Jumper switch 2
+        std::cout << "Demo no autostart" << std::endl;
+        _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+    } else  {
+            ret = false;
     }
+
+    return ret;
 }

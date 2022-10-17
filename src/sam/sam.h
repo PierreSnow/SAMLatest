@@ -21,6 +21,7 @@
 #include "components/internal/hand/touch_bionics_hand.h"
 #include "components/internal/hand/quantum_hand.h"
 #include "components/internal/hand/taska_hand.h"
+#include "components/internal/hand/rsl_hand.h"
 #include "ui/sound/buzzer.h"
 #include "ui/visual/ledstrip.h"
 #include "utils/log/log.h"
@@ -85,6 +86,7 @@ public:
     std::unique_ptr<TouchBionicsHand> hand;
     std::unique_ptr<QuantumHand> hand_quantum;
     std::unique_ptr<TaskaHand> hand_taska;
+    std::unique_ptr<RSLHand> hand_rsl;
     
     std::unique_ptr<MoteurTest> moteur_test;
 };
@@ -100,6 +102,7 @@ public:
     GPIO mosfet_gpio;
     GPIO demo_gpio;
     GPIO epos_gpio;
+    GPIO autostart_gpio;
     GPIO btn1;
     GPIO btn2;
     GPIO btn3;
