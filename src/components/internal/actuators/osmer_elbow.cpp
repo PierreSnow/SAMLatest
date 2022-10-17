@@ -5,7 +5,7 @@ OsmerElbow::OsmerElbow()
 {
     init("/dev/ttyAMA0", B230400, 0x80, RoboClaw::M1);
 
-    _menu->set_description("Custom Elbow - " + read_firmware_version());
+    _menu->set_description("Custom Elbow Osmer - " + read_firmware_version());
     _menu->set_code("elbow");
 
     set_params_limits(-100., 0.);

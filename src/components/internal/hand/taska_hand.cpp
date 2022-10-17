@@ -74,7 +74,7 @@ void TaskaHand::connect(std::string address)
     if (ans2.size() > 0) {
         if (ans2==vect) {
             _connected = true;
-            std::cout << "connected" << std::endl;
+            std::cout << "Taska connected" << std::endl;
         }
     }
 }
@@ -325,8 +325,8 @@ std::vector<std::byte> TaskaHand::getMotorCPU(FINGER finger)
         }  
     }
     std::vector<std::byte> ans;
-    ans = getMotorCPU(I2C_INDEX); 
-    std::vector<std::byte> subans;  
+    ans = getMotorCPU(I2C_INDEX);
+    std::vector<std::byte> subans;
     if (finger==FINGER::THUMB_ROTATOR || finger==FINGER::RING_FINGER || finger==FINGER::INDEX_FINGER) {
         std::copy(ans.begin(), ans.begin()+21, back_inserter(subans));
     } else {

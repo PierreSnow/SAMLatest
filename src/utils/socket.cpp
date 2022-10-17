@@ -24,7 +24,7 @@ bool Socket::bind(std::string address, int port)
     s.sin_port = htons(static_cast<in_port_t>(port));
     errno = 0;
     int r = ::bind(_sock_fd, reinterpret_cast<struct sockaddr*>(&s), sizeof(s));
-    std::cout << "bind=" << errno << std::endl;
+    std::cout << address << " @ " << std::to_string(port) << " bind=" << errno << std::endl;
     return r == 0;
 }
 
