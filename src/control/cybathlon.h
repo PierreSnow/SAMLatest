@@ -19,6 +19,11 @@ public:
     void init_IMU();
 
 private:
+    // Each Cybathlon task has its own grip profile
+    static TaskaHand::GRIP s_gripProfileBottleCrate[];
+    static TaskaHand::GRIP s_gripProfileCupStacking[];
+    static TaskaHand::GRIP s_gripProfileCleanSweep[];
+
     void readAllADC();
     void processTaskaHand(int emg1, int emg2, int16_t btn_posture);
     void processTouch();
