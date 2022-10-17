@@ -14,7 +14,7 @@ DemoIMU::DemoIMU(std::shared_ptr<SAM::Components> robot)
     , _pin_mode2(26,GPIO::DIR_INPUT,GPIO::PULL_UP)
     , _pin_status(24,GPIO::DIR_INPUT,GPIO::PULL_UP)
 {
-    if (!check_ptr(_robot->joints.wrist_pronation, _robot->sensors.white_imu)) {
+    if (!check_ptr(_robot->joints.wrist_pronation, _robot->sensors.yellow_imu)) {
         throw std::runtime_error("Compensation IMU Control is missing components");
     }
 
@@ -35,7 +35,7 @@ DemoIMU::~DemoIMU()
 
 void DemoIMU::tare_IMU()
 { /// IMU to use = white IMU
-    _robot->sensors.white_imu->send_command_algorithm_init_then_tare();
+    _robot->sensors.yellow_imu->send_command_algorithm_init_then_tare();
 
     debug() << "Wait ...";
 
@@ -140,7 +140,7 @@ void DemoIMU::action_loop_imu()
     if (pin_mode_value2 == 1 || !protoFDS) {
         /// ERGONOMIC MODE
         double qFA[4];
-        _robot->sensors.white_imu->get_quat(qFA);
+        _robot->sensors.yellow_imu->get_quat(qFA);
 
         Eigen::Quaterniond qFA_record;
         qFA_record.w() = qFA[0];

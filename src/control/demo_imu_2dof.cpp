@@ -9,14 +9,13 @@ DemoIMU2dof::DemoIMU2dof(std::shared_ptr<SAM::Components> robot)
     , _lambdaW(3)
     , _thresholdW(4. * M_PI / 180.)
 {
-    if (!check_ptr(_robot->joints.wrist_pronation, _robot->joints.wrist_flexion, _robot->sensors.white_imu)) {
+    if (!check_ptr(_robot->joints.wrist_pronation, _robot->joints.wrist_flexion, _robot->sensors.yellow_imu)) {
         throw std::runtime_error("Compensation IMU Control is missing components");
     }
 
     _menu->set_description("DemoIMU2DOF");
     _menu->set_code("demoimu2");
     _menu->add_item("tare", "Tare IMUs", [this](std::string) { this->tare_IMU(); });
-
     _menu->add_item(_robot->joints.wrist_pronation->menu());
     _menu->add_item(_robot->joints.wrist_flexion->menu());
     if (_robot->joints.hand_taska)
@@ -29,15 +28,16 @@ DemoIMU2dof::~DemoIMU2dof()
     stop_and_join();
 }
 
+
 void DemoIMU2dof::tare_IMU()
 { /// IMU to use = white IMU
-    _robot->sensors.white_imu->send_command_algorithm_init_then_tare();
+    _robot->sensors.yellow_imu->send_command_algorithm_init_then_tare();
 
     debug() << "Wait ...";
 
     std::this_thread::sleep_for(std::chrono::seconds(3));
     double qWhite[4];
-    _robot->sensors.white_imu->get_quat(qWhite);
+    _robot->sensors.yellow_imu->get_quat(qWhite);
     debug() << "qWhite: " << qWhite[0] << "; " << qWhite[1] << "; " << qWhite[2] << "; " << qWhite[3];
 
     if (qWhite[0] < 5E-5) {
@@ -62,7 +62,7 @@ bool DemoIMU2dof::setup()
 void DemoIMU2dof::loop(double dt, clock::time_point time)
 {
     double timeWithDelta = (time - _start_time).count();
-    //std::cout << timeWithDelta << std::endl;
+    std::cout << timeWithDelta << std::endl;
 
     static int prev_pin_status_value = 0;
     int pin_status_value = 1;
@@ -102,7 +102,7 @@ void DemoIMU2dof::action_loop_imu()
 
     /// ERGONOMIC MODE
     double qFA[4];
-    _robot->sensors.white_imu->get_quat(qFA);
+    _robot->sensors.yellow_imu->get_quat(qFA);
 
     Eigen::Quaterniond qFA_record;
     qFA_record.w() = qFA[0];
@@ -116,6 +116,7 @@ void DemoIMU2dof::action_loop_imu()
         _lawimu.initialPositions(qFA_record, _cnt, init_cnt);
     } else {
         _lawimu.rotationMatrices(qFA_record);
+      
         _lawimu.controlLawWrist(_lambdaW, _thresholdW);
 
         if (_lawimu.returnWristVel_deg() == 0) {
@@ -135,8 +136,9 @@ void DemoIMU2dof::action_loop_imu()
             pos = _robot->joints.wrist_pronation->pos();
         } catch (std::exception&) {
         }
-        std::cout << pos << std::endl;
-        if (abs(pos)>75 && abs(pos)<100 && _lawimu.returnWristFlexVel_deg()!=0) {
+        _lawimu.rotationMatrices2DoF(qFA_record,pos);
+        //std::cout << pos << std::endl;
+        /*if (abs(pos)>75 && abs(pos)<100 && _lawimu.returnWristFlexVel_deg()!=0) {
             if (pos > 0) {
                 try {
                     _robot->joints.wrist_flexion->set_velocity_safe(-_lawimu.returnWristFlexVel_deg());
@@ -152,7 +154,12 @@ void DemoIMU2dof::action_loop_imu()
                 _robot->joints.wrist_flexion->set_velocity_safe(0);           
             } catch (std::exception&) {
             }
-        }
+        }*/
+        //new nat stelarc
+       /* try {
+                _robot->joints.wrist_flexion->set_velocity_safe(_lawimu.returnWristFlexVel_deg());           
+            } catch (std::exception&) {
+            }*/
     }
     ++_cnt;
 }

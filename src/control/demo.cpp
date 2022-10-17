@@ -72,7 +72,7 @@ void Demo::loop(double, clock::time_point)
     MyoControl::Action elbow(
         "Elbow", [robot]() { robot->joints.elbow_flexion->set_velocity_safe(-35); }, [robot]() { robot->joints.elbow_flexion->set_velocity_safe(35); }, [robot]() { robot->joints.elbow_flexion->set_velocity_safe(0); });
     MyoControl::Action wrist_pronosup(
-        "Wrist rotation", [robot]() { robot->joints.wrist_pronation->forward(40); }, [robot]() { robot->joints.wrist_pronation->backward(40); }, [robot]() { robot->joints.wrist_pronation->forward(0); });
+        "Wrist rotation", [robot]() { robot->joints.wrist_pronation->forward(80); }, [robot]() { robot->joints.wrist_pronation->backward(80); }, [robot]() { robot->joints.wrist_pronation->forward(0); });
     MyoControl::Action wrist_flex(
         "Wrist flexion", [robot]() { robot->joints.wrist_flexion->set_velocity_safe(20); }, [robot]() { robot->joints.wrist_flexion->set_velocity_safe(-20); }, [robot]() { robot->joints.wrist_flexion->set_velocity_safe(0); });
     MyoControl::Action shoulder(
