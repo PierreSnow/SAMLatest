@@ -23,7 +23,7 @@ private:
     void resetBeforeToggle();
     void actionLoopImu();
     void actionLoopPb();
-    void driveJoint(bool rightPbEdge, bool leftPbEdge, bool justReleased, std::vector<std::function<void(void)>>);
+    void driveJoint(int rightValue, int leftValue, std::vector<std::function<void(void)>>);
 
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
@@ -48,7 +48,7 @@ private:
     // Input pins to read buttons state
     GPIO pinRight_;  // Pin connected to right push-button (LOW means button is pushed)
     GPIO pinLeft_;   // Pin connected to left push-button (LOW means button is pushed)
-    GPIO pinToggle_; // Pin connected to toggle switch (LOW means button is pushed)
+    GPIO pinMode_; // Pin connected to toggle switch (LOW means button is pushed)
 };
 
 #endif // COMPENSATION_IMU_H
