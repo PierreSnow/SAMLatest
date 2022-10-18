@@ -88,9 +88,9 @@ Joints::Joints()
 
 Components::Components()
     : mosfet_gpio(23, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN)
-    , demo_gpio(27, GPIO::DIR_INPUT, GPIO::PULL_UP)
-    , epos_gpio(17, GPIO::DIR_INPUT, GPIO::PULL_UP)
-    , autostart_gpio(22, GPIO::DIR_INPUT, GPIO::PULL_UP)
+    , demo_gpio(27, GPIO::DIR_INPUT, GPIO::PULL_UP)       // Jumper switch 2
+    , epos_gpio(17, GPIO::DIR_INPUT, GPIO::PULL_UP)       // Jumper switch 1
+    , autostart_gpio(16, GPIO::DIR_INPUT, GPIO::PULL_UP)  // Jumper switch 6
     , btn1(19, GPIO::DIR_INPUT, GPIO::PULL_UP)
     , btn2(6, GPIO::DIR_INPUT, GPIO::PULL_UP)
     , btn3(26, GPIO::DIR_INPUT, GPIO::PULL_UP)

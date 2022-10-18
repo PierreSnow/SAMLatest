@@ -4,7 +4,7 @@
 
 #define MEMORY_POOL (100 * 1024 * 1024) // 100MB
 
-int main(int, char**)
+int main(int argc, char** argv)
 {
     // Now lock all current and future pages from preventing of being paged
     mlockall(MCL_CURRENT | MCL_FUTURE);
@@ -17,7 +17,7 @@ int main(int, char**)
     free(buf);
 
     SAManager sam;
-    sam.run();
+    sam.run(argc > 1);
 
     return 0;
 }

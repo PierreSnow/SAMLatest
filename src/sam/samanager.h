@@ -35,13 +35,13 @@ public:
     explicit SAManager();
     ~SAManager();
 
-    void run();
+    void run(bool isPostBoot);
 
 private:
     void fill_menus();
     void instantiate_controllers();
-    bool autostart_demo();
-    void autostart_adc();
+    void autostartItem();
+    // void autostart_adc();
 
     std::condition_variable _cv;
     std::mutex _cv_mutex;

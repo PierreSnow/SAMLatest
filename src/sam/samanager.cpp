@@ -31,33 +31,45 @@ SAManager::~SAManager()
     //    }
 }
 
-void SAManager::run()
+void SAManager::run(bool isPostBoot)
 {
     _robot = std::make_shared<SAM::Components>();
+    // Abort if SAM started as post-boot but jumper switch 6 is OFF
+    bool abort = (isPostBoot && _robot->autostart_gpio);
 
-    if (_robot->joints.wrist_pronation)
-        _robot->joints.wrist_pronation->forward(0);
-    if (_robot->joints.wrist_flexion)
-        _robot->joints.wrist_flexion->forward(0);
-    if (_robot->joints.elbow_flexion)
-        _robot->joints.elbow_flexion->forward(0);
-    if (_robot->joints.shoulder_medial_rotation)
-        _robot->joints.shoulder_medial_rotation->forward(0);
+    if (abort) {
+        // If SAM was accidentally launched with command-line parameters from SSH,
+        // repeating the command prompt when the program is aborted helps the user
+        // understanding that SAM has stopped running
+        std::cout << "# ";
+    } else {
+        if (isPostBoot) {
+            _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+        } else {
+            _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+        }
 
-    if (_robot->user_feedback.leds)
-        _robot->user_feedback.leds->set(LedStrip::white, 11);
+        if (_robot->joints.wrist_pronation)
+            _robot->joints.wrist_pronation->forward(0);
+        if (_robot->joints.wrist_flexion)
+            _robot->joints.wrist_flexion->forward(0);
+        if (_robot->joints.elbow_flexion)
+            _robot->joints.elbow_flexion->forward(0);
+        if (_robot->joints.shoulder_medial_rotation)
+            _robot->joints.shoulder_medial_rotation->forward(0);
 
-    _robot->mosfet_gpio = true;
+        if (_robot->user_feedback.leds)
+            _robot->user_feedback.leds->set(LedStrip::white, 11);
 
-    instantiate_controllers();
-    fill_menus();
-    bool keepRunning = autostart_demo();
+        _robot->mosfet_gpio = true;
 
-    if (keepRunning) {
+        instantiate_controllers();
+        fill_menus();
+        autostartItem();
+
         std::unique_lock lock(_cv_mutex);
         _cv.wait(lock);
     }
-    std::cout << "Exiting..." << std::endl;
 }
 
 void SAManager::fill_menus()
@@ -151,10 +163,6 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) {
     }
     try {
-        _demofds = std::make_unique<DemoFDS>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
         _demoimu = std::make_unique<DemoIMU>(_robot);
     } catch (std::exception&) {
     }
@@ -198,40 +206,32 @@ void SAManager::instantiate_controllers()
         _bretelles = std::make_unique<ControleBretelles>(_robot);
     } catch (std::exception&) {
     }
+    try {
+        _demofds = std::make_unique<DemoFDS>(_robot);
+    } catch (std::exception&) {
+    }
 }
 
-bool SAManager::autostart_demo()
+void SAManager::autostartItem()
 {
-    bool ret = true;
-
-    if (_robot->autostart_gpio) {  // Jumper switch 3
-        _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+    // Try autostarting an item if jumper switch 2 is ON
+    if (!_robot->demo_gpio) {  
         if (_cyb) {
-            std::cout << "Autostart cyb" << std::endl;
-            /* @SM autostart Cybathlon
+            std::cout << "Autostart: cyb" << std::endl;
             _main_menu->activate_item("cyb");
             _cyb->start();
-            */
-        } else if (_train) {
-            std::cout << "Autostart train" << std::endl;
-            _main_menu->activate_item("train");
-            _train->start();
         } else if (_demofds) {
-            std::cout << "Autostart demofds" << std::endl;
+            std::cout << "Autostart: demofds" << std::endl;
             _main_menu->activate_item("demofds");
             _demofds->start();
-        }
-        /*if (_demo) {
-            _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+        } else if (_train) {
+            std::cout << "Autostart: train>" << std::endl;
+            _main_menu->activate_item("train");
+            _train->start();
+        } /*else if (_demo) {
+            std::cout << "Autostart: demo>" << std::endl;
             _main_menu->activate_item("demo");
             _demo->start();
         }*/
-    } else if (_robot->demo_gpio) {  // Jumper switch 2
-        std::cout << "Demo no autostart" << std::endl;
-        _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-    } else  {
-            ret = false;
     }
-
-    return ret;
 }
