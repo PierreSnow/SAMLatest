@@ -16,8 +16,16 @@ int main(int argc, char** argv)
     void* buf = malloc(MEMORY_POOL);
     free(buf);
 
+    // Check if program was called from Shell script in /etc/init.d/
+    bool calledPostBoot = false;
+    if (argc > 1) {
+        try {
+            calledPostBoot = (argv[1][0] == '9' && argv[1][1] == '9');
+        } catch (std::exception&) { }
+    }
+
     SAManager sam;
-    sam.run(argc > 1);
+    sam.run(calledPostBoot);
 
     return 0;
 }

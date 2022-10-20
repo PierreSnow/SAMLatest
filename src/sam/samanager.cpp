@@ -31,19 +31,18 @@ SAManager::~SAManager()
     //    }
 }
 
-void SAManager::run(bool isPostBoot)
+void SAManager::run(bool startPostBoot)
 {
+    // Necessary first step to read jumper switch states with GPIO
     _robot = std::make_shared<SAM::Components>();
-    // Abort if SAM started as post-boot but jumper switch 6 is OFF
-    bool abort = (isPostBoot && _robot->autostart_gpio);
+
+    // Abort only if SAM is starting post-boot but jumper switch 6 is OFF
+    bool abort = (startPostBoot && _robot->autostart_gpio);
 
     if (abort) {
-        // If SAM was accidentally launched with command-line parameters from SSH,
-        // repeating the command prompt when the program is aborted helps the user
-        // understanding that SAM has stopped running
-        std::cout << "# ";
+        std::cout << std::endl;
     } else {
-        if (isPostBoot) {
+        if (startPostBoot) {
             _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
         } else {
             _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
@@ -214,7 +213,7 @@ void SAManager::instantiate_controllers()
 
 void SAManager::autostartItem()
 {
-    // Try autostarting an item if jumper switch 2 is ON
+    // Try autostarting an item only if jumper switch 2 is ON
     if (!_robot->demo_gpio) {  
         if (_cyb) {
             std::cout << "Autostart: cyb" << std::endl;

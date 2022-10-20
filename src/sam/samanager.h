@@ -35,7 +35,7 @@ public:
     explicit SAManager();
     ~SAManager();
 
-    void run(bool isPostBoot);
+    void run(bool startPostBoot);
 
 private:
     void fill_menus();
