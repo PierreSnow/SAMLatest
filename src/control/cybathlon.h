@@ -16,10 +16,15 @@ public:
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
 
-    void init_IMU();
+    void initIMU();
 
 private:
-    // Each Cybathlon task has its own grip profile
+    // Global set of four grips, available with double contractions
+    static TaskaHand::GRIP s_grip0;
+    static TaskaHand::GRIP s_grip1;
+    static TaskaHand::GRIP s_grip2;
+    static TaskaHand::GRIP s_grip3;
+    // Task-specific grip profiles, available with wrist buttons
     static TaskaHand::GRIP s_gripProfileBottleCrate[];
     static TaskaHand::GRIP s_gripProfileCupStacking[];
     static TaskaHand::GRIP s_gripProfileCleanSweep[];

@@ -6,14 +6,6 @@
 #include <filesystem>
 #include <iostream>
 
-// Each grip profile includes two grip patterns
-TaskaHand::GRIP Cybathlon::s_gripProfileBottleCrate[2] = {TaskaHand::GRIP::GRIP_CUSTOM2,     // Grab bottle by the neck
-                                                         TaskaHand::GRIP::GRIP_OPPOSITION};  // Grasp and hold crate handle
-TaskaHand::GRIP Cybathlon::s_gripProfileCupStacking[2] = {TaskaHand::GRIP::GRIP_CUSTOM1,     // Manipulate cups accurately
-                                                         TaskaHand::GRIP::GRIP_SPHERICAL};   // Stack cups firmly
-TaskaHand::GRIP Cybathlon::s_gripProfileCleanSweep[2] = {TaskaHand::GRIP::GRIP_CLOSEPINCER,  // Grasp tiny objects
-                                                         TaskaHand::GRIP::GRIP_KEY};         // Grasp thin objects
-
 Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Cybathlon", 0.04)
     , _robot(robot)
@@ -26,7 +18,7 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
 
     _menu->set_description("Cybathlon");
     _menu->set_code("cyb");
-    _menu->add_item("init", "Initialize NG IMU", [this](std::string) { this->init_IMU(); });
+    _menu->add_item("init", "Initialize NG IMU", [this](std::string) { this->initIMU(); });
     _menu->add_item("touch", "(De-)activate touch mode", [this](std::string) { this->changeTouch(); });
 
     _menu->add_item(_robot->joints.elbow_flexion->menu());
@@ -63,22 +55,12 @@ Cybathlon::~Cybathlon()
     stop_and_join();
 }
 
-void Cybathlon::changeTouch() //activate or deactivate the us eof capacitive sensors
-{
-    _touch= !_touch;
-    if (_touch) {
-        std::cout << "Tactile mode is now activated" << std::endl;
-    } else {
-        std::cout << "Tactile mode is now de-activated" << std::endl;
-    }
-}
-
-void Cybathlon::init_IMU()
+void Cybathlon::initIMU()
 {
     if (_robot->sensors.ng_imu)
         _robot->sensors.ng_imu->send_command_algorithm_init();
 
-    debug("Wait ...");
+    debug("Wait...");
 
     std::this_thread::sleep_for(std::chrono::seconds(6));
     _robot->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
@@ -136,6 +118,201 @@ void Cybathlon::readAllADC() //Optimized function to read all 6 electrodes
     }
 }
 
+void Cybathlon::cleanup()
+{
+    _robot->joints.wrist_pronation->forward(0);
+    _robot->joints.wrist_pronation->set_velocity_safe(0);
+    _robot->joints.elbow_flexion->set_velocity_safe(0);
+    if (_robot->joints.wrist_flexion) {
+        _robot->joints.wrist_flexion->set_velocity_safe(0);
+    }
+    _robot->user_feedback.leds->set(LedStrip::white, 11);
+    _file.close();
+}
+
+// Double contractions of biceps or triceps switch within the global set of four grips
+TaskaHand::GRIP Cybathlon::s_grip0 = TaskaHand::GRIP::GRIP_CUSTOM1;      // Manipulate cups accurately
+TaskaHand::GRIP Cybathlon::s_grip1 = TaskaHand::GRIP::GRIP_OPPOSITION;   // Stack cups firmly, grasp and hold crate handle
+TaskaHand::GRIP Cybathlon::s_grip2 = TaskaHand::GRIP::GRIP_CLOSEPINCER;  // Grasp tiny objects
+TaskaHand::GRIP Cybathlon::s_grip3 = TaskaHand::GRIP::GRIP_CUSTOM2;      // Grab botlle by the neck
+
+// Each profile is associated with one Cybathlon task and includes two grip patterns
+TaskaHand::GRIP Cybathlon::s_gripProfileBottleCrate[2] = {Cybathlon::s_grip3,
+                                                          Cybathlon::s_grip1};
+TaskaHand::GRIP Cybathlon::s_gripProfileCupStacking[2] = {Cybathlon::s_grip0,
+                                                          Cybathlon::s_grip1};
+TaskaHand::GRIP Cybathlon::s_gripProfileCleanSweep[2] = {Cybathlon::s_grip2,
+                                                         TaskaHand::GRIP::GRIP_KEY};  // Grasp thin objects
+
+bool Cybathlon::setup()
+{
+    if (_robot->joints.hand_taska->isconnected() == false)
+        _robot->joints.hand_taska->connect("88:6B:0F:A6:67:E3");
+    if (_robot->joints.elbow_flexion->is_calibrated() == false)
+        _robot->joints.elbow_flexion->calibrate();
+    //_robot->joints.wrist_pronation->set_encoder_position(0);
+    //_robot->joints.wrist_pronation->set_calibrated(true);
+    if (_robot->joints.wrist_pronation->is_calibrated() == false) {
+        _robot->joints.wrist_pronation->calibrate();
+    }
+    if (_robot->joints.wrist_flexion) {
+        if (_robot->joints.wrist_flexion->is_calibrated() == false) {
+            _robot->joints.wrist_flexion->calibrate();
+        }
+    }
+
+    _robot->joints.hand_taska->setGripPattern(s_grip0);
+
+    _robot->user_feedback.leds->set(LedStrip::white, 11);
+
+    _cnt_imu = 0.;
+
+    // Record myo data in txt file
+    std::string filename("myo_cybathlon");
+    std::string suffix;
+    int cnt_file = 0;
+    std::string extension(".txt");
+    do {
+        ++cnt_file;
+        suffix = "_" + std::to_string(cnt_file);
+    } while (std::filesystem::exists(filename + suffix + extension));
+    _file = std::ofstream(filename + suffix + extension);
+    if (!_file.good()) {
+        critical() << "Failed to open" << (filename + suffix + extension);
+        return false;
+    }
+
+    _start_time = clock::now();
+    return true;
+}
+
+void Cybathlon::loop(double dt, clock::time_point time)
+{
+    double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - _start_time).count();
+    static std::vector<LedStrip::color> colors(11, LedStrip::white);
+    LedStrip::color led_color = LedStrip::white;
+
+    readAllADC();
+
+    //Filter EMG signal
+    static uint16_t tmp_elec[_n_electrodes][_order_filter+1]={{0}};
+    static uint16_t elec_filt[_n_electrodes] = {0};
+    static double tmp_elec_filt[_n_electrodes] = {0.};
+    for (int i=0; i<_n_electrodes; i++) {
+        for (int j=_order_filter; j>0; j--) {
+            tmp_elec[i][j] = tmp_elec[i][j-1];
+        }
+        tmp_elec[i][0] = _electrodes[i];
+        tmp_elec_filt[i] = 0.;
+    }
+    for (int i=0; i<_n_electrodes; i++) {
+        for (int j=0; j<_order_filter+1; j++) {
+            tmp_elec_filt[i] = tmp_elec_filt[i] + static_cast<double>(tmp_elec[i][j])*_filter_coef[j];
+        }
+        elec_filt[i] = static_cast<uint16_t>(tmp_elec_filt[i]);
+    }
+    if (_filter) {
+        for (int i=0; i<_n_electrodes; i++) {
+            _electrodes[i] = elec_filt[i];
+        }
+    }
+
+    //Publish EMG values with MQTT
+    for (uint16_t i = 0; i < _n_electrodes; i++) {
+        _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(_electrodes[i]));
+        std::cout << _electrodes[i] << "\t";
+    }
+    std::cout << std::endl;
+
+    //CAPACITIVE SENSORS
+    if (_touch)
+        processTouch();
+
+    // ACTUATOR CONTROL
+    //EMG1 and EMG2 = HAND CONTROL
+    static int16_t hand_btn;
+    hand_btn = _robot->sensors.adc1->readADC_SingleEnded(0);
+    processTaskaHand(_electrodes[0], _electrodes[1], hand_btn);
+    //ELBOW AND WRIST FLEXION CONTROL
+    static bool emg_elbow = 0;
+    if (_electrodes[2]>_th[2] && _electrodes[3]<_electrodes[2]+500 && _electrodes[4]<_electrodes[2] &&_electrodes[5]<_electrodes[2]+500 ) { //EMG3 activation
+        _robot->joints.elbow_flexion->set_velocity_safe(40); //Elbow flexion
+        emg_elbow = 1;
+    } else if (_electrodes[4]>_th[4] && _electrodes[2]<_electrodes[4] && (_electrodes[3]<_electrodes[4]-500) && _electrodes[5]<_electrodes[4]) { //EMG5 activation
+        _robot->joints.elbow_flexion->set_velocity_safe(-30); //Elbow extension
+        emg_elbow = 1;
+    } else {
+        _robot->joints.elbow_flexion->set_velocity_safe(0);
+        if (_robot->joints.wrist_flexion) {
+            _robot->joints.wrist_flexion->set_velocity_safe(0);
+        }
+        emg_elbow = 0;
+    }
+    //WRIST ROTATION CONTROL
+    static int previous_value_wrist = 1;
+    if (!_robot->btn2) { //CCC Mode
+        if (previous_value_wrist==0) { //if we've just changed mode
+            _cnt_imu = 0;   //initialize counter for CCC
+            _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+            previous_value_wrist = 1;
+        }
+
+        //compensation IMU poignet
+        int init_cnt_imu = 10;
+        double qFA[4];
+        if (_robot->sensors.ng_imu) {
+            _robot->sensors.ng_imu->get_quat(qFA);
+        }
+
+        Eigen::Quaterniond qFA_record;
+        qFA_record.w() = qFA[0];
+        qFA_record.x() = qFA[1];
+        qFA_record.y() = qFA[2];
+        qFA_record.z() = qFA[3];
+
+        if (_cnt_imu == 0) {
+            _lawimu.initialization();
+        } else if (_cnt_imu <= init_cnt_imu) {
+            _lawimu.initialPositions(qFA_record, _cnt_imu, init_cnt_imu);
+        } else {
+            _lawimu.rotationMatrices(qFA_record);
+            _lawimu.controlLawWrist(_lambdaW, _thresholdW * M_PI / 180);
+
+            _robot->joints.wrist_pronation->set_velocity_safe(_lawimu.returnWristVel_deg());
+
+            if (_cnt_imu % 50 == 0) {
+                _lawimu.displayData();
+            }
+        }
+        ++_cnt_imu;
+        led_color = LedStrip::red;
+    } else { // Myo control of the wrist
+        if (previous_value_wrist==1) {
+            _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+            previous_value_wrist = 0;
+        }
+
+        if (_electrodes[5]>_th[5] && _electrodes[2]<_electrodes[5] && _electrodes[3]<(_electrodes[5]+500) && _electrodes[4]<_electrodes[5] && !emg_elbow) { //EMG6 activation
+            _robot->joints.wrist_pronation->forward(127);  // set_velocity_safe(127); //Wrist
+        } else if (_electrodes[3]>_th[3] && _electrodes[2]<_electrodes[3] && _electrodes[4]<_electrodes[3] && (_electrodes[5]<_electrodes[3]-500) && !emg_elbow) { //EMG4 activation
+            _robot->joints.wrist_pronation->backward(127);  // set_velocity_safe(-127); //Wrist
+        } else {
+            _robot->joints.wrist_pronation->forward(0); // set_velocity_safe(0); //Wrist
+        }
+        led_color = LedStrip::green;
+    }
+
+    //LED FEEDBACK
+    _robot->user_feedback.leds->set(led_color, 11);
+
+    //SAVING DATA IN FILE
+    _file << timeWithDelta << "\t" << tmp_elec[0][0] << "\t" << tmp_elec[1][0] << "\t" << tmp_elec[2][0] << "\t" << tmp_elec[3][0] << "\t" << tmp_elec[4][0] << "\t" << tmp_elec[5][0];
+    _file << "\t" << hand_btn << "\t" << previous_value_wrist << "\t" << _elbow;
+    _file << "\t" << elec_filt[0] << "\t" << elec_filt[1] << "\t" << elec_filt[2] << "\t" << elec_filt[3] << "\t" << elec_filt[4] << "\t" << elec_filt[5];
+    _file << "\t" << _filter;
+    _file << std::endl;
+}
+
 void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
     const unsigned int counts_after_mode_change = 15;
     const unsigned int counts_btn = 1;
@@ -149,13 +326,17 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
     const int contraction_transition_max = 320 / 40; //200/25
     static int previous = 0;
     static int cnt_hand = 0;
-    static int posture = 0;
-    static TaskaHand::GRIP* gripProfile = s_gripProfileBottleCrate;
+    // Indices of current grip pattern
+    static int globalCurrentGrip = 0;    // 0-3: which element in the global set of four grips. -1: current grip is from a profile
+    static int profileCurrentGrip = -1;  // 0-1: which element in the grip profile. -1: current grip is from the global set
+    // For both indices, -1 means that the current grip
+    static TaskaHand::GRIP* gripProfile = s_gripProfileCupStacking;
 
     const int16_t posture_th1 = 9000;
     const int16_t posture_th2 = 17000;
     const int16_t posture_th3 = 25000;
 
+    // WRIST BUTTONS
     if (mode_changed_counter > counts_after_mode_change) { //si on a laissé assez de temps après le changement de posture
         if (btn_posture < posture_th1) { //si on a bien relaché le bouton
             smoothly_changed_mode = true;
@@ -166,21 +347,25 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                     btn_counter = 0;
                     mode_changed_counter = 0;
                     smoothly_changed_mode = false;
-                    _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-                    if (btn_posture > posture_th3) {  // Red button loads bottle task profile
+                    if (btn_posture > posture_th3) {             // Red button: carry bottles
                         gripProfile = s_gripProfileBottleCrate;
-                    } else if (btn_posture > posture_th2) {  // White button loads cup task profile
+                    } else if (btn_posture > posture_th2) {      // White button: stack cups
                         gripProfile = s_gripProfileCupStacking;
-                    } else {  // Blue button loads clean sweep task profile
+                    } else {                                     // Blue button: clean sweep
                         gripProfile = s_gripProfileCleanSweep;
                     }
+                    // Immediately change grip pattern to current profile's first item
                     _robot->joints.hand_taska->setGripPattern(gripProfile[0]);
-                    posture = 0;
+                    profileCurrentGrip = 0;
+                    globalCurrentGrip = -1;
+                    _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
                 } else {
                     btn_counter++;
                 }
             } else {
                 btn_counter = 0;
+
+    // CONTRACTION-BASED CONTROL
                 if (emg1 > _th[0] && emg2 < emg1) { //si contraction emg1
                     if (previous==0) { //si on était dans un état neutre
                         previous = 11;
@@ -204,7 +389,7 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                         } else {
                             cnt_hand++;
                         }
-                    /*} else if (previous==02) { // si on était dans la deuxième transition
+                    } else if (previous==02) { // si on était dans la deuxième transition
                         if (cnt_hand<contraction_transition_min) { //si la transition était trop courte
                             previous = 0;
                         } else { // si la transition avant une durée correcte, on passe à la troisième contraction
@@ -216,9 +401,9 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                             previous = 19;
                         } else {
                             cnt_hand++;
-                        }*/ //Uncomment this part if you need to add the detection of triple contractions
+                        } //Uncomment this part if you need to add the detection of triple contractions
                     } else if (previous == 19) {
-                        if (posture == 1)  // @SM For which grip is it supposed to be applied
+                        if (profileCurrentGrip == 1 || globalCurrentGrip % 2 == 1)  // Hand closes more slowly for accuracy-oriented grip patterns
                             _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 8); // fermer main plus rapidement
                         else
                             _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 5); // fermer main
@@ -260,7 +445,7 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                             cnt++;
                         }*/ //Uncomment this part if you need to add the detection of triple contractions
                     }  else if (previous == 29) {
-                        if (posture == 1) {  // @SM For which grip is it supposed to be applied?
+                        if (profileCurrentGrip == 1 || globalCurrentGrip % 2 == 1) {  // Hand opens more slowly for accuracy-oriented grip patterns
                             _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 8); // ouvrir main plus rapidement
                         } else {
                             _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 5); // ouvrir main
@@ -299,22 +484,18 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                         }
                     } else if (previous==02 || previous==05) { // si on était déjà dans la transition entre les 2 contractions
                         if (cnt_hand>contraction_transition_max) { // si pas de contraction ensuite, c'était une double contraction
-                            if (previous == 02) {  // Toggle hand posture following grip patterns defined in current grip profile
-                                _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-                                if (posture == 0) {
-                                    _robot->joints.hand_taska->setGripPattern(gripProfile[1]);
-                                    posture = 1;
-                                } else {
-                                    _robot->joints.hand_taska->setGripPattern(gripProfile[0]);
-                                    posture = 0;
-                                }
-                                std::cout << "Double buzz " << posture << std::endl;
-                            }  // else {}  // @SM implement case of triceps double contraction
+                            if (previous == 02) {  // Biceps
+                                globalCurrentGrip = (globalCurrentGrip == 0 ? 1 : 0);
+                            } else {               // Triceps
+                                globalCurrentGrip = (globalCurrentGrip == 2 ? 3 : 2);
+                            }
+                            profileCurrentGrip = -1;
                             previous = 0;
+                            _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
                         } else {
                             cnt_hand++;
                         }
-                    /*} else if (previous==13 || previous==23) {
+                    } else if (previous==13 || previous==23) {
                         if (cnt_hand<cocontraction_min) { //si la contraction était trop courte
                             previous = 0;
                         } else { // si la contraction avant une durée correcte, on passe à la transition
@@ -325,14 +506,17 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                             cnt_hand=1;
                         }
                     } else if (previous==03 || previous==06) { // si on était déjà dans la transition entre les 2 contractions
+                        // 20-10-22 only biceps triple contraction should trigger this case (no triceps)
                         if (cnt_hand>contraction_transition_max) { //si pas de contraction ensuite, c'était une triple contraction
+                            // 0 becomes 1; -1 and 1 become 0 
+                            profileCurrentGrip = 1 - profileCurrentGrip * profileCurrentGrip;
+                            _robot->joints.hand_taska->setGripPattern(gripProfile[profileCurrentGrip]);
+                            globalCurrentGrip = -1;
                             previous = 0;
                             _robot->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
-                            if(_robot->joints.hand_taska)
-                                _robot->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_OPPOSITION);
                         } else {
                             cnt_hand++;
-                        }*/       
+                        }
                     }  //Uncomment this part if you need to add the detection of triple contractions
                 }
             }
@@ -494,185 +678,12 @@ void Cybathlon::processTouch() //trying to use capacitive sensors to change hand
     }
 }
 
-bool Cybathlon::setup()
+void Cybathlon::changeTouch()  // Activate or deactivate the use of capacitive sensors
 {
-    if (_robot->joints.hand_taska->isconnected() == false)
-        _robot->joints.hand_taska->connect("88:6B:0F:A6:67:E3");
-    if (_robot->joints.elbow_flexion->is_calibrated() == false)
-        _robot->joints.elbow_flexion->calibrate();
-    //_robot->joints.wrist_pronation->set_encoder_position(0);
-    //_robot->joints.wrist_pronation->set_calibrated(true);
-    if (_robot->joints.wrist_pronation->is_calibrated() == false) {
-        _robot->joints.wrist_pronation->calibrate();
-    }
-    if (_robot->joints.wrist_flexion) {
-        if (_robot->joints.wrist_flexion->is_calibrated() == false) {
-            _robot->joints.wrist_flexion->calibrate();
-        }
-    }
-
-    _robot->joints.hand_taska->setGripPattern(s_gripProfileCupStacking[0]); //prev cyb challenge GRIP_CLOSEPINCER
-
-    _robot->user_feedback.leds->set(LedStrip::white, 11);
-
-
-
-    _cnt_imu = 0.;
-
-    // Record myo data in txt file
-    std::string filename("myo_cybathlon");
-    std::string suffix;
-    int cnt_file = 0;
-    std::string extension(".txt");
-    do {
-        ++cnt_file;
-        suffix = "_" + std::to_string(cnt_file);
-    } while (std::filesystem::exists(filename + suffix + extension));
-    _file = std::ofstream(filename + suffix + extension);
-    if (!_file.good()) {
-        critical() << "Failed to open" << (filename + suffix + extension);
-        return false;
-    }
-
-    _start_time = clock::now();
-    return true;
-}
-
-void Cybathlon::loop(double dt, clock::time_point time)
-{
-    double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - _start_time).count();
-    static std::vector<LedStrip::color> colors(11, LedStrip::white);
-    LedStrip::color led_color = LedStrip::white;
-
-    readAllADC();
-
-    //Filter EMG signal
-    static uint16_t tmp_elec[_n_electrodes][_order_filter+1]={{0}};
-    static uint16_t elec_filt[_n_electrodes] = {0};
-    static double tmp_elec_filt[_n_electrodes] = {0.};
-    for (int i=0; i<_n_electrodes; i++) {
-        for (int j=_order_filter; j>0; j--) {
-            tmp_elec[i][j] = tmp_elec[i][j-1];
-        }
-        tmp_elec[i][0] = _electrodes[i];
-        tmp_elec_filt[i] = 0.;
-    }
-    for (int i=0; i<_n_electrodes; i++) {
-        for (int j=0; j<_order_filter+1; j++) {
-            tmp_elec_filt[i] = tmp_elec_filt[i] + static_cast<double>(tmp_elec[i][j])*_filter_coef[j];
-        }
-        elec_filt[i] = static_cast<uint16_t>(tmp_elec_filt[i]);
-    }
-    if (_filter) {
-        for (int i=0; i<_n_electrodes; i++) {
-            _electrodes[i] = elec_filt[i];
-        }
-    }
-
-    //Publish EMG values with MQTT
-    for (uint16_t i = 0; i < _n_electrodes; i++) {
-        _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(_electrodes[i]));
-        std::cout << _electrodes[i] << "\t";
-    }
-    std::cout << std::endl;
-
-    //CAPACITIVE SENSORS
-    if (_touch)
-        processTouch();
-
-    // CONTROL
-    //EMG1 and EMG2 = HAND CONTROL
-    static int16_t hand_btn;
-    hand_btn = _robot->sensors.adc1->readADC_SingleEnded(0);
-    processTaskaHand(_electrodes[0], _electrodes[1], hand_btn);
-    //ELBOW AND WRIST FLEXION CONTROL
-    static bool emg_elbow = 0;
-    if (_electrodes[2]>_th[2] && _electrodes[3]<_electrodes[2]+500 && _electrodes[4]<_electrodes[2] &&_electrodes[5]<_electrodes[2]+500 ) { //EMG3 activation
-        _robot->joints.elbow_flexion->set_velocity_safe(40); //Elbow flexion
-        emg_elbow = 1;
-    } else if (_electrodes[4]>_th[4] && _electrodes[2]<_electrodes[4] && (_electrodes[3]<_electrodes[4]-500) && _electrodes[5]<_electrodes[4]) { //EMG5 activation
-        _robot->joints.elbow_flexion->set_velocity_safe(-30); //Elbow extension
-        emg_elbow = 1;
+    _touch= !_touch;
+    if (_touch) {
+        std::cout << "Tactile mode is now activated" << std::endl;
     } else {
-        _robot->joints.elbow_flexion->set_velocity_safe(0);
-        if (_robot->joints.wrist_flexion) {
-            _robot->joints.wrist_flexion->set_velocity_safe(0);
-        }
-        emg_elbow = 0;
+        std::cout << "Tactile mode is now de-activated" << std::endl;
     }
-    //WRIST ROTATION CONTROL
-    static int previous_value_wrist = 1;
-    if (!_robot->btn2) { //CCC Mode
-        if (previous_value_wrist==0) { //if we've just changed mode
-            _cnt_imu = 0;   //initialize counter for CCC
-            _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            previous_value_wrist = 1;
-        }
-
-        //compensation IMU poignet
-        int init_cnt_imu = 10;
-        double qFA[4];
-        if (_robot->sensors.ng_imu) {
-            _robot->sensors.ng_imu->get_quat(qFA);
-        }
-
-        Eigen::Quaterniond qFA_record;
-        qFA_record.w() = qFA[0];
-        qFA_record.x() = qFA[1];
-        qFA_record.y() = qFA[2];
-        qFA_record.z() = qFA[3];
-
-        if (_cnt_imu == 0) {
-            _lawimu.initialization();
-        } else if (_cnt_imu <= init_cnt_imu) {
-            _lawimu.initialPositions(qFA_record, _cnt_imu, init_cnt_imu);
-        } else {
-            _lawimu.rotationMatrices(qFA_record);
-            _lawimu.controlLawWrist(_lambdaW, _thresholdW * M_PI / 180);
-
-            _robot->joints.wrist_pronation->set_velocity_safe(_lawimu.returnWristVel_deg());
-
-            if (_cnt_imu % 50 == 0) {
-                _lawimu.displayData();
-            }
-        }
-        ++_cnt_imu;
-        led_color = LedStrip::red;
-    } else { // Myo control of the wrist
-        if (previous_value_wrist==1) {
-            _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            previous_value_wrist = 0;
-        }
-
-        if (_electrodes[5]>_th[5] && _electrodes[2]<_electrodes[5] && _electrodes[3]<(_electrodes[5]+500) && _electrodes[4]<_electrodes[5] && !emg_elbow) { //EMG6 activation
-            _robot->joints.wrist_pronation->forward(127);  // set_velocity_safe(127); //Wrist
-        } else if (_electrodes[3]>_th[3] && _electrodes[2]<_electrodes[3] && _electrodes[4]<_electrodes[3] && (_electrodes[5]<_electrodes[3]-500) && !emg_elbow) { //EMG4 activation
-            _robot->joints.wrist_pronation->backward(127);  // set_velocity_safe(-127); //Wrist
-        } else {
-            _robot->joints.wrist_pronation->forward(0); // set_velocity_safe(0); //Wrist
-        }
-        led_color = LedStrip::green;
-    }
-
-    //LED FEEDBACK
-    _robot->user_feedback.leds->set(led_color, 11);
-
-    //SAVING DATA IN FILE
-    _file << timeWithDelta << "\t" << tmp_elec[0][0] << "\t" << tmp_elec[1][0] << "\t" << tmp_elec[2][0] << "\t" << tmp_elec[3][0] << "\t" << tmp_elec[4][0] << "\t" << tmp_elec[5][0];
-    _file << "\t" << hand_btn << "\t" << previous_value_wrist << "\t" << _elbow;
-    _file << "\t" << elec_filt[0] << "\t" << elec_filt[1] << "\t" << elec_filt[2] << "\t" << elec_filt[3] << "\t" << elec_filt[4] << "\t" << elec_filt[5];
-    _file << "\t" << _filter;
-    _file << std::endl;
-}
-
-void Cybathlon::cleanup()
-{
-    _robot->joints.wrist_pronation->forward(0);
-    _robot->joints.wrist_pronation->set_velocity_safe(0);
-    _robot->joints.elbow_flexion->set_velocity_safe(0);
-    if (_robot->joints.wrist_flexion) {
-        _robot->joints.wrist_flexion->set_velocity_safe(0);
-    }
-    _robot->user_feedback.leds->set(LedStrip::white, 11);
-    _file.close();
 }
