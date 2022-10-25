@@ -249,7 +249,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
     }
     //WRIST ROTATION CONTROL
     static int previous_value_wrist = 1;
-    if (!_robot->btn2) { //CCC Mode
+    if (_robot->btn1) { //CCC Mode
         if (previous_value_wrist==0) { //if we've just changed mode
             _cnt_imu = 0;   //initialize counter for CCC
             _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
