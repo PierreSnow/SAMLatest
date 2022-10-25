@@ -6,6 +6,8 @@
 #include <list>
 #include <numeric>
 
+LedStrip::color DemoFDS::s_imuModeColor, DemoFDS::s_pbModeColor;
+
 DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Demo FDS", 0.01)
     , robot_(robot)
@@ -24,11 +26,14 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("tare", "Tare IMU", [this](std::string) { this->tareImu(); });
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
+
+    s_imuModeColor = LedStrip::red, s_pbModeColor = LedStrip::green;
 }
 
 DemoFDS::~DemoFDS()
 {
-    robot_->joints.wrist_pronation->forward(0);
+    wristActions_[2]();
+    handActions_[2]();
     stop_and_join();
 }
 
@@ -60,11 +65,11 @@ void DemoFDS::resetBeforeToggle()
     cnt_ = 0;  // Reset reference frame initialization counter
     // Indicate toggle detection 
     robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
     startTime_ = clock::now();  // Reset timer
 }
 
-void DemoFDS::driveJoint(int rightValue, int leftValue, std::vector<std::function<void(void)>> jointActions)
+void DemoFDS::driveJoint(int rightValue, int leftValue, std::array<std::function<void(void)>, 3> jointActions)
 {
     // Short-term memory
     static int prevRightValue = 1, prevLeftValue = 1;  // HIGH state when button not pressed (default)
@@ -86,7 +91,7 @@ void DemoFDS::driveJoint(int rightValue, int leftValue, std::vector<std::functio
     }
 
     // Update short-term memory
-    prevRightValue = rightValue; prevLeftValue = leftValue;
+    prevRightValue = rightValue, prevLeftValue = leftValue;
 }
 
 void DemoFDS::actionLoopPb()
@@ -95,7 +100,7 @@ void DemoFDS::actionLoopPb()
     static std::list<int> prevConsecCopress(c_nPrevCopress);  // List for storing multiple previous copress states
     static bool b_waitForRelease = false;  // Signal to wait for both buttons to be released after copress
     // Possible actions for currently active joint
-    static std::vector<std::function<void(void)>> actions = wristActions_;
+    static std::array<std::function<void(void)>, 3> actions = wristActions_;
 
     // Read pin states and detect rising edge
     int rightPbValue = pinRight_, leftPbValue = pinLeft_;
@@ -115,7 +120,7 @@ void DemoFDS::actionLoopPb()
         b_waitForRelease = true;
         // Indicate copress detection 
         robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
     } else {
         if (b_waitForRelease) {
             b_waitForRelease = (rightPbValue * leftPbValue != 1);  // Both pins at HIGH means both buttons released
@@ -162,27 +167,30 @@ void DemoFDS::actionLoopImu()
         // In parallel, operate hand with buttons
         int rightPbValue = pinRight_, leftPbValue = pinLeft_;
         driveJoint(rightPbValue, leftPbValue, handActions_);
-
     }
 }
 
 bool DemoFDS::setup()
 {
-    robot_->joints.wrist_pronation->set_encoder_position(0);
-    cnt_ = 0;
-
-    int modeValue = pinMode_;  // Determine which mode will be active when loop starts
-    b_isImuMode_ = (modeValue == 1);
-    b_isWristActive_ = true;  // Always start with wrist as active joint
-
     auto robot = robot_;
-    wristActions_ = { [robot]() { robot->joints.wrist_pronation->forward(100); },   // Turn right
-                      [robot]() { robot->joints.wrist_pronation->backward(100); },  // Turn left
-                      [robot]() { robot->joints.wrist_pronation->forward(0); } };  // Stop
-    handActions_ = { [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 2); },  // Open 
-                     [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 2); },  // Close
-                     [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::STOP); } };             // Stop
+    wristActions_ = { [robot]() { robot->joints.wrist_pronation->set_velocity_safe(50); },   // Turn right
+                       [robot]() { robot->joints.wrist_pronation->set_velocity_safe(-50); },  // Turn left
+                       [robot]() { robot->joints.wrist_pronation->set_velocity_safe(0); } };  // Stop
+    handActions_ = { [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 3); },  // Open 
+                      [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 2); },  // Close
+                      [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::STOP); } };             // Stop
 
+    robot_->joints.wrist_pronation->set_encoder_position(0);
+
+    // Determine which mode will be active when loop starts
+    int modeValue = pinMode_;  
+    b_isImuMode_ = (modeValue == 1);
+    // Light LED strip accordingly
+    robot_->user_feedback.leds->set(b_isImuMode_ ? s_imuModeColor : s_pbModeColor, 11);
+    // Always start with wrist as active joint
+    b_isWristActive_ = true;
+
+    cnt_ = 0;
     startTime_ = clock::now();
 
     return true;
@@ -190,8 +198,6 @@ bool DemoFDS::setup()
 
 void DemoFDS::loop(double dt, clock::time_point time)
 {
-    static LedStrip::color imuModeColor = LedStrip::green;
-    static LedStrip::color pbModeColor = LedStrip::blue;
     static int prevModeValue = b_isImuMode_;
 
     if (cnt_ % 50 == 0) {  // Periodically output elapsed time in ms
@@ -205,16 +211,15 @@ void DemoFDS::loop(double dt, clock::time_point time)
     if (modeValue != prevModeValue) {
         resetBeforeToggle();
         if (b_isImuMode_) {
-            robot_->user_feedback.leds->set(imuModeColor, 11);
+            robot_->user_feedback.leds->set(s_imuModeColor, 11);
             robot_->joints.wrist_pronation->set_encoder_position(0);
         } else {
-            robot_->user_feedback.leds->set(pbModeColor, 11);
+            robot_->user_feedback.leds->set(s_pbModeColor, 11);
         }
     }
     prevModeValue = modeValue;  // Update short-term memory
-
     if (b_isImuMode_) {
-        actionLoopPb();  // @SM Change back to IMU after tests are done
+        actionLoopImu();
     } else {
         actionLoopPb();
     }
@@ -226,4 +231,5 @@ void DemoFDS::cleanup()
 {
     wristActions_[2]();  // Stop both actuators for safety
     handActions_[2]();
+    robot_->user_feedback.leds->set(LedStrip::white, 11);
 }

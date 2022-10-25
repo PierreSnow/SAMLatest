@@ -1,12 +1,13 @@
 #ifndef DEMOFDS_H
 #define DEMOFDS_H
 
-#include "control/algo/lawimu_wrist.h"
 #include "sam/sam.h"
+#include <components/internal/gpio/gpio.h>
+#include "control/algo/lawimu_wrist.h"
 #include "utils/socket.h"
 #include "utils/threaded_loop.h"
-#include <fstream>
-#include <components/internal/gpio/gpio.h>
+#include <array>
+
 
 class DemoFDS : public ThreadedLoop {
 public:
@@ -15,15 +16,16 @@ public:
 
 private:
     // Toggling active joint is done by pressing both buttons (copress) for 10 consecutive timesteps
-    static const int c_nPrevCopress = 20;  // How many previous timesteps to consider for copress detection
-    static const bool c_useElbow = false;  // Should the prototype use the elbow joint
+    static const int c_nPrevCopress = 15;  // How many previous timesteps to consider for copress detection
+    // Colors for indicating current mode with LED strip 
+    static LedStrip::color s_imuModeColor, s_pbModeColor;
 
     void tareImu();
     void displayPin();
     void resetBeforeToggle();
     void actionLoopImu();
     void actionLoopPb();
-    void driveJoint(int rightValue, int leftValue, std::vector<std::function<void(void)>>);
+    void driveJoint(int rightValue, int leftValue, std::array<std::function<void(void)>, 3>);
 
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
@@ -42,13 +44,14 @@ private:
 
     // Which joint to put in motion
     bool b_isWristActive_;
-    std::vector<std::function<void(void)>> wristActions_;  // Possible actions for wrist: turn right, turn left, stop
-    std::vector<std::function<void(void)>> handActions_;  // Possible actions for elbow: open, close, stop
+    // Possible actions for each actuator
+    std::array<std::function<void(void)>, 3> wristActions_;  // Wrist: turn right, turn left, stop
+    std::array<std::function<void(void)>, 3> handActions_;   // Hand: open, close, stop
 
-    // Input pins to read buttons state
-    GPIO pinRight_;  // Pin connected to right push-button (LOW means button is pushed)
-    GPIO pinLeft_;   // Pin connected to left push-button (LOW means button is pushed)
-    GPIO pinMode_; // Pin connected to toggle switch (LOW means button is pushed)
+    // Input pins to read buttons state (LOW means button is pushed)
+    GPIO pinRight_;  // Right push-button
+    GPIO pinLeft_;   // Left push-button
+    GPIO pinMode_;   // Toggle switch
 };
 
 #endif // COMPENSATION_IMU_H
