@@ -6,6 +6,9 @@
 #include <filesystem>
 #include <iostream>
 
+std::array<TaskaHand::GRIP, 4> Cybathlon::s_gripGlobalSet;
+std::array<TaskaHand::GRIP, 2> Cybathlon::s_gripProfileBottleCrate, Cybathlon::s_gripProfileCupStacking, Cybathlon::s_gripProfileCleanSweep;
+
 Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Cybathlon", 0.04)
     , _robot(robot)
@@ -130,20 +133,6 @@ void Cybathlon::cleanup()
     _file.close();
 }
 
-// Double contractions of biceps or triceps switch within the global set of four grips
-TaskaHand::GRIP Cybathlon::s_grip0 = TaskaHand::GRIP::GRIP_CUSTOM1;      // Manipulate cups accurately
-TaskaHand::GRIP Cybathlon::s_grip1 = TaskaHand::GRIP::GRIP_OPPOSITION;   // Stack cups firmly, grasp and hold crate handle
-TaskaHand::GRIP Cybathlon::s_grip2 = TaskaHand::GRIP::GRIP_CLOSEPINCER;  // Grasp tiny objects
-TaskaHand::GRIP Cybathlon::s_grip3 = TaskaHand::GRIP::GRIP_CUSTOM2;      // Grab botlle by the neck
-
-// Each profile is associated with one Cybathlon task and includes two grip patterns
-TaskaHand::GRIP Cybathlon::s_gripProfileBottleCrate[2] = {Cybathlon::s_grip3,
-                                                          Cybathlon::s_grip1};
-TaskaHand::GRIP Cybathlon::s_gripProfileCupStacking[2] = {Cybathlon::s_grip0,
-                                                          Cybathlon::s_grip1};
-TaskaHand::GRIP Cybathlon::s_gripProfileCleanSweep[2] = {Cybathlon::s_grip2,
-                                                         TaskaHand::GRIP::GRIP_KEY};  // Grasp thin objects
-
 bool Cybathlon::setup()
 {
     if (_robot->joints.hand_taska->isconnected() == false)
@@ -161,7 +150,17 @@ bool Cybathlon::setup()
         }
     }
 
-    _robot->joints.hand_taska->setGripPattern(s_grip0);
+    // Double contractions of biceps or triceps switch within the global set of four grips
+    s_gripGlobalSet = {TaskaHand::GRIP::GRIP_CUSTOM1,      // Manipulate cups accurately
+                       TaskaHand::GRIP::GRIP_OPPOSITION,   // Stack cups firmly, grasp and hold crate handle
+                       TaskaHand::GRIP::GRIP_CLOSEPINCER,  // Grasp tiny objects
+                       TaskaHand::GRIP::GRIP_CUSTOM2};     // Grab botlle by the neck
+    // Each profile is associated with one Cybathlon task and includes two grip patterns
+    s_gripProfileBottleCrate = {s_gripGlobalSet[3], s_gripGlobalSet[1]};
+    s_gripProfileCupStacking = {s_gripGlobalSet[0], s_gripGlobalSet[1]};
+    s_gripProfileCleanSweep = {s_gripGlobalSet[2], TaskaHand::GRIP::GRIP_KEY};  // Grasp thin objects
+
+    _robot->joints.hand_taska->setGripPattern(s_gripGlobalSet[0]);
 
     _robot->user_feedback.leds->set(LedStrip::white, 11);
 
@@ -293,11 +292,11 @@ void Cybathlon::loop(double dt, clock::time_point time)
         }
 
         if (_electrodes[5]>_th[5] && _electrodes[2]<_electrodes[5] && _electrodes[3]<(_electrodes[5]+500) && _electrodes[4]<_electrodes[5] && !emg_elbow) { //EMG6 activation
-            _robot->joints.wrist_pronation->forward(127);  // set_velocity_safe(127); //Wrist
+            _robot->joints.wrist_pronation->forward(127);   // set_velocity_safe(80);
         } else if (_electrodes[3]>_th[3] && _electrodes[2]<_electrodes[3] && _electrodes[4]<_electrodes[3] && (_electrodes[5]<_electrodes[3]-500) && !emg_elbow) { //EMG4 activation
-            _robot->joints.wrist_pronation->backward(127);  // set_velocity_safe(-127); //Wrist
+            _robot->joints.wrist_pronation->backward(127);  // @SM Change to velocity control when motor is replaced
         } else {
-            _robot->joints.wrist_pronation->forward(0); // set_velocity_safe(0); //Wrist
+            _robot->joints.wrist_pronation->set_velocity_safe(0);
         }
         led_color = LedStrip::green;
     }
@@ -328,9 +327,8 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
     static int cnt_hand = 0;
     // Indices of current grip pattern
     static int globalCurrentGrip = 0;    // 0-3: which element in the global set of four grips. -1: current grip is from a profile
-    static int profileCurrentGrip = -1;  // 0-1: which element in the grip profile. -1: current grip is from the global set
-    // For both indices, -1 means that the current grip
-    static TaskaHand::GRIP* gripProfile = s_gripProfileCupStacking;
+    static int profileCurrentGrip = -1;  // 0-1: which element in the grip profile. -1: current grip is from global set
+    static std::array<TaskaHand::GRIP, 2>  gripProfile = s_gripProfileCupStacking;
 
     const int16_t posture_th1 = 9000;
     const int16_t posture_th2 = 17000;
@@ -402,7 +400,7 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                         } else {
                             cnt_hand++;
                         } //Uncomment this part if you need to add the detection of triple contractions
-                    } else if (previous == 19) {
+                    } else if (previous == 19) {  // Long, continuous contraction triggers hand closing
                         if (profileCurrentGrip == 1 || globalCurrentGrip % 2 == 1)  // Hand closes more slowly for accuracy-oriented grip patterns
                             _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 8); // fermer main plus rapidement
                         else
@@ -431,6 +429,7 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                         } else {
                             cnt_hand++;
                         }
+                    // @SM Triceps triple contraction is still disabled
                     /*} else if (previous==05) { // si on était dans la deuxième transition
                         if (cnt_hand<contraction_transition_min) { //si la transition était trop courte
                             previous = 0;
@@ -466,7 +465,7 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                                 previous = 04;
                             cnt_hand=1;
                         }
-                    } else if (previous==01 || previous==04) { // si on était déjà dans la transition entre les 2 contractions
+                    } else if (previous==01 || previous==04) {  // First release
                         if (cnt_hand>contraction_transition_max) { //si la transition est trop longue
                             previous = 0;
                         } else {
@@ -482,20 +481,21 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                                 previous = 05;
                             cnt_hand = 1;
                         }
-                    } else if (previous==02 || previous==05) { // si on était déjà dans la transition entre les 2 contractions
+                    } else if (previous==02 || previous==05) {  // Second release
                         if (cnt_hand>contraction_transition_max) { // si pas de contraction ensuite, c'était une double contraction
                             if (previous == 02) {  // Biceps
                                 globalCurrentGrip = (globalCurrentGrip == 0 ? 1 : 0);
                             } else {               // Triceps
                                 globalCurrentGrip = (globalCurrentGrip == 2 ? 3 : 2);
                             }
+                            _robot->joints.hand_taska->setGripPattern(s_gripGlobalSet[globalCurrentGrip]);
                             profileCurrentGrip = -1;
                             previous = 0;
                             _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
                         } else {
                             cnt_hand++;
                         }
-                    } else if (previous==13 || previous==23) {
+                    } else if (previous==13 || previous==23) {  // Third release
                         if (cnt_hand<cocontraction_min) { //si la contraction était trop courte
                             previous = 0;
                         } else { // si la contraction avant une durée correcte, on passe à la transition
@@ -505,8 +505,8 @@ void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
                                 previous = 06;
                             cnt_hand=1;
                         }
-                    } else if (previous==03 || previous==06) { // si on était déjà dans la transition entre les 2 contractions
-                        // 20-10-22 only biceps triple contraction should trigger this case (no triceps)
+                    } else if (previous==03 || previous==06) {
+                        // Only biceps triple contraction (case 03) should trigger this case (no triceps)
                         if (cnt_hand>contraction_transition_max) { //si pas de contraction ensuite, c'était une triple contraction
                             // 0 becomes 1; -1 and 1 become 0 
                             profileCurrentGrip = 1 - profileCurrentGrip * profileCurrentGrip;

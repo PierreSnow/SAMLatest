@@ -1,11 +1,12 @@
 #ifndef CYBATHLON_H
 #define CYBATHLON_H
 
-#include "control/algo/lawimu_wrist.h"
 #include "sam/sam.h"
+#include "control/algo/lawimu_wrist.h"
 #include "utils/interfaces/mqtt_user.h"
 #include "utils/threaded_loop.h"
 #include <fstream>
+#include <array>
 
 class Cybathlon : public ThreadedLoop, public MqttUser  {
 public:
@@ -20,14 +21,11 @@ public:
 
 private:
     // Global set of four grips, available with double contractions
-    static TaskaHand::GRIP s_grip0;
-    static TaskaHand::GRIP s_grip1;
-    static TaskaHand::GRIP s_grip2;
-    static TaskaHand::GRIP s_grip3;
+    static std::array<TaskaHand::GRIP, 4> s_gripGlobalSet;
     // Task-specific grip profiles, available with wrist buttons
-    static TaskaHand::GRIP s_gripProfileBottleCrate[];
-    static TaskaHand::GRIP s_gripProfileCupStacking[];
-    static TaskaHand::GRIP s_gripProfileCleanSweep[];
+    static std::array<TaskaHand::GRIP, 2> s_gripProfileBottleCrate;
+    static std::array<TaskaHand::GRIP, 2>  s_gripProfileCupStacking;
+    static std::array<TaskaHand::GRIP, 2>  s_gripProfileCleanSweep;
 
     void readAllADC();
     void processTaskaHand(int emg1, int emg2, int16_t btn_posture);
