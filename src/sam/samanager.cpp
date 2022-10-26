@@ -4,7 +4,8 @@
 #include <bcm2835.h>
 
 SAManager::SAManager()
-    : _main_menu(std::make_unique<MenuBackend>("main", "Main menu", [this] { _cv.notify_one(); }))
+    : returnValue_(0)
+    , _main_menu(std::make_unique<MenuBackend>("main", "Main menu", [this] { _cv.notify_one(); }))
 {
     bcm2835_init();
 
@@ -36,18 +37,12 @@ void SAManager::run(bool startPostBoot)
     // Necessary first step to read jumper switch states with GPIO
     _robot = std::make_shared<SAM::Components>();
 
-    // Abort only if SAM is starting post-boot but jumper switch 6 is OFF
+    // Abort immediately if SAM is starting post-boot but jumper switch 6 is OFF
     bool abort = (startPostBoot && _robot->autostart_gpio);
 
     if (abort) {
-        std::cout << std::endl;
+        flashLedStrip(LedStrip::red);
     } else {
-        if (startPostBoot) {
-            _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-        } else {
-            _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-        }
-
         if (_robot->joints.wrist_pronation)
             _robot->joints.wrist_pronation->forward(0);
         if (_robot->joints.wrist_flexion)
@@ -64,10 +59,68 @@ void SAManager::run(bool startPostBoot)
 
         instantiate_controllers();
         fill_menus();
-        autostartItem();
+        abort = autostartItem(startPostBoot);
+    }
 
+    // Abort later if SAM is starting post-boot but no autostart item is available
+    if (!abort) {
+        if (startPostBoot) {
+            _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+        } else {
+            _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+        }
         std::unique_lock lock(_cv_mutex);
         _cv.wait(lock);
+    }
+}
+
+bool SAManager::autostartItem(bool isStartingPostBoot)
+{
+    bool ret = false;  // Whether SAM should be stopped after attempting to autostart
+
+    // Try autostarting an item only if jumper switch 2 or btn2 is ON
+    if (!_robot->demo_gpio || !_robot->btn2) {
+        flashLedStrip(LedStrip::blue);
+        if (_cyb) {
+            returnValue_ = 2;
+            std::cout << "Autostart: cyb" << std::endl;
+            _main_menu->activate_item("cyb");
+            _cyb->start();
+        } else if (_demofds) {
+            returnValue_ = 2;
+            std::cout << "Autostart: demofds" << std::endl;
+            _main_menu->activate_item("demofds");
+            _demofds->start();
+        } /*else if (_train) {
+            std::cout << "Autostart: train>" << std::endl;
+            _main_menu->activate_item("train");
+            _train->start();
+        } else if (_demo) {
+            std::cout << "Autostart: demo>" << std::endl;
+            _main_menu->activate_item("demo");
+            _demo->start();
+        }*/
+        else {
+            std::cout << "Found no item to autostart" << std::endl;
+            returnValue_ = 1;
+            ret = true;  // Stop SAM if autostart was expected but unavailable
+        }
+    } else {
+        flashLedStrip(LedStrip::purple);
+        // Stop SAM if starting post-boot but no autostart is expected
+        ret = isStartingPostBoot;
+    }
+
+    return ret;
+}
+
+void SAManager::flashLedStrip(LedStrip::color col)
+{
+    if (_robot->user_feedback.leds)
+    {
+        _robot->user_feedback.leds->set(col, 11);
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        _robot->user_feedback.leds->set(LedStrip::white, 11);
     }
 }
 
@@ -211,26 +264,7 @@ void SAManager::instantiate_controllers()
     }
 }
 
-void SAManager::autostartItem()
+int SAManager::returnValue()
 {
-    // Try autostarting an item only if jumper switch 2 is ON
-    if (!_robot->demo_gpio) {  
-        if (_cyb) {
-            std::cout << "Autostart: cyb" << std::endl;
-            _main_menu->activate_item("cyb");
-            _cyb->start();
-        } else if (_demofds) {
-            std::cout << "Autostart: demofds" << std::endl;
-            _main_menu->activate_item("demofds");
-            _demofds->start();
-        } else if (_train) {
-            std::cout << "Autostart: train>" << std::endl;
-            _main_menu->activate_item("train");
-            _train->start();
-        } /*else if (_demo) {
-            std::cout << "Autostart: demo>" << std::endl;
-            _main_menu->activate_item("demo");
-            _demo->start();
-        }*/
-    }
+    return returnValue_;
 }

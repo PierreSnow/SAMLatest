@@ -36,12 +36,16 @@ public:
     ~SAManager();
 
     void run(bool startPostBoot);
+    int returnValue();
 
 private:
     void fill_menus();
     void instantiate_controllers();
-    void autostartItem();
+    bool autostartItem(bool isStartingPostBoot);
     // void autostart_adc();
+    void flashLedStrip(LedStrip::color);
+
+    int returnValue_;  // Value returned by SAM on exit
 
     std::condition_variable _cv;
     std::mutex _cv_mutex;

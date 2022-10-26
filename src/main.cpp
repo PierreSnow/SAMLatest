@@ -18,7 +18,7 @@ int main(int argc, char** argv)
 
     // Check if program was called from Shell script in /etc/init.d/
     bool calledPostBoot = false;
-    if (argc > 1) {
+    if (argc == 2) {
         try {
             calledPostBoot = (argv[1][0] == '9' && argv[1][1] == '9');
         } catch (std::exception&) { }
@@ -26,6 +26,7 @@ int main(int argc, char** argv)
 
     SAManager sam;
     sam.run(calledPostBoot);
+    std::cout << "Exit SAM " << sam.returnValue() << std::endl;
 
     return 0;
 }

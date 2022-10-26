@@ -1,0 +1,14 @@
+#!/bin/bash
+sleep 2s
+ret=1
+cnt=1
+while [ "$ret" == 1 -a "$cnt" -lt 5 ]
+do
+    echo "Try $cnt..."
+    samcout=$(/opt/sam 99)
+    ret="${samcout: -1:1}"
+    echo "Returned $ret"
+    cnt=$(expr $cnt + 1)
+done
+exit 0
+

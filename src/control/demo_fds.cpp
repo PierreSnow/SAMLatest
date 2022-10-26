@@ -13,9 +13,9 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     , robot_(robot)
     , lambdaW_(5)
     , thresholdW_(4. * M_PI / 180.)
-    , pinRight_(19, GPIO::DIR_INPUT,GPIO::PULL_UP)
-    , pinLeft_(6, GPIO::DIR_INPUT,GPIO::PULL_UP)
-    , pinMode_(26, GPIO::DIR_INPUT,GPIO::PULL_UP)
+    , pinRight_(19, GPIO::DIR_INPUT,GPIO::PULL_UP)  // Replace btn1,
+    , pinLeft_(6, GPIO::DIR_INPUT,GPIO::PULL_UP)    // btn2 and
+    , pinMode_(26, GPIO::DIR_INPUT,GPIO::PULL_UP)   // btn2
 {
     if (!check_ptr(robot_->joints.wrist_pronation, robot_->sensors.yellow_imu, robot_->joints.hand_rsl)) {
         throw std::runtime_error("Compensation IMU Control is missing components");
@@ -32,8 +32,8 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
 
 DemoFDS::~DemoFDS()
 {
-    wristActions_[2]();
-    handActions_[2]();
+    // robot_->joints.wrist_pronation->forward(0);
+    robot_->joints.hand_rsl->makeContraction(RSLHand::STOP);
     stop_and_join();
 }
 
