@@ -110,7 +110,7 @@ void DemoFDS::actionLoopPb()
     prevConsecCopress.push_back((1 - rightPbValue) * (1 - leftPbValue));
     bool b_isCopress = (std::accumulate(prevConsecCopress.begin(), prevConsecCopress.end(), 0) >= c_nPrevCopress);
 
-    if (b_isCopress and !b_waitForRelease){
+    if (b_isCopress && !b_waitForRelease){
         actions[2]();  // Stop active joint
         // Toggle active joint and update corresponding actions
         b_isWristActive_ = !b_isWristActive_;

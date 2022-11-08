@@ -28,7 +28,7 @@ private:
     static std::array<TaskaHand::GRIP, 2>  s_gripProfileCleanSweep;
 
     void readAllADC();
-    void processTaskaHand(int emg1, int emg2, int16_t btn_posture);
+    void processHandMotion(int emgBiceps, int emgTriceps, int16_t wristButtonsLevel);
     void processTouch();
     void changeTouch();
 

@@ -151,10 +151,10 @@ bool Cybathlon::setup()
     }
 
     // Double contractions of biceps or triceps switch within the global set of four grips
-    s_gripGlobalSet = {TaskaHand::GRIP::GRIP_CUSTOM1,      // Manipulate cups accurately
+    s_gripGlobalSet = {TaskaHand::GRIP::GRIP_CUSTOM1,      // "GOB": Manipulate cups accurately
                        TaskaHand::GRIP::GRIP_OPPOSITION,   // Stack cups firmly, grasp and hold crate handle
                        TaskaHand::GRIP::GRIP_CLOSEPINCER,  // Grasp tiny objects
-                       TaskaHand::GRIP::GRIP_CUSTOM2};     // Grab botlle by the neck
+                       TaskaHand::GRIP::GRIP_CUSTOM4};     // "TRIPOD ALT": Grab bottle by the neck
     // Each profile is associated with one Cybathlon task and includes two grip patterns
     s_gripProfileBottleCrate = {s_gripGlobalSet[3], s_gripGlobalSet[1]};
     s_gripProfileCupStacking = {s_gripGlobalSet[0], s_gripGlobalSet[1]};
@@ -188,12 +188,9 @@ bool Cybathlon::setup()
 void Cybathlon::loop(double dt, clock::time_point time)
 {
     double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - _start_time).count();
-    static std::vector<LedStrip::color> colors(11, LedStrip::white);
-    LedStrip::color led_color = LedStrip::white;
 
+    // Read and filter EMG signal
     readAllADC();
-
-    //Filter EMG signal
     static uint16_t tmp_elec[_n_electrodes][_order_filter+1]={{0}};
     static uint16_t elec_filt[_n_electrodes] = {0};
     static double tmp_elec_filt[_n_electrodes] = {0.};
@@ -215,54 +212,58 @@ void Cybathlon::loop(double dt, clock::time_point time)
             _electrodes[i] = elec_filt[i];
         }
     }
-
-    //Publish EMG values with MQTT
+    // Publish EMG values with MQTT
     for (uint16_t i = 0; i < _n_electrodes; i++) {
         _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(_electrodes[i]));
         std::cout << _electrodes[i] << "\t";
     }
     std::cout << std::endl;
 
-    //CAPACITIVE SENSORS
+    // CAPACITIVE SENSORS
     if (_touch)
         processTouch();
 
-    // ACTUATOR CONTROL
-    //EMG1 and EMG2 = HAND CONTROL
-    static int16_t hand_btn;
-    hand_btn = _robot->sensors.adc1->readADC_SingleEnded(0);
-    processTaskaHand(_electrodes[0], _electrodes[1], hand_btn);
-    //ELBOW AND WRIST FLEXION CONTROL
-    static bool emg_elbow = 0;
-    if (_electrodes[2]>_th[2] && _electrodes[3]<_electrodes[2]+500 && _electrodes[4]<_electrodes[2] &&_electrodes[5]<_electrodes[2]+500 ) { //EMG3 activation
-        _robot->joints.elbow_flexion->set_velocity_safe(40); //Elbow flexion
-        emg_elbow = 1;
-    } else if (_electrodes[4]>_th[4] && _electrodes[2]<_electrodes[4] && (_electrodes[3]<_electrodes[4]-500) && _electrodes[5]<_electrodes[4]) { //EMG5 activation
-        _robot->joints.elbow_flexion->set_velocity_safe(-30); //Elbow extension
-        emg_elbow = 1;
+    // ACTUATORS
+    // EMG0 (biceps) and EMG1 (triceps) control hand
+    int16_t wristButtonsValue = _robot->sensors.adc1->readADC_SingleEnded(0);
+    processHandMotion(_electrodes[0], _electrodes[1], wristButtonsValue);
+    // EMG2 and EMG4 control elbow flexion
+    static bool b_isElbowMoving = false;
+    if (_electrodes[2] > _th[2] &&  // EMG2 activation
+        _electrodes[3] < _electrodes[2] + 500 &&
+        _electrodes[4] < _electrodes[2] &&
+        _electrodes[5] < _electrodes[2] + 500 ) {
+        _robot->joints.elbow_flexion->set_velocity_safe(40); // Elbow flexion
+        b_isElbowMoving = true;
+    } else if (_electrodes[4] > _th[4] &&  // EMG4 activation
+        _electrodes[2] < _electrodes[4] &&
+        _electrodes[3] < _electrodes[4] - 500 &&
+        _electrodes[5] < _electrodes[4]) {
+        _robot->joints.elbow_flexion->set_velocity_safe(-30); // Elbow extension
+        b_isElbowMoving = true;
     } else {
         _robot->joints.elbow_flexion->set_velocity_safe(0);
         if (_robot->joints.wrist_flexion) {
             _robot->joints.wrist_flexion->set_velocity_safe(0);
         }
-        emg_elbow = 0;
+        b_isElbowMoving = false;
     }
-    //WRIST ROTATION CONTROL
-    static int previous_value_wrist = 1;
+
+    // Wrist rotator control
+    static bool b_isWristCccActive = false;
     if (_robot->btn1) { //CCC Mode
-        if (previous_value_wrist==0) { //if we've just changed mode
-            _cnt_imu = 0;   //initialize counter for CCC
+        if (!b_isWristCccActive) {  // Mode just changed
+            _cnt_imu = 0;   // Initialize counter for CCC
             _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            previous_value_wrist = 1;
+            b_isWristCccActive = true;
+            _robot->user_feedback.leds->set(LedStrip::red, 11);
         }
 
-        //compensation IMU poignet
         int init_cnt_imu = 10;
         double qFA[4];
         if (_robot->sensors.ng_imu) {
             _robot->sensors.ng_imu->get_quat(qFA);
         }
-
         Eigen::Quaterniond qFA_record;
         qFA_record.w() = qFA[0];
         qFA_record.x() = qFA[1];
@@ -276,256 +277,243 @@ void Cybathlon::loop(double dt, clock::time_point time)
         } else {
             _lawimu.rotationMatrices(qFA_record);
             _lawimu.controlLawWrist(_lambdaW, _thresholdW * M_PI / 180);
-
             _robot->joints.wrist_pronation->set_velocity_safe(_lawimu.returnWristVel_deg());
-
             if (_cnt_imu % 50 == 0) {
                 _lawimu.displayData();
             }
         }
-        ++_cnt_imu;
-        led_color = LedStrip::red;
-    } else { // Myo control of the wrist
-        if (previous_value_wrist==1) {
+        _cnt_imu++;
+    // EMG-based wrist control
+    } else {
+        if (b_isWristCccActive) {
             _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            previous_value_wrist = 0;
+            b_isWristCccActive = false;
+            _robot->user_feedback.leds->set(LedStrip::green, 11);
         }
 
-        if (_electrodes[5]>_th[5] && _electrodes[2]<_electrodes[5] && _electrodes[3]<(_electrodes[5]+500) && _electrodes[4]<_electrodes[5] && !emg_elbow) { //EMG6 activation
+        if (_electrodes[5] > _th[5] &&  //EMG6 activation
+            _electrodes[2] < _electrodes[5] &&
+            _electrodes[3] < _electrodes[5] + 500 &&
+            _electrodes[4] < _electrodes[5] && !b_isElbowMoving) {
             _robot->joints.wrist_pronation->forward(127);   // set_velocity_safe(80);
-        } else if (_electrodes[3]>_th[3] && _electrodes[2]<_electrodes[3] && _electrodes[4]<_electrodes[3] && (_electrodes[5]<_electrodes[3]-500) && !emg_elbow) { //EMG4 activation
-            _robot->joints.wrist_pronation->backward(127);  // @SM Change to velocity control when motor is replaced
+        } else if (_electrodes[3] > _th[3] &&  //EMG4 activation
+            _electrodes[2] < _electrodes[3] &&
+            _electrodes[4] < _electrodes[3] &&
+            _electrodes[5] < _electrodes[3] - 500 && !b_isElbowMoving) {
+            _robot->joints.wrist_pronation->backward(127);  // @SM Adjust value when motor is replaced
         } else {
             _robot->joints.wrist_pronation->set_velocity_safe(0);
         }
-        led_color = LedStrip::green;
     }
 
-    //LED FEEDBACK
-    _robot->user_feedback.leds->set(led_color, 11);
-
-    //SAVING DATA IN FILE
-    _file << timeWithDelta << "\t" << tmp_elec[0][0] << "\t" << tmp_elec[1][0] << "\t" << tmp_elec[2][0] << "\t" << tmp_elec[3][0] << "\t" << tmp_elec[4][0] << "\t" << tmp_elec[5][0];
-    _file << "\t" << hand_btn << "\t" << previous_value_wrist << "\t" << _elbow;
-    _file << "\t" << elec_filt[0] << "\t" << elec_filt[1] << "\t" << elec_filt[2] << "\t" << elec_filt[3] << "\t" << elec_filt[4] << "\t" << elec_filt[5];
-    _file << "\t" << _filter;
-    _file << std::endl;
+    // SAVING DATA IN FILE
+    _file << timeWithDelta;
+    for (int iEmg = 0; iEmg < 6; iEmg++)
+        _file << "\t" << tmp_elec[iEmg][0];
+    _file << "\t" << wristButtonsValue << "\t" << b_isWristCccActive << "\t" << _elbow;
+    for (int iEmg = 0; iEmg < 6; iEmg++)
+        _file << "\t" << elec_filt[iEmg];
+    _file << "\t" << _filter << std::endl;
 }
 
-void Cybathlon::processTaskaHand(int emg1, int emg2, int16_t btn_posture) {
-    const unsigned int counts_after_mode_change = 15;
-    const unsigned int counts_btn = 1;
-    static bool smoothly_changed_mode = false;
-    static unsigned int mode_changed_counter = 0;
-    static unsigned int btn_counter = 0;
+void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristButtonsLevel)
+{
+    // Thresholds for analog output corresponding to wrist buttons
+    const int16_t wristButtonsTh1 = 9000;   // Blue
+    const int16_t wristButtonsTh2 = 17000;  // White
+    const int16_t wristButtonsTh3 = 25000;  // Red
+    // Required duration of grip change phase
+    const int gripChangeTh = 15;
+    // Required duration of button press to stop loop
+    const int loopStopTh = 20;
 
-    const int cocontraction_min = 80 / 40; //time wanted for the contraction to be valid, in ms, divided by the loop period 50/25
-    const int cocontraction_max = 240 / 40; //200/25
-    const int contraction_transition_min = 80 / 40; //50/25
-    const int contraction_transition_max = 320 / 40; //200/25
-    static int previous = 0;
-    static int cnt_hand = 0;
-    // Indices of current grip pattern
+    // Duration ranges for which contraction and release phases are valid, in number of timesteps (ms divided by loop period)
+    const int contractMinDuration = 80 / 40;   // 50/25
+    const int contractMaxDuration = 240 / 40;  // 200/25
+    const int releaseMinDuration = 80 / 40;    // 50/25
+    const int releaseMaxDuration = 320 / 40;   // 200/25
+    // Current state in state machine detecting multiple contractions
+    static int currState = 0;
+    static int currStateDuration = 0;  // Duration of current state, in number of timesteps
+
+    // Index of current grip pattern
     static int globalCurrentGrip = 0;    // 0-3: which element in the global set of four grips. -1: current grip is from a profile
     static int profileCurrentGrip = -1;  // 0-1: which element in the grip profile. -1: current grip is from global set
+    // Currently active task-specific grip profile, among three available
     static std::array<TaskaHand::GRIP, 2>  gripProfile = s_gripProfileCupStacking;
 
-    const int16_t posture_th1 = 9000;
-    const int16_t posture_th2 = 17000;
-    const int16_t posture_th3 = 25000;
+    static bool b_isGripChanging = false;  // Is the hand currently moving to change grip pattern
+    static int gripChangeDuration = 0;     // Duration of current grip change phase, in number of timesteps
+    static int btnPressDuration = 0;       // Duration of current button press, in number of timesteps
+    static bool prevBtnPress = false;      // Short-term memory of button binary state (pressed or released)
 
-    // WRIST BUTTONS
-    if (mode_changed_counter > counts_after_mode_change) { //si on a laissé assez de temps après le changement de posture
-        if (btn_posture < posture_th1) { //si on a bien relaché le bouton
-            smoothly_changed_mode = true;
+    if (b_isGripChanging) {  // Grip change phase ongoing
+        // Hand is not responsive to buttons nor contractions during this phase
+        if (gripChangeDuration < gripChangeTh) {
+            gripChangeDuration++;
+        } else {
+            gripChangeDuration = 0;
+            b_isGripChanging = false;
         }
-        if (smoothly_changed_mode) { //si le bouton a bien été relaché depuis le dernier changement de mode
-            if (btn_posture > posture_th1) { //si appui sur le bouton
-                if (btn_counter > counts_btn) { //si le bouton est maintenu assez longtemps
-                    btn_counter = 0;
-                    mode_changed_counter = 0;
-                    smoothly_changed_mode = false;
-                    if (btn_posture > posture_th3) {             // Red button: carry bottles
-                        gripProfile = s_gripProfileBottleCrate;
-                    } else if (btn_posture > posture_th2) {      // White button: stack cups
-                        gripProfile = s_gripProfileCupStacking;
-                    } else {                                     // Blue button: clean sweep
-                        gripProfile = s_gripProfileCleanSweep;
-                    }
+    } else {
+        // WRIST BUTTONS
+        if (wristButtonsLevel > wristButtonsTh1) {
+            prevBtnPress = true;
+            btnPressDuration++;
+            if (btnPressDuration == 1) {  // Button press just starting
+                if (wristButtonsLevel > wristButtonsTh3) {         // Red: carry bottles
+                    gripProfile = s_gripProfileBottleCrate;
+                } else if (wristButtonsLevel > wristButtonsTh2) {  // White: stack cups
+                    gripProfile = s_gripProfileCupStacking;
+                } else {                                           // Blue: clean sweep
+                    gripProfile = s_gripProfileCleanSweep;
+                }
+            } else if (btnPressDuration == loopStopTh) {
+                _robot->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+            }
+        } else {
+            if (prevBtnPress) {  // Button just released
+                if (btnPressDuration < loopStopTh) {
                     // Immediately change grip pattern to current profile's first item
                     _robot->joints.hand_taska->setGripPattern(gripProfile[0]);
                     profileCurrentGrip = 0;
                     globalCurrentGrip = -1;
+                    b_isGripChanging = true;
                     _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
                 } else {
-                    btn_counter++;
+                    // This interrupts the control loop but does not return to submenu
+                    stop();
                 }
+                btnPressDuration = 0;
             } else {
-                btn_counter = 0;
-
-    // CONTRACTION-BASED CONTROL
-                if (emg1 > _th[0] && emg2 < emg1) { //si contraction emg1
-                    if (previous==0) { //si on était dans un état neutre
-                        previous = 11;
-                        cnt_hand = 1;
-                    } else if (previous==11) { // si on avait déjà une contraction avant
-                        if (cnt_hand>cocontraction_max) { //si la contraction est trop longue
-                            previous = 19;
+                // CONTRACTION STATE MACHINE
+                // Biceps is contracting
+                if (emgBiceps > _th[0] && emgBiceps > emgTriceps) {
+                    switch (currState) {
+                    case 0:  // Neutral state
+                        currState = 11;  // Start first contraction
+                        currStateDuration = 1;
+                        break;
+                    case 11: case 12: case 13: // Contraction ongoing (first, second or third)
+                        if (currStateDuration > contractMaxDuration) {  // Contraction is too long
+                            currState = 19;  // Go to "held contraction" state
                         } else {
-                            cnt_hand++;
+                            currStateDuration++;  // Increase current contraction duration
                         }
-                    } else if (previous==01) { // si on était dans la transition entre les 2 contractions
-                        if (cnt_hand<contraction_transition_min) { //si la transition était trop courte
-                            previous = 0;
-                        } else { // si la transition avant une durée correcte, on passe à la deuxième contraction
-                            previous = 12;
-                            cnt_hand=1;
-                        }
-                    } else if (previous==12) { // si on était déjà dans la deuxième contraction
-                        if (cnt_hand>cocontraction_max) { //si la contraction est trop longue
-                            previous = 19;
+                        break;
+                    case 01: case 02:  // Release just stopped (first or second)
+                        if (currStateDuration < releaseMinDuration) {  // Release was too short
+                            currState = 0;  // Go back to neutral state
                         } else {
-                            cnt_hand++;
+                            currStateDuration = 1;  // Start next contraction
+                            currState = (currState == 01 ? 12 : 13);
                         }
-                    } else if (previous==02) { // si on était dans la deuxième transition
-                        if (cnt_hand<contraction_transition_min) { //si la transition était trop courte
-                            previous = 0;
-                        } else { // si la transition avant une durée correcte, on passe à la troisième contraction
-                            previous = 13;
-                            cnt_hand=1;
-                        }            
-                    } else if (previous==13) { // si on était déjà dans la troisieme contraction
-                        if (cnt_hand>cocontraction_max) { //si la contraction est trop longue
-                            previous = 19;
+                        break;
+                    case 19:  // Held contraction
+                        // Hand closes more slowly for accuracy-oriented grip patterns
+                        if (profileCurrentGrip == 1 || globalCurrentGrip % 2 == 1) {
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 8);
                         } else {
-                            cnt_hand++;
-                        } //Uncomment this part if you need to add the detection of triple contractions
-                    } else if (previous == 19) {  // Long, continuous contraction triggers hand closing
-                        if (profileCurrentGrip == 1 || globalCurrentGrip % 2 == 1)  // Hand closes more slowly for accuracy-oriented grip patterns
-                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 8); // fermer main plus rapidement
-                        else
-                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 5); // fermer main
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 5);
+                        }
+                        break;
+                    default:
+                        break;
                     }
-                } else if (emg2 > _th[1] && emg1 < emg2) { // si contraction emg2
-                    if (previous==0) { //si on était dans un état neutre
-                        previous = 21;
-                        cnt_hand = 1;
-                    } else if (previous==21) { // si on avait déjà une contraction avant
-                        if (cnt_hand>cocontraction_max) { //si la contraction est trop longue
-                            previous = 29;
+                // Triceps is contracting
+                } else if (emgTriceps > _th[1] && emgTriceps > emgBiceps) {
+                    switch (currState) {
+                    case 0:  // Neutral state
+                        currState = 21;  // Start first contraction
+                        currStateDuration = 1;
+                        break;
+                    case 21: case 22: case 23:  // Contraction ongoing (first, second or third)
+                        if (currStateDuration > contractMaxDuration) {
+                            currState = 29;  // Go to "held contraction" state
                         } else {
-                            cnt_hand++;
+                            currStateDuration++;
                         }
-                    } else if (previous==04) { // si on était dans la transition entre les 2 contractions
-                        if (cnt_hand<contraction_transition_min) { //si la transition était trop courte
-                            previous = 0;
-                        } else { // si la transition avant une durée correcte, on passe à la deuxième contraction
-                            previous = 22;
-                            cnt_hand=1;
-                        }
-                    } else if (previous==22) { // si on était déjà dans la deuxième contraction
-                        if (cnt_hand>cocontraction_max) { //si la contraction est trop longue
-                            previous = 29;
+                        break;
+                    case 04: //case 05: // Release just stopped (first or second) @SM Triceps triple still disabled
+                        if (currStateDuration < releaseMinDuration) {  // Release was too short
+                            currState = 0;  // Go back to neutral state
                         } else {
-                            cnt_hand++;
+                            currStateDuration = 1;  // Start next contraction
+                            currState = currState == (04 ? 22 : 23);
                         }
-                    // @SM Triceps triple contraction is still disabled
-                    /*} else if (previous==05) { // si on était dans la deuxième transition
-                        if (cnt_hand<contraction_transition_min) { //si la transition était trop courte
-                            previous = 0;
-                        } else { // si la transition avant une durée correcte, on passe à la troisième contraction
-                            previous = 23;
-                            cnt_hand=1;
-                        }            
-                    } else if (previous==23) { // si on était déjà dans la troisieme contraction
-                        if (cnt_hand>cocontraction_max) { //si la contraction est trop longue
-                            previous = 29;
+                        break;
+                    case 29:  // Held contraction
+                        // Hand opens more slowly for accuracy-oriented grip patterns
+                        if (profileCurrentGrip == 1 || globalCurrentGrip % 2 == 1) {
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 8);
                         } else {
-                            cnt++;
-                        }*/ //Uncomment this part if you need to add the detection of triple contractions
-                    }  else if (previous == 29) {
-                        if (profileCurrentGrip == 1 || globalCurrentGrip % 2 == 1) {  // Hand opens more slowly for accuracy-oriented grip patterns
-                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 8); // ouvrir main plus rapidement
-                        } else {
-                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 5); // ouvrir main
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 5);
                         }
+                    default:
+                        break;
                     }
-
-                } else if (emg1 < _th[0] && emg2 < _th[1]) { // si pas de contraction
-                    if (previous==19 || previous==29 || previous==39) { //si on était dans une contraction longue
+                // No contraction
+                } else if (emgBiceps < _th[0] && emgTriceps < _th[1]) {
+                    switch (currState)
+                    {
+                    case 19: case 29:  // Held contraction just stopped
+                        currState = 0;  // Go back to neutral state
                         _robot->joints.hand_taska->makeContraction(TaskaHand::STOP);
-                        previous = 0;
-                    } else if (previous==11 || previous==21) { // si on a fait une première contraction avant
-                        if (cnt_hand<cocontraction_min) { //si la contraction était trop courte
-                            previous = 0;
-                        } else { // si la contraction avant une durée correcte, on passe à la transition
-                            if (previous==11)
-                                previous = 01;
-                            else 
-                                previous = 04;
-                            cnt_hand=1;
-                        }
-                    } else if (previous==01 || previous==04) {  // First release
-                        if (cnt_hand>contraction_transition_max) { //si la transition est trop longue
-                            previous = 0;
+                        break;
+                    case 11: case 21: case 12: case 22: case 13: case 23: // Contraction just stopped (first, second or third)
+                        if (currStateDuration < contractMinDuration) {  // Contraction was too short
+                            currState = 0;  // Go back to neutral state
                         } else {
-                            cnt_hand++;
+                            currStateDuration = 1;  // Start first release
+                            // Transition rule: 11-12-13 => 01, 02, 03 and 21-22-23 => 04, 05, 06
+                            currState -= (currState > 20 ? 10 : 17);
                         }
-                    } else if (previous==12 || previous==22) { // si on était dans la deuxième contraction
-                        if (cnt_hand<cocontraction_min) { //si la contraction était trop courte
-                            previous = 0;
-                        } else { // si la contraction avant une durée correcte, on passe à la transition
-                            if (previous==12)
-                                previous = 02;
-                            else 
-                                previous = 05;
-                            cnt_hand = 1;
+                        break;
+                    case 01: case 04:  // First release ongoing
+                        if (currStateDuration > releaseMaxDuration) {  // Release is too long
+                            currState = 0;  // Go back to neutral state
+                        } else {
+                            currStateDuration++;
                         }
-                    } else if (previous==02 || previous==05) {  // Second release
-                        if (cnt_hand>contraction_transition_max) { // si pas de contraction ensuite, c'était une double contraction
-                            if (previous == 02) {  // Biceps
-                                globalCurrentGrip = (globalCurrentGrip == 0 ? 1 : 0);
-                            } else {               // Triceps
-                                globalCurrentGrip = (globalCurrentGrip == 2 ? 3 : 2);
-                            }
+                        break;
+                    case 02: case 05:  // Second release ongoing
+                        if (currStateDuration > releaseMaxDuration) {  // Not followed by third contraction
+                            int defaultGrip = (2 * currState - 4) / 3;  // Grip 0 for biceps (02), grip 2 for triceps (05)
+                            globalCurrentGrip = (globalCurrentGrip == defaultGrip ? defaultGrip + 1 : defaultGrip);
                             _robot->joints.hand_taska->setGripPattern(s_gripGlobalSet[globalCurrentGrip]);
                             profileCurrentGrip = -1;
-                            previous = 0;
+                            currState = 0;
+                            b_isGripChanging = true;
                             _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
                         } else {
-                            cnt_hand++;
+                            currStateDuration++;
                         }
-                    } else if (previous==13 || previous==23) {  // Third release
-                        if (cnt_hand<cocontraction_min) { //si la contraction était trop courte
-                            previous = 0;
-                        } else { // si la contraction avant une durée correcte, on passe à la transition
-                            if (previous==13)
-                                previous = 03;
-                            else 
-                                previous = 06;
-                            cnt_hand=1;
-                        }
-                    } else if (previous==03 || previous==06) {
-                        // Only biceps triple contraction (case 03) should trigger this case (no triceps)
-                        if (cnt_hand>contraction_transition_max) { //si pas de contraction ensuite, c'était une triple contraction
-                            // 0 becomes 1; -1 and 1 become 0 
+                        break;
+                    case 03: // case 06:  // Third release ongoing
+                        // For now, only biceps triple contraction (case 03), no triceps (case 06)
+                        if (currStateDuration > releaseMaxDuration) {  // Not followed by fourth contraction
+                            // 0 becomes 1; -1 and 1 become 0
                             profileCurrentGrip = 1 - profileCurrentGrip * profileCurrentGrip;
                             _robot->joints.hand_taska->setGripPattern(gripProfile[profileCurrentGrip]);
                             globalCurrentGrip = -1;
-                            previous = 0;
+                            currState = 0;
+                            b_isGripChanging = true;
                             _robot->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
                         } else {
-                            cnt_hand++;
+                            currStateDuration++;
                         }
-                    }  //Uncomment this part if you need to add the detection of triple contractions
+                        break;
+                    default:
+                        break;
+                    }
                 }
             }
+            prevBtnPress = false;
         }
-    } else
-        mode_changed_counter++;
+    }
 }
 
-void Cybathlon::processTouch() //trying to use capacitive sensors to change hand posture (or something else)
+void Cybathlon::processTouch() // Try to use capacitive sensors to trigger actions
 {
     static int etatCourant = 0;
     static int cnt_touch = 0;
