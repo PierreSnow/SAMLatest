@@ -37,8 +37,9 @@ void SAManager::run(bool startPostBoot)
     // Necessary first step to read jumper switch states with GPIO
     _robot = std::make_shared<SAM::Components>();
 
-    // Abort immediately if SAM is starting post-boot but jumper switch 6 is OFF
-    bool abort = (startPostBoot && _robot->autostart_gpio);
+    // Abort immediately if SAM is starting post-boot but autostart switch is OFF
+    // (jumper switch 6 or 
+    bool abort = (startPostBoot && _robot->autostart_gpio && _robot->btn2);
 
     if (abort) {
         flashLedStrip(LedStrip::red);
@@ -62,13 +63,9 @@ void SAManager::run(bool startPostBoot)
         abort = autostartItem(startPostBoot);
     }
 
-    // Abort later if SAM is starting post-boot but no autostart item is available
+    // Abort later if SAM is starting post-boot but failed to autostart an item
     if (!abort) {
-        if (startPostBoot) {
-            _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-        } else {
-            _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-        }
+        _robot->user_feedback.buzzer->makeNoise(startPostBoot ? Buzzer::DOUBLE_BUZZ : Buzzer::SHORT_BUZZ);
         std::unique_lock lock(_cv_mutex);
         _cv.wait(lock);
     }
@@ -80,14 +77,15 @@ bool SAManager::autostartItem(bool isStartingPostBoot)
 
     // Try autostarting an item only if jumper switch 2 or btn2 is ON
     if (!_robot->demo_gpio || !_robot->btn2) {
-        flashLedStrip(LedStrip::blue);
         if (_cyb) {
             returnValue_ = 2;
+            flashLedStrip(LedStrip::blue);
             std::cout << "Autostart: cyb" << std::endl;
             _main_menu->activate_item("cyb");
             _cyb->start();
         } else if (_demofds) {
             returnValue_ = 2;
+            flashLedStrip(LedStrip::blue);
             std::cout << "Autostart: demofds" << std::endl;
             _main_menu->activate_item("demofds");
             _demofds->start();
@@ -103,10 +101,12 @@ bool SAManager::autostartItem(bool isStartingPostBoot)
         else {
             std::cout << "Found no item to autostart" << std::endl;
             returnValue_ = 1;
-            ret = true;  // Stop SAM if autostart was expected but unavailable
+            flashLedStrip(LedStrip::purple);
+            // Stop SAM if starting post-boot but no autostart is available
+            ret = isStartingPostBoot;
         }
     } else {
-        flashLedStrip(LedStrip::purple);
+        flashLedStrip(isStartingPostBoot ? LedStrip::yellow : LedStrip::green);
         // Stop SAM if starting post-boot but no autostart is expected
         ret = isStartingPostBoot;
     }

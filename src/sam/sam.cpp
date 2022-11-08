@@ -91,8 +91,8 @@ Components::Components()
     , demo_gpio(27, GPIO::DIR_INPUT, GPIO::PULL_UP)       // Jumper switch 2
     , epos_gpio(17, GPIO::DIR_INPUT, GPIO::PULL_UP)       // Jumper switch 1
     , autostart_gpio(16, GPIO::DIR_INPUT, GPIO::PULL_UP)  // Jumper switch 6
-    , btn1(19, GPIO::DIR_INPUT, GPIO::PULL_UP)
-    , btn2(6, GPIO::DIR_INPUT, GPIO::PULL_UP)
+    , btn1(19, GPIO::DIR_INPUT, GPIO::PULL_UP)            // Central switch in the wrist assembly
+    , btn2(6, GPIO::DIR_INPUT, GPIO::PULL_UP)             // Right-most switch in the wrist assembly
     , btn3(26, GPIO::DIR_INPUT, GPIO::PULL_UP)
 {
     if (epos_gpio) { //si c'est le nouveau shield spécial EPOS
