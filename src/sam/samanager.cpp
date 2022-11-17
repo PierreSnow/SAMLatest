@@ -32,6 +32,15 @@ SAManager::~SAManager()
     //    }
 }
 
+int SAManager::returnValue()
+{
+    // 0 - Nominal start: SAM loads main menu then waits
+    // 1 - Aborted start: SAM exits after initialization phase
+    // 2 - Item autostart successful: SAM immediately starts running a control loop
+    // 3 - Item autostart expected but failed
+    return returnValue_;
+}
+
 void SAManager::run(bool startPostBoot)
 {
     // Necessary first step to read jumper switch states with GPIO
@@ -42,6 +51,7 @@ void SAManager::run(bool startPostBoot)
     bool abort = (startPostBoot && _robot->autostart_gpio && _robot->btn2);
 
     if (abort) {
+        returnValue_ = 1;
         flashLedStrip(LedStrip::red);
     } else {
         if (_robot->joints.wrist_pronation)
@@ -100,12 +110,13 @@ bool SAManager::autostartItem(bool isStartingPostBoot)
         }*/
         else {
             std::cout << "Found no item to autostart" << std::endl;
-            returnValue_ = 1;
+            returnValue_ = 3;
             flashLedStrip(LedStrip::purple);
             // Stop SAM if starting post-boot but no autostart is available
             ret = isStartingPostBoot;
         }
     } else {
+        returnValue_ = (int) isStartingPostBoot;
         flashLedStrip(isStartingPostBoot ? LedStrip::yellow : LedStrip::green);
         // Stop SAM if starting post-boot but no autostart is expected
         ret = isStartingPostBoot;
@@ -262,9 +273,4 @@ void SAManager::instantiate_controllers()
         _demofds = std::make_unique<DemoFDS>(_robot);
     } catch (std::exception&) {
     }
-}
-
-int SAManager::returnValue()
-{
-    return returnValue_;
 }

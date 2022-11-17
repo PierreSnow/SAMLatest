@@ -1,14 +1,14 @@
 #!/bin/bash
-sleep 2s
-ret=1
-cnt=1
-while [ "$ret" == 1 -a "$cnt" -lt 5 ]
+sleep 2s  # Wait for RPi to be done booting, just to be safe
+ret=3     # Return value of SAM, as an int exit code
+cnt=1     # Counter of attempts at starting SAM
+# Restart SAM only if autostart was expected but failed (max 5 attempts)
+while [ "$ret" == 3 -a "$cnt" -lt 5 ]
 do
     echo "Try $cnt..."
-    samcout=$(/opt/sam 99)
-    ret="${samcout: -1:1}"
+    samcout=$(/opt/sam 99)  # Parameter "99" indicates post-boot call
+    ret="${samcout: -1:1}"  # Extract last character of SAM's output
     echo "Returned $ret"
     cnt=$(expr $cnt + 1)
 done
 exit 0
-
