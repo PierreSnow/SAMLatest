@@ -3,7 +3,7 @@
 
 #include "sam/sam.h"
 #include <components/internal/gpio/gpio.h>
-#include "control/algo/lawimu_wrist.h"
+#include "control/algo/lawimu2dof.h"
 #include "utils/socket.h"
 #include "utils/threaded_loop.h"
 #include <array>
@@ -38,9 +38,9 @@ private:
     // IMU control
     bool b_isImuMode_;  // Whether IMU mode is running (false means push-button mode)
     int cnt_;           // Initialization counter for reference frame calibration
-    LawIMU_wrist lawImu_;
-    double lambdaW_;
-    double thresholdW_;
+    LawImu2Dof lawImu_;
+    double lambdaLawImu_;
+    double threshLawImu_;
 
     // Which joint to put in motion
     bool b_isWristActive_;

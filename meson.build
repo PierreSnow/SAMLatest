@@ -50,6 +50,7 @@ sam_src = [
     'src/components/internal/touchsensor/at42qt1070.cpp',
     'src/control/algo/lawimu_we.cpp',
     'src/control/algo/lawimu_wrist.cpp',
+    'src/control/algo/lawimu2dof.cpp',
     'src/control/algo/lawjacobian.cpp',
     'src/control/algo/lawopti.cpp',
     'src/control/algo/myocontrol.cpp',

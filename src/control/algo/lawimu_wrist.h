@@ -2,6 +2,7 @@
 #define LawIMU_WRIST_H
 
 #include "math.h"
+#include "eigen_fix.h"
 #include <eigen3/Eigen/Dense>
 #include <eigen3/Eigen/Geometry>
 
@@ -21,14 +22,14 @@ public:
     double returnWristFlexVel_deg() { return wristFlexVel * 180. / M_PI; }
 
 private:
-    Eigen::Quaternion<double, Eigen::DontAlign> qFA, qFA0, qFA_relative, qHC, qHC_relative; // quaternion of forearm cluster
-
-    Eigen::Matrix<double, 3, 3, Eigen::DontAlign> R, R_FA, R_HC; // term of rotation matrix of hip frame in initial hip frame anf of FA in initial FA frame
-    double R11, R12, R13, R21, R22, R23, R31, R32, R33;
-    Eigen::Matrix<double, 3, 1, Eigen::DontAlign> ea;
-    Eigen::Matrix<double, 3, 1, Eigen::DontAlign> z0, zFA;
     double wristAngle_new, wristFlexAngle_new, theta, theta_new, psi, phi; // euler angles for wrist frame
     double wristVel, wristFlexVel;
+    double R11, R12, R13, R21, R22, R23, R31, R32, R33;
+
+    Eigen::Quaternion<double, Eigen::DontAlign> qFA, qFA0, qFA_relative, qHC, qHC_relative; // quaternion of forearm cluster
+    Eigen::Matrix<double, 3, 3, Eigen::DontAlign> R, R_FA, R_HC; // term of rotation matrix of hip frame in initial hip frame anf of FA in initial FA frame
+    Eigen::Matrix<double, 3, 1, Eigen::DontAlign> ea;
+    Eigen::Matrix<double, 3, 1, Eigen::DontAlign> z0, zFA;
 };
 
-#endif // LawIMU_wrist_H
+#endif // LawIMU_WRIST_H

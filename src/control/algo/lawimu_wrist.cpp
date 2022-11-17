@@ -98,9 +98,7 @@ void LawIMU_wrist::rotationMatrices2DoF(Eigen::Quaterniond qFA_record, double pr
     /// For optitrack quaternion definition
     //R_FA = qFA_relative.toRotationMatrix();
     R_HC = qHC_relative.toRotationMatrix();
-    //    ///  From quaternions to orientation
-    //
-
+    // From quaternions to orientation
 }
 
 /**

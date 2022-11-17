@@ -11,8 +11,8 @@ LedStrip::color DemoFDS::s_imuModeColor, DemoFDS::s_pbModeColor;
 DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Demo FDS", 0.01)
     , robot_(robot)
-    , lambdaW_(5)
-    , thresholdW_(4. * M_PI / 180.)
+    , lambdaLawImu_(5)
+    , threshLawImu_(4. * M_PI / 180.)
     , pinRight_(19, GPIO::DIR_INPUT,GPIO::PULL_UP)  // Replace btn1,
     , pinLeft_(6, GPIO::DIR_INPUT,GPIO::PULL_UP)    // btn2 and
     , pinMode_(26, GPIO::DIR_INPUT,GPIO::PULL_UP)   // btn2
@@ -133,32 +133,28 @@ void DemoFDS::actionLoopPb()
 void DemoFDS::actionLoopImu()
 {
     // Duration of initialization phase: how many timesteps to use to compute IMU reference frame
-    int initCnt_ = 10;
+    int bufferSizeImu = 10;
 
     // Read and reformat current IMU orientation
-    double qFA[4];  // Quaternion describing forearm (FA) orientation
-    Eigen::Quaterniond qFARecord;
-    robot_->sensors.yellow_imu->get_quat(qFA);
-    qFARecord.w() = qFA[0];
-    qFARecord.x() = qFA[1];
-    qFARecord.y() = qFA[2];
-    qFARecord.z() = qFA[3];
+    double quatArray[4];  // Quaternion describing forearm (FA) orientation
+    robot_->sensors.yellow_imu->get_quat(quatArray);
+    Eigen::Quaterniond quatRecord(quatArray[0], quatArray[1], quatArray[2], quatArray[3]);
 
     if (cnt_ == 0) {  // Initialization phase has just begun
         lawImu_.initialization();
-    } else if (cnt_ <= initCnt_) {  // Store current orientation
-        lawImu_.initialPositions(qFARecord, cnt_, initCnt_);
+    } else if (cnt_ <= bufferSizeImu) {  // Store current orientation
+        lawImu_.initialPositions(quatRecord, cnt_, bufferSizeImu);
         // Reference frame will be computed as average of stored orientations
     } else {
         // Compute angular velocity to compensate measured IMU orientation offset
-        lawImu_.rotationMatrices(qFARecord);
-        lawImu_.controlLawWrist(lambdaW_, thresholdW_);
-        double wristVel = lawImu_.returnWristVel_deg();
+        lawImu_.rotationMatrices(quatRecord);
+        lawImu_.controlLawWrist(lambdaLawImu_, threshLawImu_);
+        double wristVel = lawImu_.getPronoSupVel();
 
         // Operate wrist accordingly
-        if (wristVel == 0) {
+        if (wristVel == 0.) {
             robot_->joints.wrist_pronation->forward(0);
-        } else if (wristVel > 0) {
+        } else if (wristVel > 0.) {
             robot_->joints.wrist_pronation->forward(wristVel);
         } else {
             robot_->joints.wrist_pronation->backward(- wristVel);
