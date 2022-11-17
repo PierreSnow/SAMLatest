@@ -2,9 +2,7 @@
 
 ## SDK
 
-Download the latest SDK.
-
-Install it in a /opt/sam-sdk folder :
+Download the latest SDK and nstall it in `/opt/sam-sdk`:
 ```
 sudo mkdir -p /opt/sam-sdk
 sudo chown $USER:$USER /opt/sam-sdk
@@ -13,9 +11,9 @@ tar -xf arm-buildroot-linux-gnueabihf_sdk-buildroot.tar.gz --directory /opt/sam-
 
 ## Ubuntu essentials
 
-Install ninja-build package : `sudo apt install ninja-build`
+Install ninja-build package: `sudo apt install ninja-build`
 
-Install meson with pip (do not use the apt package that is too old):
+Install meson with `pip` (do not use the `apt` package, which is too old):
 ```
 sudo apt install python3-pip
 pip3 install --user meson
@@ -27,13 +25,13 @@ Download GitKraken stand-alone version from this [link](https://www.gitkraken.co
 
 Download the license for GitKraken from Sorbonne Université. 
 
-At frist opening, GitKraken ask for the .dat license file, select the file previously downloaded. 
+At first opening, GitKraken ask for the .dat license file, select the file previously downloaded. 
 
 Clone the SAM repo : `Clone > Clone from URL` with this URL : `https://gitlab.isir.upmc.fr/team-sam/SAM.git`
 
 ![Screenshot from GitKraken for cloning with URL](/doc/GitKraken_clone.png)
 
-If GitKraken ask you to "connect to the service", enter your ISIR id and password.
+If GitKraken asks to "connect to the service", enter your ISIR login and password.
 
 Select **Yes** to initialise submodules.
 
