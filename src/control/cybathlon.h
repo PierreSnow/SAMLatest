@@ -7,8 +7,9 @@
 #include "utils/threaded_loop.h"
 #include <fstream>
 #include <array>
+#include <map>
 
-class Cybathlon : public ThreadedLoop, public MqttUser  {
+class Cybathlon : public ThreadedLoop, public MqttUser {
 public:
     explicit Cybathlon(std::shared_ptr<SAM::Components> robot);
     ~Cybathlon() override;
@@ -22,12 +23,15 @@ public:
 private:
     // Global set of four grips, available with double contractions
     static std::array<TaskaHand::GRIP, 4> s_gripGlobalSet;
+    // Color map to indicate which grip pattern is active
+    static std::map<TaskaHand::GRIP, LedStrip::color> s_gripColorMap;
     // Task-specific grip profiles, available with wrist buttons
     static std::array<TaskaHand::GRIP, 2> s_gripProfileBottleCrate;
     static std::array<TaskaHand::GRIP, 2>  s_gripProfileCupStacking;
     static std::array<TaskaHand::GRIP, 2>  s_gripProfileCleanSweep;
 
     void readAllADC();
+    void changeGripPattern(TaskaHand::GRIP grip);
     void processHandMotion(int emgBiceps, int emgTriceps, int16_t wristButtonsLevel);
     void processTouch();
     void changeTouch();
