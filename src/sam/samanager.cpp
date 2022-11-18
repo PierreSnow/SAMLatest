@@ -166,6 +166,7 @@ void SAManager::fill_menus()
     // _main_menu->add_submenu_from_user(_vc);
     _main_menu->add_submenu_from_user(_rm);
     _main_menu->add_submenu_from_user(_mr);
+    _main_menu->add_submenu_from_user(_sr);
     _main_menu->add_submenu_from_user(_mo);
     _main_menu->add_submenu_from_user(_imu);
     //    _main_menu->add_submenu_from_user(_opti);
@@ -203,6 +204,10 @@ void SAManager::instantiate_controllers()
     }
     try {
         _rm = std::make_unique<RemoteComputerControl>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _sr = std::make_unique<SocketReceiver>(_robot);
     } catch (std::exception&) {
     }
     try {

@@ -13,6 +13,7 @@
 #include "control/jfoptiorientation.h"
 #include "control/matlab_optimization.h"
 #include "control/matlab_receiver.h"
+#include "control/socketReceiver.h"
 #include "control/myo_2electrodes.h"
 #include "control/pushbuttons.h"
 #include "control/read_adc.h"
@@ -60,6 +61,7 @@ private:
     std::unique_ptr<RemoteComputerControl> _rm;
     std::unique_ptr<MatlabOptimization> _mo;
     std::unique_ptr<MatlabReceiver> _mr;
+    std::unique_ptr<SocketReceiver> _sr;
     std::unique_ptr<Demo> _demo;
     std::unique_ptr<DemoFDS> _demofds;
     std::unique_ptr<DemoIMU> _demoimu;

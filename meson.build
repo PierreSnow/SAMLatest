@@ -67,6 +67,7 @@ sam_src = [
     'src/control/jfoptiorientation.cpp',
     'src/control/matlab_optimization.cpp',
     'src/control/matlab_receiver.cpp',
+    'src/control/socketReceiver.cpp',
     'src/control/myo_2electrodes.cpp',
     'src/control/pushbuttons.cpp',
     'src/control/read_adc.cpp',
