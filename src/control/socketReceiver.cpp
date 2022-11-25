@@ -11,16 +11,16 @@ SocketReceiver::SocketReceiver(std::shared_ptr<SAM::Components> robot)
     }
 
     _menu->set_description("Socket receiver");
-    _menu->set_code("mr");
+    _menu->set_code("sr");
 
-    int port = 45456;
-    if (!socket_.bind("0.0.0.0", 45456)) {
+    int port = 45458;
+    if (!socket_.bind("0.0.0.0", port)) {
         critical() << "Failed to bind on port" << port;
     }
 
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.elbow_flexion->menu());
-    _menu->add_item(robot_->joints.hand->menu());
+    _menu->add_item(robot_->joints.hand_taska->menu());
 }
 
 SocketReceiver::~SocketReceiver()
@@ -30,9 +30,9 @@ SocketReceiver::~SocketReceiver()
 
 bool SocketReceiver::setup()
 {
+    if (!robot_->joints.hand_taska->isconnected())
+        robot_->joints.hand_taska->connect("88:6B:0F:A6:67:E3");
     robot_->joints.elbow_flexion->calibrate();
-    robot_->joints.hand->take_ownership();
-    robot_->joints.hand->init_sequence();
     info() << "SocketReceiver: Starting";
     return true;
 }
@@ -48,6 +48,7 @@ void SocketReceiver::loop(double, clock::time_point)
 
 void SocketReceiver::cleanup()
 {
+    robot_->joints.elbow_flexion->set_velocity_safe(0);
     socket_.close();
 }
 
@@ -97,14 +98,6 @@ void SocketReceiver::handle_command(Command cmd)
     case LITTLEFINGER_UP:
         robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::LITTLE_FINGER, 100, 255);
         break;
-    case HAND_UP:
-        robot_->joints.hand_taska->moveAllFingers({0, 0, 0, 0, 0, 0},
-                                                  {100, 100, 100, 100, 100, 100});
-        break;
-    case HAND_DOWN:
-        robot_->joints.hand_taska->moveAllFingers({255, 255, 255, 255, 255, 255},
-                                                  {100, 100, 100, 100, 100, 100});
-        break;
     case OPEN_GRIP:
         robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 6);
         break;
@@ -134,7 +127,7 @@ void SocketReceiver::handle_command(Command cmd)
     }
 
     if (!isHandCmd) {
-        robot_->joints.hand->move(TouchBionicsHand::STOP);
+        robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
     }
     if (!isWristCmd) {
         robot_->joints.wrist_pronation->forward(0);
