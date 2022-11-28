@@ -15,7 +15,7 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     , threshLawImu_(4. * M_PI / 180.)
     , pinRight_(19, GPIO::DIR_INPUT,GPIO::PULL_UP)  // Replace btn1,
     , pinLeft_(6, GPIO::DIR_INPUT,GPIO::PULL_UP)    // btn2 and
-    , pinMode_(26, GPIO::DIR_INPUT,GPIO::PULL_UP)   // btn2
+    , pinMode_(26, GPIO::DIR_INPUT,GPIO::PULL_UP)   // btn3
 {
     if (!check_ptr(robot_->joints.wrist_pronation, robot_->sensors.yellow_imu, robot_->joints.hand_rsl)) {
         throw std::runtime_error("Compensation IMU Control is missing components");
@@ -170,11 +170,11 @@ bool DemoFDS::setup()
 {
     auto robot = robot_;
     wristActions_ = { [robot]() { robot->joints.wrist_pronation->set_velocity_safe(50); },   // Turn right
-                       [robot]() { robot->joints.wrist_pronation->set_velocity_safe(-50); },  // Turn left
-                       [robot]() { robot->joints.wrist_pronation->set_velocity_safe(0); } };  // Stop
+                      [robot]() { robot->joints.wrist_pronation->set_velocity_safe(-50); },  // Turn left
+                      [robot]() { robot->joints.wrist_pronation->set_velocity_safe(0); } };  // Stop
     handActions_ = { [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 3); },  // Open 
-                      [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 2); },  // Close
-                      [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::STOP); } };             // Stop
+                     [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 2); },  // Close
+                     [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::STOP); } };             // Stop
 
     robot_->joints.wrist_pronation->set_encoder_position(0);
 

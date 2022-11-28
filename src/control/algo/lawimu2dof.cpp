@@ -60,7 +60,7 @@ void LawImu2Dof::initialPositions(Eigen::Quaterniond quatForearm, int initStep, 
 void LawImu2Dof::rotationMatrices(Eigen::Quaterniond quatForearm)
 {
     currQuatForearm = quatForearm;
-    diffQuatForearm = refQuatForearm.conjugate() * currQuatForearm.normalized();  // @SM check order of operands
+    diffQuatForearm = refQuatForearm.conjugate() * currQuatForearm.normalized();
     diffMatForearm = diffQuatForearm.toRotationMatrix();
 }
 
@@ -71,6 +71,7 @@ void LawImu2Dof::rotationMatrices(Eigen::Quaterniond quatForearm)
  */
 void LawImu2Dof::controlLawWrist(int lambdaAngToVel, double angThreshold)
 {
+    // @SM check signs of rotation speeds
     // Prono-supination: rotation around Y axis
     angPronoSup = atan2(- diffMatForearm(2, 0), diffMatForearm(0, 0));
     double diffPronoSup = std::max(0., abs(angPronoSup) - angThreshold);
@@ -81,6 +82,15 @@ void LawImu2Dof::controlLawWrist(int lambdaAngToVel, double angThreshold)
     angFlexExt = atan2(- diffMatForearm(1, 2), diffMatForearm(1, 1));
     double diffFlexExt = std::max(0., abs(angFlexExt) - angThreshold);
     velFlexExt = lambdaAngToVel * copysign(diffFlexExt, angFlexExt);
+
+    /*
+    When the forearm is horizontal and both wrist joints are at a zero angle
+    the right hand is vertical with the palm facing left and thumb pointing up
+    IMU reference frame used for calculations:
+    * X vertical, pointing upwards
+    * Y along the forearm's axis, pointing forward
+    * Z pointing left
+    */
 }
 
 void LawImu2Dof::writeDebugData(double debugVals[])
