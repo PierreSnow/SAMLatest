@@ -64,6 +64,9 @@ public:
         THUMB_ROTATOR = 5,
     };
 
+    // Linear function to convert contraction intensity into analog output
+    static const int c_analogSlope = 60, c_analogIntercept = 690;
+
     TaskaHand();
     ~TaskaHand() override;
 

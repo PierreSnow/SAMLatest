@@ -426,8 +426,12 @@ void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristBu
                         break;
                     case 19:  // Held contraction
                         // Hand closes more slowly for accuracy-oriented grip patterns
-                        if (profileCurrentGrip == 1 || globalCurrentGrip % 2 == 1) {
-                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 8);
+                        if (globalCurrentGrip == 2 || gripProfile == s_gripProfileCleanSweep) {
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 3);
+                            std::cout << "Slow" << std::endl;
+                        } else if (globalCurrentGrip == 1 || (gripProfile != s_gripProfileCleanSweep && profileCurrentGrip == 1)) {
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 9);
+                            std::cout << "Fast" << std::endl;
                         } else {
                             _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 5);
                         }
@@ -460,8 +464,12 @@ void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristBu
                         break;
                     case 29:  // Held contraction
                         // Hand opens more slowly for accuracy-oriented grip patterns
-                        if (profileCurrentGrip == 1 || globalCurrentGrip % 2 == 1) {
-                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 8);
+                        if (globalCurrentGrip == 2 || gripProfile == s_gripProfileCleanSweep) {
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 3);
+                            std::cout << "Slow" << std::endl;
+                        } else if (globalCurrentGrip == 1 || (gripProfile != s_gripProfileCleanSweep && profileCurrentGrip == 1)) {
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 9);
+                            std::cout << "Fast" << std::endl;
                         } else {
                             _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 5);
                         }
