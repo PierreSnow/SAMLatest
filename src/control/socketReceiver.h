@@ -28,6 +28,7 @@ public:
         WRIST_UP = 31,
         ELBOW_UP = 40,
         ELBOW_DOWN = 41,
+        STOP_ROBOT = 50
     };
 
     explicit SocketReceiver(std::shared_ptr<SAM::Components> robot);

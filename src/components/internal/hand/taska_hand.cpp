@@ -12,26 +12,28 @@ TaskaHand::TaskaHand()
     _menu->set_description("Taska Hand");
     _menu->set_code("taska");
 
-    _menu->add_item("connect", "connect", [this](std::string) {connect("88:6B:0F:A6:68:1D"); });
-    _menu->add_item("grip", "Set grip pattern", [this](std::string args) { if(args.length() == 0) args = "1"; setGripPattern(static_cast<TaskaHand::GRIP>(std::stoi(args))); });
     _menu->add_item("gg", "Get grip pattern", [this](std::string) {std::cout<< static_cast<int>(getGripPattern()) << std::endl; });
-    _menu->add_item("co", "check if connected",[this](std::string) {std::cout << isconnected() << std::endl;});
+    _menu->add_item("grip", "Set grip pattern", [this](std::string args) { if(args.length() == 0) args = "1"; setGripPattern(static_cast<TaskaHand::GRIP>(std::stoi(args))); });
+    _menu->add_item("og", "Open grip", [this](std::string arg) { if (arg.length() == 0) arg = "4"; makeContraction(CONTRACTION, 1, std::stoi(arg));});
+    _menu->add_item("cg", "Close grip", [this](std::string arg) { if (arg.length() == 0) arg = "4"; makeContraction(CONTRACTION, 2, std::stoi(arg));});
+    _menu->add_item("of","Open one finger",[this](std::string args) { if(args.length() == 0) args = "3"; moveOneFinger(static_cast<TaskaHand::FINGER>(std::stoi(args)),255,0); });
+    _menu->add_item("cf","Close one finger",[this](std::string args) { if(args.length() == 0) args = "3"; moveOneFinger(static_cast<TaskaHand::FINGER>(std::stoi(args)),40,255); });
     _menu->add_item("s", "Stop moving", [this](std::string) { makeContraction(STOP); });
-    /*_menu->add_item("c", "Contraction (1-2)", [this](std::string args) { if(args.length() == 0) args = "1"; makeContraction(CONTRACTION, std::stoi(args)); });
+
+    _menu->add_item("eer","Enable encoder read",[this](std::string) { enableEncoderRead();});
+    _menu->add_item("fp","Get encoder position",[this](std::string) {uint16_t pos = getFingerPosition(FINGER::RING_FINGER); std::cout << pos << std::endl;});
+    _menu->add_item("fps","Get virtual position",[this](std::string) {std::array<uint8_t,6> pos = getFingersPositions(); for (auto i : pos) {std::cout << i-1+1 << " ";} std::cout << std::endl;});
+    _menu->add_item("fa","Get finger amperage",[this](std::string) {uint16_t amp = getFingerAmperage(FINGER::INDEX_FINGER); std::cout << amp << std::endl;});
+    _menu->add_item("connect", "Connect", [this](std::string) {connect("88:6B:0F:A6:68:1D"); });
+    _menu->add_item("co", "check if connected",[this](std::string) {std::cout << isconnected() << std::endl;});
+
+    /*_menu->add_item("m","Move grip",[this](std::string args) { if(args.length() == 0) args = "0"; moveGripPattern(std::stoi(args));});
+    _menu->add_item("c", "Contraction (1-2)", [this](std::string args) { if(args.length() == 0) args = "1"; makeContraction(CONTRACTION, std::stoi(args)); });
     _menu->add_item("dc", "Double Contraction", [this](std::string) { makeContraction(DOUBLE_CONTRACTION); });
     _menu->add_item("h", "Hold", [this](std::string) { makeContraction(HOLD); });
     _menu->add_item("lh", "Long Hold", [this](std::string) { makeContraction(LONG_HOLD); });
     _menu->add_item("cc", "Co Contraction", [this](std::string) { makeContraction(CO_CONTRACTION); });
     _menu->add_item("lcc", "Long Co Contraction", [this](std::string) { makeContraction(LONG_CO_CONTRACTION); });*/
-    _menu->add_item("eer","Enable encoder read",[this](std::string) { enableEncoderRead();});
-    _menu->add_item("fps","Get virtual position",[this](std::string) {std::array<uint8_t,6> pos = getFingersPositions(); for (auto i : pos) {std::cout << i-1+1 << " ";} std::cout << std::endl;});
-    _menu->add_item("fp","Get encoder position",[this](std::string) {uint16_t pos = getFingerPosition(FINGER::RING_FINGER); std::cout << pos << std::endl;});
-    _menu->add_item("og", "Open grip", [this](std::string arg) { if (arg.length() == 0) arg = "4"; makeContraction(CONTRACTION, 1, std::stoi(arg));});
-    _menu->add_item("cg", "Close grip", [this](std::string arg) { if (arg.length() == 0) arg = "4"; makeContraction(CONTRACTION, 2, std::stoi(arg));});
-    //_menu->add_item("m","Move grip",[this](std::string args) { if(args.length() == 0) args = "0"; moveGripPattern(std::stoi(args));});
-    _menu->add_item("of","Open one finger",[this](std::string args) { if(args.length() == 0) args = "3"; moveOneFinger(static_cast<TaskaHand::FINGER>(std::stoi(args)),255,0); });
-    _menu->add_item("cf","Close one finger",[this](std::string args) { if(args.length() == 0) args = "3"; moveOneFinger(static_cast<TaskaHand::FINGER>(std::stoi(args)),40,255); });
-    _menu->add_item("fa","Get finger amperage",[this](std::string) {uint16_t amp = getFingerAmperage(FINGER::INDEX_FINGER); std::cout << amp << std::endl;});
 }
 
 TaskaHand::~TaskaHand()
@@ -454,6 +456,7 @@ bool TaskaHand::setup()
 
 void TaskaHand::loop(double, clock::time_point)
 {
+    // Convert intensity level (1-9) into analog output (750-1230) with linear function
     uint16_t contractIntensity = _cfg.intensity * c_analogSlope + c_analogIntercept;
     for (; _cfg.n_contractions > 0; --_cfg.n_contractions) {
         if (_cfg.emg1_activated && !_cfg.emg2_activated) {

@@ -3,7 +3,7 @@
 #include "utils/log/log.h"
 
 SocketReceiver::SocketReceiver(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("matlab_receiver", 0.1)
+    : ThreadedLoop("socket_receiver", 0.1)
     , robot_(robot)
 {
     if (!check_ptr(robot_->joints.elbow_flexion, robot_->joints.wrist_pronation, robot_->joints.hand_taska)) {
@@ -99,10 +99,10 @@ void SocketReceiver::handle_command(Command cmd)
         robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::LITTLE_FINGER, 100, 255);
         break;
     case OPEN_GRIP:
-        robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 6);
+        robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 4);
         break;
     case CLOSE_GRIP:
-        robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 6);
+        robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 4);
         break;
     case WRIST_UP:
         isWristCmd = true;
@@ -123,6 +123,9 @@ void SocketReceiver::handle_command(Command cmd)
         isElbowCmd = true;
         isHandCmd = false;
         robot_->joints.elbow_flexion->set_velocity_safe(30);
+        break;
+    case STOP_ROBOT:
+        isHandCmd = false;
         break;
     }
 

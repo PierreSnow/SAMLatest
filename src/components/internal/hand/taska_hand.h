@@ -64,18 +64,18 @@ public:
         THUMB_ROTATOR = 5,
     };
 
-    // Linear function to convert contraction intensity into analog output
+    // Parameters of linear function converting contraction intensity
     static const int c_analogSlope = 60, c_analogIntercept = 690;
 
     TaskaHand();
     ~TaskaHand() override;
 
-    //Bluetooth management
+    // Bluetooth management
     void connect(std::string address);
     bool isconnected();
     void enableEncoderRead();
 
-    //Bluetooth commands
+    // Bluetooth commands
     void setGripPattern(GRIP grip);
     GRIP getGripPattern();
     std::array<uint8_t,6> getFingersVirtualPositions();
@@ -89,7 +89,7 @@ public:
     std::vector<std::byte> getMotorCPU(uint8_t I2C_INDEX);
     std::vector<std::byte> getMotorCPU(FINGER finger);
 
-    //EMG commands
+    // DAC commands
     void makeContraction(CONTRACTION_TYPE contraction_type=CONTRACTION, int emg=2, uint16_t intensity=6);
 
 private:
