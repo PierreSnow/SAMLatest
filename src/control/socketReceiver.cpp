@@ -31,7 +31,7 @@ SocketReceiver::~SocketReceiver()
 bool SocketReceiver::setup()
 {
     if (!robot_->joints.hand_taska->isconnected())
-        robot_->joints.hand_taska->connect("88:6B:0F:A6:67:E3");
+        robot_->joints.hand_taska->connect(TaskaHand::c_TaskaRight);
     robot_->joints.elbow_flexion->calibrate();
     info() << "SocketReceiver: Starting";
     return true;
@@ -107,12 +107,12 @@ void SocketReceiver::handle_command(Command cmd)
     case WRIST_UP:
         isWristCmd = true;
         isHandCmd = false;
-        robot_->joints.wrist_pronation->forward(60);
+        robot_->joints.wrist_pronation->forward(80);
         break;
     case WRIST_DOWN:
         isWristCmd = true;
         isHandCmd = false;
-        robot_->joints.wrist_pronation->backward(60);
+        robot_->joints.wrist_pronation->backward(80);
         break;
     case ELBOW_UP:
         isElbowCmd = true;

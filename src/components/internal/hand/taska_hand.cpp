@@ -2,6 +2,9 @@
 #include "utils/log/log.h"
 #include <iostream>
 
+const char TaskaHand::c_TaskaRight[] = "88:6B:0F:A6:67:E3";
+const char TaskaHand::c_TaskaLeft[] = "88:6B:0F:A6:68:1D";
+
 TaskaHand::TaskaHand()
     : ThreadedLoop("taskahand", 0.0025)
     , _connected(false)
@@ -12,19 +15,19 @@ TaskaHand::TaskaHand()
     _menu->set_description("Taska Hand");
     _menu->set_code("taska");
 
-    _menu->add_item("gg", "Get grip pattern", [this](std::string) {std::cout<< static_cast<int>(getGripPattern()) << std::endl; });
+    _menu->add_item("gg", "Get grip pattern", [this](std::string) {std::cout << static_cast<int>(getGripPattern()) << std::endl; });
     _menu->add_item("grip", "Set grip pattern", [this](std::string args) { if(args.length() == 0) args = "1"; setGripPattern(static_cast<TaskaHand::GRIP>(std::stoi(args))); });
     _menu->add_item("og", "Open grip", [this](std::string arg) { if (arg.length() == 0) arg = "4"; makeContraction(CONTRACTION, 1, std::stoi(arg));});
     _menu->add_item("cg", "Close grip", [this](std::string arg) { if (arg.length() == 0) arg = "4"; makeContraction(CONTRACTION, 2, std::stoi(arg));});
-    _menu->add_item("of","Open one finger",[this](std::string args) { if(args.length() == 0) args = "3"; moveOneFinger(static_cast<TaskaHand::FINGER>(std::stoi(args)),255,0); });
-    _menu->add_item("cf","Close one finger",[this](std::string args) { if(args.length() == 0) args = "3"; moveOneFinger(static_cast<TaskaHand::FINGER>(std::stoi(args)),40,255); });
+    _menu->add_item("of","Open one finger",[this](std::string args) { if (args.length() == 0) args = "3"; moveOneFinger(static_cast<TaskaHand::FINGER>(std::stoi(args)),255,0); });
+    _menu->add_item("cf","Close one finger",[this](std::string args) { if (args.length() == 0) args = "3"; moveOneFinger(static_cast<TaskaHand::FINGER>(std::stoi(args)),40,255); });
     _menu->add_item("s", "Stop moving", [this](std::string) { makeContraction(STOP); });
 
     _menu->add_item("eer","Enable encoder read",[this](std::string) { enableEncoderRead();});
     _menu->add_item("fp","Get encoder position",[this](std::string) {uint16_t pos = getFingerPosition(FINGER::RING_FINGER); std::cout << pos << std::endl;});
     _menu->add_item("fps","Get virtual position",[this](std::string) {std::array<uint8_t,6> pos = getFingersPositions(); for (auto i : pos) {std::cout << i-1+1 << " ";} std::cout << std::endl;});
     _menu->add_item("fa","Get finger amperage",[this](std::string) {uint16_t amp = getFingerAmperage(FINGER::INDEX_FINGER); std::cout << amp << std::endl;});
-    _menu->add_item("connect", "Connect", [this](std::string) {connect("88:6B:0F:A6:68:1D"); });
+    _menu->add_item("connect", "Connect", [this](std::string arg) { if (arg.length() == 0) arg = "0"; connect(std::stoi(arg) == 0 ? c_TaskaRight : c_TaskaLeft); });
     _menu->add_item("co", "check if connected",[this](std::string) {std::cout << isconnected() << std::endl;});
 
     /*_menu->add_item("m","Move grip",[this](std::string args) { if(args.length() == 0) args = "0"; moveGripPattern(std::stoi(args));});
@@ -41,17 +44,133 @@ TaskaHand::~TaskaHand()
     stop_and_join();
 }
 
+bool TaskaHand::setup()
+{
+    return true;
+}
+
+void TaskaHand::cleanup()
+{
+
+}
+
+void TaskaHand::loop(double, clock::time_point)
+{
+    // Convert intensity level (1-9) into analog output (750-1230) with linear function
+    uint16_t contractIntensity = _cfg.intensity * c_analogSlope + c_analogIntercept;
+    for (; _cfg.n_contractions > 0; --_cfg.n_contractions) {
+        if (_cfg.emg1_activated && !_cfg.emg2_activated) {
+            _dac->analogWrite(2, contractIntensity);
+            _dac->analogWrite(3, 0);
+        } else if (!_cfg.emg1_activated && _cfg.emg2_activated){
+            _dac->analogWrite(2, 0);
+            _dac->analogWrite(3, contractIntensity);
+        } else if (_cfg.emg1_activated && _cfg.emg2_activated) {
+            _dac->analogWrite(0, 0, contractIntensity,
+                                    contractIntensity);
+        } else {
+            _dac->analogWrite(2, 0);
+            _dac->analogWrite(3, 0);
+        }
+
+        if (_cfg.time_limited) {
+
+            std::this_thread::sleep_for(std::chrono::microseconds(_cfg.time_contraction_us));
+
+            _dac->analogWrite(2,0);
+            _dac->analogWrite(3,0);
+
+            if (_cfg.n_contractions > 1)
+                std::this_thread::sleep_for(std::chrono::microseconds(_cfg.time_between_contractions_us));
+        }
+    }
+
+    stop();
+}
+
+void TaskaHand::makeContraction(CONTRACTION_TYPE contraction_type, int emg, uint16_t intensity)
+{
+    if (_thread.joinable()) {
+        _thread.join();
+    }
+
+    _cfg.time_contraction_us = 300000;
+    _cfg.time_between_contractions_us = 200000;
+
+    _cfg.intensity = intensity;
+    if (intensity > 9) {
+        _cfg.intensity = 9;
+    } else if (intensity < 1) {
+        _cfg.intensity = 1;
+    }
+
+    if (emg == 1) {
+        _cfg.emg1_activated = true;
+        _cfg.emg2_activated = false;
+    } else {
+        _cfg.emg2_activated = true;
+        _cfg.emg1_activated = false;
+    }
+
+    _cfg.n_contractions = 1;
+
+    _cfg.time_limited = true;
+
+    switch (contraction_type) {
+    case CONTRACTION:
+        _cfg.time_contraction_us = 100000;
+        _cfg.time_limited = false;
+        break;
+    case HOLD:
+        _cfg.time_contraction_us = 2000000;
+        _cfg.emg1_activated = true;
+        _cfg.emg2_activated = false;
+        _cfg.intensity = 6;
+        break;
+    case LONG_HOLD:
+        _cfg.time_contraction_us = 3000000;
+        _cfg.emg1_activated = true;
+        _cfg.emg2_activated = false;
+        _cfg.intensity = 6;
+        break;
+    case DOUBLE_CONTRACTION:
+        _cfg.n_contractions = 2;
+        _cfg.emg1_activated = true;
+        _cfg.emg2_activated = false;
+        _cfg.intensity = 6;
+        break;
+    case CO_CONTRACTION:
+        _cfg.time_contraction_us = 250000;
+        _cfg.emg1_activated = true;
+        _cfg.emg2_activated = true;
+        _cfg.intensity = 6;
+        break;
+    case LONG_CO_CONTRACTION:
+        _cfg.time_contraction_us = 1500000;
+        _cfg.emg1_activated = true;
+        _cfg.emg2_activated = true;
+        _cfg.intensity = 6;
+        break;
+    case STOP:
+        _cfg.emg1_activated = false;
+        _cfg.emg2_activated = false;
+        _cfg.time_limited = false;
+    }
+
+    start();
+}
+
 void TaskaHand::connect(std::string address)
 {
-    //reset bluetooth connection
+    // Reset bluetooth connection
     _sp.write("at\r");
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
 
-    //connect to the specified hand
+    // Connect to the specified hand
     _sp.write("atd " + address + "\r");
     std::this_thread::sleep_for(std::chrono::milliseconds(500)); 
 
-    // ping
+    // Ping
     _sp.read_all();
     std::vector<std::byte> cmd;
     cmd.push_back(static_cast<std::byte>('#'));
@@ -447,120 +566,4 @@ std::array<uint8_t,6> TaskaHand::getFingersPositions()
     }
 
     return pos;
-}
-
-bool TaskaHand::setup()
-{
-    return true;
-}
-
-void TaskaHand::loop(double, clock::time_point)
-{
-    // Convert intensity level (1-9) into analog output (750-1230) with linear function
-    uint16_t contractIntensity = _cfg.intensity * c_analogSlope + c_analogIntercept;
-    for (; _cfg.n_contractions > 0; --_cfg.n_contractions) {
-        if (_cfg.emg1_activated && !_cfg.emg2_activated) {
-            _dac->analogWrite(2, contractIntensity);
-            _dac->analogWrite(3, 0);
-        } else if (!_cfg.emg1_activated && _cfg.emg2_activated){
-            _dac->analogWrite(2, 0);
-            _dac->analogWrite(3, contractIntensity);
-        } else if (_cfg.emg1_activated && _cfg.emg2_activated) {
-            _dac->analogWrite(0, 0, contractIntensity,
-                                    contractIntensity);
-        } else {
-            _dac->analogWrite(2, 0);
-            _dac->analogWrite(3, 0);
-        }
-
-        if (_cfg.time_limited) {
-
-            std::this_thread::sleep_for(std::chrono::microseconds(_cfg.time_contraction_us));
-
-            _dac->analogWrite(2,0);
-            _dac->analogWrite(3,0);
-
-            if (_cfg.n_contractions > 1)
-                std::this_thread::sleep_for(std::chrono::microseconds(_cfg.time_between_contractions_us));
-        }
-    }
-
-    stop();
-}
-
-void TaskaHand::makeContraction(CONTRACTION_TYPE contraction_type, int emg, uint16_t intensity)
-{
-    if (_thread.joinable()) {
-        _thread.join();
-    }
-
-    _cfg.time_contraction_us = 300000;
-    _cfg.time_between_contractions_us = 200000;
-
-    _cfg.intensity = intensity;
-    if (intensity > 9) {
-        _cfg.intensity = 9;
-    } else if (intensity < 1) {
-        _cfg.intensity = 1;
-    }
-
-    if (emg == 1) {
-        _cfg.emg1_activated = true;
-        _cfg.emg2_activated = false;
-    } else {
-        _cfg.emg2_activated = true;
-        _cfg.emg1_activated = false;
-    }
-
-    _cfg.n_contractions = 1;
-
-    _cfg.time_limited = true;
-
-    switch (contraction_type) {
-    case CONTRACTION:
-        _cfg.time_contraction_us = 100000;
-        _cfg.time_limited = false;
-        break;
-    case HOLD:
-        _cfg.time_contraction_us = 2000000;
-        _cfg.emg1_activated = true;
-        _cfg.emg2_activated = false;
-        _cfg.intensity = 6;
-        break;
-    case LONG_HOLD:
-        _cfg.time_contraction_us = 3000000;
-        _cfg.emg1_activated = true;
-        _cfg.emg2_activated = false;
-        _cfg.intensity = 6;
-        break;
-    case DOUBLE_CONTRACTION:
-        _cfg.n_contractions = 2;
-        _cfg.emg1_activated = true;
-        _cfg.emg2_activated = false;
-        _cfg.intensity = 6;
-        break;
-    case CO_CONTRACTION:
-        _cfg.time_contraction_us = 250000;
-        _cfg.emg1_activated = true;
-        _cfg.emg2_activated = true;
-        _cfg.intensity = 6;
-        break;
-    case LONG_CO_CONTRACTION:
-        _cfg.time_contraction_us = 1500000;
-        _cfg.emg1_activated = true;
-        _cfg.emg2_activated = true;
-        _cfg.intensity = 6;
-        break;
-    case STOP:
-        _cfg.emg1_activated = false;
-        _cfg.emg2_activated = false;
-        _cfg.time_limited = false;
-    }
-
-    start();
-}
-
-void TaskaHand::cleanup()
-{
-
 }

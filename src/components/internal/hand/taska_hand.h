@@ -2,7 +2,7 @@
 #define TASKAHAND_H
 
 #include "utils/serial_port.h"
-#include <utils/threaded_loop.h>
+#include "utils/threaded_loop.h"
 #include "components/internal/dac/mcp4728.h"
 
 class TaskaHand : public ThreadedLoop {
@@ -63,6 +63,9 @@ public:
         THUMB = 4,
         THUMB_ROTATOR = 5,
     };
+
+    // MAC addresses for Bluetooth pairing
+    static const char c_TaskaRight[18], c_TaskaLeft[18];
 
     // Parameters of linear function converting contraction intensity
     static const int c_analogSlope = 60, c_analogIntercept = 690;

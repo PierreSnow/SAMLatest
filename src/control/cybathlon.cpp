@@ -146,7 +146,7 @@ void Cybathlon::cleanup()
 bool Cybathlon::setup()
 {
     if (_robot->joints.hand_taska->isconnected() == false)
-        _robot->joints.hand_taska->connect("88:6B:0F:A6:67:E3");
+        _robot->joints.hand_taska->connect(TaskaHand::c_TaskaRight);
     if (_robot->joints.elbow_flexion->is_calibrated() == false)
         _robot->joints.elbow_flexion->calibrate();
     //_robot->joints.wrist_pronation->set_encoder_position(0);
@@ -427,13 +427,12 @@ void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristBu
                     case 19:  // Held contraction
                         // Hand closes more slowly for accuracy-oriented grip patterns
                         if (globalCurrentGrip == 2 || gripProfile == s_gripProfileCleanSweep) {
-                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 3);
-                            std::cout << "Slow" << std::endl;
-                        } else if (globalCurrentGrip == 1 || (gripProfile != s_gripProfileCleanSweep && profileCurrentGrip == 1)) {
-                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 9);
-                            std::cout << "Fast" << std::endl;
+                            // Medium or low speed depending on EMG intensity
+                            uint16_t intensity = 3 + 3 * (emgBiceps > _th[0] * 2);
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity);
                         } else {
-                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 5);
+                            // Close as fast as possible
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 9);
                         }
                         break;
                     default:
@@ -465,13 +464,10 @@ void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristBu
                     case 29:  // Held contraction
                         // Hand opens more slowly for accuracy-oriented grip patterns
                         if (globalCurrentGrip == 2 || gripProfile == s_gripProfileCleanSweep) {
-                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 3);
-                            std::cout << "Slow" << std::endl;
-                        } else if (globalCurrentGrip == 1 || (gripProfile != s_gripProfileCleanSweep && profileCurrentGrip == 1)) {
-                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 9);
-                            std::cout << "Fast" << std::endl;
+                            uint16_t intensity = 3 + 3 * (emgTriceps > _th[1] * 2);
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, intensity);
                         } else {
-                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 5);
+                            _robot->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 9);
                         }
                     default:
                         break;
