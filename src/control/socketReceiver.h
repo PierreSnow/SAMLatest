@@ -8,27 +8,26 @@
 class SocketReceiver : public ThreadedLoop {
 public:
     enum Command {
-        NONE,
-        THUMB_DOWN,
-        THUMB_UP,
-        THUMB_FLEXION_DOWN,
-        THUMB_FLEXION_UP,
-        FOREFINGER_DOWN,
-        FOREFINGER_UP,
-        MIDDLE_FINGER_DOWN,
-        MIDDLE_FINGER_UP,
-        RING_FINGER_DOWN,
-        RING_FINGER_UP,
-        LITTLEFINGER_DOWN,
-        LITTLEFINGER_UP,
-        CLOSE_GRIP,
-        OPEN_GRIP,
+        STOP_ROBOT,
+        THUMB_CLOSE,
+        THUMB_OPEN,
+        THUMB_ROTATOR_DOWN,
+        THUMB_ROTATOR_UP,
+        INDEX_FINGER_CLOSE,
+        INDEX_FINGER_OPEN,
+        MIDDLE_FINGER_CLOSE,
+        MIDDLE_FINGER_OPEN,
+        RING_FINGER_CLOSE,
+        RING_FINGER_OPEN,
+        LITTLE_FINGER_CLOSE,
+        LITTLE_FINGER_OPEN,
+        GRIP_CLOSE,
+        GRIP_OPEN,
         REINITIALIZE_HAND_POSITION = 20,
-        WRIST_DOWN = 30,
-        WRIST_UP = 31,
-        ELBOW_UP = 40,
-        ELBOW_DOWN = 41,
-        STOP_ROBOT = 50
+        WRIST_LEFT = 30,
+        WRIST_RIGHT = 31,
+        ELBOW_FLEX = 40,
+        ELBOW_EXTEND = 41
     };
 
     explicit SocketReceiver(std::shared_ptr<SAM::Components> robot);
