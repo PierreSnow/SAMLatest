@@ -18,7 +18,7 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     , pinMode_(26, GPIO::DIR_INPUT,GPIO::PULL_UP)   // btn3
 {
     if (!check_ptr(robot_->joints.wrist_pronation, robot_->sensors.yellow_imu, robot_->joints.hand_rsl)) {
-        throw std::runtime_error("Compensation IMU Control is missing components");
+        throw std::runtime_error("Demo FdS is missing components");
     }
 
     _menu->set_code("demofds");
@@ -37,36 +37,68 @@ DemoFDS::~DemoFDS()
     stop_and_join();
 }
 
-void DemoFDS::tareImu()
+bool DemoFDS::setup()
 {
-    robot_->sensors.yellow_imu->send_command_algorithm_init_then_tare();
+    auto robot = robot_;
+    wristActions_ = { [robot]() { robot->joints.wrist_pronation->set_velocity_safe(50); },   // Turn right
+                      [robot]() { robot->joints.wrist_pronation->set_velocity_safe(-50); },  // Turn left
+                      [robot]() { robot->joints.wrist_pronation->set_velocity_safe(0); } };  // Stop
+    handActions_ = { [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4); },  // Open 
+                     [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4); },  // Close
+                     [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::STOP); } };             // Stop
 
-    debug() << "Wait for IMU to set...";
+    robot_->joints.wrist_pronation->set_encoder_position(0);
 
-    std::this_thread::sleep_for(std::chrono::seconds(3));
-    robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+    // Determine which mode will be active when loop starts
+    int modeValue = pinMode_;  
+    b_isImuMode_ = (modeValue == 1);
+    // Light LED strip accordingly
+    robot_->user_feedback.leds->set(b_isImuMode_ ? s_imuModeColor : s_pbModeColor, 11);
+    // Always start with wrist as active joint
+    b_isWristActive_ = true;
+
+    cnt_ = 0;
+    startTime_ = clock::now();
+
+    return true;
 }
 
-void DemoFDS::displayPin()
-{
-    int rightValue = pinRight_;
-    int leftValue = pinLeft_;
-    int modeValue = pinMode_;
-    debug() << "PinRight: " << rightValue;
-    debug() << "PinLeft: " << leftValue;
-    debug() << "PinMode: " << modeValue;
-    debug() << "Mode: " << (modeValue == 1 ? "IMU" : "Push-buttons");
-}
-
-void DemoFDS::resetBeforeToggle()
+void DemoFDS::cleanup()
 {
     wristActions_[2]();  // Stop both actuators for safety
     handActions_[2]();
-    cnt_ = 0;  // Reset reference frame initialization counter
-    // Indicate toggle detection 
-    robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-    std::this_thread::sleep_for(std::chrono::milliseconds(300));
-    startTime_ = clock::now();  // Reset timer
+    robot_->user_feedback.leds->set(LedStrip::white, 11);
+}
+
+void DemoFDS::loop(double dt, clock::time_point time)
+{
+    static int prevModeValue = b_isImuMode_;
+
+    if (cnt_ % 50 == 0) {  // Periodically output elapsed time in ms
+        double timeWithDelta = (time - startTime_).count() / 1000000.;
+        std::cout << timeWithDelta << std::endl;
+    }
+
+    // Read pin value to check if mode has been toggled
+    int modeValue = pinMode_;
+    b_isImuMode_ = (modeValue == 1);
+    if (modeValue != prevModeValue) {
+        resetBeforeToggle();
+        if (b_isImuMode_) {
+            robot_->user_feedback.leds->set(s_imuModeColor, 11);
+            robot_->joints.wrist_pronation->set_encoder_position(0);
+        } else {
+            robot_->user_feedback.leds->set(s_pbModeColor, 11);
+        }
+    }
+    prevModeValue = modeValue;  // Update short-term memory
+    if (b_isImuMode_) {
+        actionLoopImu();
+    } else {
+        actionLoopPb();
+    }
+
+    cnt_++;
 }
 
 void DemoFDS::driveJoint(int rightValue, int leftValue, std::array<std::function<void(void)>, 3> jointActions)
@@ -97,7 +129,7 @@ void DemoFDS::driveJoint(int rightValue, int leftValue, std::array<std::function
 void DemoFDS::actionLoopPb()
 {
     // Short-term memory
-    static std::list<int> prevConsecCopress(c_nPrevCopress);  // List for storing multiple previous copress states
+    static std::list<int> prevConsecCopress(c_nPrevCopress);  // Store multiple previous copress states
     static bool b_waitForRelease = false;  // Signal to wait for both buttons to be released after copress
     // Possible actions for currently active joint
     static std::array<std::function<void(void)>, 3> actions = wristActions_;
@@ -166,66 +198,34 @@ void DemoFDS::actionLoopImu()
     }
 }
 
-bool DemoFDS::setup()
+void DemoFDS::tareImu()
 {
-    auto robot = robot_;
-    wristActions_ = { [robot]() { robot->joints.wrist_pronation->set_velocity_safe(50); },   // Turn right
-                      [robot]() { robot->joints.wrist_pronation->set_velocity_safe(-50); },  // Turn left
-                      [robot]() { robot->joints.wrist_pronation->set_velocity_safe(0); } };  // Stop
-    handActions_ = { [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 3); },  // Open 
-                     [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 2); },  // Close
-                     [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::STOP); } };             // Stop
+    robot_->sensors.yellow_imu->send_command_algorithm_init_then_tare();
 
-    robot_->joints.wrist_pronation->set_encoder_position(0);
+    debug() << "Wait for IMU to set...";
 
-    // Determine which mode will be active when loop starts
-    int modeValue = pinMode_;  
-    b_isImuMode_ = (modeValue == 1);
-    // Light LED strip accordingly
-    robot_->user_feedback.leds->set(b_isImuMode_ ? s_imuModeColor : s_pbModeColor, 11);
-    // Always start with wrist as active joint
-    b_isWristActive_ = true;
-
-    cnt_ = 0;
-    startTime_ = clock::now();
-
-    return true;
+    std::this_thread::sleep_for(std::chrono::seconds(3));
+    robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
 }
 
-void DemoFDS::loop(double dt, clock::time_point time)
+void DemoFDS::displayPin()
 {
-    static int prevModeValue = b_isImuMode_;
-
-    if (cnt_ % 50 == 0) {  // Periodically output elapsed time in ms
-        double timeWithDelta = (time - startTime_).count() / 1000000.;
-        std::cout << timeWithDelta << std::endl;
-    }
-
-    // Read pin value to check if mode has been toggled
+    int rightValue = pinRight_;
+    int leftValue = pinLeft_;
     int modeValue = pinMode_;
-    b_isImuMode_ = (modeValue == 1);
-    if (modeValue != prevModeValue) {
-        resetBeforeToggle();
-        if (b_isImuMode_) {
-            robot_->user_feedback.leds->set(s_imuModeColor, 11);
-            robot_->joints.wrist_pronation->set_encoder_position(0);
-        } else {
-            robot_->user_feedback.leds->set(s_pbModeColor, 11);
-        }
-    }
-    prevModeValue = modeValue;  // Update short-term memory
-    if (b_isImuMode_) {
-        actionLoopImu();
-    } else {
-        actionLoopPb();
-    }
-
-    cnt_++;
+    debug() << "PinRight: " << rightValue;
+    debug() << "PinLeft: " << leftValue;
+    debug() << "PinMode: " << modeValue;
+    debug() << "Mode: " << (modeValue == 1 ? "IMU" : "Push-buttons");
 }
 
-void DemoFDS::cleanup()
+void DemoFDS::resetBeforeToggle()
 {
     wristActions_[2]();  // Stop both actuators for safety
     handActions_[2]();
-    robot_->user_feedback.leds->set(LedStrip::white, 11);
+    cnt_ = 0;  // Reset reference frame initialization counter
+    // Indicate toggle detection 
+    robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    startTime_ = clock::now();  // Reset timer
 }

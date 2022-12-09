@@ -61,47 +61,45 @@ void SocketReceiver::handle_command(Command cmd)
         isHandCmd = false;
         break;
     case THUMB_CLOSE:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB, 100, 255);
+        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB, 255);
         break;
     case THUMB_OPEN:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB, 100, 0);
+        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB, 0);
         break;
     case THUMB_ROTATOR_DOWN:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 100, 0);
+        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 0);
         break;
     case THUMB_ROTATOR_UP:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 100, 255);
+        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 255);
         break;
     case INDEX_FINGER_CLOSE:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::INDEX_FINGER, 100, 255);
+        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::INDEX_FINGER, 255);
         break;
     case INDEX_FINGER_OPEN:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::INDEX_FINGER, 100, 0);
+        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::INDEX_FINGER, 0);
         break;
     case MIDDLE_FINGER_CLOSE:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::MIDDLE_FINGER, 100, 255);
+        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::MIDDLE_FINGER, 255);
         break;
     case MIDDLE_FINGER_OPEN:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::MIDDLE_FINGER, 100, 0);
+        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::MIDDLE_FINGER, 0);
         break;
     case RING_FINGER_CLOSE:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::RING_FINGER, 100, 255);
+        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::RING_FINGER, 255);
         break;
     case RING_FINGER_OPEN:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::RING_FINGER, 100, 0);
+        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::RING_FINGER, 0);
         break;
     case LITTLE_FINGER_CLOSE:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::LITTLE_FINGER, 100, 255);
+        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::LITTLE_FINGER, 255);
         break;
     case LITTLE_FINGER_OPEN:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::LITTLE_FINGER, 100, 0);
+        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::LITTLE_FINGER, 0);
         break;
     case GRIP_CLOSE:
-        std::cout << "Close grip" << std::endl;
         robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 3);
         break;
     case GRIP_OPEN:
-        std::cout << "Open grip" << std::endl;
         robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 3);
         break;
     case REINITIALIZE_HAND_POSITION:
@@ -131,6 +129,7 @@ void SocketReceiver::handle_command(Command cmd)
 
     if (!isHandCmd) {
         robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
+        robot_->joints.hand_taska->stopAllFingers();
     }
     if (!isWristCmd) {
         robot_->joints.wrist_pronation->forward(0);
