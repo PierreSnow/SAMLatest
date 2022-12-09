@@ -6,13 +6,15 @@
 RSLHand::RSLHand()
     : ThreadedLoop("rsl_hand", 0.)
 {
-    _dac = std::make_unique<MCP4728>("/dev/i2c-1", 0x61);
+    dac_ = std::make_unique<MCP4728>("/dev/i2c-1", 0x61);
 
-    _menu->set_description("RSL Hand ");
+    _menu->set_description("RSL Steeper Hand ");
     _menu->set_code("rsl");
 
     _menu->add_item("s", "Stop", [this](std::string) { makeContraction(STOP); });
-    _menu->add_item("c", "Contraction (1-2)", [this](std::string args) { if(args.length() != 1) args = "1"; makeContraction(CONTRACTION, std::stoi(args)); });
+    _menu->add_item("o", "Open", [this](std::string arg) { if (arg.length() != 1) arg = "4"; makeContraction(CONTRACTION, 2, std::stoi(arg)); });
+    _menu->add_item("c", "close", [this](std::string arg) { if (arg.length() != 1) arg = "4"; makeContraction(CONTRACTION, 1, std::stoi(arg)); });
+    //@SM check rotation direction
 }
 
 RSLHand::~RSLHand()
@@ -25,24 +27,25 @@ bool RSLHand::setup()
     return true;
 }
 
+void RSLHand::cleanup()
+{
+}
+
 void RSLHand::loop(double, clock::time_point)
 {
-    if (_cfg.emg1_activated && !_cfg.emg2_activated) {
-        _dac->analogWrite(2, _cfg.intensity * 250);
-        _dac->analogWrite(3, 0);
-    } else if (!_cfg.emg1_activated && _cfg.emg2_activated) {
-        _dac->analogWrite(2, 0);
-        _dac->analogWrite(3, _cfg.intensity * 250);
+    uint16_t contractIntensity = cfg_.intensity * c_analogSlope + c_analogIntercept;
+    if (cfg_.emg1_activated && !cfg_.emg2_activated) {
+        dac_->analogWrite(2, contractIntensity);
+        dac_->analogWrite(3, 0);
+    } else if (!cfg_.emg1_activated && cfg_.emg2_activated) {
+        dac_->analogWrite(2, 0);
+        dac_->analogWrite(3, contractIntensity);
     } else {
-        _dac->analogWrite(2, 0);
-        _dac->analogWrite(3, 0);
+        dac_->analogWrite(2, 0);
+        dac_->analogWrite(3, 0);
     }
 
     stop();
-}
-
-void RSLHand::cleanup()
-{
 }
 
 void RSLHand::makeContraction(CONTRACTION_TYPE contraction_type, int emg, uint16_t intensity)
@@ -51,19 +54,19 @@ void RSLHand::makeContraction(CONTRACTION_TYPE contraction_type, int emg, uint16
         _thread.join();
     }
 
-    _cfg = {};
+    cfg_ = {};
 
     if (contraction_type == CONTRACTION) {
-        _cfg.intensity = intensity;
+        cfg_.intensity = intensity;
         if (intensity > 9) {
-            _cfg.intensity = 9;
+            cfg_.intensity = 9;
         } else if (intensity < 1) {
-            _cfg.intensity = 1;
+            cfg_.intensity = 1;
         }
         if (emg == 1) {
-            _cfg.emg1_activated = true;
+            cfg_.emg1_activated = true;
         } else {
-            _cfg.emg2_activated = true;
+            cfg_.emg2_activated = true;
         }
     }
 
