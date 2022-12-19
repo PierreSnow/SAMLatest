@@ -474,8 +474,7 @@ void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristBu
                     }
                 // No contraction
                 } else if (emgBiceps < _th[0] && emgTriceps < _th[1]) {
-                    switch (currState)
-                    {
+                    switch (currState) {
                     case 19: case 29:  // Held contraction just stopped
                         currState = 0;  // Go back to neutral state
                         currStateDuration = 0;
@@ -530,7 +529,6 @@ void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristBu
                         break;
                     }
                 }
-                // std::cout << currState << " " << currStateDuration << std::endl;
             }
             prevBtnPress = false;
         }

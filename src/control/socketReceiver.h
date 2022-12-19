@@ -8,11 +8,6 @@
 class SocketReceiver : public ThreadedLoop {
 public:
     enum Command {
-        STOP_ROBOT,
-        THUMB_CLOSE,
-        THUMB_OPEN,
-        THUMB_ROTATOR_DOWN,
-        THUMB_ROTATOR_UP,
         INDEX_FINGER_CLOSE,
         INDEX_FINGER_OPEN,
         MIDDLE_FINGER_CLOSE,
@@ -21,13 +16,18 @@ public:
         RING_FINGER_OPEN,
         LITTLE_FINGER_CLOSE,
         LITTLE_FINGER_OPEN,
-        GRIP_CLOSE,
-        GRIP_OPEN,
-        REINITIALIZE_HAND_POSITION = 20,
+        THUMB_CLOSE,
+        THUMB_OPEN,
+        THUMB_ROTATOR_UP,
+        THUMB_ROTATOR_DOWN,
+        GRIP_CLOSE = 20,
+        GRIP_OPEN = 21,
         WRIST_LEFT = 30,
         WRIST_RIGHT = 31,
         ELBOW_FLEX = 40,
-        ELBOW_EXTEND = 41
+        ELBOW_EXTEND = 41,
+        RESET_HAND_POSITION = 50,
+        NO_MOTION = 99,
     };
 
     explicit SocketReceiver(std::shared_ptr<SAM::Components> robot);
@@ -38,10 +38,12 @@ private:
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
 
-    void handle_command(Command cmd);
+    void handleCommand(Command cmd);
+    void resetHandPosition();
 
     Socket socket_;
     std::shared_ptr<SAM::Components> robot_;
+    std::array<uint8_t, 6> fingersGoalPos_;
 };
 
 #endif // SOCKETRECEIVER_H

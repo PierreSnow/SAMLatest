@@ -1,9 +1,10 @@
 #include "socketReceiver.h"
 #include "utils/check_ptr.h"
 #include "utils/log/log.h"
+#include <algorithm>
 
 SocketReceiver::SocketReceiver(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("socket_receiver", 0.1)
+    : ThreadedLoop("socket_receiver", 0.2)
     , robot_(robot)
 {
     if (!check_ptr(robot_->joints.elbow_flexion, robot_->joints.wrist_pronation, robot_->joints.hand_taska)) {
@@ -30,111 +31,107 @@ SocketReceiver::~SocketReceiver()
 
 bool SocketReceiver::setup()
 {
-    if (!robot_->joints.hand_taska->isconnected())
+    if (!robot_->joints.hand_taska->isconnected()) {
         robot_->joints.hand_taska->connect(TaskaHand::c_TaskaRight);
+        if (!robot_->joints.hand_taska->isconnected())
+            robot_->joints.hand_taska->connect(TaskaHand::c_TaskaLeft);
+    }
+
+    resetHandPosition();
     robot_->joints.elbow_flexion->calibrate();
     info() << "SocketReceiver: Starting";
+
     return true;
+}
+
+void SocketReceiver::cleanup()
+{
+    robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
+    robot_->joints.wrist_pronation->forward(0);
+    robot_->joints.elbow_flexion->set_velocity_safe(0);
+    socket_.close();
 }
 
 void SocketReceiver::loop(double, clock::time_point)
 {
     if (socket_.available()) {
         std::vector<std::byte> buf = socket_.receive();
-        std::cout << static_cast<int>(buf[0]) << std::endl;
-        handle_command(static_cast<Command>(buf[0]));
+        if (buf.size() > 0) {
+            std::cout << "Received: " << static_cast<int>(buf[0]) << std::endl;
+            handleCommand(static_cast<Command>(buf[0]));
+        }
     }
 }
 
-void SocketReceiver::cleanup()
+void SocketReceiver::handleCommand(Command cmd)
 {
-    robot_->joints.elbow_flexion->set_velocity_safe(0);
-    socket_.close();
+    static Command prevCmd = NO_MOTION;  // Short-term memory
+    static int prevCmdJoint = 0;
+
+    bool stopPrevCmd = false;
+    int cmdAsInt = static_cast<int>(cmd);
+    debug() << cmdAsInt;
+    // Corresponding joint type is given by second digit
+    int cmdJoint = cmdAsInt / 10;
+
+    if (cmdJoint < 2) {  // Individual finger motion
+        int fingerToMove = cmdAsInt / 2;
+        int direction = 1 - 2 * (cmdAsInt % 2);  // 1: Close; -1: Open
+        // Angular position increment is about 2% of total range: 255 / 5 = 51
+        int newGoalPos = fingersGoalPos_[fingerToMove] + direction * 5;
+        uint8_t boundedGoalPos = std::max(0, std::min(255, newGoalPos));
+        fingersGoalPos_[fingerToMove] = boundedGoalPos;
+        robot_->joints.hand_taska->moveOneFinger(static_cast<TaskaHand::FINGER>(fingerToMove),
+                                                 boundedGoalPos, 100);
+    } else if (prevCmd != cmd) {
+        switch (cmdJoint) {
+        case 2:  // Grip motion involving multiple fingers
+            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, (cmd == GRIP_CLOSE ? 2 : 1), 3);
+            stopPrevCmd = prevCmdJoint != 2;  // If previous command was not grip-related
+            break;
+        case 3:  // Wrist motion
+            if (cmd == WRIST_RIGHT) {
+                robot_->joints.wrist_pronation->forward(90);
+            } else {
+                robot_->joints.wrist_pronation->backward(90);
+            }
+            stopPrevCmd = prevCmdJoint != 3;  // If previous command was not wrist-related
+            break;
+        case 4:  // Elbow motion
+            robot_->joints.elbow_flexion->set_velocity_safe(cmd == ELBOW_EXTEND ? 17. : -17.);
+            stopPrevCmd = prevCmdJoint != 4;  // If previous command was not elbow-related
+            break;
+        case 5:  // Hand reset
+            resetHandPosition();
+            break;
+        case 9:  // Stop all joints
+            robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
+            robot_->joints.wrist_pronation->forward(0);
+            robot_->joints.elbow_flexion->set_velocity_safe(0);
+            break;
+        }
+    }
+
+    if (stopPrevCmd) {
+        switch (prevCmdJoint) {
+        case 2:
+            robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
+            break;
+        case 3:
+            robot_->joints.wrist_pronation->forward(0);
+            break;
+        case 4:
+            robot_->joints.elbow_flexion->set_velocity_safe(0);
+            break;
+        }
+    }
+
+    prevCmd = cmd;
+    prevCmdJoint = cmdJoint;
 }
 
-void SocketReceiver::handle_command(Command cmd)
+void SocketReceiver::resetHandPosition()
 {
-    debug() << static_cast<Command>(cmd);
-    bool isHandCmd = true, isWristCmd = false, isElbowCmd = false;
-    switch (cmd) {
-    case STOP_ROBOT:
-        isHandCmd = false;
-        break;
-    case THUMB_CLOSE:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB, 255);
-        break;
-    case THUMB_OPEN:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB, 0);
-        break;
-    case THUMB_ROTATOR_DOWN:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 0);
-        break;
-    case THUMB_ROTATOR_UP:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 255);
-        break;
-    case INDEX_FINGER_CLOSE:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::INDEX_FINGER, 255);
-        break;
-    case INDEX_FINGER_OPEN:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::INDEX_FINGER, 0);
-        break;
-    case MIDDLE_FINGER_CLOSE:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::MIDDLE_FINGER, 255);
-        break;
-    case MIDDLE_FINGER_OPEN:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::MIDDLE_FINGER, 0);
-        break;
-    case RING_FINGER_CLOSE:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::RING_FINGER, 255);
-        break;
-    case RING_FINGER_OPEN:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::RING_FINGER, 0);
-        break;
-    case LITTLE_FINGER_CLOSE:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::LITTLE_FINGER, 255);
-        break;
-    case LITTLE_FINGER_OPEN:
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::LITTLE_FINGER, 0);
-        break;
-    case GRIP_CLOSE:
-        robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 3);
-        break;
-    case GRIP_OPEN:
-        robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 3);
-        break;
-    case REINITIALIZE_HAND_POSITION:
-        robot_->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_OPENPALM);
-        break;
-    case WRIST_LEFT:
-        isWristCmd = true;
-        isHandCmd = false;
-        robot_->joints.wrist_pronation->backward(85);
-        break;
-    case WRIST_RIGHT:
-        isWristCmd = true;
-        isHandCmd = false;
-        robot_->joints.wrist_pronation->forward(85);
-        break;
-    case ELBOW_FLEX:
-        isElbowCmd = true;
-        isHandCmd = false;
-        robot_->joints.elbow_flexion->set_velocity_safe(-20);
-        break;
-    case ELBOW_EXTEND:
-        isElbowCmd = true;
-        isHandCmd = false;
-        robot_->joints.elbow_flexion->set_velocity_safe(20);
-        break;
-    }
-
-    if (!isHandCmd) {
-        robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
-        robot_->joints.hand_taska->stopAllFingers();
-    }
-    if (!isWristCmd) {
-        robot_->joints.wrist_pronation->forward(0);
-    }
-    if (!isElbowCmd) {
-        robot_->joints.elbow_flexion->set_velocity_safe(0);
-    }
+    robot_->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_OPPOSITION);
+    fingersGoalPos_ = {10, 10, 10, 10, 10, 5};
 }
