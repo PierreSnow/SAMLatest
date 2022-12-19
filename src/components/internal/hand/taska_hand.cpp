@@ -18,23 +18,23 @@ TaskaHand::TaskaHand()
     _menu->add_item("connect", "Connect", [this](std::string arg) { if (arg.length() != 1) arg = "0"; connect(std::stoi(arg) == 0 ? c_TaskaRight : c_TaskaLeft); });
     _menu->add_item("cc", "Check if connected", [this](std::string) { std::cout << isconnected() << std::endl;});
     _menu->add_item("gg", "Get grip pattern",  [this](std::string) { std::cout << static_cast<int>(getGripPattern()) << std::endl; });
-    _menu->add_item("sg", "Set grip pattern", [this](std::string arg) { if (arg.length() > 2) arg = "1";
+    _menu->add_item("sg", "Set grip pattern", [this](std::string arg) { if (arg.length() > 2) arg = "1";  // GRIP_RELAXED
                                                                         setGripPattern(static_cast<GRIP>(std::stoi(arg))); });
-    _menu->add_item("og", "Open grip", [this](std::string arg) { if (arg.length() != 1) arg = "4";
+    _menu->add_item("og", "Open grip", [this](std::string arg) { if (arg.length() != 1) arg = "4";  // Moderate speed
                                                                  makeContraction(CONTRACTION, 1, std::stoi(arg));});
     _menu->add_item("cg", "Close grip", [this](std::string arg) { if (arg.length() != 1) arg = "4";
                                                                   makeContraction(CONTRACTION, 2, std::stoi(arg));});
-    _menu->add_item("of", "Open finger", [this](std::string arg) { if (arg.length() != 1) arg = "3";
+    _menu->add_item("of", "Open finger", [this](std::string arg) { if (arg.length() != 1) arg = "3";  // Little finger
                                                                    moveOneFinger(static_cast<FINGER>(std::stoi(arg)), 0); });
     _menu->add_item("cf", "Close finger", [this](std::string arg) { if (arg.length() != 1) arg = "3";
                                                                     moveOneFinger(static_cast<FINGER>(std::stoi(arg)), 255); });
     _menu->add_item("s", "Stop moving", [this](std::string) { makeContraction(STOP); stopAllFingers(); });
 
     _menu->add_item("eer", "Enable encoder read", [this](std::string) { enableEncoderRead();});
-    _menu->add_item("fp", "Get encoder position", [this](std::string arg) { if (arg.length() != 1) arg = "0";
+    _menu->add_item("fp", "Get encoder position", [this](std::string arg) { if (arg.length() != 1) arg = "0";  // Index finger
                                                                             std::cout << getFingerPosition(static_cast<FINGER>(std::stoi(arg))) << std::endl;});
     _menu->add_item("fps", "Get finger positions", [this](std::string) { std::array<uint8_t, 6> pos = getFingersPositions();
-                                                                         for (auto i : pos) {std::cout << i << " ";} std::cout << std::endl;});
+                                                                         for (auto i : pos) {std::cout << i + 1 - 1 << " ";} std::cout << std::endl;});
     _menu->add_item("fa", "Get finger amperage", [this](std::string) { std::cout << getFingerAmperage(FINGER::INDEX_FINGER) << std::endl;});
 
     /*_menu->add_item("m","Move grip",[this](std::string args) { if(args.length() == 0) args = "0"; moveGripPattern(std::stoi(args));});
@@ -196,14 +196,15 @@ void TaskaHand::connect(std::string address)
         }*/
         ans.insert(ans.end(), tmp.begin(), tmp.end());
     }
-    //std::cout << std::endl;
+    // std::cout << std::endl;
     for (std::byte i : ans)
         ans2.push_back(static_cast<uint8_t>(i));
     std::vector<uint8_t> vect{64,108,1,5,178};
     if (ans2.size() > 0) {
         if (ans2==vect) {
             _connected = true;
-            std::cout << "Taska connected" << std::endl;
+            std::string side = (address[16] == '3' ? "Right" : "Left");
+            std::cout << "Taska connected: " << side << std::endl;
         }
     }
 }
@@ -273,7 +274,7 @@ std::vector<std::byte> TaskaHand::send(std::vector<std::byte> msg)
     while (elapsed_ms < to) {
         std::vector<std::byte> tmp = _sp.read_all();
         for (std::byte i : tmp) {
-            std::cout << static_cast<uint8_t>(i)+48-48 << " ";  // 
+            std::cout << static_cast<uint8_t>(i) + 1 - 1 << " ";  // Arithmetic operation to force an implicit cast?
         }
         ans.insert(ans.end(), tmp.begin(), tmp.end());
 

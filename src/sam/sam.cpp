@@ -62,6 +62,8 @@ Joints::Joints()
         hand_taska= Components::make_component<TaskaHand>("taska_hand");
         if (hand_taska) {
             hand_taska->connect(TaskaHand::c_TaskaRight);
+            if (!hand_taska->isconnected())
+                hand_taska->connect(TaskaHand::c_TaskaLeft);
         } else {
             hand_rsl = Components::make_component<RSLHand>("rsl_hand");
             // hand_quantum = Components::make_component<QuantumHand>("quantum_hand");
