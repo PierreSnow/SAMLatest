@@ -9,35 +9,10 @@ Send commands to SAM through UDP socket, in order to drive Taska hand
 import socket
 # - Third-party
 # - Local
+from socket_stream import HOST, PORT, CMD_LABELS
 
 
 # %% CONSTANTS
-HOST = "10.0.0.1"
-PORT = 45458
-CMD_LABELS = {0: "Close index finger",
-              1: "Open index finger",
-              2: "Close middle finger",
-              3: "Open middle finger",
-              4: "Close ring finger",
-              5: "Open ring finger",
-              6: "Close little finger",
-              7: "Open little finger",
-              8: "Close thumb",
-              9: "Open thumb ",
-              10: "Raise thumb rotator",
-              11: "Lower thumb rotator",
-              20: "Close grip",
-              21: "Open grip",
-              30: "Turn wrist left",
-              31: "Turn wrist right",
-              40: "Extend elbow",
-              41: "Flex elbow",
-              50: "Reset hand position",
-              99: "Stop moving"
-             }
-
-
-# %% METHODS
 
 
 # %% MAIN
@@ -56,8 +31,8 @@ if __name__ == "__main__":
         except ValueError:
             print("Invalid command. Enter an integer between 0 and 100")
             cmd = -1
-        if cmd == 100:
-            cmd == 99
+        if cmd == 90:
+            cmd == 60
             keep_running = False
 
         if cmd in CMD_LABELS.keys():

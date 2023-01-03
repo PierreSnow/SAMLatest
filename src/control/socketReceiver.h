@@ -27,7 +27,7 @@ public:
         ELBOW_FLEX = 40,
         ELBOW_EXTEND = 41,
         RESET_HAND_POSITION = 50,
-        NO_MOTION = 99,
+        NO_MOTION = 60,
     };
 
     explicit SocketReceiver(std::shared_ptr<SAM::Components> robot);
