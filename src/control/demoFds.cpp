@@ -1,4 +1,4 @@
-#include "demo_fds.h"
+#include "demoFds.h"
 #include "ui/visual/ledstrip.h"
 #include "utils/check_ptr.h"
 #include "utils/log/log.h"
@@ -43,7 +43,7 @@ bool DemoFDS::setup()
     wristActions_ = { [robot]() { robot->joints.wrist_pronation->set_velocity_safe(50); },   // Turn right
                       [robot]() { robot->joints.wrist_pronation->set_velocity_safe(-50); },  // Turn left
                       [robot]() { robot->joints.wrist_pronation->set_velocity_safe(0); } };  // Stop
-    handActions_ = { [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4); },  // Open 
+    handActions_ = { [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4); },  // Open
                      [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4); },  // Close
                      [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::STOP); } };             // Stop
 

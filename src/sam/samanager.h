@@ -6,7 +6,7 @@
 #include "control/cybathlon.h"
 #include "control/controle_bretelles.h"
 #include "control/demo.h"
-#include "control/demo_fds.h"
+#include "control/demoFds.h"
 #include "control/demo_imu.h"
 #include "control/demo_imu_2dof.h"
 #include "control/jf_opti.h"

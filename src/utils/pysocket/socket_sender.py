@@ -9,7 +9,7 @@ Send commands to SAM through UDP socket, in order to drive Taska hand
 import socket
 # - Third-party
 # - Local
-from socket_stream import HOST, PORT, CMD_LABELS
+from socket_repeat_send import HOST, PORT, CMD_LABELS
 
 
 # %% CONSTANTS
