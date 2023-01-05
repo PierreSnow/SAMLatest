@@ -62,31 +62,28 @@ class SenderThread(Thread):
         while keep_running:
             # Check if command should be updated
             if not self.cmd_q.empty():
-                new_cmd = self.cmd_q.get(block=False)
-                if new_cmd == 90:   # Before halting thread,
-                    self.cmd = 60   # send "stop moving" command to SAM
+                self.cmd = self.cmd_q.get(block=False)
+                if self.cmd == 90:
                     keep_running = False
-                else:
-                    self.cmd = new_cmd
             # "Repeat send": send command at every loop cycle
             self.sock.send(int.to_bytes(self.cmd, 1, "big"))
-            sleep(0.01)
+            sleep(0.15)
 
     def stop(self):
+        Thread.join(self)
         self.sock.shutdown(1)
         self.sock.close()
-        Thread.join(self)
 
 
 # %% METHODS
 def key_press(key : str, buffer : list):
     # Fill character buffer until Enter is pressed
     if key == "enter":
-        cmd = "".join(buffer)
-        handle_cmd(cmd)
+        handle_cmd("".join(buffer))
         buffer.clear()
     else:
         buffer.append(key)
+        print("".join(buffer), end="\r")
 
 
 def handle_cmd(cmd_str : str):
@@ -94,7 +91,6 @@ def handle_cmd(cmd_str : str):
     try:
         cmd = int(cmd_str)
     except ValueError:
-        print("Invalid command. Enter an integer between 0 and 90")
         cmd = -1
     # Then check command validity before queueing it
     if cmd in CMD_LABELS.keys():
@@ -102,6 +98,8 @@ def handle_cmd(cmd_str : str):
         cmd_queue.put(cmd, block=False)
         if cmd == 90:  # Exit listening loop AFTER queueing command
             stop_listening()
+    else:
+        print(cmd_str, "\t - Not recognized")
 
 
 # %% MAIN
@@ -114,8 +112,7 @@ if __name__ == "__main__":
     # Prepare callback triggered by key presses
     key_buffer = []
     press_cb = partial(key_press, buffer=key_buffer)
-    listen_keyboard(on_press=press_cb)
+    listen_keyboard(on_press=press_cb, delay_second_char=0.05)
 
-    print("Exited listening loop")
     sender_thread.stop()
-    print("Stopped thread")
+    print("Exit successful")

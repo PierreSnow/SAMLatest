@@ -28,6 +28,7 @@ public:
         ELBOW_EXTEND = 41,
         RESET_HAND_POSITION = 50,
         NO_MOTION = 60,
+        STOP_LOOP = 90
     };
 
     explicit SocketReceiver(std::shared_ptr<SAM::Components> robot);
@@ -38,7 +39,7 @@ private:
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
 
-    void handleCommand(Command cmd);
+    void handleCommand(int cmdAsInt);
     void resetHandPosition();
 
     Socket socket_;

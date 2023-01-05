@@ -86,7 +86,6 @@ public:
     void moveGripPattern(uint8_t position);
     void moveOneFinger(FINGER finger, uint8_t position, uint8_t speed=100, uint8_t amperage=50, uint8_t stall_time=50);
     void moveAllFingers(std::array<uint8_t, 6> positions, std::array<uint8_t, 6> speeds, uint8_t amperage=50, uint8_t stall_time=50);
-    void stopAllFingers();
     uint16_t getFingerPosition(FINGER finger);
     std::array<uint8_t,6> getFingersPositions();
     uint16_t getFingerAmperage(FINGER finger);

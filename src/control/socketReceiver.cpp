@@ -4,20 +4,20 @@
 #include <algorithm>
 
 SocketReceiver::SocketReceiver(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("socket_receiver", 0.2)
+    : ThreadedLoop("socket_receiver", 0.1)  // 100ms period to prevent buffering of Bluetooth commands
     , robot_(robot)
 {
     if (!check_ptr(robot_->joints.elbow_flexion, robot_->joints.wrist_pronation, robot_->joints.hand_taska)) {
         throw std::runtime_error("Socket Receiver is missing components");
     }
 
-    _menu->set_description("Socket receiver");
-    _menu->set_code("sr");
-
     int port = 45458;  // Bind UDP socket to listen on dedicated port
     if (!socket_.bind("0.0.0.0", port)) {
         critical() << "Failed to bind on port" << port;
     }
+
+    _menu->set_description("Socket receiver");
+    _menu->set_code("sr");
 
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.elbow_flexion->menu());
@@ -26,6 +26,7 @@ SocketReceiver::SocketReceiver(std::shared_ptr<SAM::Components> robot)
 
 SocketReceiver::~SocketReceiver()
 {
+    socket_.close();
     stop_and_join();
 }
 
@@ -49,7 +50,6 @@ void SocketReceiver::cleanup()
     robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
     robot_->joints.wrist_pronation->forward(0);
     robot_->joints.elbow_flexion->set_velocity_safe(0);
-    socket_.close();
 }
 
 void SocketReceiver::loop(double, clock::time_point)
@@ -57,32 +57,38 @@ void SocketReceiver::loop(double, clock::time_point)
     if (socket_.available()) {
         std::vector<std::byte> buf = socket_.receive();
         if (buf.size() > 0) {
-            std::cout << "Received: " << static_cast<int>(buf[0]) << std::endl;
-            handleCommand(static_cast<Command>(buf[0]));
+            // Should only receive single-byte messages
+            int cmd = static_cast<int>(buf[0]);
+            std::cout << "Received: " << cmd << std::endl;
+            handleCommand(cmd);
         }
     }
 }
 
-void SocketReceiver::handleCommand(Command cmd)
+void SocketReceiver::handleCommand(int cmdAsInt)
 {
     static Command prevCmd = NO_MOTION;  // Short-term memory
     static int prevCmdJoint = 0;
 
-    bool stopPrevCmd = false;
-    int cmdAsInt = static_cast<int>(cmd);
     debug() << cmdAsInt;
+    Command cmd = static_cast<Command>(cmdAsInt);
+    bool stopPrevCmd = false;
+
     // Corresponding joint type is given by second digit
     int cmdJoint = cmdAsInt / 10;
 
     if (cmdJoint < 2) {  // Individual finger motion
         int fingerToMove = cmdAsInt / 2;
         int direction = 1 - 2 * (cmdAsInt % 2);  // 1: Close; -1: Open
-        // Angular position increment is about 2% of total range: 255 / 5 = 51
+        // Angular position increment is about 5% of total range: 255 / 5 = 51
         int newGoalPos = fingersGoalPos_[fingerToMove] + direction * 5;
         uint8_t boundedGoalPos = std::max(0, std::min(255, newGoalPos));
-        fingersGoalPos_[fingerToMove] = boundedGoalPos;
-        robot_->joints.hand_taska->moveOneFinger(static_cast<TaskaHand::FINGER>(fingerToMove),
-                                                 boundedGoalPos, 100);
+        if (fingersGoalPos_[fingerToMove] != boundedGoalPos) {
+            fingersGoalPos_[fingerToMove] = boundedGoalPos;
+            robot_->joints.hand_taska->moveOneFinger(static_cast<TaskaHand::FINGER>(fingerToMove),
+                                                     boundedGoalPos, 30);
+        }
+        stopPrevCmd = prevCmdJoint > 1;
     } else if (prevCmd != cmd) {
         switch (cmdJoint) {
         case 2:  // Grip motion involving multiple fingers
@@ -98,13 +104,13 @@ void SocketReceiver::handleCommand(Command cmd)
             stopPrevCmd = prevCmdJoint != 3;  // If previous command was not wrist-related
             break;
         case 4:  // Elbow motion
-            robot_->joints.elbow_flexion->set_velocity_safe(cmd == ELBOW_EXTEND ? 17. : -17.);
+            robot_->joints.elbow_flexion->set_velocity_safe(cmd == ELBOW_EXTEND ? 15. : -15.);
             stopPrevCmd = prevCmdJoint != 4;  // If previous command was not elbow-related
             break;
         case 5:  // Hand reset
             resetHandPosition();
             break;
-        case 9:  // Stop all joints
+        case 6: case 9:  // Stop all joints
             robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
             robot_->joints.wrist_pronation->forward(0);
             robot_->joints.elbow_flexion->set_velocity_safe(0);
@@ -128,6 +134,10 @@ void SocketReceiver::handleCommand(Command cmd)
 
     prevCmd = cmd;
     prevCmdJoint = cmdJoint;
+
+    if (cmd == STOP_LOOP) {
+        MenuBackend::broker.handle_input("stop");
+    }
 }
 
 void SocketReceiver::resetHandPosition()

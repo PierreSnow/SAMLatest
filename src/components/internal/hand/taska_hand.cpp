@@ -28,7 +28,7 @@ TaskaHand::TaskaHand()
                                                                    moveOneFinger(static_cast<FINGER>(std::stoi(arg)), 0); });
     _menu->add_item("cf", "Close finger", [this](std::string arg) { if (arg.length() != 1) arg = "3";
                                                                     moveOneFinger(static_cast<FINGER>(std::stoi(arg)), 255); });
-    _menu->add_item("s", "Stop moving", [this](std::string) { makeContraction(STOP); stopAllFingers(); });
+    _menu->add_item("s", "Stop grip", [this](std::string) { makeContraction(STOP); });
 
     _menu->add_item("eer", "Enable encoder read", [this](std::string) { enableEncoderRead();});
     _menu->add_item("fp", "Get encoder position", [this](std::string arg) { if (arg.length() != 1) arg = "0";  // Index finger
@@ -199,7 +199,7 @@ void TaskaHand::connect(std::string address)
     // std::cout << std::endl;
     for (std::byte i : ans)
         ans2.push_back(static_cast<uint8_t>(i));
-    std::vector<uint8_t> vect{64,108,1,5,178};
+    std::vector<uint8_t> vect{64, 108, 1, 5, 178};
     if (ans2.size() > 0) {
         if (ans2==vect) {
             _connected = true;
@@ -354,8 +354,8 @@ std::array<uint8_t,6> TaskaHand::getFingersVirtualPositions()
     std::vector<std::byte> ans = getStatus();
     std::array<uint8_t,6> pos;
     if (ans.size()>0) {
-        for (int i=0;i<6;i++) {
-            pos[i]=static_cast<uint8_t>(ans.at(i+5));
+        for (int i = 0; i < 6; i++) {
+            pos[i]=static_cast<uint8_t>(ans.at(i + 5));
         }
     } 
     return pos;
@@ -378,7 +378,7 @@ void TaskaHand::moveGripPattern(uint8_t position)
     cmd.push_back(static_cast<std::byte>(3));
     cmd.push_back(static_cast<std::byte>(6));
     cmd.push_back(static_cast<std::byte>(position));
-    int checksum = (35+71+3+6+static_cast<std::uint8_t>(position)) % 256;
+    int checksum = (35 + 71 + 3 + 6 + static_cast<std::uint8_t>(position)) % 256;
     cmd.push_back(static_cast<std::byte>(checksum));
     send(cmd);
 }
@@ -395,7 +395,7 @@ void TaskaHand::moveOneFinger(FINGER finger, uint8_t position, uint8_t speed, ui
     cmd.push_back(static_cast<std::byte>(amperage));
     cmd.push_back(static_cast<std::byte>(0));
     cmd.push_back(static_cast<std::byte>(stall_time));
-    int checksum = (35+70+static_cast<std::uint8_t>(finger)+10+speed+position+amperage+stall_time) % 256;
+    int checksum = (35 + 70+static_cast<std::uint8_t>(finger)+10+speed+position+amperage+stall_time) % 256;
     cmd.push_back(static_cast<std::byte>(checksum));
     send(cmd);
 }
@@ -419,17 +419,10 @@ void TaskaHand::moveAllFingers(std::array<uint8_t,6> positions, std::array<uint8
     cmd.push_back(static_cast<std::byte>(amperage));
     cmd.push_back(static_cast<std::byte>(0));
     cmd.push_back(static_cast<std::byte>(stall_time));
-    checksum += 35+70+255+20+amperage+stall_time;
+    checksum += 35 + 70 + 255 + 20 + amperage + stall_time;
     checksum = checksum % 256;
     cmd.push_back(static_cast<std::byte>(checksum));
     send(cmd);
-}
-
-void TaskaHand::stopAllFingers()
-{
-    // std::array<uint8_t, 6> positions = getFingersPositions();
-    std::array<uint8_t, 6> speeds = {100, 100, 100, 100, 100, 100};
-    // moveAllFingers(positions, speeds);
 }
 
 std::vector<std::byte> TaskaHand::getMotorCPU(uint8_t I2C_INDEX)
@@ -464,7 +457,7 @@ std::vector<std::byte> TaskaHand::getMotorCPU(FINGER finger)
     ans = getMotorCPU(I2C_INDEX);
     std::vector<std::byte> subans;
     if (finger==FINGER::THUMB_ROTATOR || finger==FINGER::RING_FINGER || finger==FINGER::INDEX_FINGER) {
-        std::copy(ans.begin(), ans.begin()+21, back_inserter(subans));
+        std::copy(ans.begin(), ans.begin() + 21, back_inserter(subans));
     } else {
         std::copy(ans.begin()+22, ans.end(), back_inserter(subans));
     }
@@ -503,7 +496,7 @@ uint16_t TaskaHand::getFingerPosition(FINGER finger)
     return pos;*/
     std::vector<std::byte> subans;
     subans = getMotorCPU(finger);
-    uint16_t pos = static_cast<std::uint8_t>(subans.at(7))+256*static_cast<std::uint8_t>(subans.at(8));
+    uint16_t pos = static_cast<std::uint8_t>(subans.at(7)) + 256 * static_cast<std::uint8_t>(subans.at(8));
     return pos;
 }
 
@@ -532,9 +525,9 @@ uint16_t TaskaHand::getFingerAmperage(FINGER finger)
     ans = send(cmd);
     uint16_t amp = 0;
     if (finger==FINGER::THUMB_ROTATOR || finger==FINGER::RING_FINGER || finger==FINGER::INDEX_FINGER) {
-        amp = static_cast<std::uint8_t>(ans.at(11))+256*static_cast<std::uint8_t>(ans.at(12));
+        amp = static_cast<std::uint8_t>(ans.at(11)) + 256 * static_cast<std::uint8_t>(ans.at(12));
     } else {
-        amp = static_cast<std::uint8_t>(ans.at(32))+256*static_cast<std::uint8_t>(ans.at(33));
+        amp = static_cast<std::uint8_t>(ans.at(32)) + 256 * static_cast<std::uint8_t>(ans.at(33));
     }
     return amp;
 }
@@ -548,14 +541,14 @@ std::array<uint8_t,6> TaskaHand::getFingersPositions()
     cmd.push_back(static_cast<std::byte>('m'));
     cmd.push_back(static_cast<std::byte>(11));
     cmd.push_back(static_cast<std::byte>(5));
-    int checksum = (35+109+11+5) % 256;
+    int checksum = (35 + 109 + 11 + 5) % 256;
     cmd.push_back(static_cast<std::byte>(checksum));
     std::vector<std::byte> ans;
     ans = send(cmd);
     
     if (ans.size()==47) {
-        pos[5] = static_cast<std::uint8_t>(ans.at(7))+256*static_cast<std::uint8_t>(ans.at(8));
-        pos[3] = static_cast<std::uint8_t>(ans.at(29))+256*static_cast<std::uint8_t>(ans.at(30));
+        pos[5] = static_cast<std::uint8_t>(ans.at(7)) + 256 * static_cast<std::uint8_t>(ans.at(8));
+        pos[3] = static_cast<std::uint8_t>(ans.at(29)) + 256 * static_cast<std::uint8_t>(ans.at(30));
 
         cmd.at(2) = static_cast<std::byte>(12);
         checksum++;
@@ -563,8 +556,8 @@ std::array<uint8_t,6> TaskaHand::getFingersPositions()
         ans = send(cmd);
 
         if (ans.size()==47) {
-            pos[2] = static_cast<std::uint8_t>(ans.at(7))+256*static_cast<std::uint8_t>(ans.at(8));
-            pos[1] = static_cast<std::uint8_t>(ans.at(29))+256*static_cast<std::uint8_t>(ans.at(30));
+            pos[2] = static_cast<std::uint8_t>(ans.at(7)) + 256 * static_cast<std::uint8_t>(ans.at(8));
+            pos[1] = static_cast<std::uint8_t>(ans.at(29)) + 256 * static_cast<std::uint8_t>(ans.at(30));
 
             cmd.at(2) = static_cast<std::byte>(13);
             checksum++;
@@ -572,8 +565,8 @@ std::array<uint8_t,6> TaskaHand::getFingersPositions()
             ans = send(cmd);
 
             if (ans.size()==47) {
-                pos[0] = static_cast<std::uint8_t>(ans.at(7))+256*static_cast<std::uint8_t>(ans.at(8));
-                pos[4] = static_cast<std::uint8_t>(ans.at(29))+256*static_cast<std::uint8_t>(ans.at(30));
+                pos[0] = static_cast<std::uint8_t>(ans.at(7)) + 256 * static_cast<std::uint8_t>(ans.at(8));
+                pos[4] = static_cast<std::uint8_t>(ans.at(29)) + 256 * static_cast<std::uint8_t>(ans.at(30));
             }
         }
     }
