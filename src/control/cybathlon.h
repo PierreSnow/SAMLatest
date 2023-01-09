@@ -30,37 +30,34 @@ private:
     static std::array<TaskaHand::GRIP, 2>  s_gripProfileCupStacking;
     static std::array<TaskaHand::GRIP, 2>  s_gripProfileCleanSweep;
 
+    // Parameters for EMG acquisition
+    static const uint16_t s_nElectrodes = 6;
+    static const uint16_t s_filterOrder = 3;
+
     void readAllADC();
     void changeGripPattern(TaskaHand::GRIP grip);
     void processHandMotion(int emgBiceps, int emgTriceps, int16_t wristButtonsLevel);
     void processTouch();
     void changeTouch();
 
-    std::shared_ptr<SAM::Components> _robot;
+    clock::time_point startTime_;
 
-    clock::time_point _start_time;
-    int _cnt_loop;
+    std::shared_ptr<SAM::Components> robot_;
 
-    int _cnt_imu;
-    LawIMU_wrist _lawimu;
+    LawIMU_wrist lawImu_;
+    int cntImu_;
+    Param<int> lambdaW_;
+    Param<double> thresholdW_;
 
-    Param<int> _lambdaW;
-    Param<double> _thresholdW;
+    uint16_t emgValues_[s_nElectrodes];
+    int emgTh_[s_nElectrodes];
+    double filterCoef_[s_filterOrder + 1];
+    bool applyEmgFilter_ = true;
 
-    std::ifstream _param_file;
-    static const uint16_t _n_electrodes = 6;
-    int _th[_n_electrodes];
-    uint16_t _electrodes[_n_electrodes];
+    std::ifstream paramFile_;
+    std::ofstream file_;
 
-    static const uint16_t _order_filter = 3;
-    double _filter_coef[_order_filter+1];
-    bool _filter = 1;
-
-    bool _touch = 0; 
-
-    bool _elbow = 1; //switch between elbow and wrist flexion (if no wrist flexion, deactivate elbow)
-
-    std::ofstream _file;
+    bool useTouchSensor_ = false;
 };
 
 #endif // CYBATHLON_H
