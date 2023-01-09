@@ -14,7 +14,6 @@ RSLHand::RSLHand()
     _menu->add_item("s", "Stop", [this](std::string) { makeContraction(STOP); });
     _menu->add_item("o", "Open", [this](std::string arg) { if (arg.length() != 1) arg = "4"; makeContraction(CONTRACTION, 2, std::stoi(arg)); });
     _menu->add_item("c", "close", [this](std::string arg) { if (arg.length() != 1) arg = "4"; makeContraction(CONTRACTION, 1, std::stoi(arg)); });
-    //@SM check rotation direction
 }
 
 RSLHand::~RSLHand()

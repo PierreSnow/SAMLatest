@@ -47,7 +47,7 @@ void SAManager::run(bool startPostBoot)
     _robot = std::make_shared<SAM::Components>();
 
     // Abort immediately if SAM is starting post-boot but autostart switch is OFF
-    // (jumper switch 6 or 
+    // (jumper switch 6 or btn2)
     bool abort = (startPostBoot && _robot->autostart_gpio && _robot->btn2);
 
     if (abort) {
@@ -99,11 +99,13 @@ bool SAManager::autostartItem(bool isStartingPostBoot)
             std::cout << "Autostart: demofds" << std::endl;
             _main_menu->activate_item("demofds");
             _demofds->start();
-        } /*else if (_train) {
+        } else if (_train) {
+            returnValue_ = 2;
+            flashLedStrip(LedStrip::blue);
             std::cout << "Autostart: train>" << std::endl;
             _main_menu->activate_item("train");
             _train->start();
-        } else if (_demo) {
+        } /*else if (_demo) {
             std::cout << "Autostart: demo>" << std::endl;
             _main_menu->activate_item("demo");
             _demo->start();

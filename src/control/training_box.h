@@ -16,20 +16,36 @@ public:
     void cleanup() override;
 
 private:
+    static const uint16_t c_nElectrodes = 6;
+    static const uint16_t c_filterOrder = 3;
+    static const int c_contractMinDuration = 80 / 25;
+    static std::array<std::string, 6> s_instructionAudioFiles;
+    static std::array<LedStrip::color, 4> s_gripColors;
+
     void readAllADC();
+    void handStateMachine(int emgBiceps, int emgTriceps);
+    void promptRandomElectrode();
+    void promptRandomSequence();
+    int detectContractedSite();
 
-    std::shared_ptr<SAM::Components> _robot;
-    static const uint16_t _n_electrodes = 6;
-    int16_t _electrodes[_n_electrodes];
-    int _th[_n_electrodes];
+    clock::time_point startTime_;
 
-    static const uint16_t _order_filter = 3;
-    double _filter_coef[_order_filter+1];
-    
-    clock::time_point _start_time;
-    std::ofstream _file;
+    std::shared_ptr<SAM::Components> robot_;
+    std::vector<LedStrip::color> ledColors_;
 
-    bool _start = 1;
+    uint16_t emgValues_[c_nElectrodes];
+    int emgTh_[c_nElectrodes];
+    double filterCoef_[c_filterOrder + 1];
+    bool applyEmgFilter_ = true;
+
+    // For prompt modes
+    int currStateDuration;
+    bool needNewPrompt_;
+    std::vector<int> targetSequence_;
+
+    std::ofstream file_;
+
+    bool start_ = true;
 };
 
 #endif // TRAININGBOX_H
