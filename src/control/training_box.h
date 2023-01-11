@@ -2,6 +2,7 @@
 #define TRAININGBOX_H
 
 #include "sam/sam.h"
+#include "cybathlon.h"
 #include "utils/interfaces/mqtt_user.h"
 #include "utils/threaded_loop.h"
 #include <fstream>
@@ -16,8 +17,6 @@ public:
     void cleanup() override;
 
 private:
-    static const uint16_t c_nElectrodes = 6;
-    static const uint16_t c_filterOrder = 3;
     static const int c_contractMinDuration = 80 / 25;
     static std::array<std::string, 6> s_instructionAudioFiles;
     static std::array<LedStrip::color, 4> s_gripColors;
@@ -33,13 +32,10 @@ private:
     std::shared_ptr<SAM::Components> robot_;
     std::vector<LedStrip::color> ledColors_;
 
-    uint16_t emgValues_[c_nElectrodes];
-    int emgTh_[c_nElectrodes];
-    double filterCoef_[c_filterOrder + 1];
-    bool applyEmgFilter_ = true;
+    uint16_t emgValues_[Cybathlon::c_nElectrodes];
 
     // For prompt modes
-    int currStateDuration;
+    int currStateDuration_;
     bool needNewPrompt_;
     std::vector<int> targetSequence_;
 

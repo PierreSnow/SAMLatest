@@ -6,6 +6,10 @@
 #include <filesystem>
 #include <iostream>
 
+// These two arrays are defined outside of constructor so that their values
+// exist even if no Cybathlon object is created during initialization
+std::array<int, Cybathlon::c_nElectrodes> Cybathlon::s_emgTh = {4000, 4000, 3000, 2500, 1200, 2500};
+std::array<double, Cybathlon::c_filterOrder + 1> Cybathlon::s_filterCoef = {0.1881, 0.3428, 0.3428, 0.1881};
 std::array<TaskaHand::GRIP, 4> Cybathlon::s_gripGlobalSet;
 std::map<TaskaHand::GRIP, LedStrip::color> Cybathlon::s_gripColorMap;
 std::array<TaskaHand::GRIP, 2> Cybathlon::s_gripProfileBottleCrate, Cybathlon::s_gripProfileCupStacking, Cybathlon::s_gripProfileCleanSweep;
@@ -32,19 +36,7 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
         _menu->add_item(robot_->joints.wrist_flexion->menu());
     }
 
-    emgTh_[0] = 4000;
-    emgTh_[1] = 4000;
-    emgTh_[2] = 3000;
-    emgTh_[3] = 2500;
-    emgTh_[4] = 1200;
-    emgTh_[5] = 2500;
-
-    filterCoef_[0] = 0.1881;
-    filterCoef_[1] = 0.3428;
-    filterCoef_[2] = 0.3428;
-    filterCoef_[3] = 0.1881;
-
-    for (uint16_t i = 0; i < s_nElectrodes; i++) {
+    for (uint16_t i = 0; i < c_nElectrodes; i++) {
         emgValues_[i] = 0;
     }
 
@@ -128,9 +120,9 @@ bool Cybathlon::setup()
 
 void Cybathlon::loop(double dt, clock::time_point time)
 {
-    static uint16_t tmpEmg[s_nElectrodes][s_filterOrder + 1] = { {0} };
-    static double tmpEmgFilt[s_nElectrodes] = {0.};
-    static uint16_t emgFilt[s_nElectrodes] = {0};
+    static uint16_t tmpEmg[c_nElectrodes][c_filterOrder + 1] = { {0} };
+    static double tmpEmgFilt[c_nElectrodes] = {0.};
+    static uint16_t emgFilt[c_nElectrodes] = {0};
 
     static bool b_isElbowMoving = false;
     static bool b_isWristCccActive = false;
@@ -139,26 +131,26 @@ void Cybathlon::loop(double dt, clock::time_point time)
 
     // Read and filter EMG signal
     readAllADC();
-    for (int i = 0; i < s_nElectrodes; i++) {
-        for (int j = s_filterOrder; j > 0; j--) {
+    for (int i = 0; i < c_nElectrodes; i++) {
+        for (int j = c_filterOrder; j > 0; j--) {
             tmpEmg[i][j] = tmpEmg[i][j - 1];
         }
         tmpEmg[i][0] = emgValues_[i];
         tmpEmgFilt[i] = 0.;
     }
-    for (int i = 0; i < s_nElectrodes; i++) {
-        for (int j = 0; j<s_filterOrder + 1; j++) {
-            tmpEmgFilt[i] = tmpEmgFilt[i] + static_cast<double>(tmpEmg[i][j]) * filterCoef_[j];
+    for (int i = 0; i < c_nElectrodes; i++) {
+        for (int j = 0; j<c_filterOrder + 1; j++) {
+            tmpEmgFilt[i] = tmpEmgFilt[i] + static_cast<double>(tmpEmg[i][j]) * s_filterCoef[j];
         }
         emgFilt[i] = static_cast<uint16_t>(tmpEmgFilt[i]);
     }
-    if (applyEmgFilter_) {
-        for (int i = 0; i < s_nElectrodes; i++) {
+    if (c_applyEmgFilter) {
+        for (int i = 0; i < c_nElectrodes; i++) {
             emgValues_[i] = emgFilt[i];
         }
     }
     // Publish EMG values with MQTT
-    for (uint16_t i = 0; i < s_nElectrodes; i++) {
+    for (uint16_t i = 0; i < c_nElectrodes; i++) {
         _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
         std::cout << emgValues_[i] << "\t";
     }
@@ -173,13 +165,13 @@ void Cybathlon::loop(double dt, clock::time_point time)
     int16_t wristButtonsValue = robot_->sensors.adc1->readADC_SingleEnded(0);
     processHandMotion(emgValues_[0], emgValues_[1], wristButtonsValue);
     // EMG2 and EMG4 control elbow flexion
-    if (emgValues_[2] > emgTh_[2] &&  // EMG2 activation
+    if (emgValues_[2] > s_emgTh[2] &&  // EMG2 activation
         emgValues_[3] < emgValues_[2] + 500 &&
         emgValues_[4] < emgValues_[2] &&
         emgValues_[5] < emgValues_[2] + 500 ) {
         robot_->joints.elbow_flexion->set_velocity_safe(40); // Elbow flexion
         b_isElbowMoving = true;
-    } else if (emgValues_[4] > emgTh_[4] &&  // EMG4 activation
+    } else if (emgValues_[4] > s_emgTh[4] &&  // EMG4 activation
         emgValues_[2] < emgValues_[4] &&
         emgValues_[3] < emgValues_[4] - 500 &&
         emgValues_[5] < emgValues_[4]) {
@@ -234,12 +226,12 @@ void Cybathlon::loop(double dt, clock::time_point time)
             // robot_->user_feedback.leds->set(LedStrip::green, 11);
         }
 
-        if (emgValues_[5] > emgTh_[5] &&  // EMG5 activation
+        if (emgValues_[5] > s_emgTh[5] &&  // EMG5 activation
             emgValues_[2] < emgValues_[5] &&
             emgValues_[3] < emgValues_[5] + 500 &&
             emgValues_[4] < emgValues_[5] && !b_isElbowMoving) {
             robot_->joints.wrist_pronation->forward(127);   // set_velocity_safe(80);
-        } else if (emgValues_[3] > emgTh_[3] &&  // EMG3 activation
+        } else if (emgValues_[3] > s_emgTh[3] &&  // EMG3 activation
             emgValues_[2] < emgValues_[3] &&
             emgValues_[4] < emgValues_[3] &&
             emgValues_[5] < emgValues_[3] - 500 && !b_isElbowMoving) {
@@ -256,7 +248,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
     file_ << "\t" << wristButtonsValue << "\t" << b_isWristCccActive;
     for (int iEmg = 0; iEmg < 6; iEmg++)
         file_ << "\t" << emgFilt[iEmg];
-    file_ << "\t" << applyEmgFilter_ << std::endl;
+    file_ << "\t" << c_applyEmgFilter << std::endl;
 }
 
 void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristButtonsLevel)
@@ -332,7 +324,7 @@ void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristBu
             } else {
                 // CONTRACTION STATE MACHINE
                 // Biceps is contracting
-                if (emgBiceps > emgTh_[0] && emgBiceps > emgTriceps) {
+                if (emgBiceps > s_emgTh[0] && emgBiceps > emgTriceps) {
                     switch (currState) {
                     case 0:  // Neutral state
                         currState = 11;  // Start first contraction
@@ -358,7 +350,7 @@ void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristBu
                         // Hand closes more slowly for accuracy-oriented grip patterns
                         if (globalCurrentGrip == 2 || gripProfile == s_gripProfileCleanSweep) {
                             // Medium or low speed depending on EMG intensity
-                            uint16_t intensity = 3 + 3 * (emgBiceps > emgTh_[0] * 2);
+                            uint16_t intensity = 3 + 3 * (emgBiceps > s_emgTh[0] * 2);
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity);
                         } else {
                             // Close as fast as possible
@@ -369,7 +361,7 @@ void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristBu
                         break;
                     }
                 // Triceps is contracting
-                } else if (emgTriceps > emgTh_[1] && emgTriceps > emgBiceps) {
+                } else if (emgTriceps > s_emgTh[1] && emgTriceps > emgBiceps) {
                     switch (currState) {
                     case 0:  // Neutral state
                         currState = 21;  // Start first contraction
@@ -394,7 +386,7 @@ void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristBu
                     case 29:  // Held contraction
                         // Hand opens more slowly for accuracy-oriented grip patterns
                         if (globalCurrentGrip == 2 || gripProfile == s_gripProfileCleanSweep) {
-                            uint16_t intensity = 3 + 3 * (emgTriceps > emgTh_[1] * 2);
+                            uint16_t intensity = 3 + 3 * (emgTriceps > s_emgTh[1] * 2);
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, intensity);
                         } else {
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 9);
@@ -403,7 +395,7 @@ void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristBu
                         break;
                     }
                 // No contraction
-                } else if (emgBiceps < emgTh_[0] && emgTriceps < emgTh_[1]) {
+                } else if (emgBiceps < s_emgTh[0] && emgTriceps < s_emgTh[1]) {
                     switch (currState) {
                     case 19: case 29:  // Held contraction just stopped
                         currState = 0;  // Go back to neutral state
@@ -530,7 +522,7 @@ void Cybathlon::readAllADC() // Optimized function to read all 6 electrodes
     emgValues_[3] = robot_->sensors.adc2->readRegister(ADS1015_REG_POINTER_CONVERT);
     emgValues_[5] = robot_->sensors.adc3->readRegister(ADS1015_REG_POINTER_CONVERT);
 
-    for (uint16_t i = 0; i < s_nElectrodes; i++) {
+    for (uint16_t i = 0; i < c_nElectrodes; i++) {
         if (emgValues_[i] > 60000) {
             emgValues_[i] = 0;
         }

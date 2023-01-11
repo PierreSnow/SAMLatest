@@ -11,6 +11,13 @@
 
 class Cybathlon : public ThreadedLoop, public MqttUser {
 public:
+    // Parameters for EMG acquisition
+    static const uint16_t c_nElectrodes = 6;
+    static const bool c_applyEmgFilter = true;
+    static const uint16_t c_filterOrder = 3;
+    static std::array<int, c_nElectrodes> s_emgTh;
+    static std::array<double, c_filterOrder + 1> s_filterCoef;
+
     explicit Cybathlon(std::shared_ptr<SAM::Components> robot);
     ~Cybathlon() override;
 
@@ -30,10 +37,6 @@ private:
     static std::array<TaskaHand::GRIP, 2>  s_gripProfileCupStacking;
     static std::array<TaskaHand::GRIP, 2>  s_gripProfileCleanSweep;
 
-    // Parameters for EMG acquisition
-    static const uint16_t s_nElectrodes = 6;
-    static const uint16_t s_filterOrder = 3;
-
     void readAllADC();
     void changeGripPattern(TaskaHand::GRIP grip);
     void processHandMotion(int emgBiceps, int emgTriceps, int16_t wristButtonsLevel);
@@ -49,10 +52,7 @@ private:
     Param<int> lambdaW_;
     Param<double> thresholdW_;
 
-    uint16_t emgValues_[s_nElectrodes];
-    int emgTh_[s_nElectrodes];
-    double filterCoef_[s_filterOrder + 1];
-    bool applyEmgFilter_ = true;
+    uint16_t emgValues_[c_nElectrodes];
 
     std::ifstream paramFile_;
     std::ofstream file_;

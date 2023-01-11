@@ -3,6 +3,7 @@
 #include <random>
 #include <iostream>
 #include <filesystem>
+#include <algorithm>
 
 std::array<std::string, 6> TrainingBox::s_instructionAudioFiles;
 std::array<LedStrip::color, 4> TrainingBox::s_gripColors;
@@ -13,18 +14,6 @@ TrainingBox::TrainingBox(std::shared_ptr<SAM::Components> robot)
 {
     _menu->set_description("Training Box");
     _menu->set_code("train");
-
-    emgTh_[0] = 4000;
-    emgTh_[1] = 4000;
-    emgTh_[2] = 3000;
-    emgTh_[3] = 2500;
-    emgTh_[4] = 1200;
-    emgTh_[5] = 2500;
-
-    filterCoef_[0] = 0.1881;
-    filterCoef_[1] = 0.3428;
-    filterCoef_[2] = 0.3428;
-    filterCoef_[3] = 0.1881;
 
     s_gripColors = {LedStrip::yellow,
                     LedStrip::green,
@@ -63,7 +52,7 @@ bool TrainingBox::setup()
 
     ledColors_ = std::vector<LedStrip::color>(11, LedStrip::none);
     robot_->user_feedback.leds->set(LedStrip::none, 11);
-    for (uint16_t i = 0; i < c_nElectrodes; i++) {
+    for (uint16_t i = 0; i < Cybathlon::c_nElectrodes; i++) {
         emgValues_[i] = 0;
     }
     start_ = 1;
@@ -83,9 +72,11 @@ void TrainingBox::loop(double, clock::time_point time)
     static bool prevBtnPress = true;
     static bool btnPress = true;
 
-    static uint16_t tmpEmg[c_nElectrodes][c_filterOrder + 1] = { {0} };
-    static double tmpEmgFilt[c_nElectrodes] = {0.};
-    static uint16_t emgFilt[c_nElectrodes] = {0};
+    // EMG acquisition parameters (coefficients and thresholds) are directly taken from Cybathlon class
+    // (may cause issues after a change in number of electrodes!)
+    static uint16_t tmpEmg[Cybathlon::c_nElectrodes][Cybathlon::c_filterOrder + 1] = { {0} };
+    static double tmpEmgFilt[Cybathlon::c_nElectrodes] = {0.};
+    static uint16_t emgFilt[Cybathlon::c_nElectrodes] = {0};
 
     static bool publishEmg = true;
 
@@ -93,28 +84,28 @@ void TrainingBox::loop(double, clock::time_point time)
 
     // Read and filter EMG signal
     readAllADC();
-    for (int i = 0; i < c_nElectrodes; i++) {
-        for (int j = c_filterOrder; j > 0; j--) {
+    for (int i = 0; i < Cybathlon::c_nElectrodes; i++) {
+        for (int j = Cybathlon::c_filterOrder; j > 0; j--) {
             tmpEmg[i][j] = tmpEmg[i][j - 1];
         }
         tmpEmg[i][0] = emgValues_[i];
         tmpEmgFilt[i] = 0.;
     }
-    for (int i = 0; i < c_nElectrodes; i++) {
-        for (int j = 0; j < c_filterOrder + 1; j++) {
-            tmpEmgFilt[i] = tmpEmgFilt[i] + static_cast<double>(tmpEmg[i][j]) * filterCoef_[j];
+    for (int i = 0; i < Cybathlon::c_nElectrodes; i++) {
+        for (int j = 0; j < Cybathlon::c_filterOrder + 1; j++) {
+            tmpEmgFilt[i] = tmpEmgFilt[i] + static_cast<double>(tmpEmg[i][j]) * Cybathlon::s_filterCoef[j];
         }
         emgFilt[i] = static_cast<uint16_t>(tmpEmgFilt[i]);
     }
-    if (applyEmgFilter_) {
-        for (int i = 0; i < c_nElectrodes; i++) {
+    if (Cybathlon::c_applyEmgFilter) {
+        for (int i = 0; i < Cybathlon::c_nElectrodes; i++) {
             emgValues_[i] = emgFilt[i];
         }
     }
 
     // Publish EMG values every other loop cycle
     if (publishEmg) {
-        for (uint16_t i = 0; i < c_nElectrodes; i++) {
+        for (uint16_t i = 0; i < Cybathlon::c_nElectrodes; i++) {
             _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
             //std::cout << _electrodes[i] << "\t";
         }
@@ -123,19 +114,18 @@ void TrainingBox::loop(double, clock::time_point time)
     publishEmg = !publishEmg;
 
     if (start_) {
-        currStateDuration = 0;
+        start_ = false;
+        currStateDuration_ = 0;
         needNewPrompt_ = true;
         targetSequence_.clear();
-        start_ = 0;
     }
 
     btnPress = robot_->btn1;
-    if (!btnPress && prevBtnPress) {  // On button release
-        currStateDuration = 0;
+    if (!btnPress && prevBtnPress) {  // Change mode on button release
+        mode = (mode + 1) % 3;
+        currStateDuration_ = 0;
         needNewPrompt_ = true;
         targetSequence_.clear();
-        // Change mode
-        mode = (mode + 1) % 3;
     }
     prevBtnPress = btnPress;  // Update short-term memory
 
@@ -167,15 +157,13 @@ void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
     const int releaseMinDuration = 80 / 25;
     const int releaseMaxDuration = 320 / 25;
     // Gains for converting EMG intensity into led value
-    const double gainBiceps = 255 / (2. * emgTh_[0]);
-    const double gainTriceps = 255 / (2. * emgTh_[1]);
+    const double gainBiceps = 255. / (2 * Cybathlon::s_emgTh[0]);
+    const double gainTriceps = 255. / (2 * Cybathlon::s_emgTh[1]);
     // Current state in state machine detecting multiple contractions
     static int currState = 0;
     // Index of current grip pattern, from 0 to 3
     static int globalCurrentGrip = 0;
 
-    // Reset LED colors
-    std::fill(ledColors_.begin(), ledColors_.end(), LedStrip::none);
     // Different labels for LEDs in this mode:
     // - Grip 1 - Yellow
     // - Grip 2 - Green
@@ -183,116 +171,123 @@ void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
     // - Grip 4 - Red
     // - Biceps - Green to blue: contraction gauge. Red: triple contraction
     // - Triceps - Green to blue: contraction gauge. Red: triple contraction
-    int ledValue; // Used to blend blue and green for contraction gauge
+    double ledValue; // Used to blend blue and green for contraction gauge
 
     // Biceps is contracting
-    if (emgBiceps > emgTh_[0] && emgBiceps > emgTriceps) {
+    if (emgBiceps > Cybathlon::s_emgTh[0] && emgBiceps > emgTriceps) {
         switch (currState) {
         case 0:  // Neutral state
             currState = 11;  // Start first contraction
-            currStateDuration = 1;
+            currStateDuration_ = 1;
             break;
         case 11: case 12: case 13: // Contraction ongoing (first, second or third)
-            if (currStateDuration > contractMaxDuration) {  // Contraction is too long
+            if (currStateDuration_ > contractMaxDuration) {  // Contraction is too long
                 currState = 19;  // Go to "held contraction" state
             } else {
-                currStateDuration++;  // Increase current contraction duration
+                currStateDuration_++;  // Increase current contraction duration
             }
             break;
         case 01: case 02:  // Release just stopped (first or second)
-            if (currStateDuration < releaseMinDuration) {  // Release was too short
+            if (currStateDuration_ < releaseMinDuration) {  // Release was too short
                 currState = 0;  // Go back to neutral state
-                currStateDuration = 0;
+                currStateDuration_ = 0;
             } else {
-                currStateDuration = 1;  // Start next contraction
+                currStateDuration_ = 1;  // Start next contraction
                 currState = (currState == 01 ? 12 : 13);
             }
             break;
         case 19:  // Held contraction
             // Mock variable-speed hand opening with a progressive change of colors (green to blue)
-            ledValue = gainBiceps * (emgBiceps - emgTh_[0]);
+            ledValue = std::min(255., gainBiceps * (emgBiceps - Cybathlon::s_emgTh[0]));
             ledColors_[4] = LedStrip::color(0, 255 - ledValue, ledValue, 0);
             break;
         default:
             break;
         }
     // Triceps is contracting
-    } else if (emgTriceps > emgTh_[1] && emgTriceps > emgBiceps) {
+    } else if (emgTriceps > Cybathlon::s_emgTh[1] && emgTriceps > emgBiceps) {
         switch (currState) {
         case 0:  // Neutral state
             currState = 21;  // Start first contraction
-            currStateDuration = 1;
+            currStateDuration_ = 1;
             break;
         case 21: case 22: case 23:  // Contraction ongoing (first, second or third)
-            if (currStateDuration > contractMaxDuration) {
+            if (currStateDuration_ > contractMaxDuration) {
                 currState = 29;  // Go to "held contraction" state
             } else {
-                currStateDuration++;
+                currStateDuration_++;
             }
             break;
         case 04: case 05: // Release just stopped (first or second)
-            if (currStateDuration < releaseMinDuration) {  // Release was too short
+            if (currStateDuration_ < releaseMinDuration) {  // Release was too short
                 currState = 0;  // Go back to neutral state
-                currStateDuration = 0;
+                currStateDuration_ = 0;
             } else {
-                currStateDuration = 1;  // Start next contraction
+                currStateDuration_ = 1;  // Start next contraction
                 currState = (currState == 04 ? 22 : 23);
             }
             break;
         case 29:  // Held contraction
-            ledValue = gainTriceps * (emgTriceps - emgTh_[1]);
+            ledValue = std::min(255., gainTriceps * (emgTriceps - Cybathlon::s_emgTh[1]));
             ledColors_[5] = LedStrip::color(0, 255 - ledValue, ledValue, 0);
         default:
             break;
         }
     // No contraction
-    } else if (emgBiceps < emgTh_[0] && emgTriceps < emgTh_[1]) {
+    } else if (emgBiceps < Cybathlon::s_emgTh[0] && emgTriceps < Cybathlon::s_emgTh[1]) {
         switch (currState) {
         case 19: case 29:  // Held contraction just stopped
             currState = 0;  // Go back to neutral state
-            currStateDuration = 0;
+            currStateDuration_ = 0;
             // Corresponding LEDs have already been turned off
             break;
         case 11: case 21: case 12: case 22: case 13: case 23: // Contraction just stopped (first, second or third)
-            if (currStateDuration < c_contractMinDuration) {  // Contraction was too short
+            if (currStateDuration_ < c_contractMinDuration) {  // Contraction was too short
                 currState = 0;  // Go back to neutral state
-                currStateDuration = 0;
+                currStateDuration_ = 0;
             } else {
-                currStateDuration = 1;  // Start first release
+                currStateDuration_ = 1;  // Start first release
                 // Transition rule: 11-12-13 => 01, 02, 03 and 21-22-23 => 04, 05, 06
                 currState -= (currState > 20 ? 17 : 10);
             }
             break;
         case 01: case 04:  // First release ongoing
-            if (currStateDuration > releaseMaxDuration) {  // Release is too long
+            if (currStateDuration_ > releaseMaxDuration) {  // Release is too long
                 currState = 0;  // Go back to neutral state
-                currStateDuration = 0;
+                currStateDuration_ = 0;
             } else {
-                currStateDuration++;
+                currStateDuration_++;
             }
             break;
         case 02: case 05:  // Second release ongoing
-            if (currStateDuration > releaseMaxDuration) {  // Not followed by third contraction
+            if (currStateDuration_ > releaseMaxDuration) {  // Not followed by third contraction
+                robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+                // Turn off LED for previous grip
+                ledColors_[globalCurrentGrip] = LedStrip::none;
+                // Determine new grip and light corresponding LED
                 int defaultGrip = (2 * currState - 4) / 3;  // Grip 0 for biceps (02), grip 2 for triceps (05)
                 globalCurrentGrip = (globalCurrentGrip == defaultGrip ? defaultGrip + 1 : defaultGrip);
-                currState = 0;
-                currStateDuration = 0;
-                robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-                // Light corresponding LED
                 ledColors_[globalCurrentGrip] = s_gripColors[globalCurrentGrip];
+                // Reset state
+                currState = 0;
+                currStateDuration_ = 0;
             } else {
-                currStateDuration++;
+                currStateDuration_++;
             }
             break;
         case 03: case 06:  // Third release ongoing (03 biceps, 06 triceps)
-            if (currStateDuration > releaseMaxDuration) {  // Not followed by fourth contraction
-                currState = 0;
+            if (currStateDuration_ > releaseMaxDuration) {  // Not followed by fourth contraction
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
                 // Light corresponding LED: 4 for biceps, 5 for triceps
-                ledColors_[(currState == 03 ? 4 : 5)] = LedStrip::red;
-                std::this_thread::sleep_for(std::chrono::milliseconds(500));
+                int currLed = (currState == 03 ? 4 : 5);
+                ledColors_[currLed] = LedStrip::red;
+                std::this_thread::sleep_for(std::chrono::milliseconds(800));
+                ledColors_[currLed] = LedStrip::none;
+                // Reset state
+                currState = 0;
+                currStateDuration_ = 0;
             } else {
-                currStateDuration++;
+                currStateDuration_++;
             }
             break;
         default:
@@ -310,13 +305,16 @@ void TrainingBox::promptRandomElectrode()
     static int targetMuscleSite;           // Which muscle site the user is prompted to contract
     static int contractedMuscleSite = -1;  // Which site is actually contracted
 
+    // Reset LED strip
+    std::fill(ledColors_.begin(), ledColors_.end(), LedStrip::none);
+
     if (needNewPrompt_) {
         // Select random electrode
         srand(std::time(nullptr));
         targetMuscleSite = rand() % 6;
         // Reset state
         needNewPrompt_ = false;
-        currStateDuration = 0;
+        currStateDuration_ = 0;
         contractedMuscleSite = -1;
 
         // Audio instruction indicating target muscle site
@@ -327,15 +325,20 @@ void TrainingBox::promptRandomElectrode()
     } else {
         contractedMuscleSite = detectContractedSite();
         if (contractedMuscleSite == targetMuscleSite) {  // Correct site
-            ledColors_[targetMuscleSite] = LedStrip::green;
-            currStateDuration++;
-            if (currStateDuration > c_contractMinDuration) {
+            currStateDuration_++;
+            if (currStateDuration_ < c_contractMinDuration) {
+                ledColors_[contractedMuscleSite] = LedStrip::green;
+            } else {  // Contraction was held for enough time
+                ledColors_[contractedMuscleSite] = LedStrip::blue;
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+                 std::this_thread::sleep_for(std::chrono::milliseconds(800));
+                ledColors_[targetMuscleSite] = LedStrip::none;
+                // Move on to new prompt
                 needNewPrompt_ = true;
-                currStateDuration = 0;
+                currStateDuration_ = 0;
             }
         } else {  // Incorrect site
-            currStateDuration = 0;
+            currStateDuration_ = 0;
             ledColors_[targetMuscleSite] = LedStrip::red;
             if (contractedMuscleSite > -1)
                 ledColors_[contractedMuscleSite] = LedStrip::yellow;
@@ -345,7 +348,7 @@ void TrainingBox::promptRandomElectrode()
 
 void TrainingBox::promptRandomSequence()
 {
-    const int waitDuration = 1000 / 25;
+    const int waitDuration = 800 / 25;
     static bool wait = true;
     // Prompt sequence gets longer as user succeeds
     static int promptLength = 1;
@@ -355,10 +358,12 @@ void TrainingBox::promptRandomSequence()
     static int contractedMuscleSite = -1;
 
     if (wait) {  // Waiting state for LEDs to stay on for a while
-        currStateDuration++;
-        if (currStateDuration == waitDuration) {
+        currStateDuration_++;
+        if (currStateDuration_ == waitDuration) {
             wait = false;
-            currStateDuration = 0;
+            currStateDuration_ = 0;
+            // Reset LED strip
+            std::fill(ledColors_.begin(), ledColors_.end(), LedStrip::none);
         }
     } else {
         if (needNewPrompt_) {  // Renew prompt sequence
@@ -387,18 +392,22 @@ void TrainingBox::promptRandomSequence()
                 }
             }
         } else {  // User tries to reproduce sequence of contractions
+            // Reset LED strip
+            std::fill(ledColors_.begin(), ledColors_.end(), LedStrip::none);
             contractedMuscleSite = detectContractedSite();
             if (contractedMuscleSite == targetSequence_[currPromptItem]) {  // Correct site
-                ledColors_[contractedMuscleSite] = LedStrip::green;
-                currStateDuration++;
-                if (currStateDuration > c_contractMinDuration) {  // Move on to next sequence item
+                currStateDuration_++;
+                if (currStateDuration_ < c_contractMinDuration) {  // Move on to next sequence item
+                    ledColors_[contractedMuscleSite] = LedStrip::green;
+                } else {  // Contraction was held for enough time
+                    ledColors_[contractedMuscleSite] = LedStrip::blue;
                     currPromptItem++;
-                    currStateDuration = 0;
+                    currStateDuration_ = 0;
+                    wait = true;
                     if (currPromptItem < promptLength) {
-                        robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+                        robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ, 800 + contractedMuscleSite * 150);
                     } else {  // Reached end of sequence
                         robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
-                        wait = true;
                         currPromptItem = 0;
                         needNewPrompt_ = true;
                         contractedMuscleSite = -1;
@@ -406,7 +415,7 @@ void TrainingBox::promptRandomSequence()
                     }
                 }
             } else {  // Incorrect site
-                currStateDuration = 0;
+                currStateDuration_ = 0;
                 ledColors_[targetSequence_[currPromptItem]] = LedStrip::red;
                 if (contractedMuscleSite > -1)
                     ledColors_[contractedMuscleSite] = LedStrip::yellow;
@@ -423,30 +432,30 @@ int TrainingBox::detectContractedSite()
 {
     int ret = -1;
 
-    if (emgValues_[2] > emgTh_[2] &&  // EMG2 activation
+    if (emgValues_[2] > Cybathlon::s_emgTh[2] &&  // EMG2 activation
                emgValues_[3] < emgValues_[2] + 500 &&
                emgValues_[4] < emgValues_[2] &&
                emgValues_[5] < emgValues_[2] + 500 ) {
         ret = 5; // Elbow flexion
-    } else if (emgValues_[4] > emgTh_[4] &&  // EMG4 activation
+    } else if (emgValues_[4] > Cybathlon::s_emgTh[4] &&  // EMG4 activation
                emgValues_[2] < emgValues_[4] &&
                emgValues_[3] < emgValues_[4] - 500 &&
                emgValues_[5] < emgValues_[4]) {
         ret = 4; // Elbow extension
-    } else if (emgValues_[5] > emgTh_[5] &&  // EMG5 activation
+    } else if (emgValues_[5] > Cybathlon::s_emgTh[5] &&  // EMG5 activation
                emgValues_[2] < emgValues_[5] &&
                emgValues_[3] < emgValues_[5] + 500 &&
                emgValues_[4] < emgValues_[5]) {
         ret = 2;  // Wrist pronation
-    } else if (emgValues_[3] > emgTh_[3] &&  // EMG3 activation
+    } else if (emgValues_[3] > Cybathlon::s_emgTh[3] &&  // EMG3 activation
                emgValues_[2] < emgValues_[3] &&
                emgValues_[4] < emgValues_[3] &&
                emgValues_[5] < emgValues_[3] - 500) {
         ret = 3;  // Wrist supination
-    } else if (emgValues_[0] > emgTh_[0] &&
+    } else if (emgValues_[0] > Cybathlon::s_emgTh[0] &&  // EMG0 activation
                emgValues_[0] > emgValues_[1]) {
         ret = 0;  // Hand closing
-    } else if (emgValues_[1] > emgTh_[1] &&
+    } else if (emgValues_[1] > Cybathlon::s_emgTh[1] &&  // EMG1 activation
                emgValues_[1] > emgValues_[0]) {
         ret = 1;  // Hand opening
     }
@@ -454,7 +463,7 @@ int TrainingBox::detectContractedSite()
     return ret;
 }
 
-void TrainingBox::readAllADC() //Optimized function to read all 6 electrodes
+void TrainingBox::readAllADC()
 {
     // Set configuration bits
     uint16_t config_global = ADS1015_REG_CONFIG_CQUE_NONE | // Disable the comparator (default val)
@@ -499,7 +508,7 @@ void TrainingBox::readAllADC() //Optimized function to read all 6 electrodes
     emgValues_[3] = robot_->sensors.adc2->readRegister(ADS1015_REG_POINTER_CONVERT);
     emgValues_[5] = robot_->sensors.adc3->readRegister(ADS1015_REG_POINTER_CONVERT);
 
-    for (uint16_t i = 0; i < c_nElectrodes; i++) {
+    for (uint16_t i = 0; i < Cybathlon::c_nElectrodes; i++) {
         if (emgValues_[i] > 60000) {
             emgValues_[i] = 0;
         }

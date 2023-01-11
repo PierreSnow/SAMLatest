@@ -2,15 +2,15 @@
 #include "utils/log/log.h"
 #include <bcm2835.h>
 
-static const uint8_t led_value = 50;
+static const uint8_t ledValue = 50;
 
-LedStrip::color LedStrip::white(led_value, led_value, led_value, 1);
-LedStrip::color LedStrip::red(led_value, 0, 0, 1);
-LedStrip::color LedStrip::red_bright(3 * led_value, 0, 0, 1);
-LedStrip::color LedStrip::green(0, led_value, 0, 1);
-LedStrip::color LedStrip::blue(0, 0, led_value, 1);
-LedStrip::color LedStrip::yellow(2.5 * led_value, led_value, 0, 1);
-LedStrip::color LedStrip::purple(led_value, 0, led_value, 1);
+LedStrip::color LedStrip::white(ledValue, ledValue, ledValue, 1);
+LedStrip::color LedStrip::red(ledValue, 0, 0, 1);
+LedStrip::color LedStrip::red_bright(3 * ledValue, 0, 0, 1);
+LedStrip::color LedStrip::green(0, ledValue, 0, 1);
+LedStrip::color LedStrip::blue(0, 0, ledValue, 1);
+LedStrip::color LedStrip::yellow(2.5 * ledValue, ledValue, 0, 1);
+LedStrip::color LedStrip::purple(ledValue, 0, ledValue, 1);
 LedStrip::color LedStrip::none(0, 0, 0, 0);
 
 LedStrip::LedStrip() : _epos(false)
