@@ -150,15 +150,17 @@ void TrainingBox::loop(double, clock::time_point time)
 
 void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
 {
+    // Max value for LED RGB coordinates
+    const double ledMax = 50.;
+    // Gains for converting EMG intensity into RGB value
+    const double gainBiceps = ledMax / Cybathlon::s_emgTh[0];
+    const double gainTriceps = ledMax / Cybathlon::s_emgTh[1];
     // N.B.: All durations are given in number of timesteps (ms divided by loop period)
     // Valid duration ranges for contraction and release phases
     // Min duration for contraction is already defined as a class constant
     const int contractMaxDuration = 240 / 25;
     const int releaseMinDuration = 80 / 25;
     const int releaseMaxDuration = 320 / 25;
-    // Gains for converting EMG intensity into led value
-    const double gainBiceps = 255. / (2 * Cybathlon::s_emgTh[0]);
-    const double gainTriceps = 255. / (2 * Cybathlon::s_emgTh[1]);
     // Current state in state machine detecting multiple contractions
     static int currState = 0;
     // Index of current grip pattern, from 0 to 3
@@ -171,7 +173,7 @@ void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
     // - Grip 4 - Red
     // - Biceps - Green to blue: contraction gauge. Red: triple contraction
     // - Triceps - Green to blue: contraction gauge. Red: triple contraction
-    double ledValue; // Used to blend blue and green for contraction gauge
+    double ledGreen, ledBlue; // Used to blend blue and green for contraction gauge
 
     // Biceps is contracting
     if (emgBiceps > Cybathlon::s_emgTh[0] && emgBiceps > emgTriceps) {
@@ -198,8 +200,10 @@ void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
             break;
         case 19:  // Held contraction
             // Mock variable-speed hand opening with a progressive change of colors (green to blue)
-            ledValue = std::min(255., gainBiceps * (emgBiceps - Cybathlon::s_emgTh[0]));
-            ledColors_[4] = LedStrip::color(0, 255 - ledValue, ledValue, 0);
+            ledGreen = std::min(ledMax, gainBiceps * (emgBiceps - Cybathlon::s_emgTh[0]));
+            ledBlue = std::max(0., std::min(ledMax, gainBiceps * (3 * Cybathlon::s_emgTh[0] - emgBiceps)));
+            // RGB components are bound between 0 and ledMax for all EMG values over activation threshold
+            ledColors_[4] = LedStrip::color(0, ledGreen, ledBlue, 1);
             break;
         default:
             break;
@@ -228,8 +232,9 @@ void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
             }
             break;
         case 29:  // Held contraction
-            ledValue = std::min(255., gainTriceps * (emgTriceps - Cybathlon::s_emgTh[1]));
-            ledColors_[5] = LedStrip::color(0, 255 - ledValue, ledValue, 0);
+            ledGreen = std::min(ledMax, gainTriceps * (emgTriceps - Cybathlon::s_emgTh[0]));
+            ledBlue = std::max(0., std::min(ledMax, gainTriceps * (3 * Cybathlon::s_emgTh[0] - emgTriceps)));
+            ledColors_[5] = LedStrip::color(0, ledGreen, ledBlue, 1);
         default:
             break;
         }
@@ -302,16 +307,19 @@ void TrainingBox::promptRandomElectrode()
     // 0: Hand closing (EMG0). 1: Hand opening (EMG1).
     // 2: Wrist pronation (EMG5). 3: Wrist supination (EMG3)
     // 4: Elbow extension (EMG4). 5: Elbow flexion (EMG2)
-    static int targetMuscleSite;           // Which muscle site the user is prompted to contract
+    static int targetMuscleSite = 1;       // Which muscle site the user is prompted to contract
     static int contractedMuscleSite = -1;  // Which site is actually contracted
 
     // Reset LED strip
     std::fill(ledColors_.begin(), ledColors_.end(), LedStrip::none);
 
     if (needNewPrompt_) {
-        // Select random electrode
+        // Select at random a target different from previous target
         srand(std::time(nullptr));
-        targetMuscleSite = rand() % 6;
+        int newTarget = rand() % 6;
+        while (newTarget == targetMuscleSite) {
+            newTarget = rand() % 6;
+        }
         // Reset state
         needNewPrompt_ = false;
         currStateDuration_ = 0;
