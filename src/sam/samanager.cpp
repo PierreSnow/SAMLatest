@@ -118,7 +118,7 @@ bool SAManager::autostartItem(bool isStartingPostBoot)
             ret = isStartingPostBoot;
         }
     } else {
-        returnValue_ = (int) isStartingPostBoot;
+        returnValue_ = static_cast<int>(isStartingPostBoot);
         flashLedStrip(isStartingPostBoot ? LedStrip::yellow : LedStrip::green);
         // Stop SAM if starting post-boot but no autostart is expected
         ret = isStartingPostBoot;
@@ -144,6 +144,10 @@ void SAManager::fill_menus()
     buzzer_submenu->add_item("db", "Double Buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ); });
     buzzer_submenu->add_item("tb", "Triple Buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ); });
     _main_menu->add_item(buzzer_submenu);
+
+    if (_robot->user_feedback.leds) {
+        _main_menu->add_item("led", "Change LED color", [this](std::string args) { this->changeLedColorCli(args); });
+    }
 
     if (_robot->sensors.ng_imu) {
         std::shared_ptr<MenuBackend> ngimu_submenu = std::make_shared<MenuBackend>("ngimu", "NGIMU submenu");
@@ -280,4 +284,26 @@ void SAManager::instantiate_controllers()
         _demofds = std::make_unique<DemoFDS>(_robot);
     } catch (std::exception&) {
     }
+}
+
+void SAManager::changeLedColorCli(std::string args)
+{
+    // Parse arguments line
+    bool keepParsing = true;
+    int ledIndex = 0;
+    uint8_t ledValues[3];
+    std::string substring = args;
+    while (keepParsing) {
+        uint32_t nextPos = substring.find_first_of(' ');
+        ledValues[ledIndex] = stoi(substring.substr(0, nextPos));
+        if ((++ledIndex < 3) && (nextPos < substring.size())) {
+            substring = substring.substr(nextPos + 1, std::string::npos);
+        } else {
+            keepParsing = false;
+        }
+    }
+
+    // Update LED color
+    LedStrip::color newColor(ledValues[0], ledValues[1], ledValues[2], 1);
+    _robot->user_feedback.leds->set(newColor, 11);
 }

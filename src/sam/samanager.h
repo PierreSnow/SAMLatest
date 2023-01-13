@@ -45,6 +45,7 @@ private:
     bool autostartItem(bool isStartingPostBoot);
     // void autostart_adc();
     void flashLedStrip(LedStrip::color);
+    void changeLedColorCli(std::string args);
 
     int returnValue_;  // Value returned by SAM on exit
 
