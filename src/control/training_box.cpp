@@ -203,7 +203,7 @@ void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
             ledGreen = std::min(ledMax, gainBiceps * (emgBiceps - Cybathlon::s_emgTh[0]));
             ledBlue = std::max(0., std::min(ledMax, gainBiceps * (3 * Cybathlon::s_emgTh[0] - emgBiceps)));
             // RGB components are bound between 0 and ledMax for all EMG values over activation threshold
-            ledColors_[4] = LedStrip::color(0, ledGreen, ledBlue, 1);
+            ledColors_[4] = LedStrip::color(ledMax, ledGreen, ledBlue, 1);
             break;
         default:
             break;
@@ -234,7 +234,7 @@ void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
         case 29:  // Held contraction
             ledGreen = std::min(ledMax, gainTriceps * (emgTriceps - Cybathlon::s_emgTh[0]));
             ledBlue = std::max(0., std::min(ledMax, gainTriceps * (3 * Cybathlon::s_emgTh[0] - emgTriceps)));
-            ledColors_[5] = LedStrip::color(0, ledGreen, ledBlue, 1);
+            ledColors_[5] = LedStrip::color(ledMax, ledGreen, ledBlue, 1);
         default:
             break;
         }
@@ -242,9 +242,12 @@ void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
     } else if (emgBiceps < Cybathlon::s_emgTh[0] && emgTriceps < Cybathlon::s_emgTh[1]) {
         switch (currState) {
         case 19: case 29:  // Held contraction just stopped
-            currState = 0;  // Go back to neutral state
+            // Turn off corresponding LEDs
+            ledColors_[4] = LedStrip::none;
+            ledColors_[5] = LedStrip::none;
+            // Reset state
+            currState = 0;
             currStateDuration_ = 0;
-            // Corresponding LEDs have already been turned off
             break;
         case 11: case 21: case 12: case 22: case 13: case 23: // Contraction just stopped (first, second or third)
             if (currStateDuration_ < c_contractMinDuration) {  // Contraction was too short
@@ -285,7 +288,7 @@ void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
                 // Light corresponding LED: 4 for biceps, 5 for triceps
                 int currLed = (currState == 03 ? 4 : 5);
-                ledColors_[currLed] = LedStrip::red;
+                ledColors_[currLed] = LedStrip::green;
                 std::this_thread::sleep_for(std::chrono::milliseconds(800));
                 ledColors_[currLed] = LedStrip::none;
                 // Reset state
