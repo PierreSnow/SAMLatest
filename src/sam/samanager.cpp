@@ -288,19 +288,19 @@ void SAManager::instantiate_controllers()
 
 void SAManager::changeLedColorCli(std::string args)
 {
-    // Parse arguments line
+    // Parse line arguments to find three integers
     bool keepParsing = true;
     int ledIndex = 0;
     uint8_t ledValues[4] = "222";  // Equivalent to {50, 50, 50, 0}
     std::string substring = args;
     while (keepParsing) {
-        uint32_t nextPos = substring.find_first_of(' ');
+        uint32_t nextPos = substring.find_first_of(' ');  // Arguments separated by spaces
         try {
             ledValues[ledIndex] = stoi(substring.substr(0, nextPos));
         } catch (std::invalid_argument&) {
             nextPos = std::string::npos;
         }
-
+        // Keep parsing until the third argument or an invalid argument is found
         if ((++ledIndex < 3) && (nextPos < substring.size())) {
             substring = substring.substr(nextPos + 1, std::string::npos);
         } else {

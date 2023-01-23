@@ -2,7 +2,8 @@
 #include "utils/log/log.h"
 #include <iostream>
 
-const char TaskaHand::c_TaskaRight[] = "88:6B:0F:A6:67:E3";
+const char TaskaHand::c_TaskaRight[] = "88:6B:0F:FE:3C:84";  // Replacement hand
+// const char TaskaHand::c_TaskaRight[] = "88:6B:0F:A6:67:E3";
 const char TaskaHand::c_TaskaLeft[] = "88:6B:0F:A6:68:1D";
 
 TaskaHand::TaskaHand()
@@ -80,12 +81,9 @@ void TaskaHand::loop(double, clock::time_point)
         }
 
         if (_cfg.time_limited) {
-
             std::this_thread::sleep_for(std::chrono::microseconds(_cfg.time_contraction_us));
-
             _dac->analogWrite(2, 0);
             _dac->analogWrite(3, 0);
-
             if (_cfg.n_contractions > 1)
                 std::this_thread::sleep_for(std::chrono::microseconds(_cfg.time_between_contractions_us));
         }
@@ -119,7 +117,6 @@ void TaskaHand::makeContraction(CONTRACTION_TYPE contraction_type, int emg, uint
     }
 
     _cfg.n_contractions = 1;
-
     _cfg.time_limited = true;
 
     switch (contraction_type) {
@@ -201,9 +198,9 @@ void TaskaHand::connect(std::string address)
         ans2.push_back(static_cast<uint8_t>(i));
     std::vector<uint8_t> vect{64, 108, 1, 5, 178};
     if (ans2.size() > 0) {
-        if (ans2==vect) {
+        if (ans2 == vect) {
             _connected = true;
-            std::string side = (address[16] == '3' ? "Right" : "Left");
+            std::string side = (address[16] == c_TaskaRight[16] ? "Right" : "Left");
             std::cout << "Taska connected: " << side << std::endl;
         }
     }

@@ -28,7 +28,6 @@ Sensors::Sensors()
         ++cnt;
     } while (!ng_imu && cnt<3);
 
-
     adc0 = Components::make_component<Adafruit_ADS1115>("adc0", "/dev/i2c-1", 0x48);
     adc1 = Components::make_component<Adafruit_ADS1115>("adc1", "/dev/i2c-1", 0x49);
     adc2 = Components::make_component<Adafruit_ADS1115>("adc2", "/dev/i2c-1", 0x4B);
@@ -62,8 +61,9 @@ Joints::Joints()
         hand_taska= Components::make_component<TaskaHand>("taska_hand");
         if (hand_taska) {
             hand_taska->connect(TaskaHand::c_TaskaRight);
-            if (!hand_taska->isconnected())
+            if (!hand_taska->isconnected()) {
                 hand_taska->connect(TaskaHand::c_TaskaLeft);
+            }
         } else {
             hand_rsl = Components::make_component<RSLHand>("rsl_hand");
             // hand_quantum = Components::make_component<QuantumHand>("quantum_hand");

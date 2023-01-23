@@ -41,10 +41,11 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     }
 
     // Double contractions of biceps or triceps switch within the global set of four grips
-    s_gripGlobalSet = {TaskaHand::GRIP::GRIP_CUSTOM1,      // "GOB": Manipulate cups accurately
+    s_gripGlobalSet = {TaskaHand::GRIP::GRIP_CUSTOM1,      // "Gobelet": Manipulate cups accurately
                        TaskaHand::GRIP::GRIP_OPPOSITION,   // Stack cups firmly, grasp and hold crate handle
                        TaskaHand::GRIP::GRIP_CLOSEPINCER,  // Grasp tiny objects
-                       TaskaHand::GRIP::GRIP_CUSTOM4};     // "TRIPOD ALT": Grab bottle by the neck
+                       TaskaHand::GRIP::GRIP_CUSTOM4};     // "TriAlt": Grab bottle by the neck with three fingers
+    // Color code to easily keep track of which grip is currently active
     s_gripColorMap = { {s_gripGlobalSet[0], LedStrip::yellow},
                        {s_gripGlobalSet[1], LedStrip::green},
                        {s_gripGlobalSet[2], LedStrip::blue},
@@ -52,7 +53,7 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     // Each profile is associated with one Cybathlon task and includes two grip patterns
     s_gripProfileBottleCrate = {s_gripGlobalSet[3], s_gripGlobalSet[1]};
     s_gripProfileCupStacking = {s_gripGlobalSet[0], s_gripGlobalSet[1]};
-    s_gripProfileCleanSweep = {s_gripGlobalSet[2], TaskaHand::GRIP::GRIP_KEY};  // Grasp thin objects
+    s_gripProfileCleanSweep = {s_gripGlobalSet[2], TaskaHand::GRIP::GRIP_KEY};  // Grasp thin objects between flat thumb and curled index
 }
 
 Cybathlon::~Cybathlon()
@@ -68,7 +69,7 @@ Cybathlon::~Cybathlon()
 void Cybathlon::cleanup()
 {
     robot_->joints.wrist_pronation->forward(0);
-    robot_->joints.wrist_pronation->set_velocity_safe(0);
+    //robot_->joints.wrist_pronation->set_velocity_safe(0);
     robot_->joints.elbow_flexion->set_velocity_safe(0);
     if (robot_->joints.wrist_flexion) {
         robot_->joints.wrist_flexion->set_velocity_safe(0);
@@ -79,17 +80,20 @@ void Cybathlon::cleanup()
 
 bool Cybathlon::setup()
 {
-    if (robot_->joints.hand_taska->isconnected() == false)
+    if (!robot_->joints.hand_taska->isconnected()) {
         robot_->joints.hand_taska->connect(TaskaHand::c_TaskaRight);
-    if (robot_->joints.elbow_flexion->is_calibrated() == false)
+        if (!robot_->joints.hand_taska->isconnected())
+            robot_->joints.hand_taska->connect(TaskaHand::c_TaskaLeft);
+    }
+    if (!robot_->joints.elbow_flexion->is_calibrated())
         robot_->joints.elbow_flexion->calibrate();
     //robot_->joints.wrist_pronation->set_encoder_position(0);
     //robot_->joints.wrist_pronation->set_calibrated(true);
-    if (robot_->joints.wrist_pronation->is_calibrated() == false) {
+    if (!robot_->joints.wrist_pronation->is_calibrated()) {
         robot_->joints.wrist_pronation->calibrate();
     }
     if (robot_->joints.wrist_flexion) {
-        if (robot_->joints.wrist_flexion->is_calibrated() == false) {
+        if (!robot_->joints.wrist_flexion->is_calibrated()) {
             robot_->joints.wrist_flexion->calibrate();
         }
     }
@@ -123,7 +127,6 @@ void Cybathlon::loop(double dt, clock::time_point time)
     static uint16_t tmpEmg[c_nElectrodes][c_filterOrder + 1] = { {0} };
     static double tmpEmgFilt[c_nElectrodes] = {0.};
     static uint16_t emgFilt[c_nElectrodes] = {0};
-
     static bool b_isElbowMoving = false;
     static bool b_isWristCccActive = false;
 
@@ -175,7 +178,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         emgValues_[2] < emgValues_[4] &&
         emgValues_[3] < emgValues_[4] - 500 &&
         emgValues_[5] < emgValues_[4]) {
-        robot_->joints.elbow_flexion->set_velocity_safe(-30); // Elbow extension
+        robot_->joints.elbow_flexion->set_velocity_safe(-40); // Elbow extension
         b_isElbowMoving = true;
     } else {
         robot_->joints.elbow_flexion->set_velocity_safe(0);
@@ -212,7 +215,12 @@ void Cybathlon::loop(double dt, clock::time_point time)
         } else {
             lawImu_.rotationMatrices(qFA_record);
             lawImu_.controlLawWrist(lambdaW_, thresholdW_ * M_PI / 180);
-            robot_->joints.wrist_pronation->set_velocity_safe(lawImu_.returnWristVel_deg());  // @SM Adjust when motor is replaced
+            double wristVel = lawImu_.returnWristVel_deg();
+            if (wristVel > 0.) {
+                robot_->joints.wrist_pronation->forward(1.4 * wristVel);   // With 6V motor, fastest feed-forward command (127)
+            } else {                                                       // results in rotation speed of about 90°/s
+                robot_->joints.wrist_pronation->backward(1.4 * wristVel);  // So conversion factor is roughly 127 / 90 ~ 1.4
+            }
             if (cntImu_ % 50 == 0) {
                 lawImu_.displayData();
             }
@@ -220,24 +228,22 @@ void Cybathlon::loop(double dt, clock::time_point time)
         cntImu_++;
     // EMG-based wrist control
     } else {
-        if (b_isWristCccActive) {
+        if (b_isWristCccActive) {  // Toggle mode
             robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
             b_isWristCccActive = false;
-            // robot_->user_feedback.leds->set(LedStrip::green, 11);
         }
-
         if (emgValues_[5] > s_emgTh[5] &&  // EMG5 activation
             emgValues_[2] < emgValues_[5] &&
             emgValues_[3] < emgValues_[5] + 500 &&
             emgValues_[4] < emgValues_[5] && !b_isElbowMoving) {
-            robot_->joints.wrist_pronation->forward(127);   // set_velocity_safe(80);
+            robot_->joints.wrist_pronation->forward(100);  // About 70-80°/s
         } else if (emgValues_[3] > s_emgTh[3] &&  // EMG3 activation
             emgValues_[2] < emgValues_[3] &&
             emgValues_[4] < emgValues_[3] &&
             emgValues_[5] < emgValues_[3] - 500 && !b_isElbowMoving) {
-            robot_->joints.wrist_pronation->backward(127);  // @SM Adjust when motor is replaced
+            robot_->joints.wrist_pronation->backward(100);
         } else {
-            robot_->joints.wrist_pronation->set_velocity_safe(0);
+            robot_->joints.wrist_pronation->forward(0);
         }
     }
 
@@ -264,10 +270,10 @@ void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristBu
     const int loopStopTh = 800 / 40;
 
     // Valid duration ranges for contraction and release phases
-    const int contractMinDuration = 80 / 40;   // 50/25
-    const int contractMaxDuration = 240 / 40;  // 200/25
-    const int releaseMinDuration = 80 / 40;    // 50/25
-    const int releaseMaxDuration = 320 / 40;   // 200/25
+    const int contractMinDuration = 80 / 40;   // 50 / 25
+    const int contractMaxDuration = 240 / 40;  // 200 / 25 
+    const int releaseMinDuration = 80 / 40;    // 50 / 25
+    const int releaseMaxDuration = 320 / 40;   // 200 / 25
     // Current state in state machine detecting multiple contractions
     static int currState = 0;
     static int currStateDuration = 0;  // Duration of current state
@@ -298,11 +304,11 @@ void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristBu
             btnPressDuration++;
             if (btnPressDuration == 1) {  // Button press just starting
                 if (wristButtonsLevel > wristButtonsTh3) {         // Red: carry bottles
-                    gripProfile = s_gripProfileBottleCrate;
+                    gripProfile = s_gripProfileBottleCrate;        // First item in profile has color code red
                 } else if (wristButtonsLevel > wristButtonsTh2) {  // White: stack cups
-                    gripProfile = s_gripProfileCupStacking;
+                    gripProfile = s_gripProfileCupStacking;        // First item in profile has color code yellow
                 } else {                                           // Blue: clean sweep
-                    gripProfile = s_gripProfileCleanSweep;
+                    gripProfile = s_gripProfileCleanSweep;         // First item in profile has color code blue
                 }
             } else if (btnPressDuration == loopStopTh) {
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
