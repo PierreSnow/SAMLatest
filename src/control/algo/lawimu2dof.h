@@ -11,24 +11,31 @@ class LawImu2Dof {
 public:
     LawImu2Dof();
     ~LawImu2Dof();
+    void setParams(int lambdaAngToVel, double angThreshold);
     void initialization();
     void initialPositions(Eigen::Quaterniond quatForearm, int initStep, int initBufferSize);
-    void rotationMatrices(Eigen::Quaterniond quatForearm);
-    void controlLawWrist(int lambdaAngToVel, double angThreshold);
+    void computeJointAngles(Eigen::Quaterniond quatForearm);
+    void computeJointVelocities();
+    void computeJointVelocities(double currAngPronoSup);
+    void computeJointVelocities(double currAngPronoSup, double currAngFlexExt);
     void writeDebugData(double debugVals[]);
     void displayData();
-    double getPronoSupVel() { return velPronoSup * 180. / M_PI; }
-    double getFlexExtVel() { return velFlexExt * 180. / M_PI; }
+    double getPronoSupAng() { return angPronoSup_ * 180. / M_PI; }
+    double getFlexExtAng() { return angFlexExt_ * 180. / M_PI; }
+    double getPronoSupVel() { return velPronoSup_ * 180. / M_PI; }
+    double getFlexExtVel() { return velFlexExt_ * 180. / M_PI; }
 
 private:
-    double angPronoSup, angFlexExt;  // Two Euler angles of hand frame, expressed as wrist joint angles
-    double velPronoSup, velFlexExt;  // Corresponding wrist joint velocities
+    int lambdaAngToVel_;   // Gain for converting angles to velocities
+    double angThreshold_;  // Threshold for joint activation [rad]
+    double angPronoSup_, angFlexExt_;  // Two Euler angles of hand frame, expressed as wrist joint angles
+    double velPronoSup_, velFlexExt_;  // Corresponding wrist joint velocities
 
     // Quaternions describing forearm orientation
-    Eigen::Quaternion<double, Eigen::DontAlign> currQuatForearm;   // Current orientation
-    Eigen::Quaternion<double, Eigen::DontAlign> refQuatForearm;    // Reference orientation
-    Eigen::Quaternion<double, Eigen::DontAlign> diffQuatForearm;   // Rotation from reference to current orientation
-    Eigen::Matrix<double, 3, 3, Eigen::DontAlign> diffMatForearm;  // Corresponding rotation matrix
+    Eigen::Quaternion<double, Eigen::DontAlign> currQuatForearm_;   // Current orientation
+    Eigen::Quaternion<double, Eigen::DontAlign> refQuatForearm_;    // Reference orientation
+    Eigen::Quaternion<double, Eigen::DontAlign> diffQuatForearm_;   // Rotation from reference to current orientation
+    Eigen::Matrix<double, 3, 3, Eigen::DontAlign> diffMatForearm_;  // Corresponding rotation matrix
 };
 
 #endif // LAWIMU2DOF_H

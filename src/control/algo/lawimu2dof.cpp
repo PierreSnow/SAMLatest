@@ -12,22 +12,21 @@ LawImu2Dof::~LawImu2Dof()
 {
 }
 
+void LawImu2Dof::setParams(int lambdaAngToVel, double angThreshold)
+{
+    lambdaAngToVel_ = lambdaAngToVel;
+    angThreshold_ = angThreshold;
+}
+
 void LawImu2Dof::initialization()
 {
-    angPronoSup = 0.;
-    velPronoSup = 0.;
-    angFlexExt = 0.;
-    velFlexExt = 0.;
+    angPronoSup_ = 0.;
+    velPronoSup_ = 0.;
+    angFlexExt_ = 0.;
+    velFlexExt_ = 0.;
 
-    refQuatForearm.w() = 0.;
-    refQuatForearm.x() = 0.;
-    refQuatForearm.y() = 0.;
-    refQuatForearm.z() = 0.;
-
-    diffQuatForearm.w() = 0.;
-    diffQuatForearm.x() = 0.;
-    diffQuatForearm.y() = 0.;
-    diffQuatForearm.z() = 0.;
+    refQuatForearm_ = Eigen::Quaterniond(0., 0., 0., 0.);
+    diffQuatForearm_ = Eigen::Quaterniond(0., 0., 0., 0.);
 }
 
 /**
@@ -39,49 +38,29 @@ void LawImu2Dof::initialization()
 void LawImu2Dof::initialPositions(Eigen::Quaterniond quatForearm, int initStep, int initBufferSize)
 {
     if (initStep <= initBufferSize) {
-        refQuatForearm.w() += quatForearm.w();
-        refQuatForearm.x() += quatForearm.x();
-        refQuatForearm.y() += quatForearm.y();
-        refQuatForearm.z() += quatForearm.z();
+        refQuatForearm_.w() += quatForearm.w();
+        refQuatForearm_.x() += quatForearm.x();
+        refQuatForearm_.y() += quatForearm.y();
+        refQuatForearm_.z() += quatForearm.z();
     }
     if (initStep == initBufferSize) {
-        refQuatForearm.w() = refQuatForearm.w() / initBufferSize;
-        refQuatForearm.x() = refQuatForearm.x() / initBufferSize;
-        refQuatForearm.y() = refQuatForearm.y() / initBufferSize;
-        refQuatForearm.z() = refQuatForearm.z() / initBufferSize;
-        refQuatForearm = refQuatForearm.normalized();
+        refQuatForearm_.w() = refQuatForearm_.w() / initBufferSize;
+        refQuatForearm_.x() = refQuatForearm_.x() / initBufferSize;
+        refQuatForearm_.y() = refQuatForearm_.y() / initBufferSize;
+        refQuatForearm_.z() = refQuatForearm_.z() / initBufferSize;
+        refQuatForearm_ = refQuatForearm_.normalized();
     }
 }
 
 /**
- * @brief Compute rotation matrix from reference to current orientation
- * @param quatForearm Forearm quaternion recorded by IMU
+ * @brief Compute joint angles to reproduce current forearm orientation with the two wrist DoFs
+ * @param quatForearm Current forearm quaternion recorded by IMU
  */
-void LawImu2Dof::rotationMatrices(Eigen::Quaterniond quatForearm)
+void LawImu2Dof::computeJointAngles(Eigen::Quaterniond quatForearm)
 {
-    currQuatForearm = quatForearm;
-    diffQuatForearm = refQuatForearm.conjugate() * currQuatForearm.normalized();
-    diffMatForearm = diffQuatForearm.toRotationMatrix();
-}
-
-/**
- * @brief Control law for both wrist joints
- * @param lambdaAngToVel Gain for converting angles to rotation speeds
- * @param angThreshold Threshold for joint activation [rad]
- */
-void LawImu2Dof::controlLawWrist(int lambdaAngToVel, double angThreshold)
-{
-    // @SM check signs of rotation speeds
-    // Prono-supination: rotation around X axis
-    angPronoSup = atan2(- diffMatForearm(1, 2), diffMatForearm(2, 2));
-    double diffPronoSup = std::max(0., abs(angPronoSup) - angThreshold);
-    // Rotation speed shares sign of angle
-    velPronoSup = lambdaAngToVel * copysign(diffPronoSup, angPronoSup);
-
-    // Flexion-extension: rotation around Z axis
-    angFlexExt = atan2(- diffMatForearm(0, 1), diffMatForearm(0, 0));
-    double diffFlexExt = std::max(0., abs(angFlexExt) - angThreshold);
-    velFlexExt = lambdaAngToVel * copysign(diffFlexExt, angFlexExt);
+    currQuatForearm_ = quatForearm;
+    diffQuatForearm_ = refQuatForearm_ * currQuatForearm_.normalized().conjugate();
+    diffMatForearm_ = diffQuatForearm_.toRotationMatrix();
 
     /*
     When the forearm is horizontal and both wrist joints are at a zero angle
@@ -91,18 +70,62 @@ void LawImu2Dof::controlLawWrist(int lambdaAngToVel, double angThreshold)
     * Y pointing left
     * Z pointing upward, vertically
     */
+    // Prono-supination: rotation around X axis
+    angPronoSup_ = atan2(- diffMatForearm_(1, 2), diffMatForearm_(2, 2));
+    // Flexion-extension: rotation around Z axis
+    angFlexExt_ = atan2(- diffMatForearm_(0, 1), diffMatForearm_(0, 0));
+}
+
+/**
+ * @brief Compute joint velocities to achieve CCC in a naive way: apply a gain to each joint angle independently
+ */
+void LawImu2Dof::computeJointVelocities()
+{
+    // Magnitude after applying threshold
+    double thPronoSup = std::max(0., abs(angPronoSup_) - angThreshold_);
+    // Rotation speed shares sign of angle by convention
+    velPronoSup_ = lambdaAngToVel_ * copysign(thPronoSup, angPronoSup_);
+
+    double thFlexExt = std::max(0., abs(angFlexExt_) - angThreshold_);
+    velFlexExt_ = lambdaAngToVel_ * copysign(thFlexExt, angFlexExt_);
+}
+
+/**
+ * @brief Compute joint velocities to achieve CCC, with first DoF's position taken into account when driving second DoF
+ */
+void LawImu2Dof::computeJointVelocities(double currAngPronoSup)
+{
+    double thPronoSup = std::max(0., abs(angPronoSup_) - angThreshold_);
+    velPronoSup_ = lambdaAngToVel_ * copysign(thPronoSup, angPronoSup_);
+
+    double thFlexExt = std::max(0., abs(angFlexExt_) - angThreshold_);
+    velFlexExt_ = lambdaAngToVel_ * copysign(thFlexExt, angFlexExt_) * cos(currAngPronoSup);
+}
+
+/**
+ * @brief Compute joint velocities with proportional control, where the error is the difference between goal and current joint angles
+ */
+void LawImu2Dof::computeJointVelocities(double currAngPronoSup, double currAngFlexExt)
+{
+    double diffPronoSup = angPronoSup_ - currAngPronoSup;
+    double thPronoSup = std::max(0., abs(diffPronoSup) - angThreshold_);
+    velPronoSup_ = lambdaAngToVel_ * copysign(thPronoSup, diffPronoSup);
+
+    double diffFlexExt = angFlexExt_ - currAngFlexExt;
+    double thFlexExt = std::max(0., abs(diffFlexExt) - angThreshold_);
+    velFlexExt_ = lambdaAngToVel_ * copysign(thFlexExt, diffFlexExt);
 }
 
 void LawImu2Dof::writeDebugData(double debugVals[])
 {
-    debugVals[0] = angPronoSup;
-    debugVals[1] = angFlexExt;
-    debugVals[2] = velPronoSup;
-    debugVals[3] = velFlexExt;
+    debugVals[0] = angPronoSup_;
+    debugVals[1] = angFlexExt_;
+    debugVals[2] = velPronoSup_;
+    debugVals[3] = velFlexExt_;
 }
 
 void LawImu2Dof::displayData()
 {
-    debug() << "Angles [°] - PronoSup: " << (angPronoSup * 180 / M_PI) << " -- FlexExt: " << (angFlexExt * 180 / M_PI) << "\r\n";
-    debug() << "Velocities [°/s] - PronoSup: " << (velPronoSup * 180 / M_PI) << " -- FlexExt: " << (velFlexExt * 180 / M_PI) << "\r\n";
+    debug() << "Angles [°] - PronoSup: " << (angPronoSup_ * 180 / M_PI) << " | FlexExt: " << (angFlexExt_ * 180 / M_PI) << "\r\n";
+    debug() << "Velocities [°/s] - PronoSup: " << (velPronoSup_ * 180 / M_PI) << " | FlexExt: " << (velFlexExt_ * 180 / M_PI) << "\r\n";
 }

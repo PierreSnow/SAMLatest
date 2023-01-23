@@ -15,6 +15,8 @@ public:
     ~DemoFDS() override;
 
 private:
+    // Conversion factors to get angular positions in rad from encoder outputs
+    static constexpr double c_encoderPronoSupGain = 1000. * 180. / M_PI, c_encoderFlexExtGain = 8500. * 180. / M_PI;
     // Toggling active joint is done by pressing both buttons (copress) for 10 consecutive timesteps
     static const int c_nPrevCopress = 15;  // How many previous timesteps to consider for copress detection
     // Colors for indicating current mode with LED strip 
@@ -39,7 +41,7 @@ private:
     bool b_isImuMode_;  // Whether IMU mode is running (false means push-button mode)
     int cnt_;           // Initialization counter for reference frame calibration
     LawImu2Dof lawImu_;
-    double lambdaLawImu_;
+    int lambdaLawImu_;
     double threshLawImu_;
 
     // Which joint to put in motion

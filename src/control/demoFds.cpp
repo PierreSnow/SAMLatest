@@ -6,12 +6,12 @@
 #include <list>
 #include <numeric>
 
-LedStrip::color DemoFDS::s_imuModeColor, DemoFDS::s_pbModeColor;
+LedStrip::color DemoFDS::s_imuModeColor = LedStrip::red, DemoFDS::s_pbModeColor = LedStrip::green;
 
 DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Demo FDS", 0.01)
     , robot_(robot)
-    , lambdaLawImu_(5)
+    , lambdaLawImu_(3)
     , threshLawImu_(4. * M_PI / 180.)
     , pinRight_(19, GPIO::DIR_INPUT,GPIO::PULL_UP)  // Replace btn1,
     , pinLeft_(6, GPIO::DIR_INPUT,GPIO::PULL_UP)    // btn2 and
@@ -30,7 +30,7 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
         _menu->add_item(robot_->joints.wrist_flexion->menu());
     }
 
-    s_imuModeColor = LedStrip::red, s_pbModeColor = LedStrip::green;
+    lawImu_.setParams(lambdaLawImu_, threshLawImu_);
 }
 
 DemoFDS::~DemoFDS()
@@ -41,8 +41,8 @@ DemoFDS::~DemoFDS()
 bool DemoFDS::setup()
 {
     auto robot = robot_;
-    wristActions_ = { [robot]() { robot->joints.wrist_pronation->set_velocity_safe(50); },   // Turn right
-                      [robot]() { robot->joints.wrist_pronation->set_velocity_safe(-50); },  // Turn left
+    wristActions_ = { [robot]() { robot->joints.wrist_pronation->set_velocity_safe(60); },   // Turn right (supination)
+                      [robot]() { robot->joints.wrist_pronation->set_velocity_safe(-60); },  // Turn left (pronation)
                       [robot]() { robot->joints.wrist_pronation->set_velocity_safe(0); } };  // Stop
     handActions_ = { [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4); },  // Open
                      [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4); },  // Close
@@ -70,7 +70,8 @@ bool DemoFDS::setup()
 
 void DemoFDS::cleanup()
 {
-    wristActions_[2]();  // Stop both actuators for safety
+    // Stop all actuators
+    wristActions_[2]();
     handActions_[2]();
     if (robot_->joints.wrist_flexion) {
         robot_->joints.wrist_flexion->set_velocity_safe(0);
@@ -82,10 +83,10 @@ void DemoFDS::loop(double dt, clock::time_point time)
 {
     static int prevModeValue = b_isImuMode_;
 
-    if (cnt_ % 50 == 0) {  // Periodically output elapsed time in ms
+    /*if (cnt_ % 50 == 0) {  // Periodically output elapsed time in ms
         double timeWithDelta = (time - startTime_).count() / 1000000.;
         std::cout << timeWithDelta << std::endl;
-    }
+    }*/
 
     // Read pin value to check if mode has been toggled
     int modeValue = pinMode_;
@@ -186,34 +187,27 @@ void DemoFDS::actionLoopImu()
         lawImu_.initialPositions(quatRecord, cnt_, bufferSizeImu);
         // Reference frame will be computed as average of stored orientations
     } else {
+        // Read current angular positions of wrist DoFs
+        double currPronoSupPos = robot_->joints.wrist_pronation->read_encoder_position() / c_encoderPronoSupGain;
+        // double currFlexExtPos = robot_->joints.wrist_flexion->read_encoder_position() / c_encoderFlexExtGain;
         // Compute angular velocities to compensate measured IMU orientation offset
-        lawImu_.rotationMatrices(quatRecord);
-        lawImu_.controlLawWrist(lambdaLawImu_, threshLawImu_);
+        lawImu_.computeJointAngles(quatRecord);
+        lawImu_.computeJointVelocities(currPronoSupPos);
         double pronoSupVel = lawImu_.getPronoSupVel(), flexVel = lawImu_.getFlexExtVel();
 
         // Operate wrist pronation accordingly
-        if (pronoSupVel == 0.) {
-            robot_->joints.wrist_pronation->forward(0);
-        } else if (pronoSupVel > 0.) {
-            robot_->joints.wrist_pronation->forward(0.2 * pronoSupVel);
-        } else {
-            robot_->joints.wrist_pronation->backward(-0.2 * pronoSupVel);
-        }
+        robot_->joints.wrist_pronation->set_velocity_safe(pronoSupVel);
         // Then wrist flexion if applicable
         if (robot_->joints.wrist_flexion) {
-            if (flexVel == 0.) {
-                robot_->joints.wrist_flexion->set_velocity_safe(0);
-            } else{
-                robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
-            }
+            robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
         }
 
         // In parallel, operate hand with buttons
         int rightPbValue = pinRight_, leftPbValue = pinLeft_;
         driveJoint(rightPbValue, leftPbValue, handActions_);
 
-        if (cnt_ % 50 == 0) {  // Periodically output elapsed time in ms
-            std::cout << pronoSupVel << " | " << flexVel << std::endl;
+        if (cnt_ % 20 == 0) {
+            std::cout << lawImu_.getPronoSupAng() << "\t" << lawImu_.getFlexExtAng() << std::endl;
         }
     }
 }
@@ -241,8 +235,12 @@ void DemoFDS::displayPin()
 
 void DemoFDS::resetBeforeToggle()
 {
-    wristActions_[2]();  // Stop both actuators for safety
+    // Stop all actuators for safety
+    wristActions_[2]();
     handActions_[2]();
+    if (robot_->joints.wrist_flexion) {
+        robot_->joints.wrist_flexion->set_velocity_safe(0);
+    }
     cnt_ = 0;  // Reset reference frame initialization counter
     // Indicate toggle detection 
     robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
