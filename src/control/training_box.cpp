@@ -1,6 +1,5 @@
 #include "training_box.h"
 #include "ui/visual/ledstrip.h"
-#include <random>
 #include <iostream>
 #include <filesystem>
 #include <algorithm>
@@ -26,6 +25,12 @@ TrainingBox::TrainingBox(std::shared_ptr<SAM::Components> robot)
                                "poignet_gauche",
                                "etendre_coude",
                                "plier_coude"};
+
+    // Prepare random number generation
+    std::random_device rngSeed;
+    const u_int32_t seed = rngSeed();
+    randNumGen_ = std::mt19937(seed);
+    getRandTarget_ = std::uniform_int_distribution<u_int32_t>(0, Cybathlon::c_nElectrodes - 1);
 }
 
 TrainingBox::~TrainingBox()
@@ -50,11 +55,17 @@ bool TrainingBox::setup()
         return false;
     }
 
-    ledColors_ = std::vector<LedStrip::color>(11, LedStrip::none);
-    robot_->user_feedback.leds->set(LedStrip::none, 11);
+    // Index of current grip pattern, from 0 to 3
+    globalCurrentGrip_ = 0;  // First grip is default
+
+    ledColors_ = std::vector<LedStrip::color>(6, LedStrip::none);
+    ledColors_[0] = s_gripColors[0];  // Training box starts in state machine mode
+    robot_->user_feedback.leds->set(ledColors_);
+
     for (uint16_t i = 0; i < Cybathlon::c_nElectrodes; i++) {
         emgValues_[i] = 0;
     }
+
     start_ = 1;
     startTime_ = clock::now(); 
     return true;
@@ -62,7 +73,7 @@ bool TrainingBox::setup()
 
 void TrainingBox::cleanup()
 {
-    robot_->user_feedback.leds->set(LedStrip::white, 11);
+    robot_->user_feedback.leds->set(LedStrip::white, 6);
     start_ = 1;
 }
 
@@ -107,7 +118,7 @@ void TrainingBox::loop(double, clock::time_point time)
     if (publishEmg) {
         for (uint16_t i = 0; i < Cybathlon::c_nElectrodes; i++) {
             _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
-            //std::cout << _electrodes[i] << "\t";
+            //std::cout << emgValues_[i] << "\t";
         }
         //std::cout << std::endl;
     }
@@ -116,16 +127,20 @@ void TrainingBox::loop(double, clock::time_point time)
     if (start_) {
         start_ = false;
         currStateDuration_ = 0;
-        needNewPrompt_ = true;
-        targetSequence_.clear();
     }
 
     btnPress = robot_->btn1;
     if (!btnPress && prevBtnPress) {  // Change mode on button release
         mode = (mode + 1) % 3;
         currStateDuration_ = 0;
-        needNewPrompt_ = true;
-        targetSequence_.clear();
+        std::fill(ledColors_.begin(), ledColors_.end(), LedStrip::none);
+        if (mode == 0) {
+            globalCurrentGrip_ = 0;           // Reset current grip and
+            ledColors_[0] = s_gripColors[0];  // correspondind LED
+        } else {
+            needNewPrompt_ = true;
+            targetSequence_.clear();
+        }
     }
     prevBtnPress = btnPress;  // Update short-term memory
 
@@ -151,7 +166,7 @@ void TrainingBox::loop(double, clock::time_point time)
 void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
 {
     // Max value for LED RGB coordinates
-    const double ledMax = 50.;
+    const double ledMax = 60.;
     // Gains for converting EMG intensity into RGB value
     const double gainBiceps = ledMax / Cybathlon::s_emgTh[0];
     const double gainTriceps = ledMax / Cybathlon::s_emgTh[1];
@@ -163,8 +178,6 @@ void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
     const int releaseMaxDuration = 320 / 25;
     // Current state in state machine detecting multiple contractions
     static int currState = 0;
-    // Index of current grip pattern, from 0 to 3
-    static int globalCurrentGrip = 0;
 
     // Different labels for LEDs in this mode:
     // - Grip 1 - Yellow
@@ -271,11 +284,11 @@ void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
             if (currStateDuration_ > releaseMaxDuration) {  // Not followed by third contraction
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
                 // Turn off LED for previous grip
-                ledColors_[globalCurrentGrip] = LedStrip::none;
+                ledColors_[globalCurrentGrip_] = LedStrip::none;
                 // Determine new grip and light corresponding LED
                 int defaultGrip = (2 * currState - 4) / 3;  // Grip 0 for biceps (02), grip 2 for triceps (05)
-                globalCurrentGrip = (globalCurrentGrip == defaultGrip ? defaultGrip + 1 : defaultGrip);
-                ledColors_[globalCurrentGrip] = s_gripColors[globalCurrentGrip];
+                globalCurrentGrip_ = (globalCurrentGrip_ == defaultGrip ? defaultGrip + 1 : defaultGrip);
+                ledColors_[globalCurrentGrip_] = s_gripColors[globalCurrentGrip_];
                 // Reset state
                 currState = 0;
                 currStateDuration_ = 0;
@@ -289,6 +302,7 @@ void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
                 // Light corresponding LED: 4 for biceps, 5 for triceps
                 int currLed = (currState == 03 ? 4 : 5);
                 ledColors_[currLed] = LedStrip::green;
+                robot_->user_feedback.leds->set(ledColors_);
                 std::this_thread::sleep_for(std::chrono::milliseconds(800));
                 ledColors_[currLed] = LedStrip::none;
                 // Reset state
@@ -310,7 +324,7 @@ void TrainingBox::promptRandomElectrode()
     // 0: Hand closing (EMG0). 1: Hand opening (EMG1).
     // 2: Wrist pronation (EMG5). 3: Wrist supination (EMG3)
     // 4: Elbow extension (EMG4). 5: Elbow flexion (EMG2)
-    static int targetMuscleSite = 1;       // Which muscle site the user is prompted to contract
+    static int targetMuscleSite = -1;      // Which muscle site the user is prompted to contract
     static int contractedMuscleSite = -1;  // Which site is actually contracted
 
     // Reset LED strip
@@ -318,24 +332,25 @@ void TrainingBox::promptRandomElectrode()
 
     if (needNewPrompt_) {
         // Select at random a target different from previous target
-        srand(std::time(nullptr));
-        int newTarget = rand() % 6;
+        int newTarget = getRandTarget_(randNumGen_);
         while (newTarget == targetMuscleSite) {
-            newTarget = rand() % 6;
+            newTarget = getRandTarget_(randNumGen_);
         }
+        targetMuscleSite = newTarget;
         // Reset state
         needNewPrompt_ = false;
         currStateDuration_ = 0;
         contractedMuscleSite = -1;
 
-        // Audio instruction indicating target muscle site
+        // Play audio instruction indicating target muscle site
         std::string audioCmd = ("aplay -q sounds/" +
                                 s_instructionAudioFiles[targetMuscleSite] +
                                 ".wav");
         system(audioCmd.c_str());
     } else {
         contractedMuscleSite = detectContractedSite();
-        if (contractedMuscleSite == targetMuscleSite) {  // Correct site
+        // Correct site
+        if (contractedMuscleSite == targetMuscleSite) {
             currStateDuration_++;
             if (currStateDuration_ < c_contractMinDuration) {
                 ledColors_[contractedMuscleSite] = LedStrip::green;
@@ -359,11 +374,11 @@ void TrainingBox::promptRandomElectrode()
 
 void TrainingBox::promptRandomSequence()
 {
-    const int waitDuration = 800 / 25;
+    const int waitDuration = 1000 / 25;
     static bool wait = true;
     // Prompt sequence gets longer as user succeeds
     static int promptLength = 1;
-    // Index of prompt item to show or to contract
+    // Index of prompt item to show or contract
     static int currPromptItem = 0;
     // Which muscle site is actually contracted
     static int contractedMuscleSite = -1;
@@ -373,30 +388,30 @@ void TrainingBox::promptRandomSequence()
         if (currStateDuration_ == waitDuration) {
             wait = false;
             currStateDuration_ = 0;
-            // Reset LED strip
+            // Reset LED strip before moving on
             std::fill(ledColors_.begin(), ledColors_.end(), LedStrip::none);
         }
     } else {
         if (needNewPrompt_) {  // Renew prompt sequence
-            if (targetSequence_.size() == 0) {  // Generate items first
-                srand(std::time(nullptr));
+            if (targetSequence_.size() == 0) {  // First, generate prompt items
                 for (int i = 0; i < promptLength; i++) {
-                    int nextPromptItem = rand() % 6;
+                    int nextPrompt = getRandTarget_(randNumGen_);
                     if (i > 0) {
-                        while (nextPromptItem == targetSequence_[i - 1]) {
-                            nextPromptItem = rand() % 6;
+                        while (nextPrompt == targetSequence_[i - 1]) {
+                            nextPrompt = getRandTarget_(randNumGen_);
                         }
                     }
-                    targetSequence_.push_back(nextPromptItem);
+                    targetSequence_.push_back(nextPrompt);
                 }
+                currPromptItem = 0;
                 wait = true;
             } else {  // Then, show new sequence with LEDs and sounds
                 int currLed = targetSequence_[currPromptItem];
                 ledColors_[currLed] = LedStrip::blue;
-                robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ, 800 + currLed * 150);
+                robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ, 1000 + currLed * 150);
                 currPromptItem++;
                 wait = true;
-                if (currPromptItem < promptLength) {
+                if (currPromptItem == promptLength) {
                     currPromptItem = 0;
                     needNewPrompt_ = false;
                     contractedMuscleSite = -1;
@@ -406,17 +421,18 @@ void TrainingBox::promptRandomSequence()
             // Reset LED strip
             std::fill(ledColors_.begin(), ledColors_.end(), LedStrip::none);
             contractedMuscleSite = detectContractedSite();
-            if (contractedMuscleSite == targetSequence_[currPromptItem]) {  // Correct site
+            // Correct site
+            if (contractedMuscleSite == targetSequence_[currPromptItem]) {
                 currStateDuration_++;
-                if (currStateDuration_ < c_contractMinDuration) {  // Move on to next sequence item
+                if (currStateDuration_ < c_contractMinDuration) {
                     ledColors_[contractedMuscleSite] = LedStrip::green;
                 } else {  // Contraction was held for enough time
                     ledColors_[contractedMuscleSite] = LedStrip::blue;
-                    currPromptItem++;
+                    currPromptItem++;  // Move on to next sequence item
                     currStateDuration_ = 0;
                     wait = true;
                     if (currPromptItem < promptLength) {
-                        robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ, 800 + contractedMuscleSite * 150);
+                        robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ, 1000 + contractedMuscleSite * 150);
                     } else {  // Reached end of sequence
                         robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
                         currPromptItem = 0;
@@ -428,12 +444,13 @@ void TrainingBox::promptRandomSequence()
             } else {  // Incorrect site
                 currStateDuration_ = 0;
                 ledColors_[targetSequence_[currPromptItem]] = LedStrip::red;
-                if (contractedMuscleSite > -1)
+                if (contractedMuscleSite > -1) {
                     ledColors_[contractedMuscleSite] = LedStrip::yellow;
-                // Reset current attempt to reproduce sequence
-                robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ, 500);
-                wait = true;
-                currPromptItem = 0;
+                    // Reset current attempt to reproduce sequence
+                    robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ, 600);
+                    wait = true;
+                    currPromptItem = 0;
+                }
             }
         }
     }

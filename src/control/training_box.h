@@ -6,6 +6,7 @@
 #include "utils/interfaces/mqtt_user.h"
 #include "utils/threaded_loop.h"
 #include <fstream>
+#include <random>
 
 class TrainingBox : public ThreadedLoop, public MqttUser {
 public:
@@ -34,8 +35,12 @@ private:
 
     uint16_t emgValues_[Cybathlon::c_nElectrodes];
 
-    // For prompt modes
     int currStateDuration_;
+    // For hand state machine mode
+    int globalCurrentGrip_;
+    // For prompt modes
+    std::mt19937 randNumGen_;
+    std::uniform_int_distribution<u_int32_t> getRandTarget_;
     bool needNewPrompt_;
     std::vector<int> targetSequence_;
 
