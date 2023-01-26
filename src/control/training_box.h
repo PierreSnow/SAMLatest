@@ -18,7 +18,7 @@ public:
     void cleanup() override;
 
 private:
-    static const int c_contractMinDuration = 80 / 25;
+    static const int c_contractMinDuration = 80 / 40;
     static std::array<std::string, 6> s_instructionAudioFiles;
     static std::array<LedStrip::color, 4> s_gripColors;
 

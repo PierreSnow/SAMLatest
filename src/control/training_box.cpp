@@ -8,7 +8,7 @@ std::array<std::string, 6> TrainingBox::s_instructionAudioFiles;
 std::array<LedStrip::color, 4> TrainingBox::s_gripColors;
 
 TrainingBox::TrainingBox(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("Training Box", .025)
+    : ThreadedLoop("Training Box", 0.04)
     , robot_(robot)
 {
     _menu->set_description("Training Box");
@@ -133,10 +133,11 @@ void TrainingBox::loop(double, clock::time_point time)
     if (!btnPress && prevBtnPress) {  // Change mode on button release
         mode = (mode + 1) % 3;
         currStateDuration_ = 0;
+        // Reset LEDs
         std::fill(ledColors_.begin(), ledColors_.end(), LedStrip::none);
         if (mode == 0) {
             globalCurrentGrip_ = 0;           // Reset current grip and
-            ledColors_[0] = s_gripColors[0];  // correspondind LED
+            ledColors_[0] = s_gripColors[0];  // light correspondind LED
         } else {
             needNewPrompt_ = true;
             targetSequence_.clear();
@@ -173,9 +174,9 @@ void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
     // N.B.: All durations are given in number of timesteps (ms divided by loop period)
     // Valid duration ranges for contraction and release phases
     // Min duration for contraction is already defined as a class constant
-    const int contractMaxDuration = 240 / 25;
-    const int releaseMinDuration = 80 / 25;
-    const int releaseMaxDuration = 320 / 25;
+    const int contractMaxDuration = 240 / 40;
+    const int releaseMinDuration = 80 / 40;
+    const int releaseMaxDuration = 320 / 40;
     // Current state in state machine detecting multiple contractions
     static int currState = 0;
 
@@ -337,6 +338,9 @@ void TrainingBox::promptRandomElectrode()
             newTarget = getRandTarget_(randNumGen_);
         }
         targetMuscleSite = newTarget;
+        // Light corresponding LED
+        ledColors_[targetMuscleSite] = LedStrip::purple;
+        robot_->user_feedback.leds->set(ledColors_);
         // Reset state
         needNewPrompt_ = false;
         currStateDuration_ = 0;
@@ -374,9 +378,9 @@ void TrainingBox::promptRandomElectrode()
 
 void TrainingBox::promptRandomSequence()
 {
-    const int waitDuration = 1000 / 25;
-    static bool wait = true;
-    // Prompt sequence gets longer as user succeeds
+    const int waitDuration = 1000 / 40;
+    static bool wait = false;
+    // Length of current prompt sequence, will get longer as user succeeds
     static int promptLength = 1;
     // Index of prompt item to show or contract
     static int currPromptItem = 0;
@@ -385,7 +389,7 @@ void TrainingBox::promptRandomSequence()
 
     if (wait) {  // Waiting state for LEDs to stay on for a while
         currStateDuration_++;
-        if (currStateDuration_ == waitDuration) {
+        if (currStateDuration_ == waitDuration) {  // End of waiting period
             wait = false;
             currStateDuration_ = 0;
             // Reset LED strip before moving on
@@ -407,14 +411,13 @@ void TrainingBox::promptRandomSequence()
                 wait = true;
             } else {  // Then, show new sequence with LEDs and sounds
                 int currLed = targetSequence_[currPromptItem];
-                ledColors_[currLed] = LedStrip::blue;
+                ledColors_[currLed] = LedStrip::purple;
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ, 1000 + currLed * 150);
                 currPromptItem++;
                 wait = true;
                 if (currPromptItem == promptLength) {
                     currPromptItem = 0;
                     needNewPrompt_ = false;
-                    contractedMuscleSite = -1;
                 }
             }
         } else {  // User tries to reproduce sequence of contractions
@@ -435,10 +438,10 @@ void TrainingBox::promptRandomSequence()
                         robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ, 1000 + contractedMuscleSite * 150);
                     } else {  // Reached end of sequence
                         robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
-                        currPromptItem = 0;
+                        promptLength++;  // Move on to longer prompt sequence
                         needNewPrompt_ = true;
-                        contractedMuscleSite = -1;
                         targetSequence_.clear();
+                        currPromptItem = 0;
                     }
                 }
             } else {  // Incorrect site

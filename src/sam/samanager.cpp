@@ -24,7 +24,7 @@ SAManager::~SAManager()
 {
     _menu_mqtt_binding->show_message("Exited gracefully.");
     if (_robot->user_feedback.leds)
-        _robot->user_feedback.leds->set(LedStrip::none, 11);
+        _robot->user_feedback.leds->set(LedStrip::none, 10);
     _robot->mosfet_gpio = false;
     //    if (_robot->joints.elbow_flexion) {
     //        _robot->joints.elbow_flexion->move_to(0, 20);
@@ -64,7 +64,7 @@ void SAManager::run(bool startPostBoot)
             _robot->joints.shoulder_medial_rotation->forward(0);
 
         if (_robot->user_feedback.leds)
-            _robot->user_feedback.leds->set(LedStrip::white, 11);
+            _robot->user_feedback.leds->set(LedStrip::white, 10);
 
         _robot->mosfet_gpio = true;
 
@@ -131,9 +131,9 @@ void SAManager::flashLedStrip(LedStrip::color col)
 {
     if (_robot->user_feedback.leds)
     {
-        _robot->user_feedback.leds->set(col, 11);
+        _robot->user_feedback.leds->set(col, 10);
         std::this_thread::sleep_for(std::chrono::milliseconds(500));
-        _robot->user_feedback.leds->set(LedStrip::white, 11);
+        _robot->user_feedback.leds->set(LedStrip::white, 10);
     }
 }
 
@@ -310,5 +310,5 @@ void SAManager::changeLedColorCli(std::string args)
 
     // Update LED color
     LedStrip::color newColor(ledValues[0], ledValues[1], ledValues[2], 1);
-    _robot->user_feedback.leds->set(newColor, 11);
+    _robot->user_feedback.leds->set(newColor, 10);
 }
