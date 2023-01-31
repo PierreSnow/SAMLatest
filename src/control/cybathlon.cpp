@@ -36,7 +36,7 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
         _menu->add_item(robot_->joints.wrist_flexion->menu());
     }
 
-    for (uint16_t i = 0; i < c_nElectrodes; i++) {
+    for (int i = 0; i < c_nElectrodes; i++) {
         emgValues_[i] = 0;
     }
 
@@ -74,7 +74,7 @@ void Cybathlon::cleanup()
     if (robot_->joints.wrist_flexion) {
         robot_->joints.wrist_flexion->set_velocity_safe(0);
     }
-    robot_->user_feedback.leds->set(LedStrip::white, 11);
+    robot_->user_feedback.leds->set(LedStrip::white, 10);
     file_.close();
 }
 
@@ -104,16 +104,17 @@ bool Cybathlon::setup()
 
     // Record myo data in txt file
     std::string filename("myo_cybathlon");
-    std::string suffix;
-    int cntfile_ = 0;
     std::string extension(".txt");
+    std::string suffix, path;
+    int cntfile_ = 0;
     do {
         ++cntfile_;
         suffix = "_" + std::to_string(cntfile_);
-    } while (std::filesystem::exists(filename + suffix + extension));
-    file_ = std::ofstream(filename + suffix + extension);
+        path = filename + suffix + extension;
+    } while (std::filesystem::exists(path));
+    file_ = std::ofstream(path);
     if (!file_.good()) {
-        critical() << "Failed to open" << (filename + suffix + extension);
+        critical() << "Failed to open" << (path);
         return false;
     }
 
@@ -153,7 +154,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         }
     }
     // Publish EMG values with MQTT
-    for (uint16_t i = 0; i < c_nElectrodes; i++) {
+    for (int i = 0; i < c_nElectrodes; i++) {
         _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
         std::cout << emgValues_[i] << "\t";
     }
@@ -194,7 +195,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
             cntImu_ = 0;  // Initialize counter for CCC
             robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
             b_isWristCccActive = true;
-            // robot_->user_feedback.leds->set(LedStrip::red, 11);
+            // robot_->user_feedback.leds->set(LedStrip::red, 10);
         }
 
         int initcntImu_ = 10;
@@ -468,7 +469,7 @@ void Cybathlon::changeGripPattern(TaskaHand::GRIP grip)
     std::map<TaskaHand::GRIP, LedStrip::color>::iterator keyVal = s_gripColorMap.find(grip);
     // White is default color if grip is not in global set
     LedStrip::color col = (keyVal == s_gripColorMap.end() ? LedStrip::white : keyVal->second);
-    robot_->user_feedback.leds->set(col, 11);
+    robot_->user_feedback.leds->set(col, 10);
     robot_->joints.hand_taska->setGripPattern(grip);
 }
 
@@ -528,7 +529,7 @@ void Cybathlon::readAllADC() // Optimized function to read all 6 electrodes
     emgValues_[3] = robot_->sensors.adc2->readRegister(ADS1015_REG_POINTER_CONVERT);
     emgValues_[5] = robot_->sensors.adc3->readRegister(ADS1015_REG_POINTER_CONVERT);
 
-    for (uint16_t i = 0; i < c_nElectrodes; i++) {
+    for (int i = 0; i < c_nElectrodes; i++) {
         if (emgValues_[i] > 60000) {
             emgValues_[i] = 0;
         }

@@ -2,9 +2,10 @@
 #include "utils/log/log.h"
 #include <iostream>
 
-const char TaskaHand::c_TaskaRight[] = "88:6B:0F:FE:3C:84";  // Replacement hand
-// const char TaskaHand::c_TaskaRight[] = "88:6B:0F:A6:67:E3";
+// const char TaskaHand::c_TaskaRight[] = "88:6B:0F:FE:3C:84";  // Replacement hand
+const char TaskaHand::c_TaskaRight[] = "88:6B:0F:A6:67:E3";
 const char TaskaHand::c_TaskaLeft[] = "88:6B:0F:A6:68:1D";
+// Firmware version: 11.41
 
 TaskaHand::TaskaHand()
     : ThreadedLoop("taska_hand", 0.0025)

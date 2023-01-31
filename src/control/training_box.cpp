@@ -42,16 +42,17 @@ bool TrainingBox::setup()
 {
     // Record myo data in txt file
     std::string filename = "myo_training";
-    std::string suffix;
-    int cnt = 0;
     std::string extension = ".txt";
+    std::string suffix, path;
+    int cnt = 0;
     do {
         ++cnt;
         suffix = "_" + std::to_string(cnt);
-    } while (std::filesystem::exists(filename + suffix + extension));
-    file_ = std::ofstream(filename + suffix + extension);
+        path = filename + suffix + extension;
+    } while (std::filesystem::exists(path));
+    file_ = std::ofstream(path);
     if (!file_.good()) {
-        critical() << "Failed to open" << (filename + suffix + extension);
+        critical() << "Failed to open" << (path);
         return false;
     }
 
@@ -62,7 +63,7 @@ bool TrainingBox::setup()
     ledColors_[0] = s_gripColors[0];  // Training box starts in state machine mode
     robot_->user_feedback.leds->set(ledColors_);
 
-    for (uint16_t i = 0; i < Cybathlon::c_nElectrodes; i++) {
+    for (int i = 0; i < Cybathlon::c_nElectrodes; i++) {
         emgValues_[i] = 0;
     }
 
@@ -116,8 +117,8 @@ void TrainingBox::loop(double, clock::time_point time)
 
     // Publish EMG values every other loop cycle
     if (publishEmg) {
-        for (uint16_t i = 0; i < Cybathlon::c_nElectrodes; i++) {
-            _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
+        for (int iEmg = 0; iEmg < Cybathlon::c_nElectrodes; iEmg++) {
+            _mqtt.publish("sam/emg/time/" + std::to_string(iEmg), std::to_string(emgValues_[iEmg]));
             //std::cout << emgValues_[i] << "\t";
         }
         //std::cout << std::endl;
@@ -161,13 +162,17 @@ void TrainingBox::loop(double, clock::time_point time)
     robot_->user_feedback.leds->set(ledColors_);
 
     // Record data
-    file_ << timeWithDelta << "\t" << emgFilt[0] << "\t" << emgFilt[1] << "\t" << emgFilt[2] << "\t" << emgFilt[3] << "\t" << emgFilt[4] << "\t" << emgFilt[5] << "\t" << mode << std::endl;
+    file_ << timeWithDelta;
+    for (int iEmg = 0; iEmg < Cybathlon::c_nElectrodes; iEmg++) {
+        file_ << "\t" << emgFilt[iEmg];
+    }
+    file_ << mode << std::endl;
 }
 
 void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
 {
     // Max value for LED RGB coordinates
-    const double ledMax = 60.;
+    const double ledMax = 70.;
     // Gains for converting EMG intensity into RGB value
     const double gainBiceps = ledMax / Cybathlon::s_emgTh[0];
     const double gainTriceps = ledMax / Cybathlon::s_emgTh[1];
@@ -461,6 +466,9 @@ void TrainingBox::promptRandomSequence()
 
 int TrainingBox::detectContractedSite()
 {
+    // Default value -1 means no *individual* contracted site
+    // A non-default value is returned only when a single site's contraction is
+    // dominant, as defined below by the thresholds and intensity comparisons
     int ret = -1;
 
     if (emgValues_[2] > Cybathlon::s_emgTh[2] &&  // EMG2 activation
