@@ -83,7 +83,7 @@ void LawImu2Dof::computeJointVelocities()
 {
     // Magnitude after applying threshold
     double thPronoSup = std::max(0., abs(angPronoSup_) - angThreshold_);
-    // Rotation speed shares sign of angle by convention
+    // Rotation speed shares sign of angle
     velPronoSup_ = lambdaAngToVel_ * copysign(thPronoSup, angPronoSup_);
 
     double thFlexExt = std::max(0., abs(angFlexExt_) - angThreshold_);
@@ -98,8 +98,15 @@ void LawImu2Dof::computeJointVelocities(double currAngPronoSup)
     double thPronoSup = std::max(0., abs(angPronoSup_) - angThreshold_);
     velPronoSup_ = lambdaAngToVel_ * copysign(thPronoSup, angPronoSup_);
 
+    angFlexExt_ = atan2(- (cos(currAngPronoSup) * diffMatForearm_(0, 1) + sin(currAngPronoSup) * diffMatForearm_(0, 2)), diffMatForearm_(0, 0));
     double thFlexExt = std::max(0., abs(angFlexExt_) - angThreshold_);
-    velFlexExt_ = lambdaAngToVel_ * copysign(thFlexExt, angFlexExt_) * cos(currAngPronoSup);
+    velFlexExt_ = lambdaAngToVel_ * copysign(thFlexExt, angFlexExt_);
+
+    // Alternative process: compute separately possible flexion angles along Z and Y
+    // then "blend" them using cos and sin of current pronosupination angle
+    // double angFlexAlt = atan2(diffMatForearm_(0, 2), diffMatForearm_(0, 0));
+    // double thFlexAlt = std::max(0., abs(angFlexAlt) - angThreshold_);
+    // velFlexExt_ = lambdaAngToVel_ * (copysign(thFlexExt, angFlexExt_) * cos(currAngPronoSup) + copysign(thFlexAlt, angFlexAlt) * sin(currAngPronoSup));
 }
 
 /**

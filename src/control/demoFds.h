@@ -45,10 +45,13 @@ private:
     double threshLawImu_;
 
     // Which joint to put in motion
-    bool b_isWristActive_;
+    int activeJoint_;  // 1: wrist. 2: hand. 3: flexor
+    int nJoints_;      // 3 if flexor is available, 2 otherwise
     // Possible actions for each actuator
-    std::array<std::function<void(void)>, 3> wristActions_;  // Wrist: turn right, turn left, stop
-    std::array<std::function<void(void)>, 3> handActions_;   // Hand: open, close, stop
+    std::array<std::function<void(void)>, 3> wristActions_;   // Wrist: turn right, turn left, stop
+    std::array<std::function<void(void)>, 3> handActions_;    // Hand: open, close, stop
+    std::array<std::function<void(void)>, 3> flexorActions_;  // Flexor: turn right, turn left, stop
+    std::array<std::array<std::function<void(void)>, 3>, 3> actionsArray_;
 
     // Input pins to read buttons state (LOW means button is pushed)
     GPIO pinRight_;  // Right push-button
