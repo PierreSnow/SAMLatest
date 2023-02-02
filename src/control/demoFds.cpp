@@ -11,13 +11,22 @@ LedStrip::color DemoFDS::s_imuModeColor = LedStrip::red, DemoFDS::s_pbModeColor 
 DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Demo FDS", 0.01)
     , robot_(robot)
-    , lambdaLawImu_(2)
+    , lambdaLawImu_(2.)
     , threshLawImu_(6. * M_PI / 180.)
-    , pinRight_(19, GPIO::DIR_INPUT,GPIO::PULL_UP)  // Replace btn1,
-    , pinLeft_(6, GPIO::DIR_INPUT,GPIO::PULL_UP)    // btn2 and
-    , pinMode_(26, GPIO::DIR_INPUT,GPIO::PULL_UP)   // btn3
+    , pinRight_(19, GPIO::DIR_INPUT, GPIO::PULL_UP)  // Replace btn1,
+    , pinLeft_(6, GPIO::DIR_INPUT, GPIO::PULL_UP)    // btn2 and
+    , pinMode_(26, GPIO::DIR_INPUT, GPIO::PULL_UP)   // btn3
 {
-    if (!check_ptr(robot_->joints.wrist_pronation, robot_->sensors.yellow_imu, robot_->joints.hand_rsl)) {
+    bool jointsCheck = check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl);
+    bool imuCheck = check_ptr(robot_->sensors.yellow_imu);
+    if (!imuCheck) {
+        imuDevice_ = std::make_unique<BNO055>("/dev/i2c-1", 0x61);  // @SM change address
+        imuCheck = false;  // @SM Check that connection is correctly running
+    } else {
+        imuDevice_ = nullptr;
+    }
+
+    if (!(jointsCheck && imuCheck)) {
         throw std::runtime_error("Demo FdS is missing components");
     }
 
@@ -58,8 +67,8 @@ DemoFDS::~DemoFDS()
 
 bool DemoFDS::setup()
 {
-    robot_->joints.wrist_pronation->set_encoder_position(0);
     // robot_->joints.wrist_pronation->calibrate();  // @SM skip pronation calibration to avoid pulling on cables
+    robot_->joints.wrist_pronation->set_encoder_position(0);
     robot_->joints.wrist_pronation->set_calibrated(true);
     if (robot_->joints.wrist_flexion) {
         robot_->joints.wrist_flexion->calibrate();
@@ -185,12 +194,10 @@ void DemoFDS::actionLoopPb()
 void DemoFDS::actionLoopImu()
 {
     // Duration of initialization phase: how many timesteps to use to compute IMU reference frame
-    int bufferSizeImu = 10;
+    const int bufferSizeImu = 10;
 
-    // Read and reformat current IMU orientation
-    double quatArray[4];  // Quaternion describing forearm (FA) orientation
-    robot_->sensors.yellow_imu->get_quat(quatArray);
-    Eigen::Quaterniond quatRecord(quatArray[0], quatArray[1], quatArray[2], quatArray[3]);
+    // Read current forearm orientation from IMU
+    Eigen::Quaterniond quatRecord = getQuatFromImu();
 
     if (cnt_ == 0) {  // Initialization phase has just begun
         lawImu_.initialization();
@@ -220,6 +227,35 @@ void DemoFDS::actionLoopImu()
     }
 }
 
+void DemoFDS::resetBeforeToggle()
+{
+    // Stop all actuators for safety
+    wristActions_[2]();
+    handActions_[2]();
+    if (robot_->joints.wrist_flexion) {
+        flexorActions_[2]();
+    }
+    cnt_ = 0;  // Reset reference frame initialization counter
+    // Indicate toggle detection 
+    robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    startTime_ = clock::now();  // Reset timer
+}
+
+Eigen::Quaterniond DemoFDS::getQuatFromImu()
+{
+    Eigen::Quaterniond ret;
+    if (imuDevice_) {
+        // @SM Implement for BNO055
+    } else {
+        double quat[4];
+        robot_->sensors.yellow_imu->get_quat(quat);
+        ret = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]);
+    }
+
+    return ret;
+}
+
 void DemoFDS::tareImu()
 {
     robot_->sensors.yellow_imu->send_command_algorithm_init_then_tare();
@@ -239,19 +275,4 @@ void DemoFDS::displayPin()
     debug() << "PinLeft: " << leftValue;
     debug() << "PinMode: " << modeValue;
     debug() << "Mode: " << (modeValue == 1 ? "IMU" : "Push-buttons");
-}
-
-void DemoFDS::resetBeforeToggle()
-{
-    // Stop all actuators for safety
-    wristActions_[2]();
-    handActions_[2]();
-    if (robot_->joints.wrist_flexion) {
-        flexorActions_[2]();
-    }
-    cnt_ = 0;  // Reset reference frame initialization counter
-    // Indicate toggle detection 
-    robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-    std::this_thread::sleep_for(std::chrono::milliseconds(300));
-    startTime_ = clock::now();  // Reset timer
 }

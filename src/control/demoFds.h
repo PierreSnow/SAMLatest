@@ -3,6 +3,7 @@
 
 #include "sam/sam.h"
 #include <components/internal/gpio/gpio.h>
+#include "components/internal/imu/bno055.h"
 #include "control/algo/lawimu2dof.h"
 #include "utils/socket.h"
 #include "utils/threaded_loop.h"
@@ -22,6 +23,7 @@ private:
     // Colors for indicating current mode with LED strip 
     static LedStrip::color s_imuModeColor, s_pbModeColor;
 
+    Eigen::Quaterniond getQuatFromImu();
     void tareImu();
     void displayPin();
     void resetBeforeToggle();
@@ -38,14 +40,15 @@ private:
     clock::time_point startTime_;
 
     // IMU control
+    std::unique_ptr<BNO055> imuDevice_;
     bool b_isImuMode_;  // Whether IMU mode is running (false means push-button mode)
     int cnt_;           // Initialization counter for reference frame calibration
     LawImu2Dof lawImu_;
-    int lambdaLawImu_;
+    double lambdaLawImu_;
     double threshLawImu_;
 
     // Which joint to put in motion
-    int activeJoint_;  // 1: wrist. 2: hand. 3: flexor
+    int activeJoint_;  // 0: wrist. 1: hand. 2: flexor
     int nJoints_;      // 3 if flexor is available, 2 otherwise
     // Possible actions for each actuator
     std::array<std::function<void(void)>, 3> wristActions_;   // Wrist: turn right, turn left, stop

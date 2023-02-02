@@ -11,7 +11,7 @@ class LawImu2Dof {
 public:
     LawImu2Dof();
     ~LawImu2Dof();
-    void setParams(int lambdaAngToVel, double angThreshold);
+    void setParams(double lambdaAngToVel, double angThreshold);
     void initialization();
     void initialPositions(Eigen::Quaterniond quatForearm, int initStep, int initBufferSize);
     void computeJointAngles(Eigen::Quaterniond quatForearm);
@@ -26,8 +26,8 @@ public:
     double getFlexExtVel() { return velFlexExt_ * 180. / M_PI; }
 
 private:
-    int lambdaAngToVel_;   // Gain for converting angles to velocities
-    double angThreshold_;  // Threshold for joint activation [rad]
+    double lambdaAngToVel_;  // Gain for converting angles to velocities
+    double angThreshold_;    // Threshold for joint activation [rad]
     double angPronoSup_, angFlexExt_;  // Two Euler angles of hand frame, expressed as wrist joint angles
     double velPronoSup_, velFlexExt_;  // Corresponding wrist joint velocities
 

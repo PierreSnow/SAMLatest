@@ -47,6 +47,7 @@ sam_src = [
     'src/components/internal/hand/touch_bionics_hand.cpp',
     'src/components/internal/hand/taska_hand.cpp',
     'src/components/internal/hand/rsl_hand.cpp',
+    'src/components/internal/imu/bno055.cpp',
     'src/components/internal/touchsensor/at42qt1070.cpp',
     'src/control/algo/lawimu_we.cpp',
     'src/control/algo/lawimu_wrist.cpp',

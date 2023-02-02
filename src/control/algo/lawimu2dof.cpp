@@ -12,7 +12,7 @@ LawImu2Dof::~LawImu2Dof()
 {
 }
 
-void LawImu2Dof::setParams(int lambdaAngToVel, double angThreshold)
+void LawImu2Dof::setParams(double lambdaAngToVel, double angThreshold)
 {
     lambdaAngToVel_ = lambdaAngToVel;
     angThreshold_ = angThreshold;
