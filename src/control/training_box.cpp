@@ -4,7 +4,7 @@
 #include <filesystem>
 #include <algorithm>
 
-std::array<std::string, 6> TrainingBox::s_instructionAudioFiles;
+std::array<std::string, Cybathlon::c_nElectrodes> TrainingBox::s_instructionAudioFiles;
 std::array<LedStrip::color, 4> TrainingBox::s_gripColors;
 
 TrainingBox::TrainingBox(std::shared_ptr<SAM::Components> robot)
@@ -24,7 +24,9 @@ TrainingBox::TrainingBox(std::shared_ptr<SAM::Components> robot)
                                "poignet_droite",
                                "poignet_gauche",
                                "etendre_coude",
-                               "plier_coude"};
+                               "plier_coude",
+                               "",
+                               ""};
 
     // Prepare random number generation
     std::random_device rngSeed;
@@ -59,7 +61,7 @@ bool TrainingBox::setup()
     // Index of current grip pattern, from 0 to 3
     globalCurrentGrip_ = 0;  // First grip is default
 
-    ledColors_ = std::vector<LedStrip::color>(6, LedStrip::none);
+    ledColors_ = std::vector<LedStrip::color>(Cybathlon::c_nElectrodes, LedStrip::none);
     ledColors_[0] = s_gripColors[0];  // Training box starts in state machine mode
     robot_->user_feedback.leds->set(ledColors_);
 
@@ -74,7 +76,7 @@ bool TrainingBox::setup()
 
 void TrainingBox::cleanup()
 {
-    robot_->user_feedback.leds->set(LedStrip::white, 6);
+    robot_->user_feedback.leds->set(LedStrip::white, Cybathlon::c_nElectrodes);
     start_ = 1;
 }
 
@@ -172,7 +174,7 @@ void TrainingBox::loop(double, clock::time_point time)
 void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
 {
     // Max value for LED RGB coordinates
-    const double ledMax = 70.;
+    const double ledMax = 80.;
     // Gains for converting EMG intensity into RGB value
     const double gainBiceps = ledMax / Cybathlon::s_emgTh[0];
     const double gainTriceps = ledMax / Cybathlon::s_emgTh[1];
@@ -193,6 +195,7 @@ void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
     // - Biceps - Green to blue: contraction gauge. Red: triple contraction
     // - Triceps - Green to blue: contraction gauge. Red: triple contraction
     double ledGreen, ledBlue; // Used to blend blue and green for contraction gauge
+    int currLed;
 
     // Biceps is contracting
     if (emgBiceps > Cybathlon::s_emgTh[0] && emgBiceps > emgTriceps) {
@@ -303,20 +306,16 @@ void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
             }
             break;
         case 03: case 06:  // Third release ongoing (03 biceps, 06 triceps)
-            if (currStateDuration_ > releaseMaxDuration) {  // Not followed by fourth contraction
-                robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
-                // Light corresponding LED: 4 for biceps, 5 for triceps
-                int currLed = (currState == 03 ? 4 : 5);
-                ledColors_[currLed] = LedStrip::green;
-                robot_->user_feedback.leds->set(ledColors_);
-                std::this_thread::sleep_for(std::chrono::milliseconds(800));
-                ledColors_[currLed] = LedStrip::none;
-                // Reset state
-                currState = 0;
-                currStateDuration_ = 0;
-            } else {
-                currStateDuration_++;
-            }
+            robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+            // Light corresponding LED: 4 for biceps, 5 for triceps
+            currLed = (currState == 03 ? 4 : 5);
+            ledColors_[currLed] = LedStrip::green;
+            robot_->user_feedback.leds->set(ledColors_);
+            std::this_thread::sleep_for(std::chrono::milliseconds(800));
+            ledColors_[currLed] = LedStrip::none;
+            // Reset state
+            currState = 0;
+            currStateDuration_ = 0;
             break;
         default:
             break;
@@ -547,7 +546,7 @@ void TrainingBox::readAllADC()
     emgValues_[3] = robot_->sensors.adc2->readRegister(ADS1015_REG_POINTER_CONVERT);
     emgValues_[5] = robot_->sensors.adc3->readRegister(ADS1015_REG_POINTER_CONVERT);
 
-    for (uint16_t i = 0; i < Cybathlon::c_nElectrodes; i++) {
+    for (int i = 0; i < Cybathlon::c_nElectrodes; i++) {
         if (emgValues_[i] > 60000) {
             emgValues_[i] = 0;
         }
