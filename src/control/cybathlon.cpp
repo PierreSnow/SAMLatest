@@ -6,22 +6,32 @@
 #include <filesystem>
 #include <iostream>
 
-// These two arrays are defined outside of constructor so that their values
-// exist even if no Cybathlon object is created during initialization
-std::array<int, Cybathlon::c_nElectrodes> Cybathlon::s_emgTh = {4000, 4000, 3000, 2500, 1200, 2500};
-std::array<double, Cybathlon::c_filterOrder + 1> Cybathlon::s_filterCoef = {0.1881, 0.3428, 0.3428, 0.1881};
 std::array<TaskaHand::GRIP, 4> Cybathlon::s_gripGlobalSet;
 std::map<TaskaHand::GRIP, LedStrip::color> Cybathlon::s_gripColorMap;
 std::array<TaskaHand::GRIP, 2> Cybathlon::s_gripProfileBottleCrate, Cybathlon::s_gripProfileCupStacking, Cybathlon::s_gripProfileCleanSweep;
+// These two arrays are defined outside of constructor so that their values
+// exist even if no Cybathlon object is created during initialization
+std::array<int, Cybathlon::c_nElectrodes> Cybathlon::s_emgTh = {4000,
+                                                                4000,
+                                                                3000,
+                                                                2500,
+                                                                1200,
+                                                                2500,
+                                                                400,
+                                                                400};  // @SM find thresholds for 2 new muscular sites
+std::array<double, Cybathlon::c_filterOrder + 1> Cybathlon::s_filterCoef = {0.1881,
+                                                                            0.3428,
+                                                                            0.3428,
+                                                                            0.1881};
 
 Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Cybathlon", 0.04)
     , robot_(robot)
-    , lambdaW_("lambda wrist", BaseParam::ReadWrite, this, 2)
+    , lambdaW_("lambda wrist", BaseParam::ReadWrite, this, 2) 
     , thresholdW_("threshold wrist", BaseParam::ReadWrite, this, 5.)
 {
     if (!check_ptr(robot_->joints.elbow_flexion, robot_->joints.wrist_pronation, robot_->joints.hand_taska)) {
-        throw std::runtime_error("Demo is missing components");
+        throw std::runtime_error("Cybathlon prototype is missing components");
     }
 
     _menu->set_description("Cybathlon");
@@ -41,10 +51,10 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     }
 
     // Double contractions of biceps or triceps switch within the global set of four grips
-    s_gripGlobalSet = {TaskaHand::GRIP::GRIP_CUSTOM1,      // "Gobelet": Manipulate cups accurately
-                       TaskaHand::GRIP::GRIP_OPPOSITION,   // Stack cups firmly, grasp and hold crate handle
-                       TaskaHand::GRIP::GRIP_CLOSEPINCER,  // Grasp tiny objects
-                       TaskaHand::GRIP::GRIP_CUSTOM4};     // "TriAlt": Grab bottle by the neck with three fingers
+    s_gripGlobalSet = {TaskaHand::GRIP::GRIP_CUSTOM1,     // "Gobelet": Manipulate cups accurately
+                       TaskaHand::GRIP::GRIP_OPPOSITION,  // Stack cups firmly, grasp and hold crate handle
+                       TaskaHand::GRIP::GRIP_CUSTOM2,     // "PincAlt": Grasp tiny objects
+                       TaskaHand::GRIP::GRIP_CUSTOM4};    // "TriAlt": Grab bottle by the neck with three fingers
     // Color code to easily keep track of which grip is currently active
     s_gripColorMap = { {s_gripGlobalSet[0], LedStrip::yellow},
                        {s_gripGlobalSet[1], LedStrip::green},
@@ -53,7 +63,7 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     // Each profile is associated with one Cybathlon task and includes two grip patterns
     s_gripProfileBottleCrate = {s_gripGlobalSet[3], s_gripGlobalSet[1]};
     s_gripProfileCupStacking = {s_gripGlobalSet[0], s_gripGlobalSet[1]};
-    s_gripProfileCleanSweep = {s_gripGlobalSet[2], TaskaHand::GRIP::GRIP_KEY};  // Grasp thin objects between flat thumb and curled index
+    s_gripProfileCleanSweep = {s_gripGlobalSet[2], TaskaHand::GRIP::GRIP_KEY};
 }
 
 Cybathlon::~Cybathlon()
@@ -218,9 +228,9 @@ void Cybathlon::loop(double dt, clock::time_point time)
             lawImu_.controlLawWrist(lambdaW_, thresholdW_ * M_PI / 180);
             double wristVel = lawImu_.returnWristVel_deg();
             if (wristVel > 0.) {
-                robot_->joints.wrist_pronation->forward(1.4 * wristVel);   // With 6V motor, fastest feed-forward command (127)
-            } else {                                                       // results in rotation speed of about 90°/s
-                robot_->joints.wrist_pronation->backward(1.4 * wristVel);  // So conversion factor is roughly 127 / 90 ~ 1.4
+                robot_->joints.wrist_pronation->forward(1.4 * wristVel);
+            } else {
+                robot_->joints.wrist_pronation->backward(1.4 * wristVel);
             }
             if (cntImu_ % 50 == 0) {
                 lawImu_.displayData();
@@ -311,16 +321,17 @@ void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristBu
                 } else {                                           // Blue: clean sweep
                     gripProfile = s_gripProfileCleanSweep;         // First item in profile has color code blue
                 }
+                // Grip profile is updated but grip is not changed until button release
             } else if (btnPressDuration == loopStopTh) {
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
             }
         } else {
             if (prevBtnPress) {  // Button just released
                 if (btnPressDuration < loopStopTh) {
-                    // Immediately change grip pattern to current profile's first item
-                    changeGripPattern(gripProfile[0]);
+                    // Change grip pattern to current profile's first item
                     profileCurrentGrip = 0;
                     globalCurrentGrip = -1;
+                    changeGripPattern(gripProfile[0]);
                     b_isGripChanging = true;
                     robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
                 } else {
@@ -357,7 +368,7 @@ void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristBu
                         // Hand closes more slowly for accuracy-oriented grip patterns
                         if (globalCurrentGrip == 2 || gripProfile == s_gripProfileCleanSweep) {
                             // Medium or low speed depending on EMG intensity
-                            uint16_t intensity = 3 + 3 * (emgBiceps > s_emgTh[0] * 2);
+                            uint16_t intensity = 2 + 2 * (emgBiceps > s_emgTh[0] * 2);
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity);
                         } else {
                             // Close as fast as possible
@@ -393,7 +404,7 @@ void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristBu
                     case 29:  // Held contraction
                         // Hand opens more slowly for accuracy-oriented grip patterns
                         if (globalCurrentGrip == 2 || gripProfile == s_gripProfileCleanSweep) {
-                            uint16_t intensity = 3 + 3 * (emgTriceps > s_emgTh[1] * 2);
+                            uint16_t intensity = 2 + 2 * (emgTriceps > s_emgTh[1] * 2);
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, intensity);
                         } else {
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 9);
@@ -431,28 +442,25 @@ void Cybathlon::processHandMotion(int emgBiceps, int emgTriceps, int16_t wristBu
                         if (currStateDuration > releaseMaxDuration) {  // Not followed by third contraction
                             int defaultGrip = (2 * currState - 4) / 3;  // Grip 0 for biceps (02), grip 2 for triceps (05)
                             globalCurrentGrip = (globalCurrentGrip == defaultGrip ? defaultGrip + 1 : defaultGrip);
-                            changeGripPattern(s_gripGlobalSet[globalCurrentGrip]);
                             profileCurrentGrip = -1;
+                            changeGripPattern(s_gripGlobalSet[globalCurrentGrip]);
+                            b_isGripChanging = true;
                             currState = 0;
                             currStateDuration = 0;
-                            b_isGripChanging = true;
                             robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
                         } else {
                             currStateDuration++;
                         }
                         break;
                     case 03: // case 06:  // Third release ongoing (03 biceps, 06 triceps) $SM Triceps triple disabled
-                        if (currStateDuration > releaseMaxDuration) {  // Not followed by fourth contraction
-                            // 0 becomes 1; -1 and 1 become 0
-                            profileCurrentGrip = 1 - profileCurrentGrip * profileCurrentGrip;
-                            changeGripPattern(gripProfile[profileCurrentGrip]);
-                            globalCurrentGrip = -1;
-                            currState = 0;
-                            b_isGripChanging = true;
-                            robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
-                        } else {
-                            currStateDuration++;
-                        }
+                        // 0 becomes 1; -1 and 1 become 0
+                        profileCurrentGrip = 1 - profileCurrentGrip * profileCurrentGrip;
+                        globalCurrentGrip = -1;
+                        changeGripPattern(gripProfile[profileCurrentGrip]);
+                        b_isGripChanging = true;
+                        currState = 0;
+                        currStateDuration = 0;
+                        robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
                         break;
                     default:
                         break;

@@ -143,5 +143,4 @@ void SocketReceiver::handleCommand(int cmdAsInt)
 void SocketReceiver::resetHandPosition()
 {
     robot_->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_OPPOSITION);
-    fingersGoalPos_ = {10, 10, 10, 10, 10, 5};
 }
