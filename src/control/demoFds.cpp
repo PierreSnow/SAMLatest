@@ -20,8 +20,8 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     bool jointsCheck = check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl);
     bool imuCheck = check_ptr(robot_->sensors.yellow_imu);
     if (!imuCheck) {
-        imuDevice_ = std::make_unique<BNO055>("/dev/i2c-1", 0x61);  // @SM change address
-        imuCheck = false;  // @SM Check that connection is correctly running
+        imuDevice_ = std::make_unique<BNO055>("/dev/i2c-1", BNO055::i2cAddr1);
+        imuCheck = imuDevice_->initDevice();
     } else {
         imuDevice_ = nullptr;
     }
@@ -67,7 +67,7 @@ DemoFDS::~DemoFDS()
 
 bool DemoFDS::setup()
 {
-    // robot_->joints.wrist_pronation->calibrate();  // @SM skip pronation calibration to avoid pulling on cables
+    // robot_->joints.wrist_pronation->calibrate();  // @SM skip pronation calibration to avoid pulling on wires
     robot_->joints.wrist_pronation->set_encoder_position(0);
     robot_->joints.wrist_pronation->set_calibrated(true);
     if (robot_->joints.wrist_flexion) {
@@ -244,16 +244,17 @@ void DemoFDS::resetBeforeToggle()
 
 Eigen::Quaterniond DemoFDS::getQuatFromImu()
 {
-    Eigen::Quaterniond ret;
+    double quat[4];
     if (imuDevice_) {
-        // @SM Implement for BNO055
+        imuDevice_->getQuat(quat);
     } else {
-        double quat[4];
         robot_->sensors.yellow_imu->get_quat(quat);
-        ret = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]);
     }
 
-    return ret;
+    Eigen::Quaterniond quatNorm(quat[0], quat[1], quat[2], quat[3]);
+    quatNorm = quatNorm.normalized();
+
+    return quatNorm;
 }
 
 void DemoFDS::tareImu()
