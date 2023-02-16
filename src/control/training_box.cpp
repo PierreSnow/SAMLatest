@@ -24,15 +24,15 @@ TrainingBox::TrainingBox(std::shared_ptr<SAM::Components> robot)
                                "poignet_droite",
                                "poignet_gauche",
                                "etendre_coude",
-                               "plier_coude",
-                               "",
-                               ""};
+                               "plier_coude"};//,
+                               //"",
+                               //""};
 
     // Prepare random number generation
     std::random_device rngSeed;
-    const u_int32_t seed = rngSeed();
+    const uint32_t seed = rngSeed();
     randNumGen_ = std::mt19937(seed);
-    getRandTarget_ = std::uniform_int_distribution<u_int32_t>(0, Cybathlon::c_nElectrodes - 1);
+    getRandTarget_ = std::uniform_int_distribution<uint32_t>(0, Cybathlon::c_nElectrodes - 1);
 }
 
 TrainingBox::~TrainingBox()
@@ -171,7 +171,7 @@ void TrainingBox::loop(double, clock::time_point time)
     file_ << mode << std::endl;
 }
 
-void TrainingBox::handStateMachine(int emgBiceps, int emgTriceps)
+void TrainingBox::handStateMachine(uint16_t emgBiceps, uint16_t emgTriceps)
 {
     // Max value for LED RGB coordinates
     const double ledMax = 80.;

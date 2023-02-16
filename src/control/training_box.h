@@ -23,7 +23,7 @@ private:
     static std::array<LedStrip::color, 4> s_gripColors;
 
     void readAllADC();
-    void handStateMachine(int emgBiceps, int emgTriceps);
+    void handStateMachine(uint16_t emgBiceps, uint16_t emgTriceps);
     void promptRandomElectrode();
     void promptRandomSequence();
     int detectContractedSite();
@@ -40,7 +40,7 @@ private:
     int globalCurrentGrip_;
     // For prompt modes
     std::mt19937 randNumGen_;
-    std::uniform_int_distribution<u_int32_t> getRandTarget_;
+    std::uniform_int_distribution<uint32_t> getRandTarget_;
     bool needNewPrompt_;
     std::vector<int> targetSequence_;
 
