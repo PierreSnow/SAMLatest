@@ -12,10 +12,10 @@
 class Cybathlon : public ThreadedLoop, public MqttUser {
 public:
     // Parameters for EMG acquisition
-    static const uint16_t c_nElectrodes = 8;
+    static const int c_nElectrodes = 6;
     static const bool c_applyEmgFilter = true;
-    static const uint16_t c_filterOrder = 3;
-    static std::array<int, c_nElectrodes> s_emgTh;
+    static const int c_filterOrder = 3;
+    static std::array<uint16_t, c_nElectrodes> s_emgTh;
     static std::array<double, c_filterOrder + 1> s_filterCoef;
 
     explicit Cybathlon(std::shared_ptr<SAM::Components> robot);
@@ -29,8 +29,8 @@ public:
 
 private:
     // With 6V motor, fastest feed-forward command (127) results in rotation speed
-    // of about 105°/s, so conversion factor is roughly 127 / 105 ~ 1.2
-    static constexpr double c_velPronoSupGain = 1.2;
+    // of about 100°/s, so conversion factor is roughly 127 / 100 = 1.27
+    static constexpr double c_velPronoSupGain = 1.27;
     // Global set of four grips, available with double contractions
     static std::array<TaskaHand::GRIP, 4> s_gripGlobalSet;
     // Color map to indicate which grip pattern is active
@@ -42,7 +42,7 @@ private:
 
     void readAllADC();
     void changeGripPattern(TaskaHand::GRIP grip);
-    void processHandMotion(int emgBiceps, int emgTriceps, int16_t wristButtonsLevel);
+    void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
     void processTouch();
     void changeTouch();
 
