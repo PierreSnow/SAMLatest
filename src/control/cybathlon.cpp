@@ -80,9 +80,9 @@ void Cybathlon::cleanup()
 {
     robot_->joints.wrist_pronation->forward(0);
     //robot_->joints.wrist_pronation->set_velocity_safe(0);
-    robot_->joints.elbow_flexion->set_velocity_safe(0);
+    robot_->joints.elbow_flexion->forward(0);
     if (robot_->joints.wrist_flexion) {
-        robot_->joints.wrist_flexion->set_velocity_safe(0);
+        robot_->joints.wrist_flexion->forward(0);
     }
     robot_->user_feedback.leds->set(LedStrip::white, 10);
     file_.close();
@@ -302,6 +302,8 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
     static bool prevBtnPress = false;      // Short-term memory of button binary state (pressed or released)
     static int btnPressDuration = 0;       // Duration of current button press
 
+    // std::cout << currState << "\t" << currStateDuration << std::endl;
+
     if (b_isGripChanging) {  // Grip change phase ongoing
         // Hand is not responsive to buttons nor contractions during this phase
         if (gripChangeDuration < gripChangeTh) {
@@ -369,7 +371,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         break;
                     case 19:  // Held contraction
                         // Hand closes more slowly for accuracy-oriented grip patterns
-                        if (globalCurrentGrip < 2 || gripProfile == s_gripProfileCleanSweep) {
+                        if (globalCurrentGrip == 1 || gripProfile == s_gripProfileCleanSweep) {
                             // Medium or low speed depending on EMG intensity
                             uint16_t intensity = 3 + 3 * (emgBiceps > s_emgTh[0] * 2);
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity);
@@ -408,12 +410,13 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         break;
                     case 29:  // Held contraction
                         // Hand opens more slowly for accuracy-oriented grip patterns
-                        if (globalCurrentGrip < 2 || gripProfile == s_gripProfileCleanSweep) {
+                        if (globalCurrentGrip == 1 || gripProfile == s_gripProfileCleanSweep) {
                             uint16_t intensity = 3 + 3 * (emgTriceps > s_emgTh[1] * 2);
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, intensity);
                         } else {
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 9);
                         }
+                        break;
                     default:
                         currState = 0;
                         currStateDuration = 0;
@@ -460,16 +463,16 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                             currStateDuration++;
                         }
                         break;
-                    case 03: case 06:  // Third release ongoing (03 biceps, 06 triceps) $SM Triple disabled
+                    /*case 03: case 06:  // Third release ongoing (03 biceps, 06 triceps) $SM Triple disabled
                         // 0 becomes 1; -1 and 1 become 0
-                        /*profileCurrentGrip = 1 - profileCurrentGrip * profileCurrentGrip;
+                        profileCurrentGrip = 1 - profileCurrentGrip * profileCurrentGrip;
                         globalCurrentGrip = -1;
                         changeGripPattern(gripProfile[profileCurrentGrip]);
                         b_isGripChanging = true;
-                        robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);*/
+                        robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
                         currState = 0;
                         currStateDuration = 0;
-                        break;
+                        break;*/
                     default:
                         currState = 0;
                         currStateDuration = 0;
