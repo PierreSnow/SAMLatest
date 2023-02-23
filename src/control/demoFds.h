@@ -22,7 +22,7 @@ private:
     // Colors for indicating current mode with LED strip 
     static LedStrip::color s_imuModeColor, s_pbModeColor;
 
-    Eigen::Quaterniond getQuatFromImu();
+    void getQuatFromImu();
     void tareImu();
     void displayPin();
     void resetBeforeToggle();
@@ -40,6 +40,7 @@ private:
 
     // IMU control
     std::unique_ptr<BNO055> imuDevice_;
+    Eigen::Quaterniond quatRecord_;
     bool b_isImuMode_;  // Whether IMU mode is running (false means push-button mode)
     int cnt_;           // Initialization counter for reference frame calibration
     LawImu2Dof lawImu_;

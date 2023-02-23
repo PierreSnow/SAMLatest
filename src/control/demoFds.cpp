@@ -21,7 +21,7 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     bool imuCheck = check_ptr(robot_->sensors.yellow_imu);
     if (!imuCheck) {
         imuDevice_ = std::make_unique<BNO055>("/dev/i2c-1", BNO055::i2cAddr1);
-        imuCheck = imuDevice_->initDevice();
+        imuCheck = imuDevice_->initDevice(false);
     } else {
         imuDevice_ = nullptr;
     }
@@ -103,10 +103,10 @@ void DemoFDS::loop(double dt, clock::time_point time)
 {
     static int prevModeValue = b_isImuMode_;
 
-    /*if (cnt_ % 50 == 0) {  // Periodically output elapsed time in ms
+    if (cnt_ % 50 == 0) {  // Periodically output elapsed time in ms
         double timeWithDelta = (time - startTime_).count() / 1000000.;
-        std::cout << timeWithDelta << std::endl;
-    }*/
+        std::cout << timeWithDelta << "\t";
+    }
 
     // Read pin value to check if mode has been toggled
     int modeValue = pinMode_;
@@ -197,17 +197,17 @@ void DemoFDS::actionLoopImu()
     const int bufferSizeImu = 10;
 
     // Read current forearm orientation from IMU
-    Eigen::Quaterniond quatRecord = getQuatFromImu();
+    getQuatFromImu();
 
     if (cnt_ == 0) {  // Initialization phase has just begun
         lawImu_.initialization();
     } else if (cnt_ <= bufferSizeImu) {  // Store current orientation
-        lawImu_.initialPositions(quatRecord, cnt_, bufferSizeImu);
+        lawImu_.initialPositions(quatRecord_, cnt_, bufferSizeImu);
         // Reference frame will be computed as average of stored orientations
     } else {
         // Compute angular velocities to compensate measured IMU orientation offset
         double currPronoSupPos = robot_->joints.wrist_pronation->read_encoder_position() / c_encoderPronoSupGain;
-        lawImu_.computeJointAngles(quatRecord);
+        lawImu_.computeJointAngles(quatRecord_);
         lawImu_.computeJointVelocities(currPronoSupPos);
         double pronoSupVel = lawImu_.getPronoSupVel(), flexVel = lawImu_.getFlexExtVel();
 
@@ -221,7 +221,7 @@ void DemoFDS::actionLoopImu()
         int rightPbValue = pinRight_, leftPbValue = pinLeft_;
         driveJoint(rightPbValue, leftPbValue, handActions_);
 
-        if (cnt_ % 20 == 0) {
+        if (cnt_ % 50 == 0) {
             std::cout << lawImu_.getPronoSupAng() << "\t" << lawImu_.getFlexExtAng() << std::endl;
         }
     }
@@ -242,19 +242,17 @@ void DemoFDS::resetBeforeToggle()
     startTime_ = clock::now();  // Reset timer
 }
 
-Eigen::Quaterniond DemoFDS::getQuatFromImu()
+void DemoFDS::getQuatFromImu()
 {
     double quat[4];
-    if (imuDevice_) {
+    if (check_ptr(imuDevice_)) {
         imuDevice_->getQuat(quat);
     } else {
         robot_->sensors.yellow_imu->get_quat(quat);
     }
 
-    Eigen::Quaterniond quatNorm(quat[0], quat[1], quat[2], quat[3]);
-    quatNorm = quatNorm.normalized();
-
-    return quatNorm;
+    quatRecord_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]);
+    quatRecord_ = quatRecord_.normalized();
 }
 
 void DemoFDS::tareImu()

@@ -10,7 +10,7 @@ public:
     BNO055(const char* deviceName, uint8_t i2cAddress);
     ~BNO055();
 
-    bool initDevice();
+    bool initDevice(bool useExternalClock=false);
     void getQuat(double* quat);
 
 private:

@@ -44,7 +44,7 @@ BNO055::~BNO055()
     }
 }
 
-bool BNO055::initDevice()
+bool BNO055::initDevice(bool useExternalClock)
 {
     // SET PAGE ZERO - Register at 0x07
     int comRes = i2c_smbus_write_byte_data(i2cPort_, 0x07, 0);
@@ -52,7 +52,7 @@ bool BNO055::initDevice()
         return false;
     // All the registers we need to access here are on page zero
 
-    // READ ID - Page zero, registers spanning the 0x00 - 0x06 range
+    // READ ID - Registers spanning the 0x00 - 0x06 range
     chipId_ = i2c_smbus_read_byte_data(i2cPort_, 0x00);           // Chip id
     accelRevId_ = i2c_smbus_read_byte_data(i2cPort_, 0x01);       // Accelerometer revision id
     magRevId_ = i2c_smbus_read_byte_data(i2cPort_, 0x02);         // Magnetometer revision id
@@ -62,33 +62,56 @@ bool BNO055::initDevice()
     // Check page id (should be zero, as previously written)
     pageId_ = i2c_smbus_read_byte_data(i2cPort_, 0x07);
 
-    // SET MODE - Page zero, register at 0x3D
-    // Read current mode (config mode is default at power on)
+    // SET CLOCK - Register at 0x3F
+    // Read current mode at 0x3D (config mode is default at power on)
     uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3D);
-    mode_ = regVal & 0x0F;            // Value is stored on four least significant bits of register
-    uint8_t restReg = regVal & 0xF0;  // Save other four bits of register to avoid overwriting
-    // Check if current mode is IMU (value 0x08)
-    if (mode_ != 0x08)
+    mode_ = regVal & 0x0F;                // Value is stored on the four least significant bits
+    uint8_t restModeReg = regVal & 0xF0;  // Save other four bits of register to avoid overwriting
+
+    // First, switch to config mode (0x00) if needed
+    if (mode_ != 0x00)
     {
-        // To set device to IMU mode, first switch to config mode (0x00) if needed
-        if (mode_ != 0x00)
-        {
-            comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3D, restReg);  // Preserve other four bits
-            if (comRes < 0)
-                return false;
-            // Switching to config mode requires a delay of 25ms
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
-            mode_ = 0x00;
-        }
-        // Then change to IMU mode
-        regVal = restReg | 0x08;  // Preserve other four bits
-        comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3D, regVal);
+        comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3D, restModeReg);  // Preserve other four bits
         if (comRes < 0)
             return false;
-        // Switching from config mode to IMU mode requires a delay of 600ms
-        std::this_thread::sleep_for(std::chrono::milliseconds(600));
-        mode_ = 0x08;
+        // Switching to config mode takes 25ms
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        mode_ = 0x00;
     }
+
+    // Then, set clock selection bit in system trigger register (0x3F)
+    if (useExternalClock)
+    {
+        regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3F);
+        regVal = 0x80 | (regVal & 0x7F);  // Preserve other seven bits
+        comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3F, regVal);
+        if (comRes < 0)
+            return false;
+        // External clock configuration takes at least 600ms
+        std::this_thread::sleep_for(std::chrono::milliseconds(600));
+        // After this delay, periodically read status bit until it is cleared
+        bool isStatusBitCleared = false;
+        while (!isStatusBitCleared)
+        {
+            uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, 0x38);
+            isStatusBitCleared = (regVal & 0x01) == 0;  // Check least significant bit only
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+        // When clock configuration is over, check if it succeeded
+        regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3F);
+        if ((regVal & 0x80) >> 7 != 1)  // Check most significant bit only
+            return false;
+    }
+
+    // CHANGE MODE - Register at 0x3D
+    // As device is already in config mode, set it directly to IMU mode
+    regVal = 0x08 | restModeReg;  // Preserve other four bits
+    comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3D, regVal);
+    if (comRes < 0)
+        return false;
+    // Switching from config mode to IMU mode takes 600ms
+    std::this_thread::sleep_for(std::chrono::milliseconds(600));
+    mode_ = 0x08;
     // IMU mode performs sensor fusion on accelerometer and gyroscope outputs
     // to compute relative orientation
 
