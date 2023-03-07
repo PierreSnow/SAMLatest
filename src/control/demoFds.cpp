@@ -82,6 +82,8 @@ bool DemoFDS::setup()
     // Always start with wrist as active joint
     activeJoint_ = 0;
 
+    tareImu();
+
     cnt_ = 0;
     startTime_ = clock::now();
 
@@ -193,37 +195,27 @@ void DemoFDS::actionLoopPb()
 
 void DemoFDS::actionLoopImu()
 {
-    // Duration of initialization phase: how many timesteps to use to compute IMU reference frame
-    const int bufferSizeImu = 10;
-
     // Read current forearm orientation from IMU
     getQuatFromImu();
 
-    if (cnt_ == 0) {  // Initialization phase has just begun
-        lawImu_.initialization();
-    } else if (cnt_ <= bufferSizeImu) {  // Store current orientation
-        lawImu_.initialPositions(quatRecord_, cnt_, bufferSizeImu);
-        // Reference frame will be computed as average of stored orientations
-    } else {
-        // Compute angular velocities to compensate measured IMU orientation offset
-        double currPronoSupPos = robot_->joints.wrist_pronation->read_encoder_position() / c_encoderPronoSupGain;
-        lawImu_.computeJointAngles(quatRecord_);
-        lawImu_.computeJointVelocities(currPronoSupPos);
-        double pronoSupVel = lawImu_.getPronoSupVel(), flexVel = lawImu_.getFlexExtVel();
+    // Compute angular velocities to compensate measured IMU orientation offset
+    double currPronoSupPos = robot_->joints.wrist_pronation->read_encoder_position() / c_encoderPronoSupGain;
+    lawImu_.computeJointAngles(quatRecord_);
+    lawImu_.computeJointVelocities(currPronoSupPos);
+    double pronoSupVel = lawImu_.getPronoSupVel(), flexVel = lawImu_.getFlexExtVel();
 
-        // Operate wrist pronation accordingly
-        robot_->joints.wrist_pronation->set_velocity_safe(pronoSupVel);
-        // Then wrist flexion if applicable
-        if (robot_->joints.wrist_flexion) {
-            robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
-        }
-        // In parallel, operate hand with buttons
-        int rightPbValue = pinRight_, leftPbValue = pinLeft_;
-        driveJoint(rightPbValue, leftPbValue, handActions_);
+    // Operate wrist pronation accordingly
+    robot_->joints.wrist_pronation->set_velocity_safe(pronoSupVel);
+    // Then wrist flexion if applicable
+    if (robot_->joints.wrist_flexion) {
+        robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
+    }
+    // In parallel, operate hand with buttons
+    int rightPbValue = pinRight_, leftPbValue = pinLeft_;
+    driveJoint(rightPbValue, leftPbValue, handActions_);
 
-        if (cnt_ % 50 == 0) {
-            std::cout << lawImu_.getPronoSupAng() << "\t" << lawImu_.getFlexExtAng() << std::endl;
-        }
+    if (cnt_ % 50 == 0) {
+        std::cout << lawImu_.getPronoSupAng() << "\t" << lawImu_.getFlexExtAng() << std::endl;
     }
 }
 
@@ -235,7 +227,7 @@ void DemoFDS::resetBeforeToggle()
     if (robot_->joints.wrist_flexion) {
         flexorActions_[2]();
     }
-    cnt_ = 0;  // Reset reference frame initialization counter
+    tareImu();  // Reset reference frame
     // Indicate toggle detection 
     robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
     std::this_thread::sleep_for(std::chrono::milliseconds(300));
@@ -257,21 +249,14 @@ void DemoFDS::getQuatFromImu()
 
 void DemoFDS::tareImu()
 {
-    robot_->sensors.yellow_imu->send_command_algorithm_init_then_tare();
+    int size;
 
-    debug() << "Wait for IMU to set...";
+    lawImu_.initialization();
 
-    std::this_thread::sleep_for(std::chrono::seconds(3));
-    robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
-}
-
-void DemoFDS::displayPin()
-{
-    int rightValue = pinRight_;
-    int leftValue = pinLeft_;
-    int modeValue = pinMode_;
-    debug() << "PinRight: " << rightValue;
-    debug() << "PinLeft: " << leftValue;
-    debug() << "PinMode: " << modeValue;
-    debug() << "Mode: " << (modeValue == 1 ? "IMU" : "Push-buttons");
+    for (int iBuf = 1; iBuf <= c_bufferSizeImu; iBuf++) {
+        getQuatFromImu();
+        size = (iBuf == c_bufferSizeImu ? c_bufferSizeImu : 0);
+        lawImu_.initialPositions(quatRecord_, size);
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
 }

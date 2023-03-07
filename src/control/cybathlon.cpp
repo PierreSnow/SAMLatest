@@ -507,6 +507,13 @@ void Cybathlon::initIMU()
 
 void Cybathlon::readAllADC() // Optimized function to read all 6 electrodes
 {
+    /* Channel allocation
+       E0 = A0C2
+       E1 = A0C3
+       E2 = A2C2
+       E3 = A2C0
+       E4 = A3C2
+       E5 = A3C0 */
     // Set configuration bits
     uint16_t config_global = ADS1015_REG_CONFIG_CQUE_NONE | // Disable the comparator (default val)
         ADS1015_REG_CONFIG_CLAT_NONLAT | // Non-latching (default val)

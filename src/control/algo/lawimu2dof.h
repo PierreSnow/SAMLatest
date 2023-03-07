@@ -13,7 +13,7 @@ public:
     ~LawImu2Dof();
     void setParams(double lambdaAngToVel, double angThreshold);
     void initialization();
-    void initialPositions(Eigen::Quaterniond quatForearm, int initStep, int initBufferSize);
+    void initialPositions(Eigen::Quaterniond quatForearm, int bufferSize = 0);
     void computeJointAngles(Eigen::Quaterniond quatForearm);
     void computeJointVelocities();
     void computeJointVelocities(double currAngPronoSup);

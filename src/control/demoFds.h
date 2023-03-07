@@ -15,9 +15,11 @@ public:
     ~DemoFDS() override;
 
 private:
+    // Duration of initialization phase: how many timesteps to use to compute IMU reference frame
+    static const int c_bufferSizeImu = 10;
     // Conversion factors to get angular positions in rad from encoder outputs
     static constexpr double c_encoderPronoSupGain = 1000. * 180. / M_PI, c_encoderFlexExtGain = 8500. * 180. / M_PI;
-    // Toggling active joint is done by pressing both buttons (copress) for 10 consecutive timesteps
+    // Toggling active joint is done by pressing both buttons (copress) for 15 consecutive timesteps
     static const int c_nPrevCopress = 15;  // How many previous timesteps to consider for copress detection
     // Colors for indicating current mode with LED strip 
     static LedStrip::color s_imuModeColor, s_pbModeColor;
@@ -62,4 +64,4 @@ private:
     GPIO pinMode_;   // Toggle switch
 };
 
-#endif // COMPENSATION_IMU_H
+#endif // DEMOFDS_H
