@@ -183,6 +183,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_demofds);
     _main_menu->add_submenu_from_user(_demoimu);
     _main_menu->add_submenu_from_user(_demoimu2dof);
+    _main_menu->add_submenu_from_user(_manipCcc);
     // _main_menu->add_submenu_from_user(_pb);
     _main_menu->add_submenu_from_user(_myo2);
     _main_menu->add_submenu_from_user(_jfOpti);
@@ -282,6 +283,10 @@ void SAManager::instantiate_controllers()
     }
     try {
         _demofds = std::make_unique<DemoFDS>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _manipCcc = std::make_unique<ManipCCC>(_robot);
     } catch (std::exception&) {
     }
 }
