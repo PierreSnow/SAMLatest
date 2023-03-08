@@ -15,8 +15,6 @@ public:
     ~DemoFDS() override;
 
 private:
-    // Duration of initialization phase: how many timesteps to use to compute IMU reference frame
-    static const int c_bufferSizeImu = 10;
     // Conversion factors to get angular positions in rad from encoder outputs
     static constexpr double c_encoderPronoSupGain = 1000. * 180. / M_PI, c_encoderFlexExtGain = 8500. * 180. / M_PI;
     // Toggling active joint is done by pressing both buttons (copress) for 15 consecutive timesteps
@@ -26,7 +24,6 @@ private:
 
     void getQuatFromImu();
     void tareImu();
-    void displayPin();
     void resetBeforeToggle();
     void actionLoopImu();
     void actionLoopPb();
@@ -46,8 +43,6 @@ private:
     bool b_isImuMode_;  // Whether IMU mode is running (false means push-button mode)
     int cnt_;           // Initialization counter for reference frame calibration
     LawImu2Dof lawImu_;
-    double lambdaLawImu_;
-    double threshLawImu_;
 
     // Which joint to put in motion
     int activeJoint_;  // 0: wrist. 1: hand. 2: flexor

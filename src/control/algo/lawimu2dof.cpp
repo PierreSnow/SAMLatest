@@ -33,18 +33,18 @@ void LawImu2Dof::initialization()
  * @brief Compute reference forearm orientation by buffering and averaging quaternions
  * @param quatForearm Forearm quaternion recorded by IMU
  */
-void LawImu2Dof::initialPositions(Eigen::Quaterniond quatForearm, int bufferSize)
+void LawImu2Dof::initialPositions(Eigen::Quaterniond quatForearm, bool normalize)
 {
     refQuatForearm_.w() += quatForearm.w();
     refQuatForearm_.x() += quatForearm.x();
     refQuatForearm_.y() += quatForearm.y();
     refQuatForearm_.z() += quatForearm.z();
 
-    if (bufferSize != 0) {
-        refQuatForearm_.w() = refQuatForearm_.w() / bufferSize;
-        refQuatForearm_.x() = refQuatForearm_.x() / bufferSize;
-        refQuatForearm_.y() = refQuatForearm_.y() / bufferSize;
-        refQuatForearm_.z() = refQuatForearm_.z() / bufferSize;
+    if (normalize) {
+        refQuatForearm_.w() = refQuatForearm_.w() / c_bufferSize;
+        refQuatForearm_.x() = refQuatForearm_.x() / c_bufferSize;
+        refQuatForearm_.y() = refQuatForearm_.y() / c_bufferSize;
+        refQuatForearm_.z() = refQuatForearm_.z() / c_bufferSize;
         refQuatForearm_ = refQuatForearm_.normalized();
     }
 }

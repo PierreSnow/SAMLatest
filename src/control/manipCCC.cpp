@@ -11,9 +11,6 @@ LedStrip::color ManipCCC::s_1DoFColor = LedStrip::blue, ManipCCC::s_2DoFColor = 
 ManipCCC::ManipCCC(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Manip CCC", 0.01)
     , robot_(robot)
-    , lambdaLawImu_(2.)
-    , threshLawImu_(6. * M_PI / 180.)
-    , pinMode_(26, GPIO::DIR_INPUT, GPIO::PULL_UP)   // Replace btn3
 {
     bool jointsCheck = check_ptr(robot_->joints.wrist_pronation, robot_->joints.wrist_flexion);
     bool imuCheck = check_ptr(robot_->sensors.yellow_imu);
@@ -29,12 +26,13 @@ ManipCCC::ManipCCC(std::shared_ptr<SAM::Components> robot)
     }
 
     _menu->set_code("manipccc");
-    _menu->set_description("Manip CCC 1 vs 2 DdL");
+    _menu->set_description("Manip CCC 1 vs 2 DoF");
+    _menu->add_item("toggle", "Toggle 2nd DoF", [this](std::string) { this->toggleSecondDoF(); });
     _menu->add_item("tare", "Tare IMU", [this](std::string) { this->tareImu(); });
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.wrist_flexion->menu());
 
-    lawImu_.setParams(lambdaLawImu_, threshLawImu_);
+    lawImu_.setParams(2., 6. * M_PI / 180.);
 }
 
 ManipCCC::~ManipCCC()
@@ -49,11 +47,10 @@ bool ManipCCC::setup()
     robot_->joints.wrist_pronation->set_calibrated(true);
     robot_->joints.wrist_flexion->calibrate();
 
-    // Determine which mode will be active when loop starts
-    int modeValue = pinMode_;
-    b_is1DoFMode_ = (modeValue == 1);
+    // Single-DoF mode is active when loop starts
+    b_is2DoFMode_ = false;
     // Light LED strip accordingly
-    robot_->user_feedback.leds->set(b_is1DoFMode_ ? s_1DoFColor : s_2DoFColor, 11);
+    robot_->user_feedback.leds->set(s_1DoFColor, 10);
 
     // Set reference frame for IMU
     tareImu();
@@ -69,33 +66,10 @@ void ManipCCC::cleanup()
     // Stop all actuators
     robot_->joints.wrist_pronation->forward(0);
     robot_->joints.wrist_flexion->forward(0);
-    robot_->user_feedback.leds->set(LedStrip::white, 11);
+    robot_->user_feedback.leds->set(LedStrip::white, 10);
 }
 
 void ManipCCC::loop(double dt, clock::time_point time)
-{
-    static int prevModeValue = b_is1DoFMode_;
-
-    if (cnt_ % 50 == 0) {  // Periodically output elapsed time in ms
-        double timeWithDelta = (time - startTime_).count() / 1000000.;
-        std::cout << timeWithDelta << "\t";
-    }
-
-    // Read pin value to check if mode has been toggled
-    int modeValue = pinMode_;
-    b_is1DoFMode_ = (modeValue == 1);
-    if (modeValue != prevModeValue) {
-        resetBeforeToggle();
-        robot_->user_feedback.leds->set(b_is1DoFMode_ ? s_1DoFColor : s_2DoFColor, 11);
-    }
-    prevModeValue = modeValue;  // Update short-term memory
-
-    actionLoop();
-
-    cnt_++;
-}
-
-void ManipCCC::actionLoop()
 {
     // Read current forearm orientation from IMU
     getQuatFromImu();
@@ -109,17 +83,23 @@ void ManipCCC::actionLoop()
     // Operate wrist pronation accordingly
     robot_->joints.wrist_pronation->set_velocity_safe(pronoSupVel);
     // Then wrist flexion if applicable
-    if (!b_is1DoFMode_) {
+    if (b_is2DoFMode_) {
         robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
     }
 
     if (cnt_ % 50 == 0) {
-        std::cout << lawImu_.getPronoSupAng() << "\t" << lawImu_.getFlexExtAng() << std::endl;
+        double timeWithDelta = (time - startTime_).count() / 1000000.;
+        std::cout << timeWithDelta << "\t" << lawImu_.getPronoSupAng() << "\t" << lawImu_.getFlexExtAng() << std::endl;
     }
+
+    cnt_++;
 }
 
-void ManipCCC::resetBeforeToggle()
+void ManipCCC::toggleSecondDoF()
 {
+    // Toggle mode and LED color
+    b_is2DoFMode_ = !b_is2DoFMode_;
+    robot_->user_feedback.leds->set(b_is2DoFMode_ ? s_2DoFColor : s_1DoFColor, 10);
     // Stop all actuators for safety
     robot_->joints.wrist_pronation->forward(0);
     robot_->joints.wrist_flexion->forward(0);
@@ -144,14 +124,10 @@ void ManipCCC::getQuatFromImu()
 
 void ManipCCC::tareImu()
 {
-    int size;
-
     lawImu_.initialization();
-
-    for (int iBuf = 1; iBuf <= c_bufferSizeImu; iBuf++) {
+    for (int iBuf = 1; iBuf <= LawImu2Dof::c_bufferSize; iBuf++) {
         getQuatFromImu();
-        size = (iBuf == c_bufferSizeImu ? c_bufferSizeImu : 0);
-        lawImu_.initialPositions(quatRecord_, size);
+        lawImu_.initialPositions(quatRecord_, iBuf == LawImu2Dof::c_bufferSize);
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
 }

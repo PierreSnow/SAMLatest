@@ -11,8 +11,6 @@ LedStrip::color DemoFDS::s_imuModeColor = LedStrip::red, DemoFDS::s_pbModeColor 
 DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Demo FDS", 0.01)
     , robot_(robot)
-    , lambdaLawImu_(2.)
-    , threshLawImu_(6. * M_PI / 180.)
     , pinRight_(19, GPIO::DIR_INPUT, GPIO::PULL_UP)  // Replace btn1,
     , pinLeft_(6, GPIO::DIR_INPUT, GPIO::PULL_UP)    // btn2 and
     , pinMode_(26, GPIO::DIR_INPUT, GPIO::PULL_UP)   // btn3
@@ -39,7 +37,7 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
         _menu->add_item(robot_->joints.wrist_flexion->menu());
     }
 
-    lawImu_.setParams(lambdaLawImu_, threshLawImu_);
+    lawImu_.setParams(2., 6. * M_PI / 180.);
 
     wristActions_ = { [robot]() { robot->joints.wrist_pronation->set_velocity_safe(60); },   // Turn right (supination)
                       [robot]() { robot->joints.wrist_pronation->set_velocity_safe(-60); },  // Turn left (pronation)
@@ -249,14 +247,10 @@ void DemoFDS::getQuatFromImu()
 
 void DemoFDS::tareImu()
 {
-    int size;
-
     lawImu_.initialization();
-
-    for (int iBuf = 1; iBuf <= c_bufferSizeImu; iBuf++) {
+    for (int iBuf = 1; iBuf <= LawImu2Dof::c_bufferSize; iBuf++) {
         getQuatFromImu();
-        size = (iBuf == c_bufferSizeImu ? c_bufferSizeImu : 0);
-        lawImu_.initialPositions(quatRecord_, size);
+        lawImu_.initialPositions(quatRecord_, iBuf == LawImu2Dof::c_bufferSize);
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
 }

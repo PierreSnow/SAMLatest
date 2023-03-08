@@ -9,11 +9,14 @@
 class LawImu2Dof {
 
 public:
+    // How many timesteps are used to compute IMU reference frame
+    static const int c_bufferSize = 10;
+
     LawImu2Dof();
     ~LawImu2Dof();
     void setParams(double lambdaAngToVel, double angThreshold);
     void initialization();
-    void initialPositions(Eigen::Quaterniond quatForearm, int bufferSize = 0);
+    void initialPositions(Eigen::Quaterniond quatForearm, bool normalize);
     void computeJointAngles(Eigen::Quaterniond quatForearm);
     void computeJointVelocities();
     void computeJointVelocities(double currAngPronoSup);
