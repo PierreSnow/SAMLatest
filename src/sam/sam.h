@@ -101,7 +101,7 @@ public:
 
     GPIO mosfet_gpio;
     GPIO demo_gpio;
-    GPIO epos_gpio;
+    GPIO shield076_epos;
     GPIO autostart_gpio;
     GPIO btn1;
     GPIO btn2;

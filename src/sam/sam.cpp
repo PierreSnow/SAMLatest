@@ -88,20 +88,22 @@ Joints::Joints()
 }
 
 Components::Components()
-    : mosfet_gpio(23, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN)
+    : shield076_epos(17, GPIO::DIR_INPUT, GPIO::PULL_UP)  // Jumper switch 1
     , demo_gpio(27, GPIO::DIR_INPUT, GPIO::PULL_UP)       // Jumper switch 2
-    , epos_gpio(17, GPIO::DIR_INPUT, GPIO::PULL_UP)       // Jumper switch 1
     , autostart_gpio(16, GPIO::DIR_INPUT, GPIO::PULL_UP)  // Jumper switch 6
-    , btn1(19, GPIO::DIR_INPUT, GPIO::PULL_UP)            // Central switch in the wrist assembly
     , btn2(6, GPIO::DIR_INPUT, GPIO::PULL_UP)             // Right-most switch in the wrist assembly
-    , btn3(26, GPIO::DIR_INPUT, GPIO::PULL_UP)
 {
-    if (epos_gpio) { //si c'est le nouveau shield spécial EPOS
-        btn1.setPin(5);
-        btn3.setPin(13);
-        mosfet_gpio.setPin(18);
+    if (shield076_epos) { //si c'est le nouveau shield spécial EPOS
+        mosfet_gpio = GPIO(18, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
+        btn1 = GPIO(5, GPIO::DIR_INPUT, GPIO::PULL_UP);
+        btn3 = GPIO(13, GPIO::DIR_INPUT, GPIO::PULL_UP);
+
         user_feedback.buzzer->setPin(26);
         user_feedback.leds->setEpos(true);
+    } else {
+        mosfet_gpio = GPIO(23, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
+        btn1 = GPIO(19, GPIO::DIR_INPUT, GPIO::PULL_UP);  // Central switch in the wrist assembly
+        btn3 = GPIO(26, GPIO::DIR_INPUT, GPIO::PULL_UP);
     }
     user_feedback.leds->init();
 }

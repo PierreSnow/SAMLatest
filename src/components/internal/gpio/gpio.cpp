@@ -1,6 +1,10 @@
 #include "gpio.h"
 #include <bcm2835.h>
 
+GPIO::GPIO()  // Empty default constructor
+{
+}
+
 GPIO::GPIO(int pin, Direction dir, Pull pull)
     : _pin(pin)
     , _dir(dir)

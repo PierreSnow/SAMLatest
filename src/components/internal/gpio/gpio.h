@@ -14,6 +14,7 @@ public:
         PULL_NONE
     };
 
+    GPIO();
     GPIO(int pin, Direction dir, Pull pull);
 
     GPIO& operator=(int v);
