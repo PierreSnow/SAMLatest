@@ -52,11 +52,6 @@ private:
     std::array<std::function<void(void)>, 3> handActions_;    // Hand: open, close, stop
     std::array<std::function<void(void)>, 3> flexorActions_;  // Flexor: turn right, turn left, stop
     std::array<std::array<std::function<void(void)>, 3>, 3> actionsArray_;
-
-    // Input pins to read buttons state (LOW means button is pushed)
-    GPIO pinRight_;  // Right push-button
-    GPIO pinLeft_;   // Left push-button
-    GPIO pinMode_;   // Toggle switch
 };
 
 #endif // DEMOFDS_H

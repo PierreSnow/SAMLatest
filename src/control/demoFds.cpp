@@ -11,15 +11,13 @@ LedStrip::color DemoFDS::s_imuModeColor = LedStrip::red, DemoFDS::s_pbModeColor 
 DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Demo FDS", 0.01)
     , robot_(robot)
-    , pinRight_(19, GPIO::DIR_INPUT, GPIO::PULL_UP)  // Replace btn1,
-    , pinLeft_(6, GPIO::DIR_INPUT, GPIO::PULL_UP)    // btn2 and
-    , pinMode_(26, GPIO::DIR_INPUT, GPIO::PULL_UP)   // btn3
 {
     bool jointsCheck = check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl);
     bool imuCheck = check_ptr(robot_->sensors.yellow_imu);
     if (!imuCheck) {
         imuDevice_ = std::make_unique<BNO055>("/dev/i2c-1", BNO055::i2cAddr1);
         imuCheck = imuDevice_->initDevice(false);
+        imuCheck = imuDevice_->initDevice(true);
     } else {
         imuDevice_ = nullptr;
     }
@@ -73,7 +71,7 @@ bool DemoFDS::setup()
     }
 
     // Determine which mode will be active when loop starts
-    int modeValue = pinMode_;
+    int modeValue = robot_->btn3;
     b_isImuMode_ = (modeValue == 1);
     // Light LED strip accordingly
     robot_->user_feedback.leds->set(b_isImuMode_ ? s_imuModeColor : s_pbModeColor, 11);
@@ -109,7 +107,7 @@ void DemoFDS::loop(double dt, clock::time_point time)
     }
 
     // Read pin value to check if mode has been toggled
-    int modeValue = pinMode_;
+    int modeValue = robot_->btn3;
     b_isImuMode_ = (modeValue == 1);
     if (modeValue != prevModeValue) {
         resetBeforeToggle();
@@ -209,7 +207,7 @@ void DemoFDS::actionLoopImu()
         robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
     }
     // In parallel, operate hand with buttons
-    int rightPbValue = pinRight_, leftPbValue = pinLeft_;
+    int rightPbValue = robot_->btn1, leftPbValue = robot_->btn2;
     driveJoint(rightPbValue, leftPbValue, handActions_);
 
     if (cnt_ % 50 == 0) {
