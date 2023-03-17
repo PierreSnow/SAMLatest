@@ -12,7 +12,7 @@ ManipCCC::ManipCCC(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Manip CCC", 0.01)
     , robot_(robot)
 {
-    if (check_ptr(robot_->joints.wrist_pronation, robot_->joints.wrist_flexion, robot_->sensors.bnoImu)) {
+    if (!check_ptr(robot_->joints.wrist_pronation, robot_->joints.wrist_flexion, robot_->sensors.bnoImu)) {
         throw std::runtime_error("Manip CCC is missing components");
     }
 

@@ -207,7 +207,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
             cntImu_ = 0;  // Initialize counter for CCC
             robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
             b_isWristCccActive = true;
-            // robot_->user_feedback.leds->set(LedStrip::red, 10);
+            robot_->user_feedback.leds->set(LedStrip::red, 10);
         }
 
         int initcntImu_ = 10;
@@ -240,6 +240,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         if (b_isWristCccActive) {  // Toggle mode
             robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
             b_isWristCccActive = false;
+            changeGripPattern(robot_->joints.hand_taska->getGripPattern());
         }
         if (emgValues_[5] > s_emgTh[5] &&  // EMG5 activation
             emgValues_[2] < emgValues_[5] &&

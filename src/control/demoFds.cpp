@@ -12,10 +12,10 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Demo FDS", 0.01)
     , robot_(robot)
 {
-    bool jointsCheck = check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl);
     b_useExternalImu = check_ptr(robot_->sensors.yellow_imu);
 
-    if (!(jointsCheck && (b_useExternalImu || check_ptr(robot_->sensors.bnoImu)))) {
+    if (!(check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl) &&
+          (check_ptr(robot_->sensors.bnoImu) || b_useExternalImu))) {
         throw std::runtime_error("Demo FdS is missing components");
     }
 

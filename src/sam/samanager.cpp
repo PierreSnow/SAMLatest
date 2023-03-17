@@ -105,11 +105,11 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
             std::cout << "Autostart: train>" << std::endl;
             _main_menu->activate_item("train");
             _train->start();
-        } /*else if (_demo) {
+        /*} else if (_demo) {
             std::cout << "Autostart: demo>" << std::endl;
             _main_menu->activate_item("demo");
-            _demo->start();
-        }*/
+            _demo->start();*/
+        }
         else {
             std::cout << "Found no item to autostart" << std::endl;
             returnValue_ = 3;
