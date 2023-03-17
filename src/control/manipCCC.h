@@ -34,7 +34,6 @@ private:
     int cnt_;  // Timestep counter
 
     // IMU control
-    std::unique_ptr<BNO055> imuDevice_;
     Eigen::Quaterniond quatRecord_;
     bool b_is2DoFMode_;  // Which CCC mode is running
     LawImu2Dof lawImu_;

@@ -6,6 +6,7 @@
 //#include <termios.h>
 #include <unistd.h>
 #include <cstring>
+#include <iostream>
 
 extern "C" {
 #include <i2c/smbus.h>
@@ -48,9 +49,9 @@ bool BNO055::initDevice(bool useExternalClock)
 {
     // SET PAGE ZERO - Register at 0x07
     int comRes = i2c_smbus_write_byte_data(i2cPort_, 0x07, 0);
-    if (comRes < 0)
-        return false;
-    // All the registers we need to access here are on page zero
+    if (comRes < 0) {
+        return false; }
+    // All the registers we need to access are on page zero
 
     // READ ID - Registers spanning the 0x00 - 0x06 range
     chipId_ = i2c_smbus_read_byte_data(i2cPort_, 0x00);           // Chip id
@@ -61,32 +62,42 @@ bool BNO055::initDevice(bool useExternalClock)
     bootloaderRevId_ = i2c_smbus_read_byte_data(i2cPort_, 0x06);  // Boot loader revision id
     // Check page id (should be zero, as previously written)
     pageId_ = i2c_smbus_read_byte_data(i2cPort_, 0x07);
+    if (pageId_ != 0x00)
+        return false;
 
-    // SET CLOCK - Register at 0x3F
-    // Read current mode at 0x3D (config mode is default at power on)
+    // SET CONFIG MODE - Register at Ox3D
     uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3D);
     mode_ = regVal & 0x0F;                // Value is stored on the four least significant bits
     uint8_t restModeReg = regVal & 0xF0;  // Save other four bits of register to avoid overwriting
-
-    // First, switch to config mode (0x00) if needed
     if (mode_ != 0x00)
     {
         comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3D, restModeReg);  // Preserve other four bits
-        if (comRes < 0)
-            return false;
+        if (comRes < 0) {
+            return false; }
         // Switching to config mode takes 25ms
         std::this_thread::sleep_for(std::chrono::milliseconds(25));
         mode_ = 0x00;
     }
 
-    // Then, set clock selection bit in system trigger register (0x3F)
+    // SET AXES SIGNS - Register at 0x42
+    regVal = i2c_smbus_read_byte_data(i2cPort_, 0x42);
+    // Values of three least significant bits determine axes signs
+    regVal = 0x04 | (regVal & 0xF8);  // Preserve other five bits
+    comRes = i2c_smbus_write_byte_data(i2cPort_, 0x42, regVal);
+    if (comRes < 0)
+        return false;
+    // This setting (invert sign of X only) was found to produce
+    // quaternions similar to those returned by the yellow xImu
+    // No change is made to default axes mapping (register at 0x41)
+
+    // SET CLOCK - Register at 0x3F
     if (useExternalClock)
     {
         regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3F);
         regVal = 0x80 | (regVal & 0x7F);  // Preserve other seven bits
         comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3F, regVal);
-        if (comRes < 0)
-            return false;
+        if (comRes < 0) {
+            return false; }
         // External clock configuration takes at least 600ms
         std::this_thread::sleep_for(std::chrono::milliseconds(600));
         // After this delay, periodically read status bit until it is cleared
@@ -99,8 +110,8 @@ bool BNO055::initDevice(bool useExternalClock)
         }
         // When clock configuration is over, check if it succeeded
         regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3F);
-        if ((regVal & 0x80) >> 7 != 1)  // Check most significant bit only
-            return false;
+        if ((regVal & 0x80) >> 7 != 1) {  // Check most significant bit only
+            return false; }
     }
 
     // CHANGE MODE - Register at 0x3D
@@ -117,8 +128,8 @@ bool BNO055::initDevice(bool useExternalClock)
 
     // By default at power on, the device should
     // - run in normal power mode
-    // - output fusion data following Android orientation definition
-    //   (relevant for Euler angles)
+    // - output Euler angles in degrees
+    // - follow Android orientation definition
 
     return ((pageId_ == 0x00) && (mode_ = 0x08));
 }
@@ -145,6 +156,29 @@ void BNO055::getQuat(double* quat)
         // Rescale coordinate value into unitary range
         quat[i] = quatValSigned * unitFactor;
         // Additionally, normalization of coordinates is performed later,
-        // after the Eigen Quaternion object is created
+        // after a Eigen::Quaternion object is created
+    }
+}
+
+void BNO055::getEuler(double* euler)
+{
+    // Euler angles are stored in registers spanning the 0x1A - 0x1F range
+    const int eulerRegStart = 0x1A;
+    // Scale factor to convert integer values into degrees (default unit)
+    const double unitFactor = 1. / 16.;
+
+    uint8_t eulerReg;
+    uint16_t eulerValUnsigned;
+    int16_t eulerValSigned;
+
+    for (int i = 0; i < 3; i++) {
+        // Bytes are read 2 by 2
+        eulerReg = eulerRegStart + 2 * i;
+        // A word (2 bytes) is read from registers as an unsigned value
+        eulerValUnsigned = i2c_smbus_read_word_data(i2cPort_, eulerReg);
+        // But an Euler angle is signed
+        eulerValSigned = static_cast<int16_t>(eulerValUnsigned);
+        // Rescale integer value into correct range
+        euler[i] = eulerValSigned * unitFactor;
     }
 }

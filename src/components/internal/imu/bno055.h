@@ -5,13 +5,14 @@
 
 class BNO055 {
 public:
-    static constexpr uint8_t i2cAddr1 = 0x29, i2cAddr2 = 0x28;  // Two valid I2C addresses
+    static constexpr uint8_t i2cAddr1 = 0x28, i2cAddr2 = 0x29;  // Two valid I2C addresses
 
     BNO055(const char* deviceName, uint8_t i2cAddress);
     ~BNO055();
 
     bool initDevice(bool useExternalClock=false);
     void getQuat(double* quat);
+    void getEuler(double* euler);
 
 private:
     int i2cPort_;

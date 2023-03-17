@@ -6,23 +6,16 @@
 #include <list>
 #include <numeric>
 
-LedStrip::color DemoFDS::s_imuModeColor = LedStrip::red, DemoFDS::s_pbModeColor = LedStrip::green;
+LedStrip::color DemoFDS::s_imuModeColor, DemoFDS::s_pbModeColor;
 
 DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Demo FDS", 0.01)
     , robot_(robot)
 {
     bool jointsCheck = check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl);
-    bool imuCheck = check_ptr(robot_->sensors.yellow_imu);
-    if (!imuCheck) {
-        imuDevice_ = std::make_unique<BNO055>("/dev/i2c-1", BNO055::i2cAddr1);
-        imuCheck = imuDevice_->initDevice(false);
-        imuCheck = imuDevice_->initDevice(true);
-    } else {
-        imuDevice_ = nullptr;
-    }
+    b_useExternalImu = check_ptr(robot_->sensors.yellow_imu);
 
-    if (!(jointsCheck && imuCheck)) {
+    if (!(jointsCheck && (b_useExternalImu || check_ptr(robot_->sensors.bnoImu)))) {
         throw std::runtime_error("Demo FdS is missing components");
     }
 
@@ -54,6 +47,8 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     } else {
         nJoints_ = 2;
     }
+
+    s_imuModeColor = LedStrip::blue, s_pbModeColor = LedStrip::green;
 }
 
 DemoFDS::~DemoFDS()
@@ -163,7 +158,7 @@ void DemoFDS::actionLoopPb()
     static std::array<std::function<void(void)>, 3> actions = wristActions_;
 
     // Read pin states and detect rising edge
-    int rightPbValue = pinRight_, leftPbValue = pinLeft_;
+    int rightPbValue = robot_->btn1, leftPbValue = robot_->btn2;
     // Update copress detection
     prevConsecCopress.pop_front();  // Remove oldest element
     prevConsecCopress.push_back((1 - rightPbValue) * (1 - leftPbValue));
@@ -233,10 +228,10 @@ void DemoFDS::resetBeforeToggle()
 void DemoFDS::getQuatFromImu()
 {
     double quat[4];
-    if (check_ptr(imuDevice_)) {
-        imuDevice_->getQuat(quat);
-    } else {
+    if (b_useExternalImu) {
         robot_->sensors.yellow_imu->get_quat(quat);
+    } else {
+        robot_->sensors.bnoImu->getQuat(quat);
     }
 
     quatRecord_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]);

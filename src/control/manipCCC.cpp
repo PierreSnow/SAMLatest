@@ -6,22 +6,13 @@
 #include <list>
 #include <numeric>
 
-LedStrip::color ManipCCC::s_1DoFColor = LedStrip::blue, ManipCCC::s_2DoFColor = LedStrip::green;
+LedStrip::color ManipCCC::s_1DoFColor, ManipCCC::s_2DoFColor;
 
 ManipCCC::ManipCCC(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Manip CCC", 0.01)
     , robot_(robot)
 {
-    bool jointsCheck = check_ptr(robot_->joints.wrist_pronation, robot_->joints.wrist_flexion);
-    bool imuCheck = check_ptr(robot_->sensors.yellow_imu);
-    if (!imuCheck) {
-        imuDevice_ = std::make_unique<BNO055>("/dev/i2c-1", BNO055::i2cAddr1);
-        imuCheck = imuDevice_->initDevice(false);
-    } else {
-        imuDevice_ = nullptr;
-    }
-
-    if (!(jointsCheck && imuCheck)) {
+    if (check_ptr(robot_->joints.wrist_pronation, robot_->joints.wrist_flexion, robot_->sensors.bnoImu)) {
         throw std::runtime_error("Manip CCC is missing components");
     }
 
@@ -33,6 +24,8 @@ ManipCCC::ManipCCC(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(robot_->joints.wrist_flexion->menu());
 
     lawImu_.setParams(2., 6. * M_PI / 180.);
+
+    s_1DoFColor = LedStrip::blue, s_2DoFColor = LedStrip::green;
 }
 
 ManipCCC::~ManipCCC()
@@ -112,12 +105,7 @@ void ManipCCC::toggleSecondDoF()
 void ManipCCC::getQuatFromImu()
 {
     double quat[4];
-    if (check_ptr(imuDevice_)) {
-        imuDevice_->getQuat(quat);
-    } else {
-        robot_->sensors.yellow_imu->get_quat(quat);
-    }
-
+    robot_->sensors.bnoImu->getQuat(quat);
     quatRecord_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]);
     quatRecord_ = quatRecord_.normalized();
 }

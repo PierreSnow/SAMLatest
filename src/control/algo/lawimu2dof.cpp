@@ -95,6 +95,9 @@ void LawImu2Dof::computeJointVelocities(double currAngPronoSup)
     double thPronoSup = std::max(0., abs(angPronoSup_) - angThreshold_);
     velPronoSup_ = lambdaAngToVel_ * copysign(thPronoSup, angPronoSup_);
 
+    // For wrist flexion, forearm orientation is not expressed relative to the reference frame.
+    // Instead, a change of basis is applied to express it relative to the frame obtained after
+    // rotating the reference frame around X by the current pronosupination angle
     angFlexExt_ = atan2(- (cos(currAngPronoSup) * diffMatForearm_(0, 1) + sin(currAngPronoSup) * diffMatForearm_(0, 2)), diffMatForearm_(0, 0));
     double thFlexExt = std::max(0., abs(angFlexExt_) - angThreshold_);
     velFlexExt_ = lambdaAngToVel_ * copysign(thFlexExt, angFlexExt_);
