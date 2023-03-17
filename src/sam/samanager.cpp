@@ -41,14 +41,14 @@ int SAManager::returnValue()
     return returnValue_;
 }
 
-void SAManager::run(bool startPostBoot)
+void SAManager::run(bool runPostBoot)
 {
     // Necessary first step to read jumper switch states with GPIO
     _robot = std::make_shared<SAM::Components>();
 
     // Abort immediately if SAM is starting post-boot but autostart switch is OFF
     // (jumper switch 6 or btn2)
-    bool abort = (startPostBoot && _robot->autostart_gpio && _robot->btn2);
+    bool abort = (runPostBoot && _robot->runPostBoot && _robot->btn2);
 
     if (abort) {
         returnValue_ = 1;
@@ -70,23 +70,23 @@ void SAManager::run(bool startPostBoot)
 
         instantiate_controllers();
         fill_menus();
-        abort = autostartItem(startPostBoot);
+        abort = autostartItem(runPostBoot);
     }
 
     // Abort later if SAM is starting post-boot but failed to autostart an item
     if (!abort) {
-        _robot->user_feedback.buzzer->makeNoise(startPostBoot ? Buzzer::DOUBLE_BUZZ : Buzzer::SHORT_BUZZ);
+        _robot->user_feedback.buzzer->makeNoise(runPostBoot ? Buzzer::DOUBLE_BUZZ : Buzzer::SHORT_BUZZ);
         std::unique_lock lock(_cv_mutex);
         _cv.wait(lock);
     }
 }
 
-bool SAManager::autostartItem(bool isStartingPostBoot)
+bool SAManager::autostartItem(bool isRunningPostBoot)
 {
     bool ret = false;  // Whether SAM should be stopped after attempting to autostart
 
     // Try autostarting an item only if jumper switch 2 or btn2 is ON
-    if (!_robot->demo_gpio || !_robot->btn2) {
+    if (!_robot->autoStart || !_robot->btn2) {
         if (_cyb) {
             returnValue_ = 2;
             flashLedStrip(LedStrip::blue);
@@ -115,13 +115,13 @@ bool SAManager::autostartItem(bool isStartingPostBoot)
             returnValue_ = 3;
             flashLedStrip(LedStrip::purple);
             // Stop SAM if starting post-boot but no autostart is available
-            ret = isStartingPostBoot;
+            ret = isRunningPostBoot;
         }
     } else {
-        returnValue_ = static_cast<int>(isStartingPostBoot);
-        flashLedStrip(isStartingPostBoot ? LedStrip::yellow : LedStrip::green);
+        returnValue_ = static_cast<int>(isRunningPostBoot);
+        flashLedStrip(isRunningPostBoot ? LedStrip::yellow : LedStrip::green);
         // Stop SAM if starting post-boot but no autostart is expected
-        ret = isStartingPostBoot;
+        ret = isRunningPostBoot;
     }
 
     return ret;

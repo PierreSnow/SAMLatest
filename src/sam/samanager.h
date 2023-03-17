@@ -37,13 +37,13 @@ public:
     explicit SAManager();
     ~SAManager();
 
-    void run(bool startPostBoot);
+    void run(bool runPostBoot);
     int returnValue();
 
 private:
     void fill_menus();
     void instantiate_controllers();
-    bool autostartItem(bool isStartingPostBoot);
+    bool autostartItem(bool isRunningPostBoot);
     // void autostart_adc();
     void flashLedStrip(LedStrip::color);
     void changeLedColorCli(std::string args);

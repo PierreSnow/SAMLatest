@@ -22,6 +22,7 @@
 #include "components/internal/hand/quantum_hand.h"
 #include "components/internal/hand/taska_hand.h"
 #include "components/internal/hand/rsl_hand.h"
+#include "components/internal/imu/bno055.h"
 #include "ui/sound/buzzer.h"
 #include "ui/visual/ledstrip.h"
 #include "utils/log/log.h"
@@ -59,6 +60,7 @@ public:
     std::unique_ptr<XIMU> yellow_imu;
     std::unique_ptr<NGIMU> ng_imu;
     std::unique_ptr<NGIMU> red_ngimu;
+    std::unique_ptr<BNO055> bnoImu;
     std::unique_ptr<Adafruit_ADS1115> adc0;
     std::unique_ptr<Adafruit_ADS1115> adc1;
     std::unique_ptr<Adafruit_ADS1115> adc2;
@@ -100,9 +102,9 @@ public:
     Joints joints;
 
     GPIO mosfet_gpio;
-    GPIO demo_gpio;
-    GPIO shield076_epos;
-    GPIO autostart_gpio;
+    GPIO shield076Epos;
+    GPIO autoStart;
+    GPIO runPostBoot;
     GPIO btn1;
     GPIO btn2;
     GPIO btn3;

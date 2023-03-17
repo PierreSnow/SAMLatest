@@ -11,7 +11,7 @@ DemoIMU::DemoIMU(std::shared_ptr<SAM::Components> robot)
     , _pin_up(23,GPIO::DIR_INPUT,GPIO::PULL_UP)
     , _pin_down(22,GPIO::DIR_INPUT,GPIO::PULL_UP)
     , _pin_mode1(25,GPIO::DIR_INPUT,GPIO::PULL_UP)
-    , _pin_mode2(26,GPIO::DIR_INPUT,GPIO::PULL_UP)
+    , _pin_mode2(27,GPIO::DIR_INPUT,GPIO::PULL_UP)  // @SM replaced 26 to avoid conflict with buzzer on shield 0.76
     , _pin_status(24,GPIO::DIR_INPUT,GPIO::PULL_UP)
 {
     if (!check_ptr(_robot->joints.wrist_pronation, _robot->sensors.yellow_imu)) {
