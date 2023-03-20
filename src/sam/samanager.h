@@ -47,6 +47,7 @@ private:
     // void autostart_adc();
     void flashLedStrip(LedStrip::color);
     void changeLedColorCli(std::string args);
+    void testButtons();
 
     int returnValue_;  // Value returned by SAM on exit
 

@@ -29,7 +29,7 @@ Sensors::Sensors()
     } while (!ng_imu && cnt<3);
 
     try {
-        bnoImu = std::make_unique<BNO055>("/dev/i2c-1", BNO055::i2cAddr1);
+        bnoImu = Components::make_component<BNO055>("bno", "/dev/i2c-1", BNO055::i2cAddr1);
         if (!bnoImu->initDevice(true))
             bnoImu = nullptr;
     } catch (std::exception&) {
@@ -94,19 +94,20 @@ Joints::Joints()
 Components::Components()
     : shield076Epos(17, GPIO::DIR_INPUT, GPIO::PULL_UP)  // Jumper switch 1
     , autoStart(27, GPIO::DIR_INPUT, GPIO::PULL_UP)      // Jumper switch 2
-    , runPostBoot(16, GPIO::DIR_INPUT, GPIO::PULL_UP)    // Jumper switch 6
-    , btn2(6, GPIO::DIR_INPUT, GPIO::PULL_UP)            // Right-most switch in the wrist assembly
+    , runPostBoot(22, GPIO::DIR_INPUT, GPIO::PULL_UP)    // Jumper switch 3
 {
-    if (shield076Epos) { //si c'est le nouveau shield spécial EPOS
+    if (shield076Epos) {  // Jumper switch 1 OFF means shield v0.76 (designed for EPOS) is used
         mosfet_gpio = GPIO(18, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
         btn1 = GPIO(5, GPIO::DIR_INPUT, GPIO::PULL_UP);
+        btn2 = GPIO(6, GPIO::DIR_INPUT, GPIO::PULL_UP);
         btn3 = GPIO(13, GPIO::DIR_INPUT, GPIO::PULL_UP);
 
         user_feedback.buzzer = std::make_unique<Buzzer>(26);
         user_feedback.leds->setEpos(true);
     } else {
         mosfet_gpio = GPIO(23, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
-        btn1 = GPIO(19, GPIO::DIR_INPUT, GPIO::PULL_UP);  // Central switch in the wrist assembly
+        btn1 = GPIO(6, GPIO::DIR_INPUT, GPIO::PULL_UP);   // Right-most switch in the wrist assembly
+        btn2 = GPIO(19, GPIO::DIR_INPUT, GPIO::PULL_UP);  // Central switch in the wrist assembly
         btn3 = GPIO(26, GPIO::DIR_INPUT, GPIO::PULL_UP);
 
         user_feedback.buzzer = std::make_unique<Buzzer>(21);

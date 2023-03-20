@@ -132,7 +132,7 @@ void TrainingBox::loop(double, clock::time_point time)
         currStateDuration_ = 0;
     }
 
-    btnPress = robot_->btn1;
+    btnPress = robot_->btn2;
     if (!btnPress && prevBtnPress) {  // Change mode on button release
         mode = (mode + 1) % 3;
         currStateDuration_ = 0;

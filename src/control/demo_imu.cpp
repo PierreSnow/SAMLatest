@@ -8,11 +8,11 @@ DemoIMU::DemoIMU(std::shared_ptr<SAM::Components> robot)
     , _robot(robot)
     , _lambdaW(5)
     , _thresholdW(4. * M_PI / 180.)
-    , _pin_up(23,GPIO::DIR_INPUT,GPIO::PULL_UP)
-    , _pin_down(22,GPIO::DIR_INPUT,GPIO::PULL_UP)
-    , _pin_mode1(25,GPIO::DIR_INPUT,GPIO::PULL_UP)
-    , _pin_mode2(27,GPIO::DIR_INPUT,GPIO::PULL_UP)  // @SM replaced 26 to avoid conflict with buzzer on shield 0.76
-    , _pin_status(24,GPIO::DIR_INPUT,GPIO::PULL_UP)
+    , _pin_up(4, GPIO::DIR_INPUT,GPIO::PULL_UP)  // @SM replaced all pins to avoid conflicts with components on shield 0.76
+    , _pin_down(24, GPIO::DIR_INPUT,GPIO::PULL_UP)
+    , _pin_mode1(7, GPIO::DIR_INPUT,GPIO::PULL_UP)
+    , _pin_mode2(12, GPIO::DIR_INPUT,GPIO::PULL_UP)
+    , _pin_status(16, GPIO::DIR_INPUT,GPIO::PULL_UP)
 {
     if (!check_ptr(_robot->joints.wrist_pronation, _robot->sensors.yellow_imu)) {
         throw std::runtime_error("Compensation IMU Control is missing components");

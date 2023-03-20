@@ -46,9 +46,9 @@ void SAManager::run(bool runPostBoot)
     // Necessary first step to read jumper switch states with GPIO
     _robot = std::make_shared<SAM::Components>();
 
-    // Abort immediately if SAM is starting post-boot but autostart switch is OFF
-    // (jumper switch 6 or btn2)
-    bool abort = (runPostBoot && _robot->runPostBoot && _robot->btn2);
+    // Abort immediately if SAM is running post-boot but autostart switch is OFF
+    // (jumper switch 3 or btn1)
+    bool abort = (runPostBoot && _robot->runPostBoot && _robot->btn1);
 
     if (abort) {
         returnValue_ = 1;
@@ -73,7 +73,7 @@ void SAManager::run(bool runPostBoot)
         abort = autostartItem(runPostBoot);
     }
 
-    // Abort later if SAM is starting post-boot but failed to autostart an item
+    // Abort later if SAM is running post-boot but failed to autostart an item
     if (!abort) {
         _robot->user_feedback.buzzer->makeNoise(runPostBoot ? Buzzer::DOUBLE_BUZZ : Buzzer::SHORT_BUZZ);
         std::unique_lock lock(_cv_mutex);
@@ -85,8 +85,8 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
 {
     bool ret = false;  // Whether SAM should be stopped after attempting to autostart
 
-    // Try autostarting an item only if jumper switch 2 or btn2 is ON
-    if (!_robot->autoStart || !_robot->btn2) {
+    // Try autostarting an item only if jumper switch 2 or btn1 is ON
+    if (!_robot->autoStart || !_robot->btn1) {
         if (_cyb) {
             returnValue_ = 2;
             flashLedStrip(LedStrip::blue);
@@ -148,6 +148,8 @@ void SAManager::fill_menus()
     if (_robot->user_feedback.leds) {
         _main_menu->add_item("led", "Change LED color", [this](std::string args) { this->changeLedColorCli(args); });
     }
+
+    _main_menu->add_item("btn", "Test buttons", [this](std::string) { this->testButtons(); });
 
     if (_robot->sensors.ng_imu) {
         std::shared_ptr<MenuBackend> ngimu_submenu = std::make_shared<MenuBackend>("ngimu", "NGIMU submenu");
@@ -316,4 +318,10 @@ void SAManager::changeLedColorCli(std::string args)
     // Update LED color
     LedStrip::color newColor(ledValues[0], ledValues[1], ledValues[2], 1);
     _robot->user_feedback.leds->set(newColor, 10);
+}
+
+void SAManager::testButtons()
+{
+    int val1 = _robot->btn1, val2 = _robot->btn2, val3 = _robot->btn3;
+    std::cout << val1 << "\t" << val2 << "\t" << val3 << std::endl;
 }

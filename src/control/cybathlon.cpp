@@ -202,7 +202,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
     }
 
     // Wrist rotator control: IMU or EMG3 and EMG5
-    if (robot_->btn1) { // CCC Mode
+    if (robot_->btn2) { // CCC Mode
         if (!b_isWristCccActive) {  // Toggle mode
             cntImu_ = 0;  // Initialize counter for CCC
             robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
