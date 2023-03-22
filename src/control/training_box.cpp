@@ -4,29 +4,12 @@
 #include <filesystem>
 #include <algorithm>
 
-std::array<std::string, Cybathlon::c_nElectrodes> TrainingBox::s_instructionAudioFiles;
-std::array<LedStrip::color, 4> TrainingBox::s_gripColors;
-
 TrainingBox::TrainingBox(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Training Box", 0.04)
     , robot_(robot)
 {
     _menu->set_description("Training Box");
     _menu->set_code("train");
-
-    s_gripColors = {LedStrip::yellow,
-                    LedStrip::green,
-                    LedStrip::blue,
-                    LedStrip::red };
-
-    s_instructionAudioFiles = {"fermer_main",
-                               "ouvrir_main",
-                               "poignet_droite",
-                               "poignet_gauche",
-                               "etendre_coude",
-                               "plier_coude"};//,
-                               //"",
-                               //""};
 
     // Prepare random number generation
     std::random_device rngSeed;
@@ -62,7 +45,7 @@ bool TrainingBox::setup()
     globalCurrentGrip_ = 0;  // First grip is default
 
     ledColors_ = std::vector<LedStrip::color>(Cybathlon::c_nElectrodes, LedStrip::none);
-    ledColors_[0] = s_gripColors[0];  // Training box starts in state machine mode
+    ledColors_[0] = c_gripColors[0];  // Training box starts in state machine mode
     robot_->user_feedback.leds->set(ledColors_);
 
     for (int i = 0; i < Cybathlon::c_nElectrodes; i++) {
@@ -107,7 +90,7 @@ void TrainingBox::loop(double, clock::time_point time)
     }
     for (int i = 0; i < Cybathlon::c_nElectrodes; i++) {
         for (int j = 0; j < Cybathlon::c_filterOrder + 1; j++) {
-            tmpEmgFilt[i] = tmpEmgFilt[i] + static_cast<double>(tmpEmg[i][j]) * Cybathlon::s_filterCoef[j];
+            tmpEmgFilt[i] = tmpEmgFilt[i] + static_cast<double>(tmpEmg[i][j]) * Cybathlon::c_filterCoef[j];
         }
         emgFilt[i] = static_cast<uint16_t>(tmpEmgFilt[i]);
     }
@@ -140,7 +123,7 @@ void TrainingBox::loop(double, clock::time_point time)
         std::fill(ledColors_.begin(), ledColors_.end(), LedStrip::none);
         if (mode == 0) {
             globalCurrentGrip_ = 0;           // Reset current grip and
-            ledColors_[0] = s_gripColors[0];  // light correspondind LED
+            ledColors_[0] = c_gripColors[0];  // light correspondind LED
         } else {
             needNewPrompt_ = true;
             targetSequence_.clear();
@@ -176,8 +159,8 @@ void TrainingBox::handStateMachine(uint16_t emgBiceps, uint16_t emgTriceps)
     // Max value for LED RGB coordinates
     const double ledMax = 80.;
     // Gains for converting EMG intensity into RGB value
-    const double gainBiceps = ledMax / Cybathlon::s_emgTh[0];
-    const double gainTriceps = ledMax / Cybathlon::s_emgTh[1];
+    const double gainBiceps = ledMax / Cybathlon::c_emgTh[0];
+    const double gainTriceps = ledMax / Cybathlon::c_emgTh[1];
     // N.B.: All durations are given in number of timesteps (ms divided by loop period)
     // Valid duration ranges for contraction and release phases
     // Min duration for contraction is already defined as a class constant
@@ -198,7 +181,7 @@ void TrainingBox::handStateMachine(uint16_t emgBiceps, uint16_t emgTriceps)
     int currLed;
 
     // Biceps is contracting
-    if (emgBiceps > Cybathlon::s_emgTh[0] && emgBiceps > emgTriceps) {
+    if (emgBiceps > Cybathlon::c_emgTh[0] && emgBiceps > emgTriceps) {
         switch (currState) {
         case 0:  // Neutral state
             currState = 11;  // Start first contraction
@@ -222,8 +205,8 @@ void TrainingBox::handStateMachine(uint16_t emgBiceps, uint16_t emgTriceps)
             break;
         case 19:  // Held contraction
             // Mock variable-speed hand opening with a progressive change of colors (green to blue)
-            ledGreen = std::min(ledMax, gainBiceps * (emgBiceps - Cybathlon::s_emgTh[0]));
-            ledBlue = std::max(0., std::min(ledMax, gainBiceps * (3 * Cybathlon::s_emgTh[0] - emgBiceps)));
+            ledGreen = std::min(ledMax, gainBiceps * (emgBiceps - Cybathlon::c_emgTh[0]));
+            ledBlue = std::max(0., std::min(ledMax, gainBiceps * (3 * Cybathlon::c_emgTh[0] - emgBiceps)));
             // RGB components are bound between 0 and ledMax for all EMG values over activation threshold
             ledColors_[4] = LedStrip::color(ledMax, ledGreen, ledBlue, 1);
             break;
@@ -231,7 +214,7 @@ void TrainingBox::handStateMachine(uint16_t emgBiceps, uint16_t emgTriceps)
             break;
         }
     // Triceps is contracting
-    } else if (emgTriceps > Cybathlon::s_emgTh[1] && emgTriceps > emgBiceps) {
+    } else if (emgTriceps > Cybathlon::c_emgTh[1] && emgTriceps > emgBiceps) {
         switch (currState) {
         case 0:  // Neutral state
             currState = 21;  // Start first contraction
@@ -254,14 +237,14 @@ void TrainingBox::handStateMachine(uint16_t emgBiceps, uint16_t emgTriceps)
             }
             break;
         case 29:  // Held contraction
-            ledGreen = std::min(ledMax, gainTriceps * (emgTriceps - Cybathlon::s_emgTh[0]));
-            ledBlue = std::max(0., std::min(ledMax, gainTriceps * (3 * Cybathlon::s_emgTh[0] - emgTriceps)));
+            ledGreen = std::min(ledMax, gainTriceps * (emgTriceps - Cybathlon::c_emgTh[0]));
+            ledBlue = std::max(0., std::min(ledMax, gainTriceps * (3 * Cybathlon::c_emgTh[0] - emgTriceps)));
             ledColors_[5] = LedStrip::color(ledMax, ledGreen, ledBlue, 1);
         default:
             break;
         }
     // No contraction
-    } else if (emgBiceps < Cybathlon::s_emgTh[0] && emgTriceps < Cybathlon::s_emgTh[1]) {
+    } else if (emgBiceps < Cybathlon::c_emgTh[0] && emgTriceps < Cybathlon::c_emgTh[1]) {
         switch (currState) {
         case 19: case 29:  // Held contraction just stopped
             // Turn off corresponding LEDs
@@ -297,7 +280,7 @@ void TrainingBox::handStateMachine(uint16_t emgBiceps, uint16_t emgTriceps)
                 // Determine new grip and light corresponding LED
                 int defaultGrip = (2 * currState - 4) / 3;  // Grip 0 for biceps (02), grip 2 for triceps (05)
                 globalCurrentGrip_ = (globalCurrentGrip_ == defaultGrip ? defaultGrip + 1 : defaultGrip);
-                ledColors_[globalCurrentGrip_] = s_gripColors[globalCurrentGrip_];
+                ledColors_[globalCurrentGrip_] = c_gripColors[globalCurrentGrip_];
                 // Reset state
                 currState = 0;
                 currStateDuration_ = 0;
@@ -470,30 +453,30 @@ int TrainingBox::detectContractedSite()
     // dominant, as defined below by the thresholds and intensity comparisons
     int ret = -1;
 
-    if (emgValues_[2] > Cybathlon::s_emgTh[2] &&  // EMG2 activation
+    if (emgValues_[2] > Cybathlon::c_emgTh[2] &&  // EMG2 activation
                emgValues_[3] < emgValues_[2] + 500 &&
                emgValues_[4] < emgValues_[2] &&
                emgValues_[5] < emgValues_[2] + 500 ) {
         ret = 5; // Elbow flexion
-    } else if (emgValues_[4] > Cybathlon::s_emgTh[4] &&  // EMG4 activation
+    } else if (emgValues_[4] > Cybathlon::c_emgTh[4] &&  // EMG4 activation
                emgValues_[2] < emgValues_[4] &&
                emgValues_[3] < emgValues_[4] - 500 &&
                emgValues_[5] < emgValues_[4]) {
         ret = 4; // Elbow extension
-    } else if (emgValues_[5] > Cybathlon::s_emgTh[5] &&  // EMG5 activation
+    } else if (emgValues_[5] > Cybathlon::c_emgTh[5] &&  // EMG5 activation
                emgValues_[2] < emgValues_[5] &&
                emgValues_[3] < emgValues_[5] + 500 &&
                emgValues_[4] < emgValues_[5]) {
         ret = 2;  // Wrist pronation
-    } else if (emgValues_[3] > Cybathlon::s_emgTh[3] &&  // EMG3 activation
+    } else if (emgValues_[3] > Cybathlon::c_emgTh[3] &&  // EMG3 activation
                emgValues_[2] < emgValues_[3] &&
                emgValues_[4] < emgValues_[3] &&
                emgValues_[5] < emgValues_[3] - 500) {
         ret = 3;  // Wrist supination
-    } else if (emgValues_[0] > Cybathlon::s_emgTh[0] &&  // EMG0 activation
+    } else if (emgValues_[0] > Cybathlon::c_emgTh[0] &&  // EMG0 activation
                emgValues_[0] > emgValues_[1]) {
         ret = 0;  // Hand closing
-    } else if (emgValues_[1] > Cybathlon::s_emgTh[1] &&  // EMG1 activation
+    } else if (emgValues_[1] > Cybathlon::c_emgTh[1] &&  // EMG1 activation
                emgValues_[1] > emgValues_[0]) {
         ret = 1;  // Hand opening
     }

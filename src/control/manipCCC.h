@@ -17,8 +17,8 @@ public:
 private:
     // Conversion factors to get angular positions in rad from encoder outputs
     static constexpr double c_encoderPronoSupGain = 1000. * 180. / M_PI, c_encoderFlexExtGain = 8500. * 180. / M_PI;
-    // Colors for indicating current mode with LED strip 
-    static LedStrip::color s_1DoFColor, s_2DoFColor;
+    // Colors for indicating current mode with LED strip
+    static inline const struct LedStrip::color c_1DoFColor = LedStrip::blue, c_2DoFColor = LedStrip::green;
 
     void getQuatFromImu();
     void tareImu();

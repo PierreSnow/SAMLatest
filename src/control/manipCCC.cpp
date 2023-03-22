@@ -6,8 +6,6 @@
 #include <list>
 #include <numeric>
 
-LedStrip::color ManipCCC::s_1DoFColor, ManipCCC::s_2DoFColor;
-
 ManipCCC::ManipCCC(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Manip CCC", 0.01)
     , robot_(robot)
@@ -24,8 +22,6 @@ ManipCCC::ManipCCC(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(robot_->joints.wrist_flexion->menu());
 
     lawImu_.setParams(2., 6. * M_PI / 180.);
-
-    s_1DoFColor = LedStrip::blue, s_2DoFColor = LedStrip::green;
 }
 
 ManipCCC::~ManipCCC()
@@ -43,7 +39,7 @@ bool ManipCCC::setup()
     // Single-DoF mode is active when loop starts
     b_is2DoFMode_ = false;
     // Light LED strip accordingly
-    robot_->user_feedback.leds->set(s_1DoFColor, 10);
+    robot_->user_feedback.leds->set(c_1DoFColor, 10);
 
     // Set reference frame for IMU
     tareImu();
@@ -92,7 +88,7 @@ void ManipCCC::toggleSecondDoF()
 {
     // Toggle mode and LED color
     b_is2DoFMode_ = !b_is2DoFMode_;
-    robot_->user_feedback.leds->set(b_is2DoFMode_ ? s_2DoFColor : s_1DoFColor, 10);
+    robot_->user_feedback.leds->set(b_is2DoFMode_ ? c_2DoFColor : c_1DoFColor, 10);
     // Stop all actuators for safety
     robot_->joints.wrist_pronation->forward(0);
     robot_->joints.wrist_flexion->forward(0);

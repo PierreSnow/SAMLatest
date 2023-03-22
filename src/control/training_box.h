@@ -19,8 +19,18 @@ public:
 
 private:
     static const int c_contractMinDuration = 80 / 40;
-    static std::array<std::string, Cybathlon::c_nElectrodes> s_instructionAudioFiles;
-    static std::array<LedStrip::color, 4> s_gripColors;
+    static inline const std::array<std::string, Cybathlon::c_nElectrodes> s_instructionAudioFiles =
+        { "fermer_main",
+          "ouvrir_main",
+          "poignet_droite",
+          "poignet_gauche",
+          "etendre_coude",
+          "plier_coude" };
+    static inline const std::array<LedStrip::color, 4> c_gripColors =
+        { LedStrip::yellow,
+          LedStrip::green,
+          LedStrip::blue,
+          LedStrip::red };
 
     void readAllADC();
     void handStateMachine(uint16_t emgBiceps, uint16_t emgTriceps);

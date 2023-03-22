@@ -6,8 +6,6 @@
 #include <list>
 #include <numeric>
 
-LedStrip::color DemoFDS::s_imuModeColor, DemoFDS::s_pbModeColor;
-
 DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Demo FDS", 0.01)
     , robot_(robot)
@@ -39,16 +37,14 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     actionsArray_ = {wristActions_, handActions_, nullptr};
 
     if (robot_->joints.wrist_flexion) {
-        flexorActions_ = {[robot]() { robot->joints.wrist_flexion->set_velocity_safe(25); },   // Turn right (extension)
-                          [robot]() { robot->joints.wrist_flexion->set_velocity_safe(-25); },  // Turn left (flexion)
-                          [robot]() { robot->joints.wrist_flexion->set_velocity_safe(0); } };  // Stop
+        flexorActions_ = { [robot]() { robot->joints.wrist_flexion->set_velocity_safe(25); },   // Turn right (extension)
+                           [robot]() { robot->joints.wrist_flexion->set_velocity_safe(-25); },  // Turn left (flexion)
+                           [robot]() { robot->joints.wrist_flexion->set_velocity_safe(0); } };  // Stop
         actionsArray_[2] = flexorActions_;
         nJoints_ = 3;
     } else {
         nJoints_ = 2;
     }
-
-    s_imuModeColor = LedStrip::blue, s_pbModeColor = LedStrip::green;
 }
 
 DemoFDS::~DemoFDS()
@@ -69,7 +65,7 @@ bool DemoFDS::setup()
     int modeValue = robot_->btn3;
     b_isImuMode_ = (modeValue == 1);
     // Light LED strip accordingly
-    robot_->user_feedback.leds->set(b_isImuMode_ ? s_imuModeColor : s_pbModeColor, 11);
+    robot_->user_feedback.leds->set(b_isImuMode_ ? c_imuModeColor : c_pbModeColor, 11);
     // Always start with wrist as active joint
     activeJoint_ = 0;
 
@@ -107,10 +103,10 @@ void DemoFDS::loop(double dt, clock::time_point time)
     if (modeValue != prevModeValue) {
         resetBeforeToggle();
         if (b_isImuMode_) {
-            robot_->user_feedback.leds->set(s_imuModeColor, 11);
+            robot_->user_feedback.leds->set(c_imuModeColor, 11);
             robot_->joints.wrist_pronation->set_encoder_position(0);
         } else {
-            robot_->user_feedback.leds->set(s_pbModeColor, 11);
+            robot_->user_feedback.leds->set(c_pbModeColor, 11);
         }
     }
     prevModeValue = modeValue;  // Update short-term memory
