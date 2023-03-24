@@ -335,7 +335,7 @@ void TrainingBox::promptRandomElectrode()
 
         // Play audio instruction indicating target muscle site
         std::string audioCmd = ("aplay -q sounds/" +
-                                s_instructionAudioFiles[targetMuscleSite] +
+                                c_instructionAudioFiles[targetMuscleSite] +
                                 ".wav");
         system(audioCmd.c_str());
     } else {

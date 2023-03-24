@@ -28,7 +28,16 @@ public:
         uint8_t brightness;
     };
 
-    static color white, red, red_bright, green, blue, yellow, purple, none;
+    static const uint8_t c_ledValue = 50;
+    static inline const color
+        white =      {c_ledValue,         c_ledValue, c_ledValue, 1},
+        red =        {c_ledValue,         0,          0,          1},
+        red_bright = {3 * c_ledValue,     0,          0,          1},
+        green =      {0,                  c_ledValue, 0,          1},
+        blue =       {0,                  0,          c_ledValue, 1},
+        yellow =     {5 * c_ledValue / 2, c_ledValue, 0,          1},
+        purple =     {c_ledValue,         0,          c_ledValue, 1},
+        none =       {0,                  0,          0,          0};
 
     LedStrip();
     ~LedStrip();

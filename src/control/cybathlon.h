@@ -15,10 +15,10 @@ public:
     static const int c_nElectrodes = 6;
     static const bool c_applyEmgFilter = true;
     static const int c_filterOrder = 3;
-    static inline const std::array<uint16_t, c_nElectrodes> c_emgTh =
-        { 4000, 4000, 3000, 2500, 1200, 2500 };
-    static inline const std::array<double, c_filterOrder + 1> c_filterCoef =
-        { 0.1881, 0.3428, 0.3428, 0.1881 };
+    static inline const std::array<uint16_t, c_nElectrodes>
+    c_emgTh = { 4000, 4000, 3000, 2500, 1200, 2500 };
+    static inline const std::array<double, c_filterOrder + 1>
+    c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
 
     explicit Cybathlon(std::shared_ptr<SAM::Components> robot);
     ~Cybathlon() override;
@@ -33,25 +33,26 @@ private:
     // With 6V motor, fastest feed-forward command (127) results in rotation speed
     // of about 100°/s, so conversion factor is roughly 127 / 100 = 1.27
     static constexpr double c_velPronoSupGain = 1.27;
+
     // Global set of four grips, available with double contractions
-    static inline const std::array<TaskaHand::GRIP, 4> c_gripGlobalSet =
-        { TaskaHand::GRIP::GRIP_CUSTOM4,      // "TriAlt": Grab bottle by the neck
-          TaskaHand::GRIP::GRIP_CUSTOM2,      // "PincAlt": Grasp tiny objects
-          TaskaHand::GRIP::GRIP_CUSTOM1,      // "Gobelet": Manipulate cups accurately
-          TaskaHand::GRIP::GRIP_OPPOSITION};  // Stack cups firmly
+    static inline const std::array<TaskaHand::GRIP, 4>
+    c_gripGlobalSet = { TaskaHand::GRIP::GRIP_CUSTOM4,      // "TriAlt": Grab bottle by the neck
+                        TaskaHand::GRIP::GRIP_CUSTOM2,      // "PincAlt": Grasp tiny objects
+                        TaskaHand::GRIP::GRIP_CUSTOM1,      // "Gobelet": Manipulate cups accurately
+                        TaskaHand::GRIP::GRIP_OPPOSITION};  // Stack cups firmly
+
     // Color map to indicate which grip pattern is active
-    static inline const std::map<TaskaHand::GRIP, LedStrip::color> c_gripColorMap =
-        { {c_gripGlobalSet[0], LedStrip::red},   // Like the Coca Cola crate used to carry bottles
-          {c_gripGlobalSet[1], LedStrip::blue},  // Like the Ikea box where items are placed
-          {c_gripGlobalSet[2], LedStrip::yellow},
-          {c_gripGlobalSet[3], LedStrip::green} };
+    static inline const std::map<TaskaHand::GRIP, LedStrip::color>
+    c_gripColorMap = { {c_gripGlobalSet[0], LedStrip::red},   // Like the Coca Cola crate used to carry bottles
+                       {c_gripGlobalSet[1], LedStrip::blue},  // Like the Ikea box where items are placed
+                       {c_gripGlobalSet[2], LedStrip::yellow},
+                       {c_gripGlobalSet[3], LedStrip::green} };
+
     // Task-specific grip profiles, available with wrist buttons
-    static inline const std::array<TaskaHand::GRIP, 2> c_gripProfileBottleCrate =
-        { c_gripGlobalSet[0], c_gripGlobalSet[3] };        // Red
-    static inline const std::array<TaskaHand::GRIP, 2> c_gripProfileCupStacking =
-        { c_gripGlobalSet[2], c_gripGlobalSet[3] };        // White
-    static inline const std::array<TaskaHand::GRIP, 2>  c_gripProfileCleanSweep =
-        { c_gripGlobalSet[1], TaskaHand::GRIP::GRIP_KEY};  // Blue
+    static inline const std::array<TaskaHand::GRIP, 2>
+        c_gripProfileBottleCrate = { c_gripGlobalSet[0], c_gripGlobalSet[3] },         // Red
+        c_gripProfileCupStacking = { c_gripGlobalSet[2], c_gripGlobalSet[3] },         // White
+        c_gripProfileCleanSweep =  { c_gripGlobalSet[1], TaskaHand::GRIP::GRIP_KEY };  // Blue
 
     void readAllADC();
     void changeGripPattern(TaskaHand::GRIP grip);
