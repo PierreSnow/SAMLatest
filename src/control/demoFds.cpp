@@ -28,9 +28,9 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
 
     lawImu_.setParams(2., 6. * M_PI / 180.);
 
-    wristActions_ = { [robot]() { robot->joints.wrist_pronation->set_velocity_safe(60); },   // Turn right (supination)
-                      [robot]() { robot->joints.wrist_pronation->set_velocity_safe(-60); },  // Turn left (pronation)
-                      [robot]() { robot->joints.wrist_pronation->set_velocity_safe(0); } };  // Stop
+    wristActions_ = { [robot]() { robot->joints.wrist_pronation->forward(80); },   // Turn right (supination)
+                      [robot]() { robot->joints.wrist_pronation->backward(80); },  // Turn left (pronation)
+                      [robot]() { robot->joints.wrist_pronation->forward(0); } };  // Stop
     handActions_ = { [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4); },  // Open
                      [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4); },  // Close
                      [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::STOP); } };             // Stop
@@ -151,20 +151,18 @@ void DemoFDS::actionLoopPb()
     static std::list<int> prevConsecCopress(c_nPrevCopress);  // Store multiple previous copress states
     static bool b_waitForRelease = false;  // Signal to wait for both buttons to be released after copress
     // Possible actions for currently active joint
-    static std::array<std::function<void(void)>, 3> actions = wristActions_;
 
     // Read pin states and detect rising edge
-    int rightPbValue = robot_->btn1, leftPbValue = robot_->btn2;
+    int rightPbValue = robot_->btn2, leftPbValue = robot_->btn1;
     // Update copress detection
     prevConsecCopress.pop_front();  // Remove oldest element
     prevConsecCopress.push_back((1 - rightPbValue) * (1 - leftPbValue));
     bool b_isCopress = (std::accumulate(prevConsecCopress.begin(), prevConsecCopress.end(), 0) >= c_nPrevCopress);
 
     if (b_isCopress && !b_waitForRelease){
-        actions[2]();  // Stop active joint
+        actionsArray_[activeJoint_][2]();  // Stop active joint
         // Toggle active joint and update corresponding actions
         activeJoint_ = (activeJoint_ + 1) % nJoints_;
-        actions = actionsArray_[activeJoint_];
         // Reset short-term memory
         std::fill(prevConsecCopress.begin(), prevConsecCopress.end(), 0);
         b_waitForRelease = true;
@@ -175,8 +173,12 @@ void DemoFDS::actionLoopPb()
         if (b_waitForRelease) {
             b_waitForRelease = (rightPbValue * leftPbValue != 1);  // Both pins at HIGH means both buttons released
         } else {
-            driveJoint(rightPbValue, leftPbValue, actions);
+            driveJoint(rightPbValue, leftPbValue, actionsArray_[activeJoint_]);
         }
+    }
+
+    if (cnt_ % 50 == 0) {
+        std::cout << (b_isCopress ? "Copress" : "") << std::endl;
     }
 }
 
@@ -192,7 +194,11 @@ void DemoFDS::actionLoopImu()
     double pronoSupVel = lawImu_.getPronoSupVel(), flexVel = lawImu_.getFlexExtVel();
 
     // Operate wrist pronation accordingly
-    robot_->joints.wrist_pronation->set_velocity_safe(pronoSupVel);
+    if (pronoSupVel < 0) {
+        robot_->joints.wrist_pronation->backward(pronoSupVel * -1.2);
+    } else {
+        robot_->joints.wrist_pronation->forward(pronoSupVel * 1.2);
+    }
     // Then wrist flexion if applicable
     if (robot_->joints.wrist_flexion) {
         robot_->joints.wrist_flexion->set_velocity_safe(flexVel);

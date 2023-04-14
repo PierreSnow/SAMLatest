@@ -16,7 +16,7 @@ public:
     static const bool c_applyEmgFilter = true;
     static const int c_filterOrder = 3;
     static inline const std::array<uint16_t, c_nElectrodes>
-    c_emgTh = { 4000, 4000, 3000, 2500, 1200, 2500 };
+    c_emgTh = { 4000, 4000, 3000, 2500, 1700, 2500 };
     static inline const std::array<double, c_filterOrder + 1>
     c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
 

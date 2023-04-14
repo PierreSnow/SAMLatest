@@ -29,7 +29,7 @@ Sensors::Sensors()
     } while (!ng_imu && cnt<3);
 
     try {
-        bnoImu = Components::make_component<BNO055>("bno", "/dev/i2c-1", BNO055::i2cAddr1);
+        bnoImu = Components::make_component<BNO055>("bno", "/dev/i2c-1", BNO055::s_i2cAddr1);
         if (!bnoImu->initDevice(true))
             bnoImu = nullptr;
     } catch (std::exception&) {

@@ -5,7 +5,8 @@
 
 class BNO055 {
 public:
-    static constexpr uint8_t i2cAddr1 = 0x28, i2cAddr2 = 0x29;  // Two valid I2C addresses
+    // Two valid I2C addresses depending on state of pin
+    static constexpr uint8_t s_i2cAddr1 = 0x28, s_i2cAddr2 = 0x29;
 
     BNO055(const char* deviceName, uint8_t i2cAddress);
     ~BNO055();

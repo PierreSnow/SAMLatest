@@ -36,6 +36,9 @@ BNO055::BNO055(const char* deviceName, uint8_t i2cAddress)
     if (ioctl(i2cPort_, I2C_SLAVE, i2cAddress) == -1) {
         critical() << "BNO055 ERROR : Failed to set address " << i2cAddress << ". Error " << errno << ": " << strerror(errno);
     }
+    // @SM
+    pageId_ = i2c_smbus_read_byte_data(i2cPort_, 0x07);
+    std::cout << "PRE INIT: page " << (int) pageId_ << std::endl;
 }
 
 BNO055::~BNO055()
@@ -48,8 +51,9 @@ BNO055::~BNO055()
 bool BNO055::initDevice(bool useExternalClock)
 {
     // SET PAGE ZERO - Register at 0x07
-    int comRes = i2c_smbus_write_byte_data(i2cPort_, 0x07, 0);
+    int comRes = i2c_smbus_write_byte_data(i2cPort_, 0x07, 0x00);
     if (comRes < 0) {
+        std::cout << "BNO - Failed to set page" << std::endl;
         return false; }
     // All the registers we need to access are on page zero
 
@@ -62,8 +66,10 @@ bool BNO055::initDevice(bool useExternalClock)
     bootloaderRevId_ = i2c_smbus_read_byte_data(i2cPort_, 0x06);  // Boot loader revision id
     // Check page id (should be zero, as previously written)
     pageId_ = i2c_smbus_read_byte_data(i2cPort_, 0x07);
-    if (pageId_ != 0x00)
-        return false;
+    std::cout << (int) accelRevId_ << " " << (int) magRevId_ << " " << (int) gyroRevId_ << " " << (int) bootloaderRevId_ << std::endl;  // @SM
+    if (pageId_ != 0x00) {
+        std::cout << "BNO - Check page: " << (int) pageId_ << std::endl;}
+        //return false; }
 
     // SET CONFIG MODE - Register at Ox3D
     uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3D);
@@ -73,6 +79,7 @@ bool BNO055::initDevice(bool useExternalClock)
     {
         comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3D, restModeReg);  // Preserve other four bits
         if (comRes < 0) {
+            std::cout << "BNO - Failed to set config mode" << std::endl;
             return false; }
         // Switching to config mode takes 25ms
         std::this_thread::sleep_for(std::chrono::milliseconds(25));
@@ -84,8 +91,9 @@ bool BNO055::initDevice(bool useExternalClock)
     // Values of three least significant bits determine axes signs
     regVal = 0x04 | (regVal & 0xF8);  // Preserve other five bits
     comRes = i2c_smbus_write_byte_data(i2cPort_, 0x42, regVal);
-    if (comRes < 0)
-        return false;
+    if (comRes < 0) {
+        std::cout << "BNO - Failed to set axes" << std::endl;
+        return false; }
     // This setting (invert sign of X only) was found to produce
     // quaternions similar to those returned by the yellow xImu
     // No change is made to default axes mapping (register at 0x41)
@@ -97,6 +105,7 @@ bool BNO055::initDevice(bool useExternalClock)
         regVal = 0x80 | (regVal & 0x7F);  // Preserve other seven bits
         comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3F, regVal);
         if (comRes < 0) {
+            std::cout << "BNO - Failed to set clock" << std::endl;
             return false; }
         // External clock configuration takes at least 600ms
         std::this_thread::sleep_for(std::chrono::milliseconds(600));
@@ -111,6 +120,7 @@ bool BNO055::initDevice(bool useExternalClock)
         // When clock configuration is over, check if it succeeded
         regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3F);
         if ((regVal & 0x80) >> 7 != 1) {  // Check most significant bit only
+            std::cout << "BNO - Failed to configure clock" << std::endl;
             return false; }
     }
 
@@ -118,8 +128,9 @@ bool BNO055::initDevice(bool useExternalClock)
     // As device is already in config mode, set it directly to IMU mode
     regVal = 0x08 | restModeReg;  // Preserve other four bits
     comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3D, regVal);
-    if (comRes < 0)
-        return false;
+    if (comRes < 0) {
+        std::cout << "BNO - Failed to switch to IMU mode" << std::endl;
+        return false; }
     // Switching from config mode to IMU mode takes 600ms
     std::this_thread::sleep_for(std::chrono::milliseconds(600));
     mode_ = 0x08;
@@ -131,12 +142,12 @@ bool BNO055::initDevice(bool useExternalClock)
     // - output Euler angles in degrees
     // - follow Android orientation definition
 
-    return ((pageId_ == 0x00) && (mode_ = 0x08));
+    return (mode_ = 0x08);  // && (pageId_ == 0x00) @SM
 }
 
 void BNO055::getQuat(double* quat)
 {
-    // Quaternion values are stored in registers spanning the 0x20 - 0x27 range
+    // Values are stored in registers spanning the 0x20 - 0x27 range
     const int quatRegStart = 0x20;
     // Scale factor to convert values into coordinates of a unitary quaternion
     const double unitFactor = 1. / 16384.;  // 2^-14
@@ -155,8 +166,8 @@ void BNO055::getQuat(double* quat)
         quatValSigned = static_cast<int16_t>(quatValUnsigned);
         // Rescale coordinate value into unitary range
         quat[i] = quatValSigned * unitFactor;
-        // Additionally, normalization of coordinates is performed later,
-        // after a Eigen::Quaternion object is created
+        // Additionally, normalization of coordinates is performed later
+        // when an Eigen::Quaternion object is created
     }
 }
 
