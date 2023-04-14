@@ -1,6 +1,6 @@
 {
     "recommendations": [
-        "asabil.meson",
+        "mesonbuild.mesonbuild",
         "ms-vscode.cpptools",
         "webfreak.debug"
     ]

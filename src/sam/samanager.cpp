@@ -105,10 +105,6 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
             std::cout << "Autostart: train>" << std::endl;
             _main_menu->activate_item("train");
             _train->start();
-        /*} else if (_demo) {
-            std::cout << "Autostart: demo>" << std::endl;
-            _main_menu->activate_item("demo");
-            _demo->start();*/
         }
         else {
             std::cout << "Found no item to autostart" << std::endl;
@@ -137,31 +133,42 @@ void SAManager::flashLedStrip(LedStrip::color col)
     }
 }
 
+void SAManager::changeLedColorCli(std::string args)
+{
+    // Parse line arguments to find three integers
+    bool keepParsing = true;
+    int ledIndex = 0;
+    uint8_t ledValues[4] = "222";  // Equivalent to {50, 50, 50, 0}
+    std::string substring = args;
+    while (keepParsing) {
+        uint32_t nextPos = substring.find_first_of(' ');  // Arguments are separated by spaces
+        try {
+            ledValues[ledIndex] = stoi(substring.substr(0, nextPos));
+        } catch (std::invalid_argument&) {
+            nextPos = std::string::npos;
+        }
+        // Keep parsing until the third argument or an invalid argument is found
+        if ((++ledIndex < 3) && (nextPos < substring.size())) {
+            substring = substring.substr(nextPos + 1, std::string::npos);
+        } else {
+            keepParsing = false;
+        }
+    }
+
+    // Update LED color
+    LedStrip::color newColor(ledValues[0], ledValues[1], ledValues[2], 1);
+    _robot->user_feedback.leds->set(newColor, 10);
+}
+
+void SAManager::testButtons()
+{
+    int val1 = _robot->btn1, val2 = _robot->btn2, val3 = _robot->btn3;
+    std::cout << val1 << "\t" << val2 << "\t" << val3 << std::endl;
+}
+
 void SAManager::fill_menus()
 {
-    std::shared_ptr<MenuBackend> buzzer_submenu = std::make_shared<MenuBackend>("buzzer", "Buzzer submenu");
-    buzzer_submenu->add_item("sb", "Single Buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ); });
-    buzzer_submenu->add_item("db", "Double Buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ); });
-    buzzer_submenu->add_item("tb", "Triple Buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ); });
-    _main_menu->add_item(buzzer_submenu);
-
-    if (_robot->user_feedback.leds) {
-        _main_menu->add_item("led", "Change LED color", [this](std::string args) { this->changeLedColorCli(args); });
-    }
-
-    _main_menu->add_item("btn", "Test buttons", [this](std::string) { this->testButtons(); });
-
-    if (_robot->sensors.ng_imu) {
-        std::shared_ptr<MenuBackend> ngimu_submenu = std::make_shared<MenuBackend>("ngimu", "NGIMU submenu");
-        ngimu_submenu->add_item("id", "Identify", [this](std::string) { _robot->sensors.ng_imu->send_command_identify(); });
-        ngimu_submenu->add_item("init", "Initialise", [this](std::string) { _robot->sensors.ng_imu->send_command_algorithm_init(); });
-        ngimu_submenu->add_item("serial", "Get serial number", [this](std::string) { _robot->sensors.ng_imu->send_command_serial_number(); });
-        _main_menu->add_item(ngimu_submenu);
-    }
-
-    _main_menu->add_submenu_from_user(_adc);
-    _main_menu->add_submenu_from_user(_cyb);
-
+    // Joints
     _main_menu->add_submenu_from_user(_robot->joints.wrist_flexion);
     _main_menu->add_submenu_from_user(_robot->joints.shoulder_medial_rotation);
     _main_menu->add_submenu_from_user(_robot->joints.wrist_pronation);
@@ -171,28 +178,58 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_robot->joints.hand_taska);
     _main_menu->add_submenu_from_user(_robot->joints.hand_rsl);
     _main_menu->add_submenu_from_user(_robot->joints.moteur_test);
-    // _main_menu->add_submenu_from_user(_vc);
-    _main_menu->add_submenu_from_user(_rm);
-    _main_menu->add_submenu_from_user(_mr);
-    _main_menu->add_submenu_from_user(_sr);
-    _main_menu->add_submenu_from_user(_mo);
-    _main_menu->add_submenu_from_user(_imu);
-    //    _main_menu->add_submenu_from_user(_opti);
-    _main_menu->add_submenu_from_user(_demo);
-    _main_menu->add_submenu_from_user(_test);
-    _main_menu->add_submenu_from_user(_train);
-    _main_menu->add_submenu_from_user(_hololens);
-    _main_menu->add_submenu_from_user(_demofds);
-    _main_menu->add_submenu_from_user(_demoimu);
-    _main_menu->add_submenu_from_user(_demoimu2dof);
-    _main_menu->add_submenu_from_user(_manipCcc);
-    // _main_menu->add_submenu_from_user(_pb);
-    _main_menu->add_submenu_from_user(_myo2);
-    _main_menu->add_submenu_from_user(_jfOpti);
-    _main_menu->add_submenu_from_user(_jfOptiOrientation);
-    // _main_menu->add_submenu_from_user(_recordData);
-    _main_menu->add_submenu_from_user(_bretelles);
+
+    // Sensors
     _main_menu->add_submenu_from_user(_robot->sensors.touchsensor);
+    _main_menu->add_item("btn", "Test buttons", [this](std::string) { this->testButtons(); });
+    if (_robot->sensors.ng_imu) {
+        std::shared_ptr<MenuBackend> ngimu_submenu = std::make_shared<MenuBackend>("ngimu", "NGIMU submenu");
+        ngimu_submenu->add_item("id", "Identify", [this](std::string) { _robot->sensors.ng_imu->send_command_identify(); });
+        ngimu_submenu->add_item("init", "Initialise", [this](std::string) { _robot->sensors.ng_imu->send_command_algorithm_init(); });
+        ngimu_submenu->add_item("serial", "Get serial number", [this](std::string) { _robot->sensors.ng_imu->send_command_serial_number(); });
+        _main_menu->add_item(ngimu_submenu);
+    }
+
+    // User feedback
+    std::shared_ptr<MenuBackend> buzzer_submenu = std::make_shared<MenuBackend>("buzzer", "Buzzer submenu");
+    buzzer_submenu->add_item("sb", "Single Buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ); });
+    buzzer_submenu->add_item("db", "Double Buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ); });
+    buzzer_submenu->add_item("tb", "Triple Buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ); });
+    _main_menu->add_item(buzzer_submenu);
+    if (_robot->user_feedback.leds) {
+        _main_menu->add_item("led", "Change LED color", [this](std::string args) { this->changeLedColorCli(args); });
+    }
+
+    // Main controls
+    _main_menu->add_submenu_from_user(_adc);
+    _main_menu->add_submenu_from_user(_cyb);
+    _main_menu->add_submenu_from_user(_train);
+    _main_menu->add_submenu_from_user(_demofds);
+    _main_menu->add_submenu_from_user(_manipCcc);
+
+    // Miscellaneous controls (mostly deprecated)
+    std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
+    misc_submenu->add_submenu_from_user(_adc);
+    misc_submenu->add_submenu_from_user(_imu);
+    misc_submenu->add_submenu_from_user(_rm);
+    misc_submenu->add_submenu_from_user(_mr);
+    misc_submenu->add_submenu_from_user(_sr);
+    misc_submenu->add_submenu_from_user(_mo);
+    misc_submenu->add_submenu_from_user(_imu);
+    misc_submenu->add_submenu_from_user(_demo);
+    misc_submenu->add_submenu_from_user(_test);
+    misc_submenu->add_submenu_from_user(_hololens);
+    misc_submenu->add_submenu_from_user(_demoimu);
+    misc_submenu->add_submenu_from_user(_demoimu2dof);
+    misc_submenu->add_submenu_from_user(_myo2);
+    misc_submenu->add_submenu_from_user(_jfOpti);
+    misc_submenu->add_submenu_from_user(_jfOptiOrientation);
+    misc_submenu->add_submenu_from_user(_bretelles);
+    // misc_submenu->add_submenu_from_user(_vc);
+    // misc_submenu->add_submenu_from_user(_recordData);
+    // misc_submenu->add_submenu_from_user(_pb);
+    // misc_submenu->add_submenu_from_user(_opti);
+    _main_menu->add_item(misc_submenu);
 
     _main_menu->activate();
 }
@@ -291,37 +328,4 @@ void SAManager::instantiate_controllers()
         _manipCcc = std::make_unique<ManipCCC>(_robot);
     } catch (std::exception&) {
     }
-}
-
-void SAManager::changeLedColorCli(std::string args)
-{
-    // Parse line arguments to find three integers
-    bool keepParsing = true;
-    int ledIndex = 0;
-    uint8_t ledValues[4] = "222";  // Equivalent to {50, 50, 50, 0}
-    std::string substring = args;
-    while (keepParsing) {
-        uint32_t nextPos = substring.find_first_of(' ');  // Arguments separated by spaces
-        try {
-            ledValues[ledIndex] = stoi(substring.substr(0, nextPos));
-        } catch (std::invalid_argument&) {
-            nextPos = std::string::npos;
-        }
-        // Keep parsing until the third argument or an invalid argument is found
-        if ((++ledIndex < 3) && (nextPos < substring.size())) {
-            substring = substring.substr(nextPos + 1, std::string::npos);
-        } else {
-            keepParsing = false;
-        }
-    }
-
-    // Update LED color
-    LedStrip::color newColor(ledValues[0], ledValues[1], ledValues[2], 1);
-    _robot->user_feedback.leds->set(newColor, 10);
-}
-
-void SAManager::testButtons()
-{
-    int val1 = _robot->btn1, val2 = _robot->btn2, val3 = _robot->btn3;
-    std::cout << val1 << "\t" << val2 << "\t" << val3 << std::endl;
 }
