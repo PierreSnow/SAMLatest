@@ -14,14 +14,16 @@ ManipCCC::ManipCCC(std::shared_ptr<SAM::Components> robot)
         throw std::runtime_error("Manip CCC is missing components");
     }
 
-    _menu->set_code("manipccc");
+    _menu->set_code("manipc");
     _menu->set_description("Manip CCC 1 vs 2 DoF");
     _menu->add_item("toggle", "Toggle 2nd DoF", [this](std::string) { this->toggleSecondDoF(); });
     _menu->add_item("tare", "Tare IMU", [this](std::string) { this->tareImu(); });
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.wrist_flexion->menu());
 
-    lawImu_.setParams(2., 6. * M_PI / 180.);
+    lawImu_.setParams(2., 6. * M_PI / 180.);  // Parameters for IMU-based control law
+    // Conversion gain: turn a 1° angular deviation into a 2°/s angular velocity
+    // Threshold: trigger a movement only for angular deviations over 6°
 }
 
 ManipCCC::~ManipCCC()

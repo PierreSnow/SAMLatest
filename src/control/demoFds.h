@@ -15,8 +15,6 @@ public:
     ~DemoFDS() override;
 
 private:
-    // Conversion factors to get angular positions in rad from encoder outputs
-    static constexpr double c_encoderPronoSupGain = 1000. * 180. / M_PI, c_encoderFlexExtGain = 8500. * 180. / M_PI;
     // Toggling active joint is done by pressing both buttons (copress) for 15 consecutive timesteps
     static const int c_nPrevCopress = 15;  // How many previous timesteps to consider for copress detection
     // Colors for indicating current mode with LED strip
@@ -45,13 +43,11 @@ private:
     LawImu2Dof lawImu_;
 
     // Which joint to put in motion
-    int activeJoint_;  // 0: wrist. 1: hand. 2: flexor
-    int nJoints_;      // 3 if flexor is available, 2 otherwise
+    int activeJoint_;  // 0: wrist, 1: hand
     // Possible actions for each actuator
     std::array<std::function<void(void)>, 3> wristActions_;   // Wrist: turn right, turn left, stop
     std::array<std::function<void(void)>, 3> handActions_;    // Hand: open, close, stop
-    std::array<std::function<void(void)>, 3> flexorActions_;  // Flexor: turn right, turn left, stop
-    std::array<std::array<std::function<void(void)>, 3>, 3> actionsArray_;
+    std::array<std::array<std::function<void(void)>, 3>, 2> actionsArray_;
 };
 
 #endif // DEMOFDS_H
