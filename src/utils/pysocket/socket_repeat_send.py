@@ -35,8 +35,6 @@ CMD_LABELS = {0: "Close index finger",
               21: "Open grip",
               30: "Turn wrist left",
               31: "Turn wrist right",
-              40: "Extend elbow",
-              41: "Flex elbow",
               50: "Reset hand position",
               60: "Stop moving",
               90: "Close connection"
@@ -69,7 +67,7 @@ class SenderThread(Thread):
             self.sock.send(int.to_bytes(self.cmd, 1, "big"))
             sleep(0.15)
 
-    def stop(self):
+    def stop(self):  # Exit gracefully
         Thread.join(self)
         self.sock.shutdown(1)
         self.sock.close()

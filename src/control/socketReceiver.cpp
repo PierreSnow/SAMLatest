@@ -7,7 +7,7 @@ SocketReceiver::SocketReceiver(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("socket_receiver", 0.1)  // 100ms period to prevent buffering of Bluetooth commands
     , robot_(robot)
 {
-    if (!check_ptr(robot_->joints.elbow_flexion, robot_->joints.wrist_pronation, robot_->joints.hand_taska)) {
+    if (!check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_taska)) {
         throw std::runtime_error("Socket Receiver is missing components");
     }
 
@@ -20,7 +20,6 @@ SocketReceiver::SocketReceiver(std::shared_ptr<SAM::Components> robot)
     _menu->set_code("sr");
 
     _menu->add_item(robot_->joints.wrist_pronation->menu());
-    _menu->add_item(robot_->joints.elbow_flexion->menu());
     _menu->add_item(robot_->joints.hand_taska->menu());
 }
 
@@ -39,7 +38,6 @@ bool SocketReceiver::setup()
     }
 
     resetHandPosition();
-    robot_->joints.elbow_flexion->calibrate();
     info() << "SocketReceiver: Starting";
 
     return true;
@@ -49,7 +47,6 @@ void SocketReceiver::cleanup()
 {
     robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
     robot_->joints.wrist_pronation->forward(0);
-    robot_->joints.elbow_flexion->set_velocity_safe(0);
 }
 
 void SocketReceiver::loop(double, clock::time_point)
@@ -67,7 +64,8 @@ void SocketReceiver::loop(double, clock::time_point)
 
 void SocketReceiver::handleCommand(int cmdAsInt)
 {
-    static Command prevCmd = NO_MOTION;  // Short-term memory
+    // Short-term memory
+    static Command prevCmd = NO_MOTION;
     static int prevCmdJoint = 0;
 
     debug() << cmdAsInt;
@@ -80,7 +78,7 @@ void SocketReceiver::handleCommand(int cmdAsInt)
     if (cmdJoint < 2) {  // Individual finger motion
         int fingerToMove = cmdAsInt / 2;
         int direction = 1 - 2 * (cmdAsInt % 2);  // 1: Close; -1: Open
-        // Angular position increment is about 5% of total range: 255 / 5 = 51
+        // Angular position increment is about 2% of total range: 255 / 5 = 51
         int newGoalPos = fingersGoalPos_[fingerToMove] + direction * 5;
         uint8_t boundedGoalPos = std::max(0, std::min(255, newGoalPos));
         if (fingersGoalPos_[fingerToMove] != boundedGoalPos) {
@@ -88,7 +86,7 @@ void SocketReceiver::handleCommand(int cmdAsInt)
             robot_->joints.hand_taska->moveOneFinger(static_cast<TaskaHand::FINGER>(fingerToMove),
                                                      boundedGoalPos, 30);
         }
-        stopPrevCmd = prevCmdJoint > 1;
+        stopPrevCmd = prevCmdJoint > 1;  // If previous command was not individual finger motion
     } else if (prevCmd != cmd) {
         switch (cmdJoint) {
         case 2:  // Grip motion involving multiple fingers
@@ -103,17 +101,15 @@ void SocketReceiver::handleCommand(int cmdAsInt)
             }
             stopPrevCmd = prevCmdJoint != 3;  // If previous command was not wrist-related
             break;
-        case 4:  // Elbow motion
-            robot_->joints.elbow_flexion->set_velocity_safe(cmd == ELBOW_EXTEND ? 15. : -15.);
-            stopPrevCmd = prevCmdJoint != 4;  // If previous command was not elbow-related
-            break;
         case 5:  // Hand reset
             resetHandPosition();
+            stopPrevCmd = true;
             break;
         case 6: case 9:  // Stop all joints
             robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
             robot_->joints.wrist_pronation->forward(0);
-            robot_->joints.elbow_flexion->set_velocity_safe(0);
+            break;
+        default:
             break;
         }
     }
@@ -126,8 +122,7 @@ void SocketReceiver::handleCommand(int cmdAsInt)
         case 3:
             robot_->joints.wrist_pronation->forward(0);
             break;
-        case 4:
-            robot_->joints.elbow_flexion->set_velocity_safe(0);
+        default:
             break;
         }
     }

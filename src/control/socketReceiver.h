@@ -24,8 +24,6 @@ public:
         GRIP_OPEN = 21,
         WRIST_LEFT = 30,
         WRIST_RIGHT = 31,
-        ELBOW_FLEX = 40,
-        ELBOW_EXTEND = 41,
         RESET_HAND_POSITION = 50,
         NO_MOTION = 60,
         STOP_LOOP = 90
