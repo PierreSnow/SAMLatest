@@ -66,10 +66,8 @@ bool BNO055::initDevice(bool useExternalClock)
     bootloaderRevId_ = i2c_smbus_read_byte_data(i2cPort_, 0x06);  // Boot loader revision id
     // Check page id (should be zero, as previously written)
     pageId_ = i2c_smbus_read_byte_data(i2cPort_, 0x07);
-    std::cout << (int) accelRevId_ << " " << (int) magRevId_ << " " << (int) gyroRevId_ << " " << (int) bootloaderRevId_ << std::endl;  // @SM
-    if (pageId_ != 0x00) {
-        std::cout << "BNO - Check page: " << (int) pageId_ << std::endl;}
-        //return false; }
+    /*if (pageId_ != 0x00) {
+        return false; }*/
 
     // SET CONFIG MODE - Register at Ox3D
     uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3D);
@@ -141,6 +139,14 @@ bool BNO055::initDevice(bool useExternalClock)
     // - run in normal power mode
     // - output Euler angles in degrees
     // - follow Android orientation definition
+
+    // @SM
+    for (int i = 0; i < 20; i++) {
+        uint8_t val = i2c_smbus_read_byte_data(i2cPort_, 0x07);
+        std::cout << (int) val << std::endl;
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    }
+    std::cout << std::endl;
 
     return (mode_ = 0x08);  // && (pageId_ == 0x00) @SM
 }
