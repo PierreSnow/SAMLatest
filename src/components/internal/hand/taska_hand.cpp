@@ -30,13 +30,21 @@ TaskaHand::TaskaHand()
     _menu->add_item("cf", "Close finger", [this](std::string arg) { if (arg.length() != 1) arg = "3";
                                                                     moveOneFinger(static_cast<FINGER>(std::stoi(arg)), 255); });
     _menu->add_item("s", "Stop grip", [this](std::string) { makeContraction(STOP); });
+    _menu->add_item("sff", "Stop four fingers", [this](std::string) { moveOneFinger(FINGER::INDEX_FINGER, 0, 0);
+                                                                      moveOneFinger(FINGER::MIDDLE_FINGER, 0, 0);
+                                                                      moveOneFinger(FINGER::RING_FINGER, 0, 0);
+                                                                      moveOneFinger(FINGER::LITTLE_FINGER, 0, 0); });
+    _menu->add_item("cff", "Close four fingers", [this](std::string) { moveOneFinger(FINGER::INDEX_FINGER, 255, 50);
+                                                                       moveOneFinger(FINGER::MIDDLE_FINGER, 255, 50);
+                                                                       moveOneFinger(FINGER::RING_FINGER, 255, 50);
+                                                                       moveOneFinger(FINGER::LITTLE_FINGER, 255, 50); });
 
     _menu->add_item("eer", "Enable encoder read", [this](std::string) { enableEncoderRead();});
     _menu->add_item("fp", "Get encoder position", [this](std::string arg) { if (arg.length() != 1) arg = "0";  // Index finger
-                                                                            std::cout << getFingerPosition(static_cast<FINGER>(std::stoi(arg))) << std::endl;});
+                                                                            std::cout << getFingerPosition(static_cast<FINGER>(std::stoi(arg))) << std::endl; });
     _menu->add_item("fps", "Get finger positions", [this](std::string) { std::array<uint8_t, 6> pos = getFingersPositions();
                                                                          for (auto i : pos) {std::cout << i + 1 - 1 << " ";} std::cout << std::endl;});
-    _menu->add_item("fa", "Get finger amperage", [this](std::string) { std::cout << getFingerAmperage(FINGER::INDEX_FINGER) << std::endl;});
+    _menu->add_item("fa", "Get finger amperage", [this](std::string) { std::cout << getFingerAmperage(FINGER::INDEX_FINGER) << std::endl; });
 
     /*_menu->add_item("m","Move grip",[this](std::string args) { if(args.length() == 0) args = "0"; moveGripPattern(std::stoi(args));});
     _menu->add_item("c", "Contraction (1-2)", [this](std::string args) { if(args.length() == 0) args = "1"; makeContraction(CONTRACTION, std::stoi(args)); });

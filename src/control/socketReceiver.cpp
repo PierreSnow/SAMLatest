@@ -4,7 +4,7 @@
 #include <algorithm>
 
 SocketReceiver::SocketReceiver(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("socket_receiver", 0.1)  // 100ms period to prevent buffering of Bluetooth commands
+    : ThreadedLoop("socket_receiver", 0.13)  // 130ms period to prevent buffering of Bluetooth commands
     , robot_(robot)
 {
     if (!check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_taska)) {
@@ -37,7 +37,7 @@ bool SocketReceiver::setup()
             robot_->joints.hand_taska->connect(TaskaHand::c_TaskaLeft);
     }
 
-    resetHandPosition();
+    resetFingerPositions();
     info() << "SocketReceiver: Starting";
 
     return true;
@@ -65,59 +65,56 @@ void SocketReceiver::loop(double, clock::time_point)
 void SocketReceiver::handleCommand(int cmdAsInt)
 {
     // Short-term memory
-    static Command prevCmd = NO_MOTION;
-    static int prevCmdJoint = 0;
+    static int prevCmdMotion = 0;
 
-    debug() << cmdAsInt;
-    Command cmd = static_cast<Command>(cmdAsInt);
     bool stopPrevCmd = false;
+    std::vector<TaskaHand::FINGER> vecFingers;
+    std::unordered_set<TaskaHand::FINGER> fingersToStop;
 
-    // Corresponding joint type is given by second digit
-    int cmdJoint = cmdAsInt / 10;
+    // Corresponding motion type is given by second digit
+    int cmdMotion = cmdAsInt / 10;
 
-    if (cmdJoint < 2) {  // Individual finger motion
-        int fingerToMove = cmdAsInt / 2;
-        int direction = 1 - 2 * (cmdAsInt % 2);  // 1: Close; -1: Open
-        // Angular position increment is about 2% of total range: 255 / 5 = 51
-        int newGoalPos = fingersGoalPos_[fingerToMove] + direction * 5;
-        uint8_t boundedGoalPos = std::max(0, std::min(255, newGoalPos));
-        if (fingersGoalPos_[fingerToMove] != boundedGoalPos) {
-            fingersGoalPos_[fingerToMove] = boundedGoalPos;
-            robot_->joints.hand_taska->moveOneFinger(static_cast<TaskaHand::FINGER>(fingerToMove),
-                                                     boundedGoalPos, 30);
+    switch (cmdMotion) {
+    case 0: case 1: case 2:  // Grip motion (3 types)
+        moveFingerSet(c_grips[cmdMotion], cmdAsInt % 2);
+        stopPrevCmd = prevCmdMotion != cmdMotion;  // If previous command was a different grip or not grip-related
+        break;
+    case 3:  // Wrist motion
+        if (cmdAsInt == 31) {
+            robot_->joints.wrist_pronation->forward(90);
+        } else {
+            robot_->joints.wrist_pronation->backward(90);
         }
-        stopPrevCmd = prevCmdJoint > 1;  // If previous command was not individual finger motion
-    } else if (prevCmd != cmd) {
-        switch (cmdJoint) {
-        case 2:  // Grip motion involving multiple fingers
-            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, (cmd == GRIP_CLOSE ? 2 : 1), 3);
-            stopPrevCmd = prevCmdJoint != 2;  // If previous command was not grip-related
-            break;
-        case 3:  // Wrist motion
-            if (cmd == WRIST_RIGHT) {
-                robot_->joints.wrist_pronation->forward(90);
-            } else {
-                robot_->joints.wrist_pronation->backward(90);
-            }
-            stopPrevCmd = prevCmdJoint != 3;  // If previous command was not wrist-related
-            break;
-        case 5:  // Hand reset
-            resetHandPosition();
-            stopPrevCmd = true;
-            break;
-        case 6: case 9:  // Stop all joints
-            robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
-            robot_->joints.wrist_pronation->forward(0);
-            break;
-        default:
-            break;
-        }
+        stopPrevCmd = prevCmdMotion != 3;  // If previous command was not wrist-related
+        break;
+    case 5:  // Reset motion: fully open all fingers
+        resetFingerPositions();
+        stopPrevCmd = true;
+        break;
+    case 6: case 9:  // Stop all joints that may be in motion
+        // Send null-speed commands to stop fingers
+        moveFingerSet(c_fistGrip, true, 0);
+        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 0, 0);
+        robot_->joints.wrist_pronation->forward(0);
+        break;
+    default:
+        break;
     }
 
     if (stopPrevCmd) {
-        switch (prevCmdJoint) {
-        case 2:
-            robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
+        switch (prevCmdMotion) {
+        case 0: case 1: case 2:   // If some fingers are put in motion
+            if (cmdMotion < 3) {  // but other fingers were previously moving
+                // Identify the ones to stop
+                std::set_difference(c_grips[prevCmdMotion].begin(), c_grips[prevCmdMotion].end(),
+                                    c_grips[cmdMotion].begin(), c_grips[cmdMotion].end(),
+                                    vecFingers.begin());
+                fingersToStop = std::unordered_set<TaskaHand::FINGER>(vecFingers.begin(), vecFingers.end());
+                moveFingerSet(fingersToStop, true, 0);
+            } else {
+                // Stop all fingers
+                moveFingerSet(c_fistGrip, true, 0)
+            }
             break;
         case 3:
             robot_->joints.wrist_pronation->forward(0);
@@ -127,15 +124,24 @@ void SocketReceiver::handleCommand(int cmdAsInt)
         }
     }
 
-    prevCmd = cmd;
-    prevCmdJoint = cmdJoint;
+    prevCmdMotion = cmdMotion;
 
-    if (cmd == STOP_LOOP) {
+    if (cmdAsInt == 90) {
         MenuBackend::broker.handle_input("stop");
     }
 }
 
-void SocketReceiver::resetHandPosition()
+void SocketReceiver::moveFingerSet(std::unordered_set<TaskaHand::FINGER> fingers, bool open, uint8_t speed)
 {
-    robot_->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_OPPOSITION);
+    std::unordered_set<TaskaHand::FINGER>::iterator it;
+    for (it = fingers.begin(); it != fingers.end(); it++) {
+        robot_->joints.hand_taska->moveOneFinger(*it, open ? 255 : 0, speed);
+    }
+}
+
+void SocketReceiver::resetFingerPositions()
+{
+    for (int i = 0; i < 7; i++) {
+        robot_->joints.hand_taska->moveOneFinger(static_cast<TaskaHand::FINGER>(i), 0, 100);
+    }
 }

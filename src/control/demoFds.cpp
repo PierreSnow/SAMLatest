@@ -84,10 +84,10 @@ void DemoFDS::loop(double dt, clock::time_point time)
     if (modeValue != prevModeValue) {
         resetBeforeToggle();
         if (b_isImuMode_) {
-            robot_->user_feedback.leds->set(c_imuModeColor, 11);
+            robot_->user_feedback.leds->set(c_imuModeColor, 10);
             robot_->joints.wrist_pronation->set_encoder_position(0);
         } else {
-            robot_->user_feedback.leds->set(c_pbModeColor, 11);
+            robot_->user_feedback.leds->set(c_pbModeColor, 10);
         }
     }
     prevModeValue = modeValue;  // Update short-term memory

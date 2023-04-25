@@ -4,45 +4,39 @@
 #include "sam/sam.h"
 #include "utils/socket.h"
 #include "utils/threaded_loop.h"
+#include <unordered_set>
 
 class SocketReceiver : public ThreadedLoop {
 public:
-    enum Command {
-        INDEX_FINGER_CLOSE,
-        INDEX_FINGER_OPEN,
-        MIDDLE_FINGER_CLOSE,
-        MIDDLE_FINGER_OPEN,
-        RING_FINGER_CLOSE,
-        RING_FINGER_OPEN,
-        LITTLE_FINGER_CLOSE,
-        LITTLE_FINGER_OPEN,
-        THUMB_CLOSE,
-        THUMB_OPEN,
-        THUMB_ROTATOR_UP,
-        THUMB_ROTATOR_DOWN,
-        GRIP_CLOSE = 20,
-        GRIP_OPEN = 21,
-        WRIST_LEFT = 30,
-        WRIST_RIGHT = 31,
-        RESET_HAND_POSITION = 50,
-        NO_MOTION = 60,
-        STOP_LOOP = 90
-    };
-
     explicit SocketReceiver(std::shared_ptr<SAM::Components> robot);
     ~SocketReceiver() override;
 
 private:
+    static inline const std::unordered_set<TaskaHand::FINGER>
+    c_fistGrip = {TaskaHand::FINGER::INDEX_FINGER,
+                 TaskaHand::FINGER::MIDDLE_FINGER,
+                 TaskaHand::FINGER::RING_FINGER,
+                 TaskaHand::FINGER::LITTLE_FINGER,
+                 TaskaHand::FINGER::THUMB};
+    static inline const std::unordered_set<TaskaHand::FINGER>
+    c_pincerGrip = {TaskaHand::FINGER::INDEX_FINGER,
+                    TaskaHand::FINGER::THUMB};
+    static inline const std::unordered_set<TaskaHand::FINGER>
+    c_pointerGrip = {TaskaHand::FINGER::INDEX_FINGER};
+
+    static inline const std::array<std::unordered_set<TaskaHand::FINGER>, 3>
+    c_grips = { c_fistGrip, c_pincerGrip, c_pointerGrip };
+
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
 
     void handleCommand(int cmdAsInt);
-    void resetHandPosition();
+    void moveFingerSet(std::unordered_set<TaskaHand::FINGER> fingers, bool open, uint8_t speed=50);
+    void resetFingerPositions();
 
     Socket socket_;
     std::shared_ptr<SAM::Components> robot_;
-    std::array<uint8_t, 6> fingersGoalPos_;
 };
 
 #endif // SOCKETRECEIVER_H

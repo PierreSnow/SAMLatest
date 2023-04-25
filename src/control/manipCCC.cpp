@@ -21,6 +21,9 @@ ManipCCC::ManipCCC(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.wrist_flexion->menu());
 
+    // Set to single-DoF mode on start
+    b_is2DoFMode_ = false;
+
     lawImu_.setParams(2., 6. * M_PI / 180.);  // Parameters for IMU-based control law
     // Conversion gain: turn a 1° angular deviation into a 2°/s angular velocity
     // Threshold: trigger a movement only for angular deviations over 6°
@@ -36,12 +39,11 @@ bool ManipCCC::setup()
     // robot_->joints.wrist_pronation->calibrate();  // @SM skip pronation calibration to avoid pulling on wires
     robot_->joints.wrist_pronation->set_encoder_position(0);
     robot_->joints.wrist_pronation->set_calibrated(true);
-    robot_->joints.wrist_flexion->calibrate();
+    if (!robot_->joints.wrist_flexion->is_calibrated())
+        robot_->joints.wrist_flexion->calibrate();
 
-    // Single-DoF mode is active when loop starts
-    b_is2DoFMode_ = false;
-    // Light LED strip accordingly
-    robot_->user_feedback.leds->set(c_1DoFColor, 10);
+    // Light LED strip according to mode
+    robot_->user_feedback.leds->set(b_is2DoFMode_ ? c_2DoFColor : c_1DoFColor, 10);
 
     // Set reference frame for IMU
     tareImu();
@@ -94,7 +96,8 @@ void ManipCCC::toggleSecondDoF()
     // Stop all actuators for safety
     robot_->joints.wrist_pronation->forward(0);
     robot_->joints.wrist_flexion->forward(0);
-    // Indicate toggle detection 
+    // Indicate toggle detection
+    std::cout << (b_is2DoFMode_ ? "2" : "1") << "-DoF mode active" << std::endl;
     robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
     std::this_thread::sleep_for(std::chrono::milliseconds(300));
     startTime_ = clock::now();  // Reset timer

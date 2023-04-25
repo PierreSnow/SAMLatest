@@ -63,7 +63,9 @@
         "can.h": "c",
         "raw.h": "c",
         "core": "cpp",
-        "list": "cpp"
+        "list": "cpp",
+        "set": "cpp",
+        "unordered_set": "cpp"
     },
     "mesonbuild.configureOnOpen": true,
     "C_Cpp.default.compileCommands": "builddir/vscode_compile_commands.json"
