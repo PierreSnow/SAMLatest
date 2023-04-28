@@ -23,8 +23,8 @@ CMD_LABELS = {0: "Close fist grip",
               1: "Open fist grip",
               10: "Close pincer grip",
               11: "Open pincer grip",
-             # 20: "",
-             # 21: "",
+              20: "Close pointer grip",
+              21: "Open pointer grip",
               30: "Turn wrist left",
               31: "Turn wrist right",
               50: "Reset hand position",
@@ -57,7 +57,7 @@ class SenderThread(Thread):
                     keep_running = False
             # "Repeat send": send command at every loop cycle
             self.sock.send(int.to_bytes(self.cmd, 1, "big"))
-            sleep(0.15)
+            sleep(0.11)
 
     def stop(self):  # Exit gracefully
         Thread.join(self)

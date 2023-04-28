@@ -4,7 +4,7 @@
 #include <algorithm>
 
 SocketReceiver::SocketReceiver(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("socket_receiver", 0.13)  // 130ms period to prevent buffering of Bluetooth commands
+    : ThreadedLoop("socket_receiver", 0.1)
     , robot_(robot)
 {
     if (!check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_taska)) {
@@ -62,50 +62,54 @@ void SocketReceiver::loop(double, clock::time_point)
     }
 }
 
-void SocketReceiver::handleCommand(int cmdAsInt)
+void SocketReceiver::handleCommand(int cmd)
 {
     // Short-term memory
-    static int prevCmdMotion = 0;
+    static int prevCmdMotion = 6;
+    static int prevCmd = 60;
 
     bool stopPrevCmd = false;
     std::vector<TaskaHand::FINGER> vecFingers;
     std::unordered_set<TaskaHand::FINGER> fingersToStop;
 
     // Corresponding motion type is given by second digit
-    int cmdMotion = cmdAsInt / 10;
+    int cmdMotion = cmd / 10;
 
-    switch (cmdMotion) {
-    case 0: case 1: case 2:  // Grip motion (3 types)
-        moveFingerSet(c_grips[cmdMotion], cmdAsInt % 2);
-        stopPrevCmd = prevCmdMotion != cmdMotion;  // If previous command was a different grip or not grip-related
-        break;
-    case 3:  // Wrist motion
-        if (cmdAsInt == 31) {
-            robot_->joints.wrist_pronation->forward(90);
-        } else {
-            robot_->joints.wrist_pronation->backward(90);
+    if (prevCmd != cmd) {  // Update motor behavior only when a change of commands occurs
+        switch (cmdMotion) {
+        case 0: case 1: case 2:  // Grip motion (3 types)
+            moveFingerSet(c_grips[cmdMotion], cmd % 2);
+            // If previous command was a different grip or not grip-related
+            stopPrevCmd = prevCmdMotion != cmdMotion;
+            break;
+        case 3:  // Wrist motion
+            if (cmd == 31) {
+                robot_->joints.wrist_pronation->forward(90);
+            } else {
+                robot_->joints.wrist_pronation->backward(90);
+            }
+            stopPrevCmd = prevCmdMotion != 3;  // If previous command was not wrist-related
+            break;
+        case 5:  // Reset motion: fully open all fingers
+            resetFingerPositions();
+            stopPrevCmd = true;
+            break;
+        case 6: case 9:  // Stop all joints that may be in motion
+            // Send null-speed commands to stop fingers
+            moveFingerSet(c_fistGrip, true, 0);
+            robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 0, 0);
+            robot_->joints.wrist_pronation->forward(0);
+            break;
+        default:
+            break;
         }
-        stopPrevCmd = prevCmdMotion != 3;  // If previous command was not wrist-related
-        break;
-    case 5:  // Reset motion: fully open all fingers
-        resetFingerPositions();
-        stopPrevCmd = true;
-        break;
-    case 6: case 9:  // Stop all joints that may be in motion
-        // Send null-speed commands to stop fingers
-        moveFingerSet(c_fistGrip, true, 0);
-        robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 0, 0);
-        robot_->joints.wrist_pronation->forward(0);
-        break;
-    default:
-        break;
     }
 
     if (stopPrevCmd) {
         switch (prevCmdMotion) {
-        case 0: case 1: case 2:   // If some fingers are put in motion
-            if (cmdMotion < 3) {  // but other fingers were previously moving
-                // Identify the ones to stop
+        case 0: case 1: case 2:   // If some fingers were previously moving
+            if (cmdMotion < 3) {  // and some have just been put in motion
+                // Compute the difference in finger sets to identify the ones to stop
                 std::set_difference(c_grips[prevCmdMotion].begin(), c_grips[prevCmdMotion].end(),
                                     c_grips[cmdMotion].begin(), c_grips[cmdMotion].end(),
                                     vecFingers.begin());
@@ -113,7 +117,7 @@ void SocketReceiver::handleCommand(int cmdAsInt)
                 moveFingerSet(fingersToStop, true, 0);
             } else {
                 // Stop all fingers
-                moveFingerSet(c_fistGrip, true, 0)
+                moveFingerSet(c_fistGrip, true, 0);
             }
             break;
         case 3:
@@ -125,8 +129,9 @@ void SocketReceiver::handleCommand(int cmdAsInt)
     }
 
     prevCmdMotion = cmdMotion;
+    prevCmd = cmd;
 
-    if (cmdAsInt == 90) {
+    if (cmd == 90) {
         MenuBackend::broker.handle_input("stop");
     }
 }
