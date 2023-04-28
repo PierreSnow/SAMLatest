@@ -36,9 +36,6 @@ BNO055::BNO055(const char* deviceName, uint8_t i2cAddress)
     if (ioctl(i2cPort_, I2C_SLAVE, i2cAddress) == -1) {
         critical() << "BNO055 ERROR : Failed to set address " << i2cAddress << ". Error " << errno << ": " << strerror(errno);
     }
-    // @SM
-    pageId_ = i2c_smbus_read_byte_data(i2cPort_, 0x07);
-    std::cout << "PRE INIT: page " << (int) pageId_ << std::endl;
 }
 
 BNO055::~BNO055()
@@ -66,7 +63,7 @@ bool BNO055::initDevice(bool useExternalClock)
     bootloaderRevId_ = i2c_smbus_read_byte_data(i2cPort_, 0x06);  // Boot loader revision id
     // Check page id (should be zero, as previously written)
     pageId_ = i2c_smbus_read_byte_data(i2cPort_, 0x07);
-    /*if (pageId_ != 0x00) {
+    /*if (pageId_ != 0x00) { @SM
         return false; }*/
 
     // SET CONFIG MODE - Register at Ox3D
@@ -84,17 +81,33 @@ bool BNO055::initDevice(bool useExternalClock)
         mode_ = 0x00;
     }
 
+    // SET AXES MAPPING - Register at 0x41
+    regVal = i2c_smbus_read_byte_data(i2cPort_, 0x41);
+    // Values of six least significant bits determine axes mapping
+    regVal = 0x24 | (regVal & 0xC0);  // Preserve other two bits
+    // The setting 0x24 is the default axes mapping
+    comRes = i2c_smbus_write_byte_data(i2cPort_, 0x41, regVal);
+    if (comRes < 0) {
+        std::cout << "BNO - Failed to set axes mapping" << std::endl;
+        return false; }
+
     // SET AXES SIGNS - Register at 0x42
     regVal = i2c_smbus_read_byte_data(i2cPort_, 0x42);
     // Values of three least significant bits determine axes signs
     regVal = 0x04 | (regVal & 0xF8);  // Preserve other five bits
+    // The setting 0x04 (invert sign of X only) was empirically found to
+    // produce quaternions similar to those returned by the yellow xImu
     comRes = i2c_smbus_write_byte_data(i2cPort_, 0x42, regVal);
     if (comRes < 0) {
-        std::cout << "BNO - Failed to set axes" << std::endl;
+        std::cout << "BNO - Failed to set axes signs" << std::endl;
         return false; }
-    // This setting (invert sign of X only) was found to produce
-    // quaternions similar to those returned by the yellow xImu
-    // No change is made to default axes mapping (register at 0x41)
+
+    // @SM Debug
+    regVal = i2c_smbus_read_byte_data(i2cPort_, 0x41);
+    std::cout << "After " << (int) (regVal & 0x3F);
+    regVal = i2c_smbus_read_byte_data(i2cPort_, 0x42);
+    std::cout << " " << (int) (regVal & 0x07) << std::endl;
+
 
     // SET CLOCK - Register at 0x3F
     if (useExternalClock)
@@ -140,8 +153,8 @@ bool BNO055::initDevice(bool useExternalClock)
     // - output Euler angles in degrees
     // - follow Android orientation definition
 
-    // @SM
-    for (int i = 0; i < 20; i++) {
+    // @SM Debug
+    for (int i = 0; i < 3; i++) {
         uint8_t val = i2c_smbus_read_byte_data(i2cPort_, 0x07);
         std::cout << (int) val << std::endl;
         std::this_thread::sleep_for(std::chrono::milliseconds(500));
@@ -149,6 +162,20 @@ bool BNO055::initDevice(bool useExternalClock)
     std::cout << std::endl;
 
     return (mode_ = 0x08);  // && (pageId_ == 0x00) @SM
+}
+
+bool BNO055::resetDevice(bool useExternalClock)
+{
+    // SYSTEM TRIGGERS - Register at 0x3F
+    uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3F);
+    regVal = 0x20 | (regVal & 0xDF);  // Preserve other seven bits
+    int comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3F, regVal);
+    if (comRes < 0) {
+        std::cout << "BNO - Failed to reset device" << std::endl;
+        return false; }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    return initDevice(useExternalClock);
 }
 
 void BNO055::getQuat(double* quat)

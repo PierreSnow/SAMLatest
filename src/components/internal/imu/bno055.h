@@ -12,6 +12,7 @@ public:
     ~BNO055();
 
     bool initDevice(bool useExternalClock=false);
+    bool resetDevice(bool useExternalClock=false);
     void getQuat(double* quat);
     void getEuler(double* euler);
 

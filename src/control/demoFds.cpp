@@ -12,9 +12,9 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     , robot_(robot)
 {
     b_useExternalImu = check_ptr(robot_->sensors.yellow_imu);
+    bool checkImu = check_ptr(robot_->sensors.bnoImu) || b_useExternalImu;
 
-    if (!(check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl) &&
-          (check_ptr(robot_->sensors.bnoImu) || b_useExternalImu))) {
+    if (!(check_ptr(robot_->joints.hand_rsl, robot_->joints.wrist_pronation) && checkImu)) {
         throw std::runtime_error("Demo FdS is missing components");
     }
 
@@ -26,8 +26,8 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
 
     lawImu_.setParams(2., 6. * M_PI / 180.);
 
-    wristActions_ = { [robot]() { robot->joints.wrist_pronation->forward(80); },   // Turn right (supination)
-                      [robot]() { robot->joints.wrist_pronation->backward(80); },  // Turn left (pronation)
+    wristActions_ = { [robot]() { robot->joints.wrist_pronation->backward(80); },  // Turn right (supination)
+                      [robot]() { robot->joints.wrist_pronation->forward(80); },   // Turn left (pronation)
                       [robot]() { robot->joints.wrist_pronation->forward(0); } };  // Stop
     handActions_ = { [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4); },  // Open
                      [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4); },  // Close
@@ -75,7 +75,7 @@ void DemoFDS::loop(double dt, clock::time_point time)
 
     if (cnt_ % 50 == 0) {  // Periodically output elapsed time in ms
         double timeWithDelta = (time - startTime_).count() / 1000000.;
-        std::cout << timeWithDelta << "\t";
+        std::cout << timeWithDelta << std::endl;
     }
 
     // Read pin value to check if mode has been toggled
@@ -134,7 +134,7 @@ void DemoFDS::actionLoopPb()
     // Possible actions for currently active joint
 
     // Read pin states and detect rising edge
-    int rightPbValue = robot_->btn2, leftPbValue = robot_->btn1;
+    int leftPbValue = robot_->btn1, rightPbValue = robot_->btn2;
     // Update copress detection
     prevConsecCopress.pop_front();  // Remove oldest element
     prevConsecCopress.push_back((1 - rightPbValue) * (1 - leftPbValue));
@@ -157,10 +157,6 @@ void DemoFDS::actionLoopPb()
             driveJoint(rightPbValue, leftPbValue, actionsArray_[activeJoint_]);
         }
     }
-
-    if (cnt_ % 50 == 0) {
-        std::cout << (b_isCopress ? "Copress" : "") << std::endl;
-    }
 }
 
 void DemoFDS::actionLoopImu()
@@ -172,17 +168,25 @@ void DemoFDS::actionLoopImu()
     lawImu_.computeJointAngles(quatRecord_);
     lawImu_.computeJointVelocities();
     double pronoSupVel = lawImu_.getPronoSupVel();
+    /* N.B.
+    On this prototype, the shield's orientation differs from that of the other prototypes,
+    changing the IMU reference frame to:
+    * X pointing backward, along forearm's axis
+    * Y pointing right
+    * Z pointing upward, vertically
+    As a result, a positive wrist rotator velocity indicates pronation (instead of supination)
+    */
 
     // Operate wrist pronation accordingly
     int absVel = static_cast<int>(std::min(127., abs(pronoSupVel * 1.27)));
-    if (pronoSupVel < 0) {
+    if (pronoSupVel < 0) {  // Supination
         robot_->joints.wrist_pronation->backward(absVel);
-    } else {
+    } else {                // Pronation
         robot_->joints.wrist_pronation->forward(absVel);
     }
 
     // In parallel, operate hand with buttons
-    int rightPbValue = robot_->btn1, leftPbValue = robot_->btn2;
+    int leftPbValue = robot_->btn1, rightPbValue = robot_->btn2;
     driveJoint(rightPbValue, leftPbValue, handActions_);
 
     if (cnt_ % 50 == 0) {
