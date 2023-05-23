@@ -45,14 +45,21 @@ BNO055::~BNO055()
     }
 }
 
-bool BNO055::initDevice(bool useExternalClock)
+bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesSignsVal)
 {
-    // SET PAGE ZERO - Register at 0x07
-    int comRes = i2c_smbus_write_byte_data(i2cPort_, 0x07, 0x00);
-    if (comRes < 0) {
-        std::cout << "BNO - Failed to set page" << std::endl;
-        return false; }
+    uint8_t regVal;  // Register value as a byte, either read or written
+    int comRes;      // Result of reading operation (-1 means communication failed)
+
+    // CHECK PAGE ZERO - Register at 0x07
+    regVal = i2c_smbus_read_byte_data(i2cPort_, 0x07);
     // All the registers we need to access are on page zero
+    if ((regVal & 0x01) != 0x00) {
+        // If needed, set to page zero
+        comRes = i2c_smbus_write_byte_data(i2cPort_, 0x07, 0x00);
+        if (comRes < 0) {
+            std::cout << "BNO - Failed to set page" << std::endl;
+            return false; }
+    }
 
     // READ ID - Registers spanning the 0x00 - 0x06 range
     chipId_ = i2c_smbus_read_byte_data(i2cPort_, 0x00);           // Chip id
@@ -61,31 +68,25 @@ bool BNO055::initDevice(bool useExternalClock)
     gyroRevId_ = i2c_smbus_read_byte_data(i2cPort_, 0x03);        // Gyroscope revision id
     softwareRevId_ = i2c_smbus_read_word_data(i2cPort_, 0x04);    // Software revision id (2 bytes)
     bootloaderRevId_ = i2c_smbus_read_byte_data(i2cPort_, 0x06);  // Boot loader revision id
-    // Check page id (should be zero, as previously written)
-    pageId_ = i2c_smbus_read_byte_data(i2cPort_, 0x07);
-    /*if (pageId_ != 0x00) { @SM
-        return false; }*/
 
     // SET CONFIG MODE - Register at Ox3D
-    uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3D);
-    mode_ = regVal & 0x0F;                // Value is stored on the four least significant bits
-    uint8_t restModeReg = regVal & 0xF0;  // Save other four bits of register to avoid overwriting
-    if (mode_ != 0x00)
-    {
+    regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3D);
+    // Mode is stored in four least significant bits, save rest of register to avoid overwriting
+    uint8_t restModeReg = regVal & 0xF0;
+    if ((regVal & 0x0F) != 0x00) {
         comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3D, restModeReg);  // Preserve other four bits
         if (comRes < 0) {
-            std::cout << "BNO - Failed to set config mode" << std::endl;
+            std::cout << "BNO - Failed to switch to config mode" << std::endl;
             return false; }
         // Switching to config mode takes 25ms
         std::this_thread::sleep_for(std::chrono::milliseconds(25));
-        mode_ = 0x00;
     }
 
     // SET AXES MAPPING - Register at 0x41
     regVal = i2c_smbus_read_byte_data(i2cPort_, 0x41);
     // Values of six least significant bits determine axes mapping
-    regVal = 0x24 | (regVal & 0xC0);  // Preserve other two bits
-    // The setting 0x24 is the default axes mapping
+    regVal = (axesMapVal & 0x3F) | (regVal & 0xC0);  // Preserve other two bits
+    // Default value is 0x24
     comRes = i2c_smbus_write_byte_data(i2cPort_, 0x41, regVal);
     if (comRes < 0) {
         std::cout << "BNO - Failed to set axes mapping" << std::endl;
@@ -94,20 +95,12 @@ bool BNO055::initDevice(bool useExternalClock)
     // SET AXES SIGNS - Register at 0x42
     regVal = i2c_smbus_read_byte_data(i2cPort_, 0x42);
     // Values of three least significant bits determine axes signs
-    regVal = 0x04 | (regVal & 0xF8);  // Preserve other five bits
-    // The setting 0x04 (invert sign of X only) was empirically found to
-    // produce quaternions similar to those returned by the yellow xImu
+    regVal = (axesSignsVal & 0x3F)  | (regVal & 0xF8);  // Preserve other five bits
+    // Default value is 0x00
     comRes = i2c_smbus_write_byte_data(i2cPort_, 0x42, regVal);
     if (comRes < 0) {
         std::cout << "BNO - Failed to set axes signs" << std::endl;
         return false; }
-
-    // @SM Debug
-    regVal = i2c_smbus_read_byte_data(i2cPort_, 0x41);
-    std::cout << "After " << (int) (regVal & 0x3F);
-    regVal = i2c_smbus_read_byte_data(i2cPort_, 0x42);
-    std::cout << " " << (int) (regVal & 0x07) << std::endl;
-
 
     // SET CLOCK - Register at 0x3F
     if (useExternalClock)
@@ -144,29 +137,29 @@ bool BNO055::initDevice(bool useExternalClock)
         return false; }
     // Switching from config mode to IMU mode takes 600ms
     std::this_thread::sleep_for(std::chrono::milliseconds(600));
-    mode_ = 0x08;
     // IMU mode performs sensor fusion on accelerometer and gyroscope outputs
     // to compute relative orientation
 
     // By default at power on, the device should
     // - run in normal power mode
-    // - output Euler angles in degrees
+    // - output Euler angles in degrees, acceleration in m/s²,
+    //   rotation velocity in °/s, magnetic field intensity in microTesla
     // - follow Android orientation definition
 
     // @SM Debug
     for (int i = 0; i < 3; i++) {
-        uint8_t val = i2c_smbus_read_byte_data(i2cPort_, 0x07);
-        std::cout << (int) val << std::endl;
-        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        int val = i2c_smbus_read_byte_data(i2cPort_, 0x07);
+        std::cout << val << std::endl;
+        std::this_thread::sleep_for(std::chrono::milliseconds(400));
     }
     std::cout << std::endl;
 
-    return (mode_ = 0x08);  // && (pageId_ == 0x00) @SM
+    return true;
 }
 
-bool BNO055::resetDevice(bool useExternalClock)
+bool BNO055::resetDevice(std::string args)
 {
-    // SYSTEM TRIGGERS - Register at 0x3F
+    // READ SYSTEM TRIGGERS - Register at 0x3F
     uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3F);
     regVal = 0x20 | (regVal & 0xDF);  // Preserve other seven bits
     int comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3F, regVal);
@@ -174,8 +167,63 @@ bool BNO055::resetDevice(bool useExternalClock)
         std::cout << "BNO - Failed to reset device" << std::endl;
         return false; }
 
-    std::this_thread::sleep_for(std::chrono::milliseconds(500));
-    return initDevice(useExternalClock);
+    std::this_thread::sleep_for(std::chrono::milliseconds(800));
+
+    // Parse command line arguments
+    bool keepParsing = true;
+    int argIndex = 0;
+    uint8_t argValues[2] = {0x24, 0x04};  // Default values
+    std::string substring = args;
+    while (keepParsing) {
+        uint32_t nextPos = substring.find_first_of(' ');  // Arguments are separated by spaces
+        try {
+            argValues[argIndex] = stoi(substring.substr(0, nextPos));
+        } catch (std::invalid_argument&) {
+            nextPos = std::string::npos;
+        }
+        // Keep parsing until the third argument or an invalid argument is found
+        if ((++argIndex < 2) && (nextPos < substring.size())) {
+            substring = substring.substr(nextPos + 1, std::string::npos);
+        } else {
+            keepParsing = false;
+        }
+    }
+
+    return initDevice(true, argValues[0], argValues[1]);
+}
+
+void BNO055::showDeviceIds()
+{
+    printf("Chip: %u\tBL: %u\tSW: %u\n",
+           chipId_,
+           bootloaderRevId_,
+           softwareRevId_);
+    printf("Gyr: %u\tAcc: %u\tMag: %u\n",
+           accelRevId_,
+           magRevId_,
+           gyroRevId_);
+}
+
+void BNO055::showCalibStatus()
+{
+    // READ CALIBRATION STATUS - Register at 0x35
+    uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, 0x35);
+    printf("Sys: %u\tGyr: %u\tAcc: %u\tMag: %u\n",
+           (regVal & 0xC0) >> 6,
+           (regVal & 0x30) >> 4,
+           (regVal & 0x0C) >> 2,
+           regVal & 0x03);
+}
+
+void BNO055::showUnits()
+{
+    // READ UNIT SELECTION - Register at 0x3B
+    uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3B);
+    printf("Ori: %u\tEul: %u\tGyr: %u\tAcc: %u\n",
+           (regVal & 0x80) >> 7,
+           (regVal & 0x04) >> 2,
+           (regVal & 0x02) >> 1,
+           regVal & 0x01);
 }
 
 void BNO055::getQuat(double* quat)
@@ -216,13 +264,78 @@ void BNO055::getEuler(double* euler)
     int16_t eulerValSigned;
 
     for (int i = 0; i < 3; i++) {
-        // Bytes are read 2 by 2
         eulerReg = eulerRegStart + 2 * i;
-        // A word (2 bytes) is read from registers as an unsigned value
         eulerValUnsigned = i2c_smbus_read_word_data(i2cPort_, eulerReg);
-        // But an Euler angle is signed
         eulerValSigned = static_cast<int16_t>(eulerValUnsigned);
-        // Rescale integer value into correct range
         euler[i] = eulerValSigned * unitFactor;
     }
+}
+
+void BNO055::getGyr(double* gyr)
+{
+    // Gyroscope measurements are stored in registers spanning the 0x14 - 0x19 range
+    const int gyrRegStart = 0x14;
+    // Scale factor to convert integer values into degrees per second (default unit)
+    const double unitFactor = 1. / 16.;
+
+    uint8_t gyrReg;
+    uint16_t gyrValUnsigned;
+    int16_t gyrValSigned;
+
+    for (int i = 0; i < 3; i++) {
+        gyrReg = gyrRegStart + 2 * i;
+        gyrValUnsigned = i2c_smbus_read_word_data(i2cPort_, gyrReg);
+        gyrValSigned = static_cast<int16_t>(gyrValUnsigned);
+        gyr[i] = gyrValSigned * unitFactor;
+    }
+}
+
+void BNO055::getMag(double* mag)
+{
+    // Magnetometer measurements are stored in registers spanning the 0x0E - 0x13 range
+    const int magRegStart = 0x0E;
+    // Scale factor to convert integer values to microTesla (default unit)
+    const double unitFactor = 1. / 16.;
+
+    uint8_t magReg;
+    uint16_t magValUnsigned;
+    int16_t magValSigned;
+
+    for (int i = 0; i < 3; i++) {
+        magReg = magRegStart + 2 * i;
+        magValUnsigned = i2c_smbus_read_word_data(i2cPort_, magReg);
+        magValSigned = static_cast<int16_t>(magValUnsigned);
+        mag[i] = magValSigned * unitFactor;
+    }
+}
+
+void BNO055::getAcc(double* acc)
+{
+    // Accelerometer measurements are stored in registers spanning the 0x08 - 0x0D range
+    const int accRegStart = 0x08;
+    // Scale factor to convert integer values to m/s² (default unit)
+    const double unitFactor = 0.01;
+
+    uint8_t accReg;
+    uint16_t accValUnsigned;
+    int16_t accValSigned;
+
+    for (int i = 0; i < 3; i++) {
+        accReg = accRegStart + 2 * i;
+        accValUnsigned = i2c_smbus_read_word_data(i2cPort_, accReg);
+        accValSigned = static_cast<int16_t>(accValUnsigned);
+        acc[i] = accValSigned * unitFactor;
+    }
+}
+
+void BNO055::readRegister(std::string arg)
+{
+    uint8_t reg;
+    try {
+        reg = std::stoi(arg);
+    } catch (std::invalid_argument&) {
+        reg = 0x07;
+    }
+    uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, reg);
+    printf("Register 0x%X: %u\n", reg, regVal);
 }

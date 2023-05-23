@@ -2,6 +2,7 @@
 #define BNO055_H
 
 #include <stdint.h>
+#include <string>
 
 class BNO055 {
 public:
@@ -11,17 +12,24 @@ public:
     BNO055(const char* deviceName, uint8_t i2cAddress);
     ~BNO055();
 
-    bool initDevice(bool useExternalClock=false);
-    bool resetDevice(bool useExternalClock=false);
+    bool initDevice(bool useExternalClock=false, uint8_t axesMapVal=0x24, uint8_t axesSignsVal=0x04);
+    bool resetDevice(std::string args="36 4");
+
+    void showDeviceIds();
+    void showCalibStatus();
+    void showUnits();
+
     void getQuat(double* quat);
     void getEuler(double* euler);
+    void getGyr(double* gyr);
+    void getMag(double* mag);
+    void getAcc(double* acc);
+
+    void readRegister(std::string arg);
 
 private:
     int i2cPort_;
     uint8_t deviceAddr_;  // I2C address, one of two possible values
-
-    uint8_t mode_;    // Operating mode of the device
-    uint8_t pageId_;  // Current page of register map (zero or one)
 
     // Read-only values identifying the device's components
     uint8_t chipId_;

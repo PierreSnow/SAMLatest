@@ -210,8 +210,6 @@ void SAManager::fill_menus()
 
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
-    if (_robot->sensors.bnoImu)
-        misc_submenu->add_item("rbno", "Reset BNO", [this](std::string) { _robot->sensors.bnoImu->resetDevice(); });
     misc_submenu->add_submenu_from_user(_imu);
     misc_submenu->add_submenu_from_user(_rm);
     misc_submenu->add_submenu_from_user(_mr);
