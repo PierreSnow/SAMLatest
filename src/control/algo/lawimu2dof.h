@@ -14,15 +14,19 @@ public:
 
     LawImu2Dof();
     ~LawImu2Dof();
+
     void setParams(double lambdaAngToVel, double angThreshold);
     void initialization();
     void initialPositions(Eigen::Quaterniond quatForearm, bool normalize);
+
     void computeJointAngles(Eigen::Quaterniond quatForearm);
     void computeJointVelocities();
     void computeJointVelocities(double currAngPronoSup);
     void computeJointVelocities(double currAngPronoSup, double currAngFlexExt);
-    void writeDebugData(double debugVals[]);
-    void displayData();
+
+    void printDiffQuat();
+    void printDiffQuat(Eigen::Quaterniond refQuat, Eigen::Quaterniond quat);
+
     double getPronoSupAng() { return angPronoSup_ * 180. / M_PI; }
     double getFlexExtAng() { return angFlexExt_ * 180. / M_PI; }
     double getPronoSupVel() { return velPronoSup_ * 180. / M_PI; }

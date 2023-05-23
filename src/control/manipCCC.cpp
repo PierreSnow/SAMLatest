@@ -81,8 +81,8 @@ void ManipCCC::loop(double dt, clock::time_point time)
     }
 
     if (cnt_ % 50 == 0) {
-        double timeWithDelta = (time - startTime_).count() / 1000000.;
-        std::cout << timeWithDelta << "\t" << lawImu_.getPronoSupAng() << "\t" << lawImu_.getFlexExtAng() << std::endl;
+        double timeDelta = (time - startTime_).count() / 1000000.;
+        std::printf("%.1f\t\t%.2f\t%.2f\n", timeDelta, lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng());
     }
 
     cnt_++;
@@ -107,8 +107,7 @@ void ManipCCC::getQuatFromImu()
 {
     double quat[4];
     robot_->sensors.bnoImu->getQuat(quat);
-    quatRecord_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]);
-    quatRecord_ = quatRecord_.normalized();
+    quatRecord_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized();
 }
 
 void ManipCCC::tareImu()

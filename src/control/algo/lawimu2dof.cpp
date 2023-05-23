@@ -56,7 +56,7 @@ void LawImu2Dof::initialPositions(Eigen::Quaterniond quatForearm, bool normalize
 void LawImu2Dof::computeJointAngles(Eigen::Quaterniond quatForearm)
 {
     currQuatForearm_ = quatForearm;
-    diffQuatForearm_ = refQuatForearm_ * currQuatForearm_.normalized().conjugate();
+    diffQuatForearm_ = refQuatForearm_ * currQuatForearm_.conjugate();
     diffMatForearm_ = diffQuatForearm_.toRotationMatrix();
 
     /*
@@ -123,16 +123,21 @@ void LawImu2Dof::computeJointVelocities(double currAngPronoSup, double currAngFl
     velFlexExt_ = lambdaAngToVel_ * copysign(thFlexExt, diffFlexExt);
 }
 
-void LawImu2Dof::writeDebugData(double debugVals[])
+void LawImu2Dof::printDiffQuat()
 {
-    debugVals[0] = angPronoSup_;
-    debugVals[1] = angFlexExt_;
-    debugVals[2] = velPronoSup_;
-    debugVals[3] = velFlexExt_;
+    std::printf("%.2f\t%.2f\t%.2f\t%.2f\n",
+                diffQuatForearm_.w(),
+                diffQuatForearm_.x(),
+                diffQuatForearm_.y(),
+                diffQuatForearm_.z());
 }
 
-void LawImu2Dof::displayData()
+void LawImu2Dof::printDiffQuat(Eigen::Quaterniond refQuat, Eigen::Quaterniond quat)
 {
-    debug() << "Angles [°] - PronoSup: " << (angPronoSup_ * 180 / M_PI) << " | FlexExt: " << (angFlexExt_ * 180 / M_PI) << "\r\n";
-    debug() << "Velocities [°/s] - PronoSup: " << (velPronoSup_ * 180 / M_PI) << " | FlexExt: " << (velFlexExt_ * 180 / M_PI) << "\r\n";
+    Eigen::Quaterniond diffQuat = refQuat * quat.conjugate();
+    std::printf("%.2f\t%.2f\t%.2f\t%.2f\n",
+                diffQuat.w(),
+                diffQuat.x(),
+                diffQuat.y(),
+                diffQuat.z());
 }

@@ -24,7 +24,14 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
 
-    lawImu_.setParams(2., 6. * M_PI / 180.);
+    if (robot_->sensors.bnoImu) {
+        _menu->add_item("rbno", "Reset BNO", [this](std::string args) { robot_->sensors.bnoImu->resetDevice(args); });
+        _menu->add_item("sbno", "Calib status BNO", [this](std::string) { robot_->sensors.bnoImu->showCalibStatus(); });
+        _menu->add_item("ubno", "Units BNO", [this](std::string) { robot_->sensors.bnoImu->showUnits(); });
+        _menu->add_item("read", "Read register", [this](std::string arg) { robot_->sensors.bnoImu->readRegister(arg); });
+    }
+
+    lawImu_.setParams(2., 5. * M_PI / 180.);
 
     wristActions_ = { [robot]() { robot->joints.wrist_pronation->backward(80); },  // Turn right (supination)
                       [robot]() { robot->joints.wrist_pronation->forward(80); },   // Turn left (pronation)
@@ -32,7 +39,7 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     handActions_ = { [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4); },  // Open
                      [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4); },  // Close
                      [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::STOP); } };             // Stop
-    actionsArray_ = {wristActions_, handActions_};
+    actionsArray_ = { wristActions_, handActions_ };
 }
 
 DemoFDS::~DemoFDS()
@@ -74,8 +81,8 @@ void DemoFDS::loop(double dt, clock::time_point time)
     static int prevModeValue = b_isImuMode_;
 
     if (cnt_ % 50 == 0) {  // Periodically output elapsed time in ms
-        double timeWithDelta = (time - startTime_).count() / 1000000.;
-        std::cout << timeWithDelta << std::endl;
+        double timeDelta = (time - startTime_).count() / 1000000.;
+        // printf("%.1f\n", timeDelta);
     }
 
     // Read pin value to check if mode has been toggled
@@ -163,60 +170,60 @@ void DemoFDS::actionLoopImu()
 {
     // Read current forearm orientation from IMU
     getQuatFromImu();
-
     // Compute angular velocities to compensate measured IMU orientation offset
     lawImu_.computeJointAngles(quatRecord_);
     lawImu_.computeJointVelocities();
     double pronoSupVel = lawImu_.getPronoSupVel();
-    /* N.B.
-    On this prototype, the shield's orientation differs from that of the other prototypes,
-    changing the IMU reference frame to:
-    * X pointing backward, along forearm's axis
-    * Y pointing right
-    * Z pointing upward, vertically
-    As a result, a positive wrist rotator velocity indicates pronation (instead of supination)
-    */
 
-    // Operate wrist pronation accordingly
-    int absVel = static_cast<int>(std::min(127., abs(pronoSupVel * 1.27)));
+    /* Operate wrist pronation accordingly
+       N.B. On this prototype, the shield's orientation differs from that of other prototypes,
+       changing the IMU reference frame to:
+       * X pointing backward, along forearm's axis
+       * Y pointing right
+       * Z pointing upward, vertically
+       As a result, a positive wrist rotator velocity indicates pronation (instead of supination) */
+    uint8_t absVel = static_cast<uint8_t>(std::min(127., abs(pronoSupVel) * 1.27));
     if (pronoSupVel < 0) {  // Supination
-        robot_->joints.wrist_pronation->backward(absVel);
+        //robot_->joints.wrist_pronation->backward(absVel);
     } else {                // Pronation
-        robot_->joints.wrist_pronation->forward(absVel);
+        //robot_->joints.wrist_pronation->forward(absVel);
     }
 
     // In parallel, operate hand with buttons
     int leftPbValue = robot_->btn1, rightPbValue = robot_->btn2;
     driveJoint(rightPbValue, leftPbValue, handActions_);
 
-    if (cnt_ % 50 == 0) {
-        std::cout << lawImu_.getPronoSupAng() << "\t" << lawImu_.getFlexExtAng() << std::endl;
+    if (cnt_ % 100 == 0) {
+        lawImu_.printDiffQuat();
+        std::printf("%.1f\t%.1f\t%u\n\n", lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng(), absVel);
     }
-}
-
-void DemoFDS::resetBeforeToggle()
-{
-    // Stop all actuators for safety
-    wristActions_[2]();
-    handActions_[2]();
-    tareImu();  // Reset reference frame
-    // Indicate toggle detection 
-    robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-    std::this_thread::sleep_for(std::chrono::milliseconds(300));
-    startTime_ = clock::now();  // Reset timer
 }
 
 void DemoFDS::getQuatFromImu()
 {
     double quat[4];
+
     if (b_useExternalImu) {
         robot_->sensors.yellow_imu->get_quat(quat);
     } else {
         robot_->sensors.bnoImu->getQuat(quat);
     }
 
-    quatRecord_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]);
-    quatRecord_ = quatRecord_.normalized();
+    // @SM
+    static Eigen::Quaterniond xRefQuat(2., 0, 0, 0);
+    if (xRefQuat.w() == 2.) {
+        xRefQuat = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized(); }
+    if (cnt_ % 100 == 0) {
+        /*double val[3];
+        robot_->sensors.bnoImu->getAcc(val);
+        std::printf("%.3f\t%.3f\t%.3f\n", val[0], val[1], val[2]);*/
+        std::printf("x%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3]);
+        Eigen::Quaterniond xQuat(quat[0], quat[1], quat[2], quat[3]);
+        lawImu_.printDiffQuat(xRefQuat, xQuat.normalized());
+    }
+    robot_->sensors.bnoImu->getQuat(quat);
+
+    quatRecord_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized();
 }
 
 void DemoFDS::tareImu()
@@ -227,4 +234,18 @@ void DemoFDS::tareImu()
         lawImu_.initialPositions(quatRecord_, iBuf == LawImu2Dof::c_bufferSize);
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
+}
+
+void DemoFDS::resetBeforeToggle()
+{
+    // Stop all actuators for safety
+    wristActions_[2]();
+    handActions_[2]();
+    if (b_isImuMode_) {
+        tareImu();  // Reset reference frame
+    }
+    // Indicate toggle detection 
+    robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    startTime_ = clock::now();  // Reset timer
 }
