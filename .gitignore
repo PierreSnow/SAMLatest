@@ -9,3 +9,5 @@ Makefile
 build/
 
 builddir/
+
+**__pycache__/

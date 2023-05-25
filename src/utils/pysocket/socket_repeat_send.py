@@ -23,11 +23,10 @@ CMD_LABELS = {0: "Close fist grip",
               1: "Open fist grip",
               10: "Close pincer grip",
               11: "Open pincer grip",
-              20: "Close pointer grip",
               21: "Open pointer grip",
               30: "Turn wrist left",
               31: "Turn wrist right",
-              50: "Reset hand position",
+              50: "Reset hand posture",
               60: "Stop moving",
               90: "Close connection"
              }
