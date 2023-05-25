@@ -54,7 +54,6 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
     regVal = i2c_smbus_read_byte_data(i2cPort_, 0x07);
     // All the registers we need to access are on page zero
     if ((regVal & 0x01) != 0x00) {
-        // If needed, set to page zero
         comRes = i2c_smbus_write_byte_data(i2cPort_, 0x07, 0x00);
         if (comRes < 0) {
             std::cout << "BNO - Failed to set page" << std::endl;
@@ -164,10 +163,9 @@ bool BNO055::resetDevice(std::string args)
     regVal = 0x20 | (regVal & 0xDF);  // Preserve other seven bits
     int comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3F, regVal);
     if (comRes < 0) {
-        std::cout << "BNO - Failed to reset device" << std::endl;
         return false; }
 
-    std::this_thread::sleep_for(std::chrono::milliseconds(800));
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
 
     // Parse command line arguments
     bool keepParsing = true;

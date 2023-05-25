@@ -1,6 +1,5 @@
 #include "lawimu2dof.h"
 #include "utils/log/log.h"
-#include <eigen3/Eigen/Geometry>
 #include <iostream>
 #include <algorithm>
 
@@ -56,7 +55,7 @@ void LawImu2Dof::initialPositions(Eigen::Quaterniond quatForearm, bool normalize
 void LawImu2Dof::computeJointAngles(Eigen::Quaterniond quatForearm)
 {
     currQuatForearm_ = quatForearm;
-    diffQuatForearm_ = refQuatForearm_ * currQuatForearm_.conjugate();
+    diffQuatForearm_ = refQuatForearm_.conjugate() * refQuatForearm_.conjugate() * currQuatForearm_ * refQuatForearm_;
     diffMatForearm_ = diffQuatForearm_.toRotationMatrix();
 
     /*
@@ -134,7 +133,7 @@ void LawImu2Dof::printDiffQuat()
 
 void LawImu2Dof::printDiffQuat(Eigen::Quaterniond refQuat, Eigen::Quaterniond quat)
 {
-    Eigen::Quaterniond diffQuat = refQuat * quat.conjugate();
+    Eigen::Quaterniond diffQuat = refQuat.conjugate() * refQuat.conjugate() * quat * refQuat;
     std::printf("%.2f\t%.2f\t%.2f\t%.2f\n",
                 diffQuat.w(),
                 diffQuat.x(),

@@ -25,19 +25,11 @@ TaskaHand::TaskaHand()
                                                                  makeContraction(CONTRACTION, 1, std::stoi(arg));});
     _menu->add_item("cg", "Close grip", [this](std::string arg) { if (arg.length() != 1) arg = "4";
                                                                   makeContraction(CONTRACTION, 2, std::stoi(arg));});
+    _menu->add_item("s", "Stop grip motion", [this](std::string) { makeContraction(STOP); });
     _menu->add_item("of", "Open finger", [this](std::string arg) { if (arg.length() != 1) arg = "3";  // Little finger
                                                                    moveOneFinger(static_cast<FINGER>(std::stoi(arg)), 0); });
     _menu->add_item("cf", "Close finger", [this](std::string arg) { if (arg.length() != 1) arg = "3";
                                                                     moveOneFinger(static_cast<FINGER>(std::stoi(arg)), 255); });
-    _menu->add_item("s", "Stop grip", [this](std::string) { makeContraction(STOP); });
-    _menu->add_item("sff", "Stop four fingers", [this](std::string) { moveOneFinger(FINGER::INDEX_FINGER, 0, 0);
-                                                                      moveOneFinger(FINGER::MIDDLE_FINGER, 0, 0);
-                                                                      moveOneFinger(FINGER::RING_FINGER, 0, 0);
-                                                                      moveOneFinger(FINGER::LITTLE_FINGER, 0, 0); });
-    _menu->add_item("cff", "Close four fingers", [this](std::string) { moveOneFinger(FINGER::INDEX_FINGER, 255, 50);
-                                                                       moveOneFinger(FINGER::MIDDLE_FINGER, 255, 50);
-                                                                       moveOneFinger(FINGER::RING_FINGER, 255, 50);
-                                                                       moveOneFinger(FINGER::LITTLE_FINGER, 255, 50); });
 
     _menu->add_item("eer", "Enable encoder read", [this](std::string) { enableEncoderRead();});
     _menu->add_item("fp", "Get encoder position", [this](std::string arg) { if (arg.length() != 1) arg = "0";  // Index finger

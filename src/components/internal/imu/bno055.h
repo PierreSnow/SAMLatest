@@ -13,7 +13,7 @@ public:
     ~BNO055();
 
     bool initDevice(bool useExternalClock=false, uint8_t axesMapVal=0x24, uint8_t axesSignsVal=0x04);
-    bool resetDevice(std::string args="36 4");
+    bool resetDevice(std::string args);
 
     void showDeviceIds();
     void showCalibStatus();

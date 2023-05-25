@@ -30,7 +30,7 @@ Sensors::Sensors()
 
     try {
         bnoImu = Components::make_component<BNO055>("bno", "/dev/i2c-1", BNO055::s_i2cAddr1);
-        if (!bnoImu->resetDevice())
+        if (!bnoImu->resetDevice("36 3"))
             bnoImu = nullptr;
     } catch (std::exception&) {
         bnoImu = nullptr;

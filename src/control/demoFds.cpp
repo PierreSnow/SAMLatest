@@ -27,7 +27,6 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     if (robot_->sensors.bnoImu) {
         _menu->add_item("rbno", "Reset BNO", [this](std::string args) { robot_->sensors.bnoImu->resetDevice(args); });
         _menu->add_item("sbno", "Calib status BNO", [this](std::string) { robot_->sensors.bnoImu->showCalibStatus(); });
-        _menu->add_item("ubno", "Units BNO", [this](std::string) { robot_->sensors.bnoImu->showUnits(); });
         _menu->add_item("read", "Read register", [this](std::string arg) { robot_->sensors.bnoImu->readRegister(arg); });
     }
 
@@ -184,9 +183,9 @@ void DemoFDS::actionLoopImu()
        As a result, a positive wrist rotator velocity indicates pronation (instead of supination) */
     uint8_t absVel = static_cast<uint8_t>(std::min(127., abs(pronoSupVel) * 1.27));
     if (pronoSupVel < 0) {  // Supination
-        //robot_->joints.wrist_pronation->backward(absVel);
+        robot_->joints.wrist_pronation->backward(absVel);
     } else {                // Pronation
-        //robot_->joints.wrist_pronation->forward(absVel);
+        robot_->joints.wrist_pronation->forward(absVel);
     }
 
     // In parallel, operate hand with buttons
@@ -208,20 +207,6 @@ void DemoFDS::getQuatFromImu()
     } else {
         robot_->sensors.bnoImu->getQuat(quat);
     }
-
-    // @SM
-    static Eigen::Quaterniond xRefQuat(2., 0, 0, 0);
-    if (xRefQuat.w() == 2.) {
-        xRefQuat = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized(); }
-    if (cnt_ % 100 == 0) {
-        /*double val[3];
-        robot_->sensors.bnoImu->getAcc(val);
-        std::printf("%.3f\t%.3f\t%.3f\n", val[0], val[1], val[2]);*/
-        std::printf("x%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3]);
-        Eigen::Quaterniond xQuat(quat[0], quat[1], quat[2], quat[3]);
-        lawImu_.printDiffQuat(xRefQuat, xQuat.normalized());
-    }
-    robot_->sensors.bnoImu->getQuat(quat);
 
     quatRecord_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized();
 }

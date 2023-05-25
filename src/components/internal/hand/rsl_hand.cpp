@@ -14,9 +14,9 @@ RSLHand::RSLHand()
     _menu->add_item("s", "Stop", [this](std::string) { makeContraction(STOP); });
     _menu->add_item("o", "Open", [this](std::string arg) { if (arg.length() != 1) arg = "4"; makeContraction(CONTRACTION, 2, std::stoi(arg)); });
     _menu->add_item("c", "Close", [this](std::string arg) { if (arg.length() != 1) arg = "4"; makeContraction(CONTRACTION, 1, std::stoi(arg)); });
-    _menu->add_item("dac", "Output on DAC", [this](std::string arg) { if (arg.length() != 1) arg = "0"; dac_->analogWrite(stoi(arg), 1000); });
-    _menu->add_item("ds", "Stop DAC", [this](std::string) { dac_->analogWrite(0, 0, 0, 0);} );
-    _menu->add_item("dc", "Change DAC", [this](std::string) { dac_ = std::make_unique<MCP4728>("/dev/i2c-1", 0x60); });
+    _menu->add_item("dc", "Output on DAC channel", [this](std::string arg) { if (arg.length() != 1) arg = "0"; dac_->analogWrite(stoi(arg), 1000); });
+    _menu->add_item("sa", "Stop all channels", [this](std::string) { dac_->analogWrite(0, 0, 0, 0);} );
+    _menu->add_item("dz", "Switch to DAC0", [this](std::string) { dac_ = std::make_unique<MCP4728>("/dev/i2c-1", 0x60); });
 }
 
 RSLHand::~RSLHand()
