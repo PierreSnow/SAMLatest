@@ -15,6 +15,7 @@
 #include "components/internal/actuators/wrist_flexor.h"
 #include "components/internal/actuators/wrist_rotator.h"
 #include "components/internal/actuators/epos/moteur_test.h"
+#include "components/internal/actuators/wormGear.h"
 #include "components/internal/adc/adafruit_ads1115.h"
 #include "components/internal/touchsensor/at42qt1070.h"
 #include "components/internal/gpio/gpio.h"
@@ -83,14 +84,19 @@ public:
 
     std::unique_ptr<Actuator> wrist_pronation;
     std::unique_ptr<WristFlexor> wrist_flexion;
+
     std::unique_ptr<Actuator> elbow_flexion;
     std::unique_ptr<ShoulderRotator> shoulder_medial_rotation;
+
     std::unique_ptr<TouchBionicsHand> hand;
     std::unique_ptr<QuantumHand> hand_quantum;
     std::unique_ptr<TaskaHand> hand_taska;
     std::unique_ptr<RSLHand> hand_rsl;
     
     std::unique_ptr<MoteurTest> moteur_test;
+
+    std::unique_ptr<WormGearPan> wormGearPan;
+    std::unique_ptr<WormGearTilt> wormGearTilt;
 };
 
 class Components {

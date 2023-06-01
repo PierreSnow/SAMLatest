@@ -1,5 +1,6 @@
 #include "actuator.h"
 #include "utils/log/log.h"
+#include <iostream>
 #include <cmath>
 
 Actuator::Actuator(std::string name)
@@ -11,16 +12,16 @@ Actuator::Actuator(std::string name)
     , _incs_per_deg(0)
     , _acc(0)
 {
-    _menu->add_item("f", "Forward (0-127)", [this](std::string args) { if(args.length() == 0) args = "20"; forward(static_cast<uint8_t>(std::stoi(args))); });
+    _menu->add_item("f", "Forward (0-127)", [this](std::string args) { if (args.length() == 0) args = "20"; forward(static_cast<uint8_t>(std::stoi(args))); });
     _menu->add_item("b", "Backward (0-127)", [this](std::string args) { if (args.length() == 0) args = "20"; backward(static_cast<uint8_t>(std::stoi(args))); });
-    _menu->add_item("pc", "Print current", [this](std::string) { info() << "Current:" << read_current() << "A"; });
+    _menu->add_item("c", "Read current", [this](std::string) { info() << "Current: " << read_current() << "A"; });
     _menu->add_item("fw", "Print firmware version", [this](std::string) { info() << read_firmware_version(); });
-    _menu->add_item("es", "Print encoder speed", [this](std::string) { info() << "Speed:" << read_encoder_speed() << "steps/s"; });
+    _menu->add_item("es", "Read encoder speed", [this](std::string) { std::cout << "Speed: " << read_encoder_speed() << " steps/s" << std::endl; });
     _menu->add_item("s", "Stop", [this](std::string) { forward(0); });
     _menu->add_item("calib", "Calibrate", [this](std::string) { calibrate(); });
-    _menu->add_item("e", "Read encoder", [this](std::string) { info() << "Position:" << read_encoder_position() << "steps"; });
-    _menu->add_item("a", "Read angle", [this](std::string) { info() << "Angle:" << pos() << " deg"; });
-    _menu->add_item("g", "Go to", [this](std::string args) {if (args.length() > 0) move_to(std::stod(args), 10); });
+    _menu->add_item("e", "Read encoder", [this](std::string) { std::cout << "Position: " << read_encoder_position() << " steps" << std::endl; });
+    _menu->add_item("a", "Read angle", [this](std::string) { std::cout << "Angle: " << pos() << "°" << std::endl; });
+    _menu->add_item("g", "Go to", [this](std::string args) { if (args.length() > 0) move_to(std::stod(args), 10); });
     _menu->add_item("v", "Set velocity (deg/s)", [this](std::string args) { if (args.length() > 0) args = "0"; set_velocity_safe(std::stod(args)); });
     _menu->add_item("z", "Set encoder zero", [this](std::string) { set_encoder_position(0); });
 }

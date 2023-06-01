@@ -57,10 +57,22 @@ UserFeedback::UserFeedback()
 
 Joints::Joints()
 {
-    shoulder_medial_rotation = Components::make_component<ShoulderRotator>("shoulder_medial_rotation");
     elbow_flexion = Components::make_component<CustomElbow>("elbow_v2");
+    if (!elbow_flexion) {
+        elbow_flexion = Components::make_component<OsmerElbow>("elbow_v1");
+        if (!elbow_flexion) {
+            elbow_flexion = Components::make_component<ElbowCybathlon>("elbow_cybathlon");
+        }
+    }
+
     wrist_pronation = Components::make_component<WristRotator>("wrist_pronation_v2");
-    wrist_flexion = Components::make_component<WristFlexor>("wrist_flexor");
+    if (!wrist_pronation) {
+        wrist_pronation = Components::make_component<PronoSupination>("wrist_pronation_v1");
+        if (!wrist_pronation) {
+            wrist_pronation = Components::make_component<WristCybathlon>("wrist_pronation_cybathlon");
+        }
+    }
+
     hand = Components::make_component<TouchBionicsHand>("touchbionics_hand");
     if (!hand) {
         hand_taska= Components::make_component<TaskaHand>("taska_hand");
@@ -75,21 +87,13 @@ Joints::Joints()
         }
     }
 
-    if (!wrist_pronation) {
-        wrist_pronation = Components::make_component<PronoSupination>("wrist_pronation_v1");
-        if (!wrist_pronation) {
-            wrist_pronation = Components::make_component<WristCybathlon>("wrist_pronation_cybathlon");
-        }
-    }
-
-    if (!elbow_flexion) {
-        elbow_flexion = Components::make_component<OsmerElbow>("elbow_v1");
-        if (!elbow_flexion) {
-            elbow_flexion = Components::make_component<ElbowCybathlon>("elbow_cybathlon");
-        }
-    }
+    wrist_flexion = Components::make_component<WristFlexor>("wrist_flexor");
+    shoulder_medial_rotation = Components::make_component<ShoulderRotator>("shoulder_medial_rotation");
 
     moteur_test = Components::make_component<MoteurTest>("moteur_test");
+
+    wormGearPan = Components::make_component<WormGearPan>("Worm gear pan");
+    wormGearTilt = Components::make_component<WormGearTilt>("Worm gear tilt");
 }
 
 Components::Components()

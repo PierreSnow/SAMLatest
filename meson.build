@@ -40,6 +40,8 @@ sam_src = [
     'src/components/internal/actuators/wrist_flexor.cpp',
     'src/components/internal/actuators/wrist_rotator.cpp',
     'src/components/internal/actuators/wrist_cybathlon.cpp',
+    'src/components/internal/actuators/wormGearPan.cpp',
+    'src/components/internal/actuators/wormGearTilt.cpp',
     'src/components/internal/adc/adafruit_ads1115.cpp',
     'src/components/internal/dac/mcp4728.cpp',
     'src/components/internal/gpio/gpio.cpp',
