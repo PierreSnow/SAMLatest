@@ -29,10 +29,11 @@ Sensors::Sensors()
     } while (!ng_imu && cnt<3);
 
     try {
-        bnoImu = Components::make_component<BNO055>("bno", "/dev/i2c-1", BNO055::s_i2cAddr1);
+        bnoImu = Components::make_component<BNO055>("bno", "/dev/i2c-1", BNO055::c_i2cAddr1);
         if (!bnoImu->resetDevice("36 3"))
             bnoImu = nullptr;
-    } catch (std::exception&) {
+    } catch (std::exception& e) {
+        std::cout << "BNO - Error while initializing: " << e.what() << std::endl;
         bnoImu = nullptr;
     }
 

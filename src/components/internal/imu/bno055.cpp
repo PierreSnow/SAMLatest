@@ -47,16 +47,17 @@ BNO055::~BNO055()
 
 bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesSignsVal)
 {
-    uint8_t regVal;  // Register value as a byte, either read or written
+    // Bytes to either read from or write into a register
+    uint8_t regRead, regWrite;
     int comRes;      // Result of reading operation (-1 means communication failed)
 
     // CHECK PAGE ZERO - Register at 0x07
-    regVal = i2c_smbus_read_byte_data(i2cPort_, 0x07);
+    regRead = i2c_smbus_read_byte_data(i2cPort_, 0x07);
     // All the registers we need to access are on page zero
-    if ((regVal & 0x01) != 0x00) {
+    if ((regRead & 0x01) != 0x00) {
         comRes = i2c_smbus_write_byte_data(i2cPort_, 0x07, 0x00);
         if (comRes < 0) {
-            std::cout << "BNO - Failed to set page" << std::endl;
+            printf("BNO - Failed to set page. Previous value: %u\n", regRead);
             return false; }
     }
 
@@ -69,10 +70,10 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
     bootloaderRevId_ = i2c_smbus_read_byte_data(i2cPort_, 0x06);  // Boot loader revision id
 
     // SET CONFIG MODE - Register at Ox3D
-    regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3D);
+    regRead = i2c_smbus_read_byte_data(i2cPort_, 0x3D);
     // Mode is stored in four least significant bits, save rest of register to avoid overwriting
-    uint8_t restModeReg = regVal & 0xF0;
-    if ((regVal & 0x0F) != 0x00) {
+    uint8_t restModeReg = regRead & 0xF0;
+    if ((regRead & 0x0F) != 0x00) {
         comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3D, restModeReg);  // Preserve other four bits
         if (comRes < 0) {
             std::cout << "BNO - Failed to switch to config mode" << std::endl;
@@ -82,31 +83,48 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
     }
 
     // SET AXES MAPPING - Register at 0x41
-    regVal = i2c_smbus_read_byte_data(i2cPort_, 0x41);
+    regRead = i2c_smbus_read_byte_data(i2cPort_, 0x41);
     // Values of six least significant bits determine axes mapping
-    regVal = (axesMapVal & 0x3F) | (regVal & 0xC0);  // Preserve other two bits
+    regWrite = (axesMapVal & 0x3F) | (regRead & 0xC0);  // Preserve other two bits
     // Default value is 0x24
-    comRes = i2c_smbus_write_byte_data(i2cPort_, 0x41, regVal);
-    if (comRes < 0) {
+    bool isAxesConfigOk = false;
+    int nAttempts = 0;
+    while (!isAxesConfigOk && nAttempts < c_maxAttempts) {
+        comRes = i2c_smbus_write_byte_data(i2cPort_, 0x41, regWrite);
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        // Check if write operation was successful
+        regRead = i2c_smbus_read_byte_data(i2cPort_, 0x41);
+        isAxesConfigOk = (comRes >= 0 && (regRead & 0x3F) == (axesMapVal & 0x3F));
+        nAttempts++;
+    }
+    if (!isAxesConfigOk) {
         std::cout << "BNO - Failed to set axes mapping" << std::endl;
         return false; }
 
     // SET AXES SIGNS - Register at 0x42
-    regVal = i2c_smbus_read_byte_data(i2cPort_, 0x42);
+    regRead = i2c_smbus_read_byte_data(i2cPort_, 0x42);
     // Values of three least significant bits determine axes signs
-    regVal = (axesSignsVal & 0x3F)  | (regVal & 0xF8);  // Preserve other five bits
+    regWrite = (axesSignsVal & 0x07) | (regRead & 0xF8);  // Preserve other five bits
     // Default value is 0x00
-    comRes = i2c_smbus_write_byte_data(i2cPort_, 0x42, regVal);
-    if (comRes < 0) {
+    isAxesConfigOk = false;
+    nAttempts = 0;
+    while (!isAxesConfigOk && nAttempts < c_maxAttempts) {
+        comRes = i2c_smbus_write_byte_data(i2cPort_, 0x42, regWrite);
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        regRead = i2c_smbus_read_byte_data(i2cPort_, 0x42);
+        isAxesConfigOk = (comRes >= 0 && (regRead & 0x07) == (axesSignsVal & 0x07));
+        nAttempts++;
+    }
+    if (!isAxesConfigOk) {
         std::cout << "BNO - Failed to set axes signs" << std::endl;
         return false; }
 
     // SET CLOCK - Register at 0x3F
     if (useExternalClock)
     {
-        regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3F);
-        regVal = 0x80 | (regVal & 0x7F);  // Preserve other seven bits
-        comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3F, regVal);
+        regRead = i2c_smbus_read_byte_data(i2cPort_, 0x3F);
+        regWrite = 0x80 | (regRead & 0x7F);  // Preserve other seven bits
+        comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3F, regWrite);
         if (comRes < 0) {
             std::cout << "BNO - Failed to set clock" << std::endl;
             return false; }
@@ -114,23 +132,22 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
         std::this_thread::sleep_for(std::chrono::milliseconds(600));
         // After this delay, periodically read status bit until it is cleared
         bool isStatusBitCleared = false;
-        while (!isStatusBitCleared)
-        {
-            uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, 0x38);
-            isStatusBitCleared = (regVal & 0x01) == 0;  // Check least significant bit only
+        while (!isStatusBitCleared) {
+            regRead = i2c_smbus_read_byte_data(i2cPort_, 0x38);
+            isStatusBitCleared = (regRead & 0x01) == 0;  // Check least significant bit only
             std::this_thread::sleep_for(std::chrono::milliseconds(50));
         }
         // When clock configuration is over, check if it succeeded
-        regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3F);
-        if ((regVal & 0x80) >> 7 != 1) {  // Check most significant bit only
+        regRead = i2c_smbus_read_byte_data(i2cPort_, 0x3F);
+        if ((regRead & 0x80) >> 7 != 1) {  // Check most significant bit only
             std::cout << "BNO - Failed to configure clock" << std::endl;
             return false; }
     }
 
     // CHANGE MODE - Register at 0x3D
     // As device is already in config mode, set it directly to IMU mode
-    regVal = 0x08 | restModeReg;  // Preserve other four bits
-    comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3D, regVal);
+    regWrite = 0x08 | restModeReg;  // Preserve other four bits
+    comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3D, regWrite);
     if (comRes < 0) {
         std::cout << "BNO - Failed to switch to IMU mode" << std::endl;
         return false; }
@@ -145,11 +162,12 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
     //   rotation velocity in °/s, magnetic field intensity in microTesla
     // - follow Android orientation definition
 
-    // @SM Debug
+    // Debug info
+    std::cout << "BNO - Debug: " << std::endl;
     for (int i = 0; i < 3; i++) {
-        int val = i2c_smbus_read_byte_data(i2cPort_, 0x07);
-        std::cout << val << std::endl;
-        std::this_thread::sleep_for(std::chrono::milliseconds(400));
+        regRead = i2c_smbus_read_byte_data(i2cPort_, 0x07);
+        std::cout << (int) regRead << " ";
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
     }
     std::cout << std::endl;
 
@@ -159,18 +177,19 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
 bool BNO055::resetDevice(std::string args)
 {
     // READ SYSTEM TRIGGERS - Register at 0x3F
-    uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3F);
-    regVal = 0x20 | (regVal & 0xDF);  // Preserve other seven bits
-    int comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3F, regVal);
+    uint8_t regRead = i2c_smbus_read_byte_data(i2cPort_, 0x3F);
+    uint8_t regWrite = 0x20 | (regRead & 0xDF);  // Preserve other seven bits
+    int comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3F, regWrite);
     if (comRes < 0) {
+        std::cout << "BNO - Failed to trigger system reset" << std::endl;
         return false; }
 
-    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
 
     // Parse command line arguments
     bool keepParsing = true;
     int argIndex = 0;
-    uint8_t argValues[2] = {0x24, 0x04};  // Default values
+    uint8_t argValues[2] = {0x24, 0x03};  // Default values
     std::string substring = args;
     while (keepParsing) {
         uint32_t nextPos = substring.find_first_of(' ');  // Arguments are separated by spaces

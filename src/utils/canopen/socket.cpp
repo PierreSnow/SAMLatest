@@ -65,7 +65,7 @@ namespace CANopen
 		strcpy(ifr.ifr_name, "can0");
 		if (ioctl(socket_fd_, SIOCGIFINDEX, &ifr) < 0)
 		{
-			std::cout << "Failed to determine the interface index: " << strerror(errno) << std::endl;
+			std::cout << "CAN - Failed to determine the interface index: " << strerror(errno) << std::endl;
 			return -errno;
 		}
 		else

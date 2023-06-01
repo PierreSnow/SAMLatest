@@ -7,12 +7,14 @@
 class BNO055 {
 public:
     // Two valid I2C addresses depending on state of pin
-    static constexpr uint8_t s_i2cAddr1 = 0x28, s_i2cAddr2 = 0x29;
+    static constexpr uint8_t c_i2cAddr1 = 0x28, c_i2cAddr2 = 0x29;
+    // Max number of attempts to configure axes
+    static const int c_maxAttempts = 3;
 
     BNO055(const char* deviceName, uint8_t i2cAddress);
     ~BNO055();
 
-    bool initDevice(bool useExternalClock=false, uint8_t axesMapVal=0x24, uint8_t axesSignsVal=0x04);
+    bool initDevice(bool useExternalClock=false, uint8_t axesMapVal=0x24, uint8_t axesSignsVal=0x03);
     bool resetDevice(std::string args);
 
     void showDeviceIds();
