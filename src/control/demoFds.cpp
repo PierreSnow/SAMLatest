@@ -16,18 +16,18 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
 
     if (!(check_ptr(robot_->joints.hand_rsl, robot_->joints.wrist_pronation) && checkImu)) {
         throw std::runtime_error("Demo FdS is missing components");
+    } else if (b_useExternalImu) {
+        robot_->sensors.yellow_imu->send_command_algorithm_init_then_tare();
     }
 
     _menu->set_code("demofds");
     _menu->set_description("Demo Fête de la Science");
-    _menu->add_item("tare", "Tare IMU", [this](std::string) { this->tareImu(); });
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
 
     if (robot_->sensors.bnoImu) {
         _menu->add_item("rbno", "Reset BNO", [this](std::string args) { robot_->sensors.bnoImu->resetDevice(args); });
         _menu->add_item("sbno", "Calib status BNO", [this](std::string) { robot_->sensors.bnoImu->showCalibStatus(); });
-        _menu->add_item("read", "Read register", [this](std::string arg) { robot_->sensors.bnoImu->readRegister(arg); });
     }
 
     lawImu_.setParams(2., 5. * M_PI / 180.);
@@ -60,7 +60,6 @@ bool DemoFDS::setup()
     activeJoint_ = 0;
 
     tareImu();
-
     cnt_ = 0;
     startTime_ = clock::now();
 
@@ -78,11 +77,6 @@ void DemoFDS::cleanup()
 void DemoFDS::loop(double dt, clock::time_point time)
 {
     static int prevModeValue = b_isImuMode_;
-
-    if (cnt_ % 50 == 0) {  // Periodically output elapsed time in ms
-        double timeDelta = (time - startTime_).count() / 1000000.;
-        // printf("%.1f\n", timeDelta);
-    }
 
     // Read pin value to check if mode has been toggled
     int modeValue = robot_->btn3;
@@ -125,7 +119,7 @@ void DemoFDS::driveJoint(int rightValue, int leftValue, std::array<std::function
         std::cout << "Left" << std::endl;
     } else if (b_justReleased) {
         jointActions[2]();
-        std::cout << "Stop" << std::endl;
+        std::cout << "Release" << std::endl;
     }
 
     // Update short-term memory
@@ -192,9 +186,8 @@ void DemoFDS::actionLoopImu()
     int leftPbValue = robot_->btn1, rightPbValue = robot_->btn2;
     driveJoint(rightPbValue, leftPbValue, handActions_);
 
-    if (cnt_ % 100 == 0) {
-        lawImu_.printDiffQuat();
-        std::printf("%.1f\t%.1f\t%u\n\n", lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng(), absVel);
+    if (cnt_ % 50 == 0) {
+        printf("%.1f°\t%.1f°\t%u\n\n", lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng(), absVel);
     }
 }
 
@@ -209,6 +202,10 @@ void DemoFDS::getQuatFromImu()
     }
 
     quatRecord_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized();
+    if (b_useExternalImu) {
+        // @SM Somehow, this fixes discrepancies with BNO reference frame?
+        quatRecord_ = quatRecord_.conjugate();
+    }
 }
 
 void DemoFDS::tareImu()

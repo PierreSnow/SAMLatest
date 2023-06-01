@@ -55,7 +55,7 @@ void LawImu2Dof::initialPositions(Eigen::Quaterniond quatForearm, bool normalize
 void LawImu2Dof::computeJointAngles(Eigen::Quaterniond quatForearm)
 {
     currQuatForearm_ = quatForearm;
-    diffQuatForearm_ = refQuatForearm_.conjugate() * refQuatForearm_.conjugate() * currQuatForearm_ * refQuatForearm_;
+    diffQuatForearm_ = refQuatForearm_.conjugate() * currQuatForearm_;
     diffMatForearm_ = diffQuatForearm_.toRotationMatrix();
 
     /*
@@ -124,19 +124,19 @@ void LawImu2Dof::computeJointVelocities(double currAngPronoSup, double currAngFl
 
 void LawImu2Dof::printDiffQuat()
 {
-    std::printf("%.2f\t%.2f\t%.2f\t%.2f\n",
-                diffQuatForearm_.w(),
-                diffQuatForearm_.x(),
-                diffQuatForearm_.y(),
-                diffQuatForearm_.z());
+    printf("%.2f\t%.2f\t%.2f\t%.2f\n",
+           diffQuatForearm_.w(),
+           diffQuatForearm_.x(),
+           diffQuatForearm_.y(),
+           diffQuatForearm_.z());
 }
 
 void LawImu2Dof::printDiffQuat(Eigen::Quaterniond refQuat, Eigen::Quaterniond quat)
 {
-    Eigen::Quaterniond diffQuat = refQuat.conjugate() * refQuat.conjugate() * quat * refQuat;
-    std::printf("%.2f\t%.2f\t%.2f\t%.2f\n",
-                diffQuat.w(),
-                diffQuat.x(),
-                diffQuat.y(),
-                diffQuat.z());
+    Eigen::Quaterniond diffQuat = refQuat.conjugate() * quat;
+    printf("%.2f\t%.2f\t%.2f\t%.2f\n",
+           diffQuat.w(),
+           diffQuat.x(),
+           diffQuat.y(),
+           diffQuat.z());
 }
