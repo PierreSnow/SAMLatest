@@ -95,8 +95,8 @@ public:
     
     std::unique_ptr<MoteurTest> moteur_test;
 
-    std::unique_ptr<WormGearPan> wormGearPan;
-    std::unique_ptr<WormGearTilt> wormGearTilt;
+    std::unique_ptr<Worm::WormGearPan> wormGearPan;
+    std::unique_ptr<Worm::WormGearTilt> wormGearTilt;
 };
 
 class Components {

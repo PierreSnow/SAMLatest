@@ -93,8 +93,8 @@ Joints::Joints()
     moteur_test = Components::make_component<MoteurTest>("moteur_test");
 
     // Motors for drill prototype
-    wormGearPan = Components::make_component<WormGearPan>("WormGearPan");
-    wormGearTilt = Components::make_component<WormGearTilt>("WormGearTilt");
+    wormGearPan = Components::make_component<Worm::WormGearPan>("WormGearPan");
+    wormGearTilt = Components::make_component<Worm::WormGearTilt>("WormGearTilt");
 }
 
 Components::Components()

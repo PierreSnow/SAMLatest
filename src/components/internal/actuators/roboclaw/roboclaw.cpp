@@ -187,6 +187,15 @@ void RC::RoboClaw::move_to_2motors(uint32_t accel1, uint32_t speed1, uint32_t de
     send(Message(_address, 67, ff_answer, payload));
 }
 
+void RC::RoboClaw::setControlInputs(uint8_t modeS3, uint8_t modeS4, uint8_t modeS5)
+{
+    std::vector<std::byte> payload;
+    payload.push_back(std::byte(modeS3));
+    payload.push_back(std::byte(modeS4));
+    payload.push_back(std::byte(modeS5));
+    send(Message(_address, 74, ff_answer, payload));
+}
+
 std::vector<std::byte> RC::RoboClaw::send(const Message& msg)
 {
     static const int to = 100;
