@@ -3,11 +3,11 @@
 using namespace WormGear;
 
 WormGearPan::WormGearPan()
-    : Actuator("Worm Gear Motor")
+    : Actuator("Worm Gear Pan")
 {
-    init("/dev/ttyAMA0", B230400, 0x84, RoboClaw::M1);
+    init("/dev/ttyAMA0", B230400, c_address, RoboClaw::M1);
 
-    _menu->set_description("Worm gear motor actuating pan motion - " + read_firmware_version());
+    _menu->set_description("Worm gear pan motor - " + read_firmware_version());
     _menu->set_code("wormpan");
 
     set_params_limits(-120., 120.);
@@ -16,8 +16,13 @@ WormGearPan::WormGearPan()
     set_params_position(c_posKP, c_posKI, c_posKD, 0, 0, -180, 180);
 }
 
+void WormGearPan::set_velocity_safe(double degPerSec)
+{
+    set_velocity(degPerSec);
+}
+
 void WormGearPan::calibrate()
 {
-    Actuator::calibrate(15, 2, 0.5, false);
-    move_to(0, 30, true);
+    set_encoder_position(0);
+    set_calibrated(true);
 }

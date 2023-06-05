@@ -35,6 +35,8 @@ public:
     void activate();
     void activate_item(std::string code, std::string args = std::string());
 
+    int getSize();
+
 protected:
     virtual void on_exit();
 

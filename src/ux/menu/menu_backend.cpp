@@ -104,3 +104,8 @@ void MenuBackend::set_parent(MenuBackend* parent)
 {
     _parent = parent;
 }
+
+int MenuBackend::getSize()
+{
+    return _items.size();
+}

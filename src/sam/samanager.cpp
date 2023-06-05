@@ -178,6 +178,8 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_robot->joints.hand_taska);
     _main_menu->add_submenu_from_user(_robot->joints.hand_rsl);
     _main_menu->add_submenu_from_user(_robot->joints.moteur_test);
+    _main_menu->add_submenu_from_user(_robot->joints.wormGearPan);
+    _main_menu->add_submenu_from_user(_robot->joints.wormGearTilt);
 
     // Sensors
     _main_menu->add_submenu_from_user(_robot->sensors.touchsensor);
@@ -228,7 +230,8 @@ void SAManager::fill_menus()
     // misc_submenu->add_submenu_from_user(_recordData);
     // misc_submenu->add_submenu_from_user(_pb);
     // misc_submenu->add_submenu_from_user(_opti);
-    _main_menu->add_item(misc_submenu);
+    if (misc_submenu->getSize() > 0)
+        _main_menu->add_item(misc_submenu);
 
     _main_menu->activate();
 }
