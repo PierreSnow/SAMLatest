@@ -42,4 +42,4 @@ class ManipCCCvsMYO : public ThreadedLoop{
         // Choice of the control strategy
         bool myoMode_;
         bool cccMode_;
-}
+};

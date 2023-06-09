@@ -118,6 +118,7 @@ sam_src = [
     'src/ux/mosquittopp/message.cpp',
     'src/ux/mosquittopp/subscription_factory.cpp',
     'src/ux/mosquittopp/subscription.cpp',
+    'src/control/manipCCCvsMYO.cpp'
 ]
 
 i2c_dep = declare_dependency(link_args : ['-li2c'])
