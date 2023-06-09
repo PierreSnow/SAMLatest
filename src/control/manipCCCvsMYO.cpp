@@ -4,6 +4,15 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
                                                                         robot_(robot)
 {
     //TODO: Ajouter les sécurités vérification
+
+    // Possible movements
+    wristPronoSup_ = { [robot]() { robot->joints.wrist_pronation->backward(80); },  // Turn right (supination)
+                      [robot]() { robot->joints.wrist_pronation->forward(80); },   // Turn left (pronation)
+                      [robot]() { robot->joints.wrist_pronation->forward(0); } };  // Stop
+
+    wristFlexExt_ = { [robot]() { robot->joints.wrist_flexion->backward(80); },  // Turn down (extension)
+                      [robot]() { robot->joints.wrist_flexion->forward(80); },   // Turn up (flexion)
+                      [robot]() { robot->joints.wrist_flexion->forward(0); } };  // Stop
 }
 
 ManipCCCvsMYO::~ManipCCCvsMYO()

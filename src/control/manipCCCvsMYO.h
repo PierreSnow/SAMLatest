@@ -11,6 +11,9 @@ class ManipCCCvsMYO : public ThreadedLoop{
         ~ManipCCCvsMYO() override;
 
     private:
+        // Constants
+        static constexpr double c_encoderPronoSupGain = 1000. * 180. / M_PI;
+        static constexpr double c_encoderFlexExtGain = 8500. * 180. / M_PI;
 
         void getQuatFromImu();
         void tareImu();
@@ -29,9 +32,10 @@ class ManipCCCvsMYO : public ThreadedLoop{
         Eigen::Quaterniond quatRecord_ ;
         LawImu2Dof lawImu_;
 
-        // Constants
-        static constexpr double c_encoderPronoSupGain = 1000. * 180. / M_PI;
-        static constexpr double c_encoderFlexExtGain = 8500. * 180. / M_PI;
+        // Possible actions for each degree of freedom of the wrist
+        std::array<std::function<void(void)>, 3> wristFlexExt_; // Flexion extension of the wrist
+        std::array<std::function<void(void)>, 3> wristPronoSup_; // Prono-supinationi of the wrist
+
 
         // Choice of the control strategy
         bool myoMode_;
