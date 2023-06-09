@@ -22,6 +22,10 @@ bool ManipCCCvsMYO::setup()
     tareImu();
     startTime_ = clock::now();
 
+    // By default, buttons/myo-like mode is activated
+    myoMode_ = true;
+    cccMode_ = false;
+
     return true;
 }
 
@@ -35,20 +39,34 @@ void ManipCCCvsMYO ::cleanup()
 
 void ManipCCCvsMYO::loop(double dt, clock::time_point time)
 {
-    // Read current forearm orientation from IMU
-    getQuatFromImu();
+    if(cccMode_)
+    {
+        // Read current forearm orientation from IMU
+        getQuatFromImu();
 
-    // COompute angular velocities to compensate IMU orientation
-    double currPronoSupPos = robot_-> joints.wrist_pronation->read_encoder_position()/c_encoderPronoSupGain;
-    lawImu_.computeJointAngles(quatRecord_);
-    lawImu_.computeJointVelocities(currPronoSupPos);
+        // COompute angular velocities to compensate IMU orientation
+        double currPronoSupPos = robot_-> joints.wrist_pronation->read_encoder_position()/c_encoderPronoSupGain;
+        lawImu_.computeJointAngles(quatRecord_);
+        lawImu_.computeJointVelocities(currPronoSupPos);
 
-    double pronoSupVel = lawImu_.getPronoSupVel();
-    double flexVel = lawImu_.getFlexExtVel();
+        double pronoSupVel = lawImu_.getPronoSupVel();
+        double flexVel = lawImu_.getFlexExtVel();
 
-    // operate wrist movements
-    robot_->joints.wrist_pronation->set_velocity_safe(pronoSupVel);
-    robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
+        // operate wrist movements
+        robot_->joints.wrist_pronation->set_velocity_safe(pronoSupVel);
+        robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
+    }
+
+    else if (myoMode_)
+    {
+        //TODO: Write control strategy with buttons
+    }
+
+    else // Not supposed to happen
+    {
+        std::invalid_argument("No control mode was selected");
+    }
+
 }
 
 void ManipCCCvsMYO::getQuatFromImu()

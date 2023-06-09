@@ -27,7 +27,10 @@ class ManipCCCvsMYO : public ThreadedLoop{
         LawImu2Dof lawImu_;
 
         // Constants
-         static constexpr double c_encoderPronoSupGain = 1000. * 180. / M_PI;
-         static constexpr double c_encoderFlexExtGain = 8500. * 180. / M_PI;
+        static constexpr double c_encoderPronoSupGain = 1000. * 180. / M_PI;
+        static constexpr double c_encoderFlexExtGain = 8500. * 180. / M_PI;
 
-};
+        // Choice of the control strategy
+        bool myoMode_;
+        bool cccMode_;
+}
