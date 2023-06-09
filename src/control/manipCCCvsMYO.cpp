@@ -38,7 +38,7 @@ bool ManipCCCvsMYO::setup()
     return true;
 }
 
-void ManipCCCvsMYO ::cleanup()
+void ManipCCCvsMYO::cleanup()
 {
     // Stop all actuators
 
@@ -72,7 +72,7 @@ void ManipCCCvsMYO::actionLoopCCC()
         // Read current forearm orientation from IMU
         getQuatFromImu();
 
-        // COompute angular velocities to compensate IMU orientation
+        // Compute angular velocities to compensate IMU orientation
         double currPronoSupPos = robot_-> joints.wrist_pronation->read_encoder_position()/c_encoderPronoSupGain;
         lawImu_.computeJointAngles(quatRecord_);
         lawImu_.computeJointVelocities(currPronoSupPos);
@@ -102,6 +102,7 @@ void ManipCCCvsMYO::actionLoopMyo()
         std::logic_error("You got into myo action loop without myo mode activated");
     }
 }
+
 void ManipCCCvsMYO::driveJoint(int rightValue, int leftValue, int topValue, int bottomValue, std::array<std::function<void(void)>, 3>)
 {
     // short-term memory
@@ -110,8 +111,8 @@ void ManipCCCvsMYO::driveJoint(int rightValue, int leftValue, int topValue, int 
     static int prevTopValue = 1, prevBottomValue = 1;
 
     // Check validity of button state
-    bool isButtonCallValid = buttonCallCheck(rightValue, leftValue, topValue, bottomValue);
-
+    bool isButtonCallValid = buttonCallCheck(rightValue, leftValue, topValue, bottomValue); //FIXME: utiliser un passage par référence ?
+ 
     if(isButtonCallValid)
     {
         // Detecting falling edges
@@ -162,7 +163,7 @@ void ManipCCCvsMYO::driveJoint(int rightValue, int leftValue, int topValue, int 
     }
     else
     {
-        std::invalid_argument("Button call invalid"); // TODO: Trouver une meilleure syntaxe
+        std::cout << "WARNING Button call invalid" << std::endl; // TODO: Trouver une meilleure syntaxe
     }
 
     // Update short term memory
@@ -171,6 +172,7 @@ void ManipCCCvsMYO::driveJoint(int rightValue, int leftValue, int topValue, int 
     prevBottomValue = bottomValue;
     prevTopValue = topValue;
 }
+
 bool ManipCCCvsMYO::buttonCallCheck(int rightValue, int leftValue, int topValue, int bottomValue)
 {
     // We don't want to have simultaneous activations of buttons that command opposite movements
