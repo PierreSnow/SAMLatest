@@ -33,7 +33,8 @@ class ManipCCCvsMYO : public ThreadedLoop{
         // IMU control
         Eigen::Quaterniond quatRecord_ ;
         LawImu2Dof lawImu_;
-
+        double c_lambdaAngToVel_ = 2;
+        double c_angThreshold = 6. * M_PI / 180;
         // Possible actions for each degree of freedom of the wrist
         std::array<std::function<void(void)>, 3> wristFlexExt_; // Flexion extension of the wrist
         std::array<std::function<void(void)>, 3> wristPronoSup_; // Prono-supinationi of the wrist

@@ -5,6 +5,14 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
 {
     //TODO: Ajouter les sécurités vérification
 
+    // Initialisations
+    lawImu_.setParams(c_lambdaAngToVel_,c_angThreshold);
+    _menu->set_code("manipCCCvsMYO");
+    _menu->set_description("Manipulation pour comparer CCC 2dof avec commande myoélectrique 2dof");
+    _menu->add_item("tare", "Tare IMU", [this](std::string) { this->tareImu(); });
+    _menu->add_item(robot_->joints.wrist_pronation->menu());
+    _menu->add_item(robot_->joints.hand_rsl->menu());
+
     // Possible movements
     wristPronoSup_ = { [robot]() { robot->joints.wrist_pronation->backward(80); },  // Turn right (supination)
                       [robot]() { robot->joints.wrist_pronation->forward(80); },   // Turn left (pronation)
