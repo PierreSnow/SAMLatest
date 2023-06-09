@@ -20,10 +20,14 @@ class ManipCCCvsMYO : public ThreadedLoop{
         void cleanup() override;
 
         std::shared_ptr<SAM::Components> robot_;
-        clock::time_point startTime;
+        clock::time_point startTime_;
 
         // IMU control
-        Eigen:: Quaterniond quatRecord_ ;
+        Eigen::Quaterniond quatRecord_ ;
         LawImu2Dof lawImu_;
 
-}
+        // Constants
+         static constexpr double c_encoderPronoSupGain = 1000. * 180. / M_PI;
+         static constexpr double c_encoderFlexExtGain = 8500. * 180. / M_PI;
+
+};
