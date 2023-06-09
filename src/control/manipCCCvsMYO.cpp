@@ -102,6 +102,87 @@ void ManipCCCvsMYO::actionLoopMyo()
         std::logic_error("You got into myo action loop without myo mode activated");
     }
 }
+void ManipCCCvsMYO::driveJoint(int rightValue, int leftValue, int topValue, int bottomValue, std::array<std::function<void(void)>, 3>)
+{
+    // short-term memory
+
+    static int prevRightValue = 1, prevLeftValue = 1;  // HIGH state when button not pressed (default)
+    static int prevTopValue = 1, prevBottomValue = 1;
+
+    // Check validity of button state
+    bool isButtonCallValid = buttonCallCheck(rightValue, leftValue, topValue, bottomValue);
+
+    if(isButtonCallValid)
+    {
+        // Detecting falling edges
+        bool rightPbFallingEdge = (rightValue == 0 && prevRightValue == 1);
+        bool leftPbFallingEdge = (leftValue == 0 && prevLeftValue == 1);
+        bool topPbFallingEdge = (topValue == 0 && prevTopValue == 1);
+        bool bottomPbFallingEdge = (bottomValue == 0 && prevBottomValue == 1);
+
+        // Detecting rising edges
+        bool rightPbRisingEdge = (rightValue == 1 && prevRightValue == 0);
+        bool leftPbRisingEdge = (leftValue == 1 && prevLeftValue == 0);
+        bool topPbRisingEdge = (topValue == 1 && prevTopValue == 0);
+        bool bottomPbRisingEdge = (bottomValue == 1 && prevBottomValue == 0);
+
+        // Apply commands for Flexion Extension
+        if (rightPbFallingEdge)
+        {
+            wristFlexExt_[0]();
+            std::cout << "Begin extension" << std::endl;
+        }
+        else if (leftPbFallingEdge)
+        {
+            wristFlexExt_[1]();
+            std::cout << "Begin flexion" << std::endl;
+        }
+        else if (rightPbRisingEdge || leftPbRisingEdge)
+        {
+            wristFlexExt_[2]();
+            std::cout << "Stopping flex-ext movement" << std::endl;
+        }
+
+        // Apply commands for Prono-Supination
+        if (topPbFallingEdge)
+        {
+            wristPronoSup_[0]();
+            std::cout << "Begin supination" << std::endl;
+        }
+        else if (bottomPbFallingEdge)
+        {
+            wristPronoSup_[1]();
+            std::cout << "Begin pronation" << std::endl;
+        }
+        else if (topPbRisingEdge || bottomPbRisingEdge)
+        {
+            wristPronoSup_[2]();
+            std::cout << "Stopping prono-supination movement" << std::endl;
+        }
+    }
+    else
+    {
+        std::invalid_argument("Button call invalid"); // TODO: Trouver une meilleure syntaxe
+    }
+
+    // Update short term memory
+    prevLeftValue = leftValue;
+    prevRightValue = rightValue;
+    prevBottomValue = bottomValue;
+    prevTopValue = topValue;
+}
+bool ManipCCCvsMYO::buttonCallCheck(int rightValue, int leftValue, int topValue, int bottomValue)
+{
+    // We don't want to have simultaneous activations of buttons that command opposite movements
+    // We use the following XOR syntax : a XOR b <=> (!a != !b)
+    // In our case, the "ON" state has the value 0 (<=> false).
+    // It means that we want something of the form !rightValue XOR !leftValue
+    bool isFlexExtValid = (rightValue != leftValue);
+    bool isPronoSupValid = (topValue != bottomValue);
+
+    return (isFlexExtValid && isPronoSupValid);
+}
+
 void ManipCCCvsMYO::getQuatFromImu()
 {
     double quat[4];
