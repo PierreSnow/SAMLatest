@@ -77,7 +77,7 @@ void ManipCCCvsMYO::actionLoopCCC()
     }
     else // Not supposed to happen
     {
-        std::logic_error("You got into CCC control without CCC activated");
+        std::logic_error("You got into CCC action loop without CCC mode activated");
     }
 
 }
@@ -90,7 +90,7 @@ void ManipCCCvsMYO::actionLoopMyo()
     }
     else
     {
-        std::logic_error("You got into myo control without myo activated");
+        std::logic_error("You got into myo action loop without myo mode activated");
     }
 }
 void ManipCCCvsMYO::getQuatFromImu()
