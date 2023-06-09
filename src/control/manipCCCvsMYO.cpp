@@ -41,6 +41,25 @@ void ManipCCCvsMYO::loop(double dt, clock::time_point time)
 {
     if(cccMode_)
     {
+        actionLoopCCC();
+    }
+
+    else if (myoMode_)
+    {
+        actionLoopMyo();
+    }
+
+    else // Not supposed to happen
+    {
+        std::invalid_argument("No control mode was selected");
+    }
+
+}
+
+void ManipCCCvsMYO::actionLoopCCC()
+{
+    if(cccMode_) // Small verification
+    {
         // Read current forearm orientation from IMU
         getQuatFromImu();
 
@@ -56,19 +75,24 @@ void ManipCCCvsMYO::loop(double dt, clock::time_point time)
         robot_->joints.wrist_pronation->set_velocity_safe(pronoSupVel);
         robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
     }
-
-    else if (myoMode_)
-    {
-        //TODO: Write control strategy with buttons
-    }
-
     else // Not supposed to happen
     {
-        std::invalid_argument("No control mode was selected");
+        std::logic_error("You got into CCC control without CCC activated");
     }
 
 }
 
+void ManipCCCvsMYO::actionLoopMyo()
+{
+    if(myoMode_)
+    {
+        //TODO: write the control strategy
+    }
+    else
+    {
+        std::logic_error("You got into myo control without myo activated");
+    }
+}
 void ManipCCCvsMYO::getQuatFromImu()
 {
     double quat[4];

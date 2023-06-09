@@ -19,6 +19,9 @@ class ManipCCCvsMYO : public ThreadedLoop{
         void loop(double dt, clock::time_point time) override;
         void cleanup() override;
 
+        void actionLoopCCC();
+        void actionLoopMyo();
+
         std::shared_ptr<SAM::Components> robot_;
         clock::time_point startTime_;
 
