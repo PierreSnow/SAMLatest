@@ -2,6 +2,7 @@
 #include "cast_helper.h"
 #include "factory.h"
 #include <cmath>
+#include <iostream>
 
 #define ff_answer std::make_shared<Answer::ExactMatch>(std::vector<std::byte>(1, std::byte { 0xff }))
 #define crc_answer std::make_shared<Answer::EndsWithCRC>()
@@ -185,6 +186,15 @@ void RC::RoboClaw::move_to_2motors(uint32_t accel1, uint32_t speed1, uint32_t de
     tmp = CastHelper::from<uint8_t>(1);
     payload.insert(payload.end(), tmp.begin(), tmp.end());
     send(Message(_address, 67, ff_answer, payload));
+}
+
+void RC::RoboClaw::getControlInputs(uint8_t* settings)
+{
+    std::vector<std::byte> buf = send(Message(_address, 75, crc_answer, std::vector<std::byte>(), false));
+    for (int i = 0; i < 3; i++) {  // 1 byte for each of the 3 control inputs
+        settings[i] = static_cast<uint8_t>(buf[i]);
+    }
+    std::cout << std::endl;
 }
 
 void RC::RoboClaw::setControlInputs(uint8_t modeS3, uint8_t modeS4, uint8_t modeS5)

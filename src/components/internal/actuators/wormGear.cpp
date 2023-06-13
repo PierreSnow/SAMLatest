@@ -1,8 +1,9 @@
 #include "wormGear.h"
 
 namespace Worm {
+//______________________//
+//  //  // PAN  //  //  //
 
-// Motor actuating pan DoF
 Worm::WormGearPan::WormGearPan()
     : Actuator("Worm Gear Pan")
 {
@@ -10,21 +11,14 @@ Worm::WormGearPan::WormGearPan()
 
     _menu->set_description("Worm gear pan motor - " + read_firmware_version());
     _menu->set_code("wormpan");
+    _menu->add_item("ris", "Read input settings", [this](std::string arg) { readInputSettings(); });
 
-    set_params_limits(-120., 120.);
+    set_params_limits(-135., 135.);
     set_params_technical(c_incsPerDeg, 100);
     set_params_velocity(c_velKP, c_velKI, c_velKD, c_quadPulsesPerSecond);
     set_params_position(c_posKP, c_posKI, c_posKD, 0, 0, -180, 180);
 
     configLimitSwitches();
-}
-
-void Worm::WormGearPan::configLimitSwitches()
-{
-    // Configure limit switches on both ends of both motors' ranges of motion
-    setControlInputs(0x00, 0x32, 0x32);
-    // Even though this class is associated with the motor on channel M1,
-    // this method affects BOTH MOTORS in terms of behavior!
 }
 
 void Worm::WormGearPan::set_velocity_safe(double degPerSec)
@@ -34,12 +28,35 @@ void Worm::WormGearPan::set_velocity_safe(double degPerSec)
 
 void Worm::WormGearPan::calibrate()
 {
-    set_encoder_position(0);
-    set_calibrated(true);
+    Actuator::calibrate(-25, -135, 2, false);
+    move_to(0, 25, true);
+}
+
+void Worm::WormGearPan::configLimitSwitches()
+{
+    uint8_t inputSettings[3];
+    getControlInputs(inputSettings);
+    // Configure limit switches on both ends of both motors' ranges of motion
+    if (inputSettings[1] != 0x02 && inputSettings[2] != 0x02) {
+        setControlInputs(inputSettings[0], 0x02, 0x02);
+        // According to RC user manual, 0x32 sets S4-S5 inputs as limits on both ends
+        // However, configuring this behavior with Motion Studio writes 0x02 instead
+    }
+    // Even though this class is linked to channel M1,
+    // this affects BOTH MOTORS in terms of behavior!
+}
+
+void Worm::WormGearPan::readInputSettings()
+{
+    uint8_t inputSettings[3];
+    getControlInputs(inputSettings);
+    printf("%u\t%u\t%u\n", inputSettings[0], inputSettings[1], inputSettings[2]);
 }
 
 
-// Motor actuating tilt DoF
+//______________________//
+//  //  // TILT //  //  //
+
 Worm::WormGearTilt::WormGearTilt()
     : Actuator("Worm Gear Tilt")
 {
