@@ -5,7 +5,6 @@
 #include <filesystem>
 #include <list>
 #include <numeric>
-//#include <algorithm>
 
 DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Demo FDS", 0.01)
@@ -107,7 +106,7 @@ void DemoFDS::driveJoint(int rightValue, int leftValue, std::array<std::function
     static int prevRightValue = 1, prevLeftValue = 1;  // HIGH state when button not pressed (default)
 
     // Detect falling and rising edges
-    bool b_rightPbEdge = (rightValue == 0 && prevRightValue == 1);  
+    bool b_rightPbEdge = (rightValue == 0 && prevRightValue == 1);
     bool b_leftPbEdge = (leftValue == 0 && prevLeftValue == 1);
     bool b_justReleased = (rightValue == 1 && leftValue == 1 && (prevRightValue == 0 || prevLeftValue == 0));
 
@@ -203,7 +202,8 @@ void DemoFDS::getQuatFromImu()
 
     quatRecord_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized();
     if (b_useExternalImu) {
-        // @SM Somehow, this fixes discrepancies with BNO reference frame?
+        // Somehow, this fixes discrepancies with BNO reference frame
+        // Was the yellow x-IMU sensor configured to output its inverse orientation?
         quatRecord_ = quatRecord_.conjugate();
     }
 }

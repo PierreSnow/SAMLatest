@@ -10,8 +10,16 @@ ManipCCC::ManipCCC(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Manip CCC", 0.01)
     , robot_(robot)
 {
-    if (!check_ptr(robot_->joints.wrist_pronation, robot_->joints.wrist_flexion, robot_->sensors.bnoImu)) {
-        throw std::runtime_error("Manip CCC is missing components");
+    b_useExternalImu = check_ptr(robot_->sensors.yellow_imu);
+    bool checkImu = check_ptr(robot_->sensors.bnoImu) || b_useExternalImu;
+
+    if (!(check_ptr(robot_->joints.hand_rsl,
+                    robot_->joints.wrist_pronation,
+                    robot_->joints.wrist_flexion)
+          && checkImu)) {
+        throw std::runtime_error("Demo FdS is missing components");
+    } else if (b_useExternalImu) {
+        robot_->sensors.yellow_imu->send_command_algorithm_init_then_tare();
     }
 
     _menu->set_code("manipc");
@@ -24,7 +32,7 @@ ManipCCC::ManipCCC(std::shared_ptr<SAM::Components> robot)
     // Set to single-DoF mode on start
     b_is2DoFMode_ = false;
 
-    lawImu_.setParams(2., 6. * M_PI / 180.);  // Parameters for IMU-based control law
+    lawImu_.setParams(2., 5. * M_PI / 180.);  // Parameters for IMU-based control law
     // Conversion gain: turn a 1° angular deviation into a 2°/s angular velocity
     // Threshold: trigger a movement only for angular deviations over 6°
 }
@@ -82,7 +90,7 @@ void ManipCCC::loop(double dt, clock::time_point time)
 
     if (cnt_ % 50 == 0) {
         double timeDelta = (time - startTime_).count() / 1000000.;
-        std::printf("%.1f\t\t%.2f\t%.2f\n", timeDelta, lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng());
+        printf("%.1f\t\t%.2f\t%.2f\n", timeDelta, lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng());
     }
 
     cnt_++;
@@ -106,8 +114,17 @@ void ManipCCC::toggleSecondDoF()
 void ManipCCC::getQuatFromImu()
 {
     double quat[4];
-    robot_->sensors.bnoImu->getQuat(quat);
+
+    if (b_useExternalImu) {
+        robot_->sensors.yellow_imu->get_quat(quat);
+    } else {
+        robot_->sensors.bnoImu->getQuat(quat);
+    }
+
     quatRecord_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized();
+    if (b_useExternalImu) {
+        quatRecord_ = quatRecord_.conjugate();
+    }
 }
 
 void ManipCCC::tareImu()

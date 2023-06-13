@@ -239,6 +239,32 @@ void SAManager::fill_menus()
 void SAManager::instantiate_controllers()
 {
     try {
+        _demofds = std::make_unique<DemoFDS>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _manipCcc = std::make_unique<ManipCCC>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _sr = std::make_unique<SocketReceiver>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _adc = std::make_unique<ReadADC>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _cyb = std::make_unique<Cybathlon>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _train = std::make_unique<TrainingBox>(_robot);
+    } catch (std::exception&) {
+    }
+
+    // Older control sub-programs
+    try {
         _vc = std::make_unique<VoluntaryControl>(_robot);
     } catch (std::exception&) {
     }
@@ -252,10 +278,6 @@ void SAManager::instantiate_controllers()
     }
     try {
         _rm = std::make_unique<RemoteComputerControl>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _sr = std::make_unique<SocketReceiver>(_robot);
     } catch (std::exception&) {
     }
     try {
@@ -287,19 +309,7 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) {
     }
     try {
-        _adc = std::make_unique<ReadADC>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _cyb = std::make_unique<Cybathlon>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
         _test = std::make_unique<Test>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _train = std::make_unique<TrainingBox>(_robot);
     } catch (std::exception&) {
     }
     try {
@@ -320,14 +330,6 @@ void SAManager::instantiate_controllers()
     }
     try {
         _bretelles = std::make_unique<ControleBretelles>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _demofds = std::make_unique<DemoFDS>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _manipCcc = std::make_unique<ManipCCC>(_robot);
     } catch (std::exception&) {
     }
 }
