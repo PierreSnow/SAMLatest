@@ -186,7 +186,10 @@ void ManipCCCvsMYO::driveJoint(int rightValue, int leftValue, int topValue, int 
     else
     {
         std::cout << "WARNING Button call invalid" << std::endl; // TODO: Trouver une meilleure syntaxe
-        //TODO: Trouver quoi faire des bouton dans ce cas
+
+        // FIXME: Solution d'arrêt provisoire. On peut sûrement trouver mieux
+        std::cout << "Stopping all actuators" << std::endl;
+        cleanup();
     }
 
     // Update short term memory
