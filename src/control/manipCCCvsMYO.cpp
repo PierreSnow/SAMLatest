@@ -14,6 +14,8 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
     _menu->set_code("manipCCCvsMYO");
     _menu->set_description("Manipulation pour comparer CCC 2dof avec commande myoélectrique 2dof");
     _menu->add_item("tare", "Tare IMU", [this](std::string) { this->tareImu(); });
+    _menu->add_item("cccmode", "CCC mode", [this](std::string) { this->activateCCC();});
+    _menu->add_item("myomode", "Myo mode", [this](std::string) { this->activateMYO();});
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
 
@@ -221,5 +223,31 @@ void ManipCCCvsMYO::tareImu()
         getQuatFromImu();
         lawImu_.initialPositions(quatRecord_, iBuf == LawImu2Dof::c_bufferSize);
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+}
+
+void ManipCCCvsMYO::activateCCC()
+{
+    if (cccMode_)
+    {
+        std::logic_error("CCC mode already activated");
+    }
+    else
+    {
+        cccMode_ = true;
+        myoMode_ = false;
+    }
+}
+
+void ManipCCCvsMYO::activateMYO()
+{
+    if(myoMode_)
+    {
+        std::logic_error("Myo mode already activated");
+    }
+    else
+    {
+        myoMode_ = true;
+        cccMode_ = false;
     }
 }

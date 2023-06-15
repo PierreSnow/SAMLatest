@@ -22,6 +22,9 @@ class ManipCCCvsMYO : public ThreadedLoop{
         void loop(double dt, clock::time_point time) override;
         void cleanup() override;
 
+        void activateCCC();
+        void activateMYO();
+
         void actionLoopCCC();
         void actionLoopMyo();
         void driveJoint(int rightValue, int leftValue, int topValue, int bottomValue);
