@@ -24,7 +24,7 @@ class ManipCCCvsMYO : public ThreadedLoop{
 
         void actionLoopCCC();
         void actionLoopMyo();
-        void driveJoint(int rightValue, int leftValue, int topValue, int bottomValue, std::array<std::function<void(void)>, 3>);
+        void driveJoint(int rightValue, int leftValue, int topValue, int bottomValue);
         bool buttonCallCheck(int rightValue, int leftValue, int topValue, int bottomValue);
 
         std::shared_ptr<SAM::Components> robot_;

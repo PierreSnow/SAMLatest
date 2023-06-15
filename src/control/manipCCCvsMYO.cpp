@@ -1,9 +1,13 @@
 #include "manipCCCvsMYO.h"
+#include "utils/check_ptr.h"
 
 ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedLoop("Manip CCC vs Myo", 0.01),
                                                                         robot_(robot)
 {
-    //TODO: Ajouter les sécurités vérification
+    // Check if all required components are present
+    if (!check_ptr(robot_->joints.wrist_pronation, robot_->joints.wrist_flexion, robot_->sensors.bnoImu)) {
+        throw std::runtime_error("Manip CCC is missing components");
+    }
 
     // Initialisations
     lawImu_.setParams(c_lambdaAngToVel_,c_angThreshold);
@@ -25,7 +29,7 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
 
 ManipCCCvsMYO::~ManipCCCvsMYO()
 {
-    //TODO: Ajouter et vérifier les éléments à y mettre
+    stop_and_join();
 }
 
 bool ManipCCCvsMYO::setup()
@@ -56,7 +60,7 @@ void ManipCCCvsMYO::cleanup()
 
 void ManipCCCvsMYO::loop(double dt, clock::time_point time)
 {
-    if(cccMode_)
+    if (cccMode_)
     {
         actionLoopCCC();
     }
@@ -69,6 +73,7 @@ void ManipCCCvsMYO::loop(double dt, clock::time_point time)
     else // Not supposed to happen
     {
         std::invalid_argument("No control mode was selected");
+        //TODO: Regarder quoi y mettre
     }
 
 }
@@ -103,7 +108,14 @@ void ManipCCCvsMYO::actionLoopMyo()
 {
     if(myoMode_)
     {
-        //TODO: write the control strategy
+        //TODO: write the control strategy with long press button
+
+        int leftPbValue = robot_->btn1;
+        int rightPbValue = robot_->btn2;
+        int topPbValue = robot_->btn3;
+        int bottomPbValue = robot_->btn4;
+
+        driveJoint(rightPbValue,leftPbValue,topPbValue,bottomPbValue);
     }
     else
     {
@@ -111,7 +123,7 @@ void ManipCCCvsMYO::actionLoopMyo()
     }
 }
 
-void ManipCCCvsMYO::driveJoint(int rightValue, int leftValue, int topValue, int bottomValue, std::array<std::function<void(void)>, 3>)
+void ManipCCCvsMYO::driveJoint(int rightValue, int leftValue, int topValue, int bottomValue)
 {
     // short-term memory
 
@@ -172,6 +184,7 @@ void ManipCCCvsMYO::driveJoint(int rightValue, int leftValue, int topValue, int 
     else
     {
         std::cout << "WARNING Button call invalid" << std::endl; // TODO: Trouver une meilleure syntaxe
+        //TODO: Trouver quoi faire des bouton dans ce cas
     }
 
     // Update short term memory

@@ -162,6 +162,7 @@ void SAManager::changeLedColorCli(std::string args)
 
 void SAManager::testButtons()
 {
+    //TODO: Probablement rajouter un test du bouton 4
     int val1 = _robot->btn1, val2 = _robot->btn2, val3 = _robot->btn3;
     std::cout << val1 << "\t" << val2 << "\t" << val3 << std::endl;
 }
