@@ -47,10 +47,10 @@ void Actuator::move_to(double deg, double speed, bool block)
     RoboClaw::move_to(_acc, velocity, _acc, target);
 
     if (block) {
-        int threshold = 10000;
+        int th = _incs_per_deg / 2;
         do {
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
-        } while ((std::abs(target - read_encoder_position()) > threshold));
+        } while ((std::abs(target - read_encoder_position()) > th));
     }
 }
 
