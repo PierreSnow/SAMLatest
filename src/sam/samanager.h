@@ -9,6 +9,7 @@
 #include "control/demoFds.h"
 #include "control/demo_imu.h"
 #include "control/demo_imu_2dof.h"
+#include "control/drillCCC.h"
 #include "control/manipCCC.h"
 #include "control/jf_opti.h"
 #include "control/jfoptiorientation.h"
@@ -78,6 +79,7 @@ private:
     std::unique_ptr<Hololens> _hololens;
     std::unique_ptr<TrainingBox> _train;
     std::unique_ptr<ManipCCC> _manipCcc;
+    std::unique_ptr<DrillCCC> _drillCcc;
 
     std::unique_ptr<MenuBackend> _main_menu;
     std::unique_ptr<MenuMQTT> _menu_mqtt_binding;

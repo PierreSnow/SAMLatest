@@ -247,6 +247,10 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) {
     }
     try {
+        _drillCcc = std::make_unique<DrillCCC>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
         _sr = std::make_unique<SocketReceiver>(_robot);
     } catch (std::exception&) {
     }

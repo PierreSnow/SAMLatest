@@ -6,8 +6,6 @@
 #include "components/internal/imu/bno055.h"
 #include "control/algo/lawimu2dof.h"
 #include "utils/threaded_loop.h"
-#include <array>
-
 
 class ManipCCC : public ThreadedLoop {
 public:
