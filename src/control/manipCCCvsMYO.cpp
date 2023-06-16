@@ -80,7 +80,6 @@ void ManipCCCvsMYO::loop(double dt, clock::time_point time)
     else // Not supposed to happen
     {
         std::invalid_argument("No control mode was selected");
-        //TODO: Regarder quoi y mettre
     }
 
 }
@@ -89,7 +88,6 @@ void ManipCCCvsMYO::actionLoopCCC()
 {
     if(chooseControl_ == 1) // Small verification
     {
-        std::cout<< "Starting CCC action loop" << std::endl;
 
         // Read current forearm orientation from IMU
         getQuatFromImu();
@@ -117,8 +115,6 @@ void ManipCCCvsMYO::actionLoopMyo()
 {
     if(chooseControl_ == 0)
     {
-        std::cout<< "Starting Myo action loop" << std::endl;
-
         int leftPbValue = robot_->btn1;
         int rightPbValue = robot_->btn2;
         int topPbValue = robot_->btn3;
