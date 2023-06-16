@@ -34,6 +34,8 @@
 #include "ux/menu/menu_backend.h"
 #include <condition_variable>
 
+#include "control/manipCCCvsMYO.h"
+
 class SAManager : public MqttUser {
 public:
     explicit SAManager();
@@ -88,6 +90,8 @@ private:
     std::unique_ptr<MenuConsole> _menu_console_binding;
 
     std::shared_ptr<SAM::Components> _robot;
+
+    std::unique_ptr<ManipCCCvsMYO> _manipCccVsMyo;
 };
 
 #endif // SAMANAGER_H

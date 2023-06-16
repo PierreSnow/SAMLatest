@@ -342,4 +342,9 @@ void SAManager::instantiate_controllers()
         _bretelles = std::make_unique<ControleBretelles>(_robot);
     } catch (std::exception&) {
     }
+    try {
+        _manipCccVsMyo = std::make_unique<ManipCCCvsMYO>(_robot);
+    } catch (std::exception&) {
+    }
+
 }
