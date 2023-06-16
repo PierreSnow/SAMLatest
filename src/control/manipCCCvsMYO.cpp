@@ -209,12 +209,12 @@ void ManipCCCvsMYO::driveJoint(int rightValue, int leftValue, int topValue, int 
 
 bool ManipCCCvsMYO::buttonCallCheck(int rightValue, int leftValue, int topValue, int bottomValue)
 {
-    // We don't want to have simultaneous activations of buttons that command opposite movements
+    // If both buttons aren't off, we don't want to have simultaneous activations of buttons that command opposite movements
     // We use the following XOR syntax : a XOR b <=> (!a != !b)
     // In our case, the "ON" state has the value 0 (<=> false).
-    // It means that we want something of the form !rightValue XOR !leftValue
-    bool isFlexExtValid = (rightValue != leftValue);
-    bool isPronoSupValid = (topValue != bottomValue);
+    // It means that we want something in the form !rightValue XOR !leftValue
+    bool isFlexExtValid = ((rightValue != leftValue) || (rightValue == 1 && leftValue == 1));
+    bool isPronoSupValid = ((topValue != bottomValue) || (topValue == 1 && bottomValue == 1));
 
     return (isFlexExtValid && isPronoSupValid);
 }
