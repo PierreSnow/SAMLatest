@@ -237,32 +237,6 @@ void ManipCCCvsMYO::tareImu()
     }
 }
 
-void ManipCCCvsMYO::activateCCC()
-{
-    if (cccMode_)
-    {
-        std::logic_error("CCC mode already activated");
-    }
-    else
-    {
-        cccMode_ = true;
-        myoMode_ = false;
-    }
-}
-
-void ManipCCCvsMYO::activateMYO()
-{
-    if(myoMode_)
-    {
-        std::logic_error("Myo mode already activated");
-    }
-    else
-    {
-        myoMode_ = true;
-        cccMode_ = false;
-    }
-}
-
 void ManipCCCvsMYO::chooseControlStrategy()
 {
     static int counter = 0;
