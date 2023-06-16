@@ -52,9 +52,9 @@ bool ManipCCCvsMYO::setup()
     tareImu();
     startTime_ = clock::now();
 
-    // By default, buttons/myo-like mode is activated
-    myoMode_ = true;
-    cccMode_ = false;
+    // Choose the control strategy
+    chooseControlStrategy();
+
     std::cout<< "Setup done" << std::endl;
     return true;
 }
@@ -261,4 +261,43 @@ void ManipCCCvsMYO::activateMYO()
         myoMode_ = true;
         cccMode_ = false;
     }
+}
+
+void ManipCCCvsMYO::chooseControlStrategy()
+{
+    static int counter = 0;
+    if (counter == 0 ) // First try
+    {
+        std::cout << "Choose the control strategy that will be used" << std::endl;
+        std::cout << "Type 0 for myo-like control or 1 for ccc mode" << std::endl;
+        std::cout << "Control Strategy :";
+        std::cin >> chooseControl_ ;
+        counter += 1;
+
+        verifControlStrategy(chooseControl_);
+    }
+    else
+    {
+        std::cout << "Error : wrong input. Choose 0 for myo-like control or 1 for ccc mode" ;
+        std::cin >> chooseControl_;
+        counter += 1;
+
+        verifControlStrategy(chooseControl_);
+    }
+}
+
+void ManipCCCvsMYO::verifControlStrategy(int chooseControl)
+{
+    if (chooseControl == 0)
+        {
+            std::cout << "Launch with myoelectric strategy" << std::endl;
+        }
+        else if (chooseControl == 1)
+        {
+            std::cout << "Launch with CCC strategy" << std::endl;
+        }
+        else
+        {
+            chooseControlStrategy();
+        }
 }
