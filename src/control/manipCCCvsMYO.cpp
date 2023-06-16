@@ -194,11 +194,10 @@ void ManipCCCvsMYO::driveJoint(int rightValue, int leftValue, int topValue, int 
     }
     else
     {
-        std::cout << "WARNING Button call invalid" << std::endl; // TODO: Trouver une meilleure syntaxe
-
-        // FIXME: Solution d'arrêt provisoire. On peut sûrement trouver mieux
-        std::cout << "Stopping all actuators" << std::endl;
-        cleanup();
+        std::cout << "WARNING - Trying to make two opposite movements" << std::endl;
+        std::cout << "Stopping actuators" << std::endl;
+        wristPronoSup_[0]();
+        wristFlexExt_[0]();
     }
 
     // Update short term memory
