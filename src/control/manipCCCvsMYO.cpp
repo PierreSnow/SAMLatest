@@ -67,14 +67,14 @@ void ManipCCCvsMYO::cleanup()
 
 void ManipCCCvsMYO::loop(double dt, clock::time_point time)
 {
-    if (cccMode_)
-    {
-        actionLoopCCC();
-    }
-
-    else if (myoMode_)
+    if (chooseControl_ == 0)
     {
         actionLoopMyo();
+    }
+
+    else if (chooseControl_ == 1)
+    {
+        actionLoopCCC();
     }
 
     else // Not supposed to happen
@@ -87,7 +87,7 @@ void ManipCCCvsMYO::loop(double dt, clock::time_point time)
 
 void ManipCCCvsMYO::actionLoopCCC()
 {
-    if(cccMode_) // Small verification
+    if(chooseControl_ == 1) // Small verification
     {
         std::cout<< "Starting CCC action loop" << std::endl;
 
@@ -115,7 +115,7 @@ void ManipCCCvsMYO::actionLoopCCC()
 
 void ManipCCCvsMYO::actionLoopMyo()
 {
-    if(myoMode_)
+    if(chooseControl_ == 0)
     {
         std::cout<< "Starting Myo action loop" << std::endl;
 
