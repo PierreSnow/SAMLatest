@@ -24,6 +24,8 @@ class ManipCCCvsMYO : public ThreadedLoop{
 
         void chooseControlStrategy();
         void verifControlStrategy(int input);
+        void switchStrategy();
+        void showStrategy();
 
         void actionLoopCCC();
         void actionLoopMyo();
@@ -44,5 +46,5 @@ class ManipCCCvsMYO : public ThreadedLoop{
 
 
         // Choice of the control strategy
-        int chooseControl_; // Choose 0 for myo-like strategy and 1 for CCC mode
+        int chooseControl_ = 0; // Choose 0 for myo-like strategy and 1 for CCC mode
 };

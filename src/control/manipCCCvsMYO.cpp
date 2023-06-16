@@ -14,6 +14,8 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
     _menu->set_code("cccvsmyo");
     _menu->set_description("Manipulation pour comparer CCC avec commande myoélectrique");
     _menu->add_item("tare", "Tare IMU", [this](std::string) { this->tareImu(); });
+    _menu->add_item("switch","Switch control mode", [this](std::string) { this->switchStrategy(); });
+    _menu->add_item("show", "Show current control strategy", [this](std::string) { this->showStrategy(); });
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
 
@@ -50,8 +52,8 @@ bool ManipCCCvsMYO::setup()
     tareImu();
     startTime_ = clock::now();
 
-    // Choose the control strategy
-    chooseControlStrategy();
+    // Show the strategy control which is about to be used
+    showStrategy();
 
     std::cout<< "Setup done" << std::endl;
     return true;
@@ -268,4 +270,31 @@ void ManipCCCvsMYO::verifControlStrategy(int chooseControl)
         {
             chooseControlStrategy();
         }
+}
+void ManipCCCvsMYO::switchStrategy()
+{
+    chooseControl_ = !chooseControl_;
+    std::cout << "Strategy is set to :" ;
+    if (chooseControl_ == 0)
+    {
+        std::cout << "Myo-like control" << std::endl;
+    }
+    else
+    {
+        std::cout << "CCC" << std::endl;
+    }
+}
+
+void ManipCCCvsMYO::showStrategy()
+{
+    std::cout << "Current strategy is :" ;
+    if (chooseControl_ == 0)
+    {
+        std::cout << "Myo-like control ";
+    }
+    else
+    {
+        std::cout << "CCC ";
+    }
+    std::cout << "mode" << std::endl;
 }
