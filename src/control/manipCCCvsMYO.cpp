@@ -99,7 +99,7 @@ void ManipCCCvsMYO::actionLoopCCC()
         lawImu_.computeJointAngles(quatRecord_);
         lawImu_.computeJointVelocities(currPronoSupPos);
 
-        double pronoSupVel = lawImu_.getPronoSupVel();
+        double pronoSupVel = -lawImu_.getPronoSupVel(); // add a "-" to comply with the motor orientation.
         double flexVel = lawImu_.getFlexExtVel();
 
         // operate wrist movements
