@@ -91,6 +91,8 @@ void ManipCCCvsMYO::actionLoopCCC()
 {
     if(cccMode_) // Small verification
     {
+        std::cout<< "Starting CCC action loop" << std::endl;
+
         // Read current forearm orientation from IMU
         getQuatFromImu();
 
@@ -117,7 +119,7 @@ void ManipCCCvsMYO::actionLoopMyo()
 {
     if(myoMode_)
     {
-        //TODO: write the control strategy with long press button
+        std::cout<< "Starting Myo action loop" << std::endl;
 
         int leftPbValue = robot_->btn1;
         int rightPbValue = robot_->btn2;
