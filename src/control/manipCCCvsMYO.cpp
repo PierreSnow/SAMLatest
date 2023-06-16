@@ -36,10 +36,17 @@ ManipCCCvsMYO::~ManipCCCvsMYO()
 
 bool ManipCCCvsMYO::setup()
 {
-    robot_->joints.wrist_pronation->set_encoder_position(0);
+    // Set encoder positions
+    std::cout<< "Set encoder positions... " ;
+    robot_->joints.wrist_pronation->set_encoder_position(0);;
     robot_->joints.wrist_flexion->set_encoder_position(0);
+    std::cout<< "OK" << std::endl;
 
-    //TODO: Ajouter la calibration
+    // Calibrate IMU
+    std::cout << "Launch Calibration... " << std::endl;
+    robot_->joints.wrist_pronation->set_calibrated(true);
+    robot_->joints.wrist_flexion->set_calibrated(true);
+    std::cout << "OK" << std::endl;
 
     // Set reference frame for IMU
     tareImu();
