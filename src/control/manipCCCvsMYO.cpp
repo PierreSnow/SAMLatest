@@ -14,8 +14,6 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
     _menu->set_code("cccvsmyo");
     _menu->set_description("Manipulation pour comparer CCC avec commande myoélectrique");
     _menu->add_item("tare", "Tare IMU", [this](std::string) { this->tareImu(); });
-    _menu->add_item("cccmode", "CCC mode", [this](std::string) { this->activateCCC();});
-    _menu->add_item("myomode", "Myo mode", [this](std::string) { this->activateMYO();});
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
 
