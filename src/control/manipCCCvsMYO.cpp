@@ -20,12 +20,12 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
     _menu->add_item(robot_->joints.hand_rsl->menu());
 
     // Possible movements
-    wristPronoSup_ = { [robot]() { robot->joints.wrist_pronation->backward(80); },  // Turn right (supination)
-                      [robot]() { robot->joints.wrist_pronation->forward(80); },   // Turn left (pronation)
+    wristPronoSup_ = { [robot]() { robot->joints.wrist_pronation->backward(30); },  // Turn right (supination)
+                      [robot]() { robot->joints.wrist_pronation->forward(30); },   // Turn left (pronation)
                       [robot]() { robot->joints.wrist_pronation->forward(0); } };  // Stop
 
-    wristFlexExt_ = { [robot]() { robot->joints.wrist_flexion->backward(80); },  // Turn down (extension)
-                      [robot]() { robot->joints.wrist_flexion->forward(80); },   // Turn up (flexion)
+    wristFlexExt_ = { [robot]() { robot->joints.wrist_flexion->backward(30); },  // Turn down (extension)
+                      [robot]() { robot->joints.wrist_flexion->forward(30); },   // Turn up (flexion)
                       [robot]() { robot->joints.wrist_flexion->forward(0); } };  // Stop
 }
 
