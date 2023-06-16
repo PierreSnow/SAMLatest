@@ -55,14 +55,14 @@ bool ManipCCCvsMYO::setup()
     // By default, buttons/myo-like mode is activated
     myoMode_ = true;
     cccMode_ = false;
-
+    std::cout<< "Setup done" << std::endl;
     return true;
 }
 
 void ManipCCCvsMYO::cleanup()
 {
     // Stop all actuators
-
+    std::cout << "Launch Cleanup function" << std::endl;
     robot_->joints.wrist_pronation->forward(0);
     robot_->joints.wrist_flexion->forward(0);
 }
