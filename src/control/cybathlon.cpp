@@ -9,7 +9,7 @@
 Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Cybathlon", 0.04)
     , robot_(robot)
-    , lambdaW_("lambda wrist", BaseParam::ReadWrite, this, 2) 
+    , lambdaW_("lambda wrist", BaseParam::ReadWrite, this, 3) 
     , thresholdW_("threshold wrist", BaseParam::ReadWrite, this, 5.)
 {
     if (!check_ptr(robot_->joints.elbow_flexion, robot_->joints.wrist_pronation, robot_->joints.hand_taska)) {
@@ -339,7 +339,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         break;
                     case 19:  // Held contraction
                         // Hand closes more slowly for accuracy-oriented grip patterns
-                        if (globalCurrentGrip == 1 || gripProfile == c_gripProfileCleanSweep) {
+                        if (globalCurrentGrip == 3 || gripProfile == c_gripProfileCleanSweep) {  // $SM Slow grip motion for PincAlt
                             // Medium or low speed depending on EMG intensity
                             uint16_t intensity = 3 + 3 * (emgBiceps > c_emgTh[0] * 2);
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity);
@@ -378,7 +378,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         break;
                     case 29:  // Held contraction
                         // Hand opens more slowly for accuracy-oriented grip patterns
-                        if (globalCurrentGrip == 1 || gripProfile == c_gripProfileCleanSweep) {
+                        if (globalCurrentGrip == 3 || gripProfile == c_gripProfileCleanSweep) {  // $SM Slow grip motion for PincAlt
                             uint16_t intensity = 3 + 3 * (emgTriceps > c_emgTh[1] * 2);
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, intensity);
                         } else {

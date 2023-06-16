@@ -36,10 +36,10 @@ private:
 
     // Global set of four grips, available with double contractions
     static inline const std::array<TaskaHand::GRIP, 4>
-    c_gripGlobalSet = { TaskaHand::GRIP::GRIP_CUSTOM4,      // "TriAlt": Grab bottle by the neck
-                        TaskaHand::GRIP::GRIP_CUSTOM2,      // "PincAlt": Grasp tiny objects
-                        TaskaHand::GRIP::GRIP_CUSTOM1,      // "Gobelet": Manipulate cups accurately
-                        TaskaHand::GRIP::GRIP_OPPOSITION};  // Stack cups firmly
+    c_gripGlobalSet = { TaskaHand::GRIP::GRIP_CUSTOM1,     // "Gobelet": Manipulate cups accurately
+                        TaskaHand::GRIP::GRIP_OPPOSITION,  // Stack cups firmly
+                        TaskaHand::GRIP::GRIP_CUSTOM4,     // "TriAlt": Grab bottle by the neck
+                        TaskaHand::GRIP::GRIP_CUSTOM2};    // "PincAlt": Grasp tiny objects
 
     // Color map to indicate which grip pattern is active
     static inline const std::map<TaskaHand::GRIP, LedStrip::color>

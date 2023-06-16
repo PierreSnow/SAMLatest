@@ -81,9 +81,9 @@ void SocketReceiver::handleCommand(int cmd)
             moveFingerSet(c_grips[cmdMotion], cmd % 2, 70);
             if (cmdMotion == 2) {
                 moveFingerSet(fingersDiff, true, 100);  // Close as fast as possible
-                robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 0, 100);
-            } else {
                 robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 255, 100);
+            } else {
+                robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 0, 100);
             }
             // If previous command was a different grip or not grip-related
             stopPrevCmd = prevCmdMotion != cmdMotion;
@@ -119,7 +119,6 @@ void SocketReceiver::handleCommand(int cmd)
                 std::set_difference(c_grips[prevCmdMotion].begin(), c_grips[prevCmdMotion].end(),
                                     c_grips[cmdMotion].begin(), c_grips[cmdMotion].end(),
                                     std::inserter(vecFingers, vecFingers.begin()));
-                std::cout << vecFingers.size() << std::endl;
                 fingersDiff = std::set<TaskaHand::FINGER>(vecFingers.begin(), vecFingers.end());
                 if (fingersDiff.size() > 0 && cmd != 21) {
                     moveFingerSet(fingersDiff, true, 0);  // Stop
