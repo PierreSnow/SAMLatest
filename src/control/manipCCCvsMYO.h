@@ -22,8 +22,6 @@ class ManipCCCvsMYO : public ThreadedLoop{
         void loop(double dt, clock::time_point time) override;
         void cleanup() override;
 
-        void chooseControlStrategy();
-        void verifControlStrategy(int input);
         void switchStrategy();
         void showStrategy();
 
