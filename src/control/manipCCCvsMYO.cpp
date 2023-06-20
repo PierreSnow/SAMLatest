@@ -236,27 +236,10 @@ void ManipCCCvsMYO::tareImu()
 void ManipCCCvsMYO::switchStrategy()
 {
     chooseControl_ = !chooseControl_;
-    std::cout << "Strategy is set to :" ;
-    if (chooseControl_ == 0)
-    {
-        std::cout << "Myo-like control" << std::endl;
-    }
-    else
-    {
-        std::cout << "CCC" << std::endl;
-    }
+    std::cout << "Strategy is set to :" << (chooseControl_ ? "CCC mode" : "Myo-like control") << std::endl;
 }
 
 void ManipCCCvsMYO::showStrategy()
 {
-    std::cout << "Current strategy is :" ;
-    if (chooseControl_ == 0)
-    {
-        std::cout << "Myo-like control ";
-    }
-    else
-    {
-        std::cout << "CCC ";
-    }
-    std::cout << "mode" << std::endl;
+    std::cout << "Current strategy is :" << (chooseControl_ ? "CCC mode" : "Myo-like control mode") << std::endl;
 }
