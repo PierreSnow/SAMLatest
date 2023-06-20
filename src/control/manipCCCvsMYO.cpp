@@ -19,6 +19,9 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
 
+    // Button 4
+    btn4 = (12, GPIO::DIR_INPUT, GPIO::PULL_UP);
+
     // Possible movements
     wristPronoSup_ = { [robot]() { robot->joints.wrist_pronation->backward(30); },  // Turn right (supination)
                       [robot]() { robot->joints.wrist_pronation->forward(30); },   // Turn left (pronation)
@@ -120,7 +123,7 @@ void ManipCCCvsMYO::actionLoopMyo()
         int leftPbValue = robot_->btn1;
         int rightPbValue = robot_->btn2;
         int topPbValue = robot_->btn3;
-        int bottomPbValue = robot_->btn4;
+        int bottomPbValue = btn4;
 
         driveJoint(rightPbValue,leftPbValue,topPbValue,bottomPbValue);
     }
@@ -138,7 +141,7 @@ void ManipCCCvsMYO::driveJoint(int rightValue, int leftValue, int topValue, int 
     static int prevTopValue = 1, prevBottomValue = 1;
 
     // Check validity of button state
-    bool isButtonCallValid = buttonCallCheck(rightValue, leftValue, topValue, bottomValue); //FIXME: utiliser un passage par référence ?
+    bool isButtonCallValid = buttonCallCheck(rightValue, leftValue, topValue, bottomValue);
  
     if(isButtonCallValid)
     {

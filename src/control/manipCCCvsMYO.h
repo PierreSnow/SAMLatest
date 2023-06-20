@@ -38,10 +38,13 @@ class ManipCCCvsMYO : public ThreadedLoop{
         LawImu2Dof lawImu_;
         double c_lambdaAngToVel_ = 2;
         double c_angThreshold = 6. * M_PI / 180;
+
+        // Myo-like control
+        GPIO btn4; // New button
+
         // Possible actions for each degree of freedom of the wrist
         std::array<std::function<void(void)>, 3> wristFlexExt_; // Flexion extension of the wrist
         std::array<std::function<void(void)>, 3> wristPronoSup_; // Prono-supinationi of the wrist
-
 
         // Choice of the control strategy
         int chooseControl_ = 0; // Choose 0 for myo-like strategy and 1 for CCC mode
