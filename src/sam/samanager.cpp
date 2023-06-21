@@ -209,6 +209,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_demofds);
     _main_menu->add_submenu_from_user(_manipCcc);
     _main_menu->add_submenu_from_user(_sr);
+    _main_menu->add_submenu_from_user(_testBno);
 
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
@@ -264,6 +265,10 @@ void SAManager::instantiate_controllers()
     }
     try {
         _train = std::make_unique<TrainingBox>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _testBno = std::make_unique<TestBNO>(_robot);
     } catch (std::exception&) {
     }
 

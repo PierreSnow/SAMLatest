@@ -22,6 +22,7 @@
 #include "control/recorddata.h"
 #include "control/remote_computer_control.h"
 #include "control/test.h"
+#include "control/testBNO.h"
 #include "control/training_box.h"
 #include "control/hololens.h"
 #include "control/voluntary_control.h"
@@ -80,6 +81,7 @@ private:
     std::unique_ptr<TrainingBox> _train;
     std::unique_ptr<ManipCCC> _manipCcc;
     std::unique_ptr<DrillCCC> _drillCcc;
+    std::unique_ptr<TestBNO> _testBno;
 
     std::unique_ptr<MenuBackend> _main_menu;
     std::unique_ptr<MenuMQTT> _menu_mqtt_binding;

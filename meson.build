@@ -78,6 +78,7 @@ sam_src = [
     'src/control/recorddata.cpp',
     'src/control/remote_computer_control.cpp',
     'src/control/test.cpp',
+    'src/control/testBNO.cpp',
     'src/control/training_box.cpp',
     'src/control/voluntary_control.cpp',
     'src/sam/sam.cpp',
