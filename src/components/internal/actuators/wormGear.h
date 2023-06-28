@@ -5,10 +5,9 @@
 #include <iostream>
 
 namespace Worm {
-    // @SM Check parameters
     static const uint8_t c_address = 0x84;
-    static const unsigned int c_incsPerDeg = 14400 / 360;   // Found empirically
-    static const unsigned int c_quadPulsesPerSecond = 4900; // Found with Motion Studio's autotuner
+    static const unsigned int c_incsPerDeg = 14400 / 360;    // Found empirically
+    static const unsigned int c_quadPulsesPerSecond = 4867;  // Found with Motion Studio's autotuner
     // Parameters for PID controllers
     static constexpr float c_velKP = 3.5f,
                             c_velKI = 0.6f,
@@ -32,6 +31,15 @@ class WormGearTilt : public Actuator {
         void calibrate();
         void set_velocity_safe(double degPerSec);
 };
+
+/* Wiring
+  - Red & White: motor power supply (interchangeable)
+  - Black: encoder GND
+  - Blue: encoder VCC
+  - Yellow: encoder signal A
+  - Green: encoder signal B
+*/
+
 }
 
 #endif // WORMGEAR_H

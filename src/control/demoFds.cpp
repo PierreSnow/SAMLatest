@@ -131,15 +131,15 @@ void DemoFDS::actionLoopPb()
 
     // Read pin states and detect rising edge
     int leftPbValue = robot_->btn1, rightPbValue = robot_->btn2;
+    bool b_isCopress = (1 - rightPbValue) * (1 - leftPbValue);
     // Update copress detection
     prevConsecCopress.pop_front();  // Remove oldest element
-    prevConsecCopress.push_back((1 - rightPbValue) * (1 - leftPbValue));
-    bool b_isCopress = (std::accumulate(prevConsecCopress.begin(), prevConsecCopress.end(), 0) >= c_nPrevCopress);
+    prevConsecCopress.push_back(b_isCopress);
+    bool b_copressCountReached = (std::accumulate(prevConsecCopress.begin(), prevConsecCopress.end(), 0) >= c_nPrevCopress);
 
-    if (b_isCopress && !b_waitForRelease){
-        actionsArray_[activeJoint_][2]();  // Stop active joint
-        // Toggle active joint
-        activeJoint_ = 1 - activeJoint_;
+    if (b_copressCountReached && !b_waitForRelease){  // Toggle active joint
+        actionsArray_[activeJoint_][2]();  // Stop previously active joint
+        activeJoint_ = 1 - activeJoint_;   // Change to next active joint
         // Reset short-term memory
         std::fill(prevConsecCopress.begin(), prevConsecCopress.end(), 0);
         b_waitForRelease = true;
@@ -150,7 +150,11 @@ void DemoFDS::actionLoopPb()
         if (b_waitForRelease) {
             b_waitForRelease = (rightPbValue * leftPbValue != 1);  // Both pins at HIGH means both buttons released
         } else {
-            driveJoint(rightPbValue, leftPbValue, actionsArray_[activeJoint_]);
+            if (b_isCopress) {  // Do not put joint in motion if both buttons are pressed
+                actionsArray_[activeJoint_][2]();
+            } else {
+                driveJoint(rightPbValue, leftPbValue, actionsArray_[activeJoint_]);
+            } 
         }
     }
 }

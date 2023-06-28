@@ -44,7 +44,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
         comRes = i2c_smbus_write_byte_data(i2cPort_, 0x07, 0x00);
         if (comRes < 0) {
             printf("BNO - Failed to set page. Previous value: %u\n", regRead);
-            /*return false;*/ }
+            return false; }
     }
 
     // READ ID - Registers spanning the 0x00 - 0x06 range
@@ -63,7 +63,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
         comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3D, restModeReg);  // Preserve other four bits
         if (comRes < 0) {
             std::cout << "BNO - Failed to switch to config mode" << std::endl;
-            /*return false;*/ }
+            return false; }
         // Switching to config mode takes 25ms
         std::this_thread::sleep_for(std::chrono::milliseconds(25));
     }
@@ -85,7 +85,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
     }
     if (!isAxesConfigOk) {
         std::cout << "BNO - Failed to set axes mapping" << std::endl;
-        /*return false;*/ }
+        return false; }
 
     // SET AXES SIGNS - Register at 0x42
     regRead = i2c_smbus_read_byte_data(i2cPort_, 0x42);
@@ -103,7 +103,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
     }
     if (!isAxesConfigOk) {
         std::cout << "BNO - Failed to set axes signs" << std::endl;
-        /*return false;*/ }
+        return false; }
 
     // SET CLOCK - Register at 0x3F
     if (useExternalClock)
@@ -113,7 +113,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
         comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3F, regWrite);
         if (comRes < 0) {
             std::cout << "BNO - Failed to set clock" << std::endl;
-            /*return false;*/ }
+            return false; }
         // External clock configuration takes at least 600ms
         std::this_thread::sleep_for(std::chrono::milliseconds(600));
         // After this delay, periodically read status bit until it is cleared
@@ -129,7 +129,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
         regRead = i2c_smbus_read_byte_data(i2cPort_, 0x3F);
         if ((regRead & 0x80) >> 7 != 1) {  // Check most significant bit only
             std::cout << "BNO - Failed to configure clock" << std::endl;
-            /*return false;*/ }
+            return false; }
     }
 
     // CHANGE MODE - Register at 0x3D
@@ -138,7 +138,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
     comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3D, regWrite);
     if (comRes < 0) {
         std::cout << "BNO - Failed to switch to IMU mode" << std::endl;
-        /*return false;*/ }
+        return false; }
     // Switching from config mode to IMU mode takes 600ms
     std::this_thread::sleep_for(std::chrono::milliseconds(600));
     // IMU mode performs sensor fusion on accelerometer and gyroscope outputs
@@ -170,7 +170,7 @@ bool BNO055::resetDevice(std::string args)
     int comRes = i2c_smbus_write_byte_data(i2cPort_, 0x3F, regWrite);
     if (comRes < 0) {
         std::cout << "BNO - Failed to trigger system reset" << std::endl;
-        /*return false;*/ }
+        return false; }
 
     std::this_thread::sleep_for(std::chrono::milliseconds(700));
 
