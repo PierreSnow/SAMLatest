@@ -9,8 +9,8 @@
 Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Cybathlon", 0.04)
     , robot_(robot)
-    , lambdaW_("lambda wrist", BaseParam::ReadWrite, this, 3) 
-    , thresholdW_("threshold wrist", BaseParam::ReadWrite, this, 5.)
+    , lambdaW_("lambda wrist", BaseParam::ReadWrite, this, 4) 
+    , thresholdW_("threshold wrist", BaseParam::ReadWrite, this, 3.)
 {
     if (!check_ptr(robot_->joints.elbow_flexion, robot_->joints.wrist_pronation, robot_->joints.hand_taska)) {
         throw std::runtime_error("Cybathlon prototype is missing components");
@@ -205,21 +205,22 @@ void Cybathlon::loop(double dt, clock::time_point time)
     // EMG-based
     } else {
         if (b_isWristCccActive) {  // Toggle mode
+            robot_->joints.wrist_pronation->forward(0);  // Stop wrist
             robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
             b_isWristCccActive = false;
-            changeGripPattern(robot_->joints.hand_taska->getGripPattern());
+            // changeGripPattern(robot_->joints.hand_taska->getGripPattern());  // Open in full and update LEDs
         }
         if (emgValues_[5] > c_emgTh[5] &&  // EMG5 activation
             emgValues_[2] < emgValues_[5] &&
             emgValues_[3] < emgValues_[5] + 500 &&
             emgValues_[4] < emgValues_[5] && !b_isElbowMoving) {
-            robot_->joints.wrist_pronation->forward(110);  // 110 / 1.27 ~ 87°/s
+            robot_->joints.wrist_pronation->forward(127);  // ~ 100°/s
             b_isWristMoving = true;
         } else if (emgValues_[3] > c_emgTh[3] &&  // EMG3 activation
             emgValues_[2] < emgValues_[3] &&
             emgValues_[4] < emgValues_[3] &&
             emgValues_[5] < emgValues_[3] - 500 && !b_isElbowMoving) {
-            robot_->joints.wrist_pronation->backward(110);
+            robot_->joints.wrist_pronation->backward(127);
             b_isWristMoving = true;
         } else if (b_isWristMoving) {
             robot_->joints.wrist_pronation->forward(0);
