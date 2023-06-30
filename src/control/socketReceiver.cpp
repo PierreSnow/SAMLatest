@@ -69,7 +69,7 @@ void SocketReceiver::handleCommand(int cmd)
     static int prevCmd = 60;
 
     bool stopPrevCmd = false;
-    std::vector<TaskaHand::FINGER> vecFingers;
+    bool excludeThumbLater = false;
     std::set<TaskaHand::FINGER> fingersDiff;
 
     // Corresponding motion type is given by second digit
@@ -77,14 +77,57 @@ void SocketReceiver::handleCommand(int cmd)
 
     if (prevCmd != cmd) {  // Update motor behavior only when a change of commands occurs
         switch (cmdMotion) {
-        case 0: case 1: case 2:  // Grip motion (3 types)
-            moveFingerSet(c_grips[cmdMotion], cmd % 2, 70);
-            if (cmdMotion == 2) {
-                moveFingerSet(fingersDiff, true, 100);  // Close as fast as possible
-                robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 255, 100);
-            } else {
-                robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 0, 100);
+        case 0: case 1:  // Pure grip motion (2 types)
+            // If applicable, compute difference in finger sets to identify the ones to stop
+            if (prevCmdMotion < 3) {
+                std::vector<TaskaHand::FINGER> vecFingers;
+                std::set_difference(c_grips[prevCmdMotion].begin(), c_grips[prevCmdMotion].end(),
+                                    c_grips[cmdMotion].begin(), c_grips[cmdMotion].end(),
+                                    std::inserter(vecFingers, vecFingers.begin()));
+                fingersDiff = std::set<TaskaHand::FINGER>(vecFingers.begin(), vecFingers.end());
             }
+            // Prepare thumb
+            if (prevCmdMotion == 2 && cmdMotion == 0) {
+                robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB, 190, 100);
+                std::this_thread::sleep_for(std::chrono::milliseconds(150));
+                excludeThumbLater = true;
+            } else if (prevCmdMotion == 2 && cmdMotion == 1) {
+                robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB, 160, 100);
+                std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+                robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 10, 100);
+                excludeThumbLater = cmd == 10;  // Only exclude thumb if closing pincer grip
+            } else if (prevCmdMotion == 0 && cmdMotion == 1) {
+                robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB, 100, 100);
+                std::this_thread::sleep_for(std::chrono::milliseconds(500));
+                robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::INDEX_FINGER, 0, 100);
+                std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+                robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 10, 100);
+                robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB, 160, 100);
+                excludeThumbLater = cmd == 10;  // Only exclude thumb if closing pincer grip
+            } else if (prevCmdMotion == 1 && cmdMotion == 0) {
+                robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::INDEX_FINGER, 100, 100);
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+                robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB, 100, 100);
+                std::this_thread::sleep_for(std::chrono::milliseconds(450));
+                robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 10, 100);
+            } else {
+                robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 10, 100);
+            }
+            // Move fingers involved in grip
+            moveFingerSet(c_grips[cmdMotion], cmd % 2, 70, excludeThumbLater);
+            // If previous command was a different grip or not grip-related
+            stopPrevCmd = prevCmdMotion != cmdMotion;
+            break;
+        case 2:  // Pointer grip motion
+            // Prepare thumb rotator
+            robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB, 0, 100);
+            std::this_thread::sleep_for(std::chrono::milliseconds(300));
+            robot_->joints.hand_taska->moveOneFinger(TaskaHand::FINGER::THUMB_ROTATOR, 255, 100);
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            // Close other fingers as fast as possible
+            moveFingerSet(c_oppositePointerGrip, false, 100);
+            // Fully open finger
+            moveFingerSet(c_grips[2], cmd % 2, 70);
             // If previous command was a different grip or not grip-related
             stopPrevCmd = prevCmdMotion != cmdMotion;
             break;
@@ -115,11 +158,6 @@ void SocketReceiver::handleCommand(int cmd)
         switch (prevCmdMotion) {
         case 0: case 1: case 2:   // If some fingers were previously moving
             if (cmdMotion < 3) {  // and some have just been put in motion
-                // Compute the difference in finger sets to identify the ones to stop
-                std::set_difference(c_grips[prevCmdMotion].begin(), c_grips[prevCmdMotion].end(),
-                                    c_grips[cmdMotion].begin(), c_grips[cmdMotion].end(),
-                                    std::inserter(vecFingers, vecFingers.begin()));
-                fingersDiff = std::set<TaskaHand::FINGER>(vecFingers.begin(), vecFingers.end());
                 if (fingersDiff.size() > 0 && cmd != 21) {
                     moveFingerSet(fingersDiff, true, 0);  // Stop
                 }
@@ -134,6 +172,14 @@ void SocketReceiver::handleCommand(int cmd)
         default:
             break;
         }
+
+        switch (cmdMotion) {
+        case 3:
+            resetFingerPositions();
+            break;
+        default:
+            break;
+        }
     }
 
     prevCmdMotion = cmdMotion;
@@ -144,11 +190,12 @@ void SocketReceiver::handleCommand(int cmd)
     }
 }
 
-void SocketReceiver::moveFingerSet(std::set<TaskaHand::FINGER> fingers, bool open, uint8_t speed)
+void SocketReceiver::moveFingerSet(std::set<TaskaHand::FINGER> fingers, bool open, uint8_t speed, bool excludeThumb)
 {
     std::set<TaskaHand::FINGER>::iterator it;
     for (it = fingers.begin(); it != fingers.end(); it++) {
-        robot_->joints.hand_taska->moveOneFinger(*it, open ? 0 : 255, speed);
+        if (*it != TaskaHand::FINGER::THUMB || !excludeThumb)
+            robot_->joints.hand_taska->moveOneFinger(*it, open ? 0 : 255, speed);
     }
 }
 

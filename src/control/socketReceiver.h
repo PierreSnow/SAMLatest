@@ -25,6 +25,7 @@ public:
     ~SocketReceiver() override;
 
 private:
+    //static inline const std::map<int, string>
     static inline const std::set<TaskaHand::FINGER>
     c_fistGrip = {TaskaHand::FINGER::INDEX_FINGER,
                  TaskaHand::FINGER::MIDDLE_FINGER,
@@ -36,6 +37,11 @@ private:
                     TaskaHand::FINGER::THUMB};
     static inline const std::set<TaskaHand::FINGER>
     c_pointerGrip = {TaskaHand::FINGER::INDEX_FINGER};
+    static inline const std::set<TaskaHand::FINGER>
+    c_oppositePointerGrip = {TaskaHand::FINGER::MIDDLE_FINGER,
+                             TaskaHand::FINGER::RING_FINGER,
+                             TaskaHand::FINGER::LITTLE_FINGER,
+                             TaskaHand::FINGER::THUMB};
 
     static inline const std::array<std::set<TaskaHand::FINGER>, 3>
     c_grips = { c_fistGrip, c_pincerGrip, c_pointerGrip };
@@ -45,7 +51,7 @@ private:
     void cleanup() override;
 
     void handleCommand(int cmdAsInt);
-    void moveFingerSet(std::set<TaskaHand::FINGER> fingers, bool open, uint8_t speed=50);
+    void moveFingerSet(std::set<TaskaHand::FINGER> fingers, bool open, uint8_t speed=50, bool excludeThumb=false);
     void resetFingerPositions();
 
     Socket socket_;

@@ -131,7 +131,7 @@ void DemoFDS::actionLoopPb()
 
     // Read pin states and detect rising edge
     int leftPbValue = robot_->btn1, rightPbValue = robot_->btn2;
-    bool b_isCopress = (1 - rightPbValue) * (1 - leftPbValue);
+    bool b_isCopress = (1 - rightPbValue) && (1 - leftPbValue);
     // Update copress detection
     prevConsecCopress.pop_front();  // Remove oldest element
     prevConsecCopress.push_back(b_isCopress);
