@@ -86,12 +86,12 @@ void ManipCCCvsMYO::loop(double dt, clock::time_point time)
 {
     if (chooseControl_ == 0)
     {
-        actionLoopMyo();
+        actionLoopMyo(time);
     }
 
     else if (chooseControl_ == 1)
     {
-        actionLoopCCC();
+        actionLoopCCC(time);
     }
 
     else // Not supposed to happen
@@ -101,7 +101,7 @@ void ManipCCCvsMYO::loop(double dt, clock::time_point time)
 
 }
 
-void ManipCCCvsMYO::actionLoopCCC()
+void ManipCCCvsMYO::actionLoopCCC(clock::time_point time)
 {
     if(chooseControl_ == 1) // Small verification
     {
@@ -128,7 +128,7 @@ void ManipCCCvsMYO::actionLoopCCC()
 
 }
 
-void ManipCCCvsMYO::actionLoopMyo()
+void ManipCCCvsMYO::actionLoopMyo(clock::time_point time)
 {
     if(chooseControl_ == 0)
     {

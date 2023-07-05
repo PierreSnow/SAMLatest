@@ -27,8 +27,8 @@ class ManipCCCvsMYO : public ThreadedLoop{
         void switchStrategy();
         void showStrategy();
 
-        void actionLoopCCC();
-        void actionLoopMyo();
+        void actionLoopCCC(clock::time_point time);
+        void actionLoopMyo(clock::time_point time);
         void driveJoint(int rightValue, int leftValue, int topValue, int bottomValue);
         bool buttonCallCheck(int rightValue, int leftValue, int topValue, int bottomValue);
 
