@@ -4,6 +4,7 @@
 #include "control/algo/lawimu2dof.h"
 #include "utils/threaded_loop.h"
 #include <array>
+#include <fstream>
 
 class ManipCCCvsMYO : public ThreadedLoop{
     public :
@@ -19,6 +20,7 @@ class ManipCCCvsMYO : public ThreadedLoop{
         void tareImu();
 
         bool setup() override;
+        void setupLog();
         void loop(double dt, clock::time_point time) override;
         void cleanup() override;
 
@@ -48,4 +50,7 @@ class ManipCCCvsMYO : public ThreadedLoop{
 
         // Choice of the control strategy
         int chooseControl_ = 0; // Choose 0 for myo-like strategy and 1 for CCC mode
+
+        // Creating logs
+        std::ofstream file_;
 };

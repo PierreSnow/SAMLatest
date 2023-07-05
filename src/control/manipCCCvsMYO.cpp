@@ -1,5 +1,6 @@
 #include "manipCCCvsMYO.h"
 #include "utils/check_ptr.h"
+#include <filesystem>
 
 ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedLoop("Manip CCC vs Myo", 0.01),
                                                                         robot_(robot)
@@ -58,6 +59,16 @@ bool ManipCCCvsMYO::setup()
     // Show the strategy control which is about to be used
     showStrategy();
 
+    // Setup data in .txt file
+    setupLog();
+
+    // Check if the file has been successfully created
+    if (!file_.good())
+    {
+        std::cout << "Failed to create log" << std::endl;
+        return false;
+    }
+
     std::cout<< "Setup done" << std::endl;
     return true;
 }
@@ -68,6 +79,7 @@ void ManipCCCvsMYO::cleanup()
     std::cout << "Launch Cleanup function" << std::endl;
     robot_->joints.wrist_pronation->forward(0);
     robot_->joints.wrist_flexion->forward(0);
+    file_->close();
 }
 
 void ManipCCCvsMYO::loop(double dt, clock::time_point time)
@@ -245,4 +257,21 @@ void ManipCCCvsMYO::switchStrategy()
 void ManipCCCvsMYO::showStrategy()
 {
     std::cout << "Current strategy is :" << (chooseControl_ ? "CCC mode" : "Myo-like control mode") << std::endl;
+}
+
+void ManipCCCvsMYO::setupLog()
+{
+    std::string filename("CCCvsMYO_logs");
+    std::string extension(".txt");
+    std::string suffix, path;
+
+    int cntfile_ = 0;
+    do
+    {
+        ++cntfile_;
+        suffix = "_" + std::to_string(cntfile_);
+        path = filename + suffix + extension;
+    }
+    while (std::filesystem::exists(path));
+    file_ = std::ofstream(path);
 }
