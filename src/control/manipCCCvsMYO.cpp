@@ -132,12 +132,29 @@ void ManipCCCvsMYO::actionLoopMyo(clock::time_point time)
 {
     if(chooseControl_ == 0)
     {
+        double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time-startTime_).count();
         int leftPbValue = robot_->btn1;
         int rightPbValue = robot_->btn2;
         int topPbValue = robot_->btn3;
         int bottomPbValue = btn4;
 
         driveJoint(rightPbValue,leftPbValue,topPbValue,bottomPbValue);
+
+        //=============== Filling log file ====================
+        logsFile_ <<timeWithDelta;
+        logsFile_ << "\t" << leftPbValue << "\t" << rightPbValue << "\t" << topPbValue << "\t" << bottomPbValue ;
+
+        // Get data from encoder
+        double currPronoSupPos = robot_-> joints.wrist_pronation->read_encoder_position()/c_encoderPronoSupGain;
+        double currFlexExtPos = robot_-> joints.wrist_flexion->read_encoder_position()/c_encoderFlexExtGain;
+        double currPronoSupVel = robot_-> joints.wrist_pronation->read_encoder_speed()/c_encoderPronoSupGain;
+        double currFlexExtVel = robot_-> joints.wrist_flexion->read_encoder_speed()/c_encoderFlexExtGain;
+
+        logsFile_ << "\t" << currPronoSupPos << "\t" << currFlexExtPos ;
+        logsFile_ << "\t" << currPronoSupVel << "\t" << currFlexExtVel;
+        logsFile_ << std::endl;
+
+
     }
     else
     {
