@@ -79,7 +79,7 @@ void ManipCCCvsMYO::cleanup()
     std::cout << "Launch Cleanup function" << std::endl;
     robot_->joints.wrist_pronation->forward(0);
     robot_->joints.wrist_flexion->forward(0);
-    file_->close();
+    file_.close();
 }
 
 void ManipCCCvsMYO::loop(double dt, clock::time_point time)
