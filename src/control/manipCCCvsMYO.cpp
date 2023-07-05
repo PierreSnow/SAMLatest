@@ -105,12 +105,18 @@ void ManipCCCvsMYO::actionLoopCCC(clock::time_point time)
 {
     if(chooseControl_ == 1) // Small verification
     {
+        double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time-startTime_).count();
 
         // Read current forearm orientation from IMU
         getQuatFromImu();
 
-        // Compute angular velocities to compensate IMU orientation
+        // Read encoder data
         double currPronoSupPos = robot_-> joints.wrist_pronation->read_encoder_position()/c_encoderPronoSupGain;
+        double currFlexExtPos = robot_-> joints.wrist_flexion->read_encoder_position()/c_encoderFlexExtGain;
+        double currPronoSupVel = robot_-> joints.wrist_pronation->read_encoder_speed()/c_encoderPronoSupGain;
+        double currFlexExtVel = robot_-> joints.wrist_flexion->read_encoder_speed()/c_encoderFlexExtGain;
+
+        // Compute angular velocities to compensate IMU orientation
         lawImu_.computeJointAngles(quatRecord_);
         lawImu_.computeJointVelocities(currPronoSupPos);
 
@@ -120,6 +126,13 @@ void ManipCCCvsMYO::actionLoopCCC(clock::time_point time)
         // operate wrist movements
         robot_->joints.wrist_pronation->set_velocity_safe(pronoSupVel);
         robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
+
+        //=============== Filling log file ====================
+        logsFile_ <<timeWithDelta;
+        logsFile_ << "\t" << currPronoSupPos << "\t" << currFlexExtPos;
+        logsFile_ << "\t" << currPronoSupVel << "\t" << currFlexExtVel;
+        logsFile_ << "\t" << pronoSupVel << "\t" << flexVel;
+        logsFile_ << std::endl;
     }
     else // Not supposed to happen
     {
@@ -150,7 +163,7 @@ void ManipCCCvsMYO::actionLoopMyo(clock::time_point time)
         double currPronoSupVel = robot_-> joints.wrist_pronation->read_encoder_speed()/c_encoderPronoSupGain;
         double currFlexExtVel = robot_-> joints.wrist_flexion->read_encoder_speed()/c_encoderFlexExtGain;
 
-        logsFile_ << "\t" << currPronoSupPos << "\t" << currFlexExtPos ;
+        logsFile_ << "\t" << currPronoSupPos << "\t" << currFlexExtPos;
         logsFile_ << "\t" << currPronoSupVel << "\t" << currFlexExtVel;
         logsFile_ << std::endl;
 
