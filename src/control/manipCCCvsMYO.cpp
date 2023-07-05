@@ -63,7 +63,7 @@ bool ManipCCCvsMYO::setup()
     setupLog();
 
     // Check if the file has been successfully created
-    if (!file_.good())
+    if (!logsFile_.good())
     {
         std::cout << "Failed to create log" << std::endl;
         return false;
@@ -261,7 +261,8 @@ void ManipCCCvsMYO::showStrategy()
 
 void ManipCCCvsMYO::setupLog()
 {
-    std::string filename("CCCvsMYO_logs");
+    std::string filenameMyo("MYO_logs");
+    std::string filenameCCC("CCC_logs");
     std::string extension(".txt");
     std::string suffix, path;
 
@@ -270,8 +271,11 @@ void ManipCCCvsMYO::setupLog()
     {
         ++cntfile_;
         suffix = "_" + std::to_string(cntfile_);
-        path = filename + suffix + extension;
+
+        path = (chooseControl_ ? filenameCCC : filenameMyo); // Choose right filename depending on the strategy
+        path = path + suffix + extension;
+
     }
     while (std::filesystem::exists(path));
-    file_ = std::ofstream(path);
+    logsFile_ = std::ofstream(path);
 }
