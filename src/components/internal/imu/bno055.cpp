@@ -84,7 +84,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
         nAttempts++;
     }
     if (!isAxesConfigOk) {
-        std::cout << "BNO - Failed to set axes mapping" << std::endl;
+        printf("BNO - Failed to set axes mapping. Previous value: %u\n", regRead & 0x3F);
         return false; }
 
     // SET AXES SIGNS - Register at 0x42
@@ -102,7 +102,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
         nAttempts++;
     }
     if (!isAxesConfigOk) {
-        std::cout << "BNO - Failed to set axes signs" << std::endl;
+        printf("BNO - Failed to set axes signs. Previous value: %u\n", regRead & 0x07);
         return false; }
 
     // SET CLOCK - Register at 0x3F

@@ -231,7 +231,7 @@ void SAManager::fill_menus()
     // misc_submenu->add_submenu_from_user(_recordData);
     // misc_submenu->add_submenu_from_user(_pb);
     // misc_submenu->add_submenu_from_user(_opti);
-    if (misc_submenu->getSize() > 0)
+    if (misc_submenu->getSize() > 1)  // Always contains at least "exit"
         _main_menu->add_item(misc_submenu);
 
     _main_menu->activate();

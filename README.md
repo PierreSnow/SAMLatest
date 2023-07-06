@@ -1,6 +1,8 @@
 # SAM
 
-## Architecture
+## Overview
+
+### Architecture
 
 The source code of SAM is organized following this architecture:
 
@@ -22,9 +24,33 @@ The source code of SAM is organized following this architecture:
 
 The files at the project's root include
 
-  * `meson.build` - Compilation instructions for Meson to build the project
   * `README.md` - The file that you are currently reading
-  * `S99sam` - Executable Bash script for autostarting SAM on robot startup, should be copied to remote `/etc/init.d/` folder
+  * `meson.build` - Compilation instructions for Meson to build the project
+  * `S99sam` - Executable Bash script to call SAM automatically on robot startup. Should be copied to remote `/etc/init.d/` folder.
+
+### Menus and sub-programs
+
+When starting SAM from an external device connected to the robot through SSH, the command-line interface relies on menus to navigate the program's features. These features take the form of sub-programs, of two different types. On one hand, control sub-programs are used to drive the robot according to a given control law, by running a callback on a loop. On another hand, component sub-programs are used to configure and debug the devices connected to the robot, by reading and writing parameters.
+
+Acting as the root of this CLI, the main menu appears on the terminal when the initialization phase is finished. It is filled with all the items that are (expected to be) available, depending on the components that were detected and properly loaded during the initialization phase. For example, the sub-program `Cybathlon` will not appear in the main menu if one of the corresponding prototype's actuators (elbow, wrist or Taska hand) is missing.
+
+It is worth noting that the program does not actually detect the component itself, but instead detects the presence of a corresponding interface: a RoboClaw board with the correct ID, a USB dongle, a DAC… For example, the main menu will include an item for the Taska hand **even if no prosthetic hand is plugged in**, as long as the corresponding Taska dongle is found in `/dev/` and DAC1 is available.
+
+### Main control sub-programs
+
+In order to keep the main menu reasonably tidy, only a small subset of the control sub-programs is shown at its root. They correspond to the control sub-programs that are still in use with our current prototypes:
+
+  * Cybathlon
+  * Demo for « Fête de la Science »
+  * Compensation Cancellation Control driving 1 or 2 DoF
+  * Socket-based interface with a hand posture classifier (Vaynee's experiment)
+  * Training box
+  * Read signals from ADC channels
+  * Read quaternion outputs from BNO055 sensor
+
+All the other control sub-programs, which are typically deprecated or not maintained anymore, are accessible through the dedicated sub-menu `misc`.
+
+
 
 ## Setting up the development environment
 

@@ -12,3 +12,6 @@ do
     cnt=$(expr $cnt + 1)
 done
 exit 0
+
+# Copy to remote with:
+# scp S99sam root@10.0.0.1:/etc/init.d"

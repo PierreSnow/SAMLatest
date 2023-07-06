@@ -21,11 +21,6 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
 
-    if (robot_->sensors.bnoImu) {
-        _menu->add_item("rbno", "Reset BNO", [this](std::string args) { robot_->sensors.bnoImu->resetDevice(args); });
-        _menu->add_item("sbno", "Calib status BNO", [this](std::string) { robot_->sensors.bnoImu->showCalibStatus(); });
-    }
-
     lawImu_.setParams(2., 5. * M_PI / 180.);
 
     wristActions_ = { [robot]() { robot->joints.wrist_pronation->backward(80); },  // Turn right (supination)
@@ -49,7 +44,7 @@ bool DemoFDS::setup()
 
     // Determine which mode will be active when loop starts
     int modeValue = robot_->btn3;
-    b_isImuMode_ = (modeValue == 1);
+    b_isImuMode_ = (modeValue == 1);  // CCC mode ON when switch is OPEN
     // Light LED strip accordingly
     robot_->user_feedback.leds->set(b_isImuMode_ ? c_imuModeColor : c_pbModeColor, 11);
     // Always start with wrist as active joint
