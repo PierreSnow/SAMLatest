@@ -29,28 +29,24 @@ subFigures[1].set_facecolor('#CCCCCC')
 subFigures[0].supxlabel('Time (ms)')
 subFigures[1].supxlabel('Time (ms)')
 
-## Defining contents for subfigures for prono-supination axis
+## Defining contents for subfigures for prono-supination and flexion-extension axis
 ax_pronosup = subFigures[0].subplots(2,1,sharex = 'all')
+ax_flexExt = subFigures[1].subplots(2,1,sharex = 'all')
 
-# Adding position
+# Adding positions
 ax_pronosup[0].plot(time,pronoSup_position,linewidth=1.5, color='b')
 ax_pronosup[0].set(ylabel = 'Position (rad)')
 ax_pronosup[0].grid()
+
+ax_flexExt[0].plot(time,flexExt_position,linewidth=1.5, color='g')
+ax_flexExt[0].set(ylabel = 'Position (rad)')
+ax_flexExt[0].grid()
 
 # Adding velocities
 ax_pronosup[1].plot(time,pronoSup_velocity,linewidth=1.5, color='b')
 ax_pronosup[1].set(ylabel = 'Velocity (rad/s)')
 ax_pronosup[1].grid()
 
-## Defining contents for subfigures for flexion-extension axis
-ax_flexExt = subFigures[1].subplots(2,1,sharex = 'all')
-
-# Adding positions
-ax_flexExt[0].plot(time,flexExt_position,linewidth=1.5, color='g')
-ax_flexExt[0].set(ylabel = 'Position (rad)')
-ax_flexExt[0].grid()
-
-# Adding velocities
 ax_flexExt[1].plot(time,flexExt_velocity,linewidth=1.5, color='g')
 ax_flexExt[1].set(ylabel = 'Velocity (rad/s)')
 ax_flexExt[1].grid()
