@@ -68,7 +68,7 @@
         "unordered_set": "cpp"
     },
     "mesonbuild.configureOnOpen": true,
-    "C_Cpp.default.compileCommands": "builddir/vscode_compile_commands.json",
+    "C_Cpp.default.compileCommands": "builddir/compile_commands.json",
     "cmake.configureOnOpen": false,
     "cmake.sourceDirectory": "/home/boladji/code/SAM/src/ux/mosquittopp"
 }
