@@ -4,51 +4,56 @@ matplotlib.use('TkAgg')
 import matplotlib.pyplot as plt
 
 logCCC = np.loadtxt("/home/boladji/code/SAM/src/Etude_logsBola/Logs_manipCCC/CCC_logs_2.txt",dtype=float, delimiter=None)
+logMYO = np.loadtxt("/home/boladji/code/SAM/src/Etude_logsBola/Logs_manipCCC/MYO_logs_2.txt",dtype=float, delimiter=None)
 
-#===================== Features extraction =====================
-time = logCCC[:,0]
-pronoSup_position,flexExt_position = logCCC[:,1],logCCC[:,2]
-pronoSup_velocity, flexExt_velocity = logCCC[:,3], logCCC[:,4]
+def showCCClogs(logCCC):
 
-#================= Plotting data =================
+    #===================== Features extraction =====================
+    time = logCCC[:,0]
+    pronoSup_position,flexExt_position = logCCC[:,1],logCCC[:,2]
+    pronoSup_velocity, flexExt_velocity = logCCC[:,3], logCCC[:,4]
 
-angularDataFigure = plt.figure()
-angularDataFigure.canvas.manager.set_window_title('Angular positions and velocities')
+    #================= Plotting data =================
 
-# Defining sub-figures for each axis
-subFigures = angularDataFigure.subfigures(1,2)
-subFigures[0].suptitle('Prono-supination axis')
-subFigures[1].suptitle('Flexion-Extension axis')
+    angularDataFigure = plt.figure()
+    angularDataFigure.canvas.manager.set_window_title('Angular positions and velocities')
 
-## Set common characteristics for all subfigures
-# Background color
-subFigures[0].set_facecolor('#CCCCCC')
-subFigures[1].set_facecolor('#CCCCCC')
+    # Defining sub-figures for each axis
+    subFigures = angularDataFigure.subfigures(1,2)
+    subFigures[0].suptitle('Prono-supination axis')
+    subFigures[1].suptitle('Flexion-Extension axis')
 
-# Label for x-axis
-subFigures[0].supxlabel('Time (ms)')
-subFigures[1].supxlabel('Time (ms)')
+    ## Set common characteristics for all subfigures
+    # Background color
+    subFigures[0].set_facecolor('#CCCCCC')
+    subFigures[1].set_facecolor('#CCCCCC')
 
-## Defining contents for subfigures for prono-supination and flexion-extension axis
-ax_pronosup = subFigures[0].subplots(2,1,sharex = 'all')
-ax_flexExt = subFigures[1].subplots(2,1,sharex = 'all')
+    # Label for x-axis
+    subFigures[0].supxlabel('Time (ms)')
+    subFigures[1].supxlabel('Time (ms)')
 
-# Adding positions
-ax_pronosup[0].plot(time,pronoSup_position,linewidth=1.5, color='b')
-ax_pronosup[0].set(ylabel = 'Position (rad)')
-ax_pronosup[0].grid()
+    ## Defining contents for subfigures for prono-supination and flexion-extension axis
+    ax_pronosup = subFigures[0].subplots(2,1,sharex = 'all')
+    ax_flexExt = subFigures[1].subplots(2,1,sharex = 'all')
 
-ax_flexExt[0].plot(time,flexExt_position,linewidth=1.5, color='g')
-ax_flexExt[0].set(ylabel = 'Position (rad)')
-ax_flexExt[0].grid()
+    # Adding positions
+    ax_pronosup[0].plot(time,pronoSup_position,linewidth=1.5, color='b')
+    ax_pronosup[0].set(ylabel = 'Position (rad)')
+    ax_pronosup[0].grid()
 
-# Adding velocities
-ax_pronosup[1].plot(time,pronoSup_velocity,linewidth=1.5, color='b')
-ax_pronosup[1].set(ylabel = 'Velocity (rad/s)')
-ax_pronosup[1].grid()
+    ax_flexExt[0].plot(time,flexExt_position,linewidth=1.5, color='g')
+    ax_flexExt[0].set(ylabel = 'Position (rad)')
+    ax_flexExt[0].grid()
 
-ax_flexExt[1].plot(time,flexExt_velocity,linewidth=1.5, color='g')
-ax_flexExt[1].set(ylabel = 'Velocity (rad/s)')
-ax_flexExt[1].grid()
+    # Adding velocities
+    ax_pronosup[1].plot(time,pronoSup_velocity,linewidth=1.5, color='b')
+    ax_pronosup[1].set(ylabel = 'Velocity (rad/s)')
+    ax_pronosup[1].grid()
 
-plt.show()
+    ax_flexExt[1].plot(time,flexExt_velocity,linewidth=1.5, color='g')
+    ax_flexExt[1].set(ylabel = 'Velocity (rad/s)')
+    ax_flexExt[1].grid()
+
+    plt.show()
+
+showCCClogs(logCCC)
