@@ -11,7 +11,8 @@ time = logCCC[:,0]
 pronoSup_position,flexExt_position = logCCC[:,1],logCCC[:,2]
 pronoSup_velocity, flexExt_velocity = logCCC[:,3], logCCC[:,4]
 
-figure, axes = plt.subplots(2,2,sharex='all',facecolor = 'gray')
+figure, axes = plt.subplots(2,2,sharex='all',facecolor = '#CCCCCC')
+figure.canvas.manager.set_window_title('Angular positions and velocities')
 axes[0,0].plot(time,pronoSup_position,linewidth=1.5, color='b')
 axes[0,0].set(xlabel = 'Time (ms)', ylabel = 'Prono-Supination (rad)', title = 'Prono-supination of the wrist')
 axes[0,0].grid()
