@@ -5,29 +5,54 @@ import matplotlib.pyplot as plt
 
 logCCC = np.loadtxt("/home/boladji/code/SAM/src/Etude_logsBola/Logs_manipCCC/CCC_logs_2.txt",dtype=float, delimiter=None)
 
-# Extraction of features
+#===================== Features extraction =====================
 time = logCCC[:,0]
-
 pronoSup_position,flexExt_position = logCCC[:,1],logCCC[:,2]
 pronoSup_velocity, flexExt_velocity = logCCC[:,3], logCCC[:,4]
 
-figure, axes = plt.subplots(2,2,sharex='all',facecolor = '#CCCCCC')
+#================= Plotting data =================
+
+figure = plt.figure()
 figure.canvas.manager.set_window_title('Angular positions and velocities')
-axes[0,0].plot(time,pronoSup_position,linewidth=1.5, color='b')
-axes[0,0].set(xlabel = 'Time (ms)', ylabel = 'Prono-Supination (rad)', title = 'Prono-supination of the wrist')
-axes[0,0].grid()
 
-axes[1,0].plot(time,pronoSup_velocity,linewidth=1.5, color='b')
-axes[1,0].set(xlabel = 'Time (ms)', ylabel = 'Prono-Supination velocity (rad/s)', title = 'Prono-supination velocity of the wrist')
-axes[1,0].grid()
+# Defining sub-figures for each axis
+subFigures = figure.subfigures(1,2)
+subFigures[0].suptitle('Prono-supination axis')
+subFigures[1].suptitle('Flexion-Extension axis')
 
-axes[0,1].plot(time,flexExt_position,linewidth=1.5, color='g')
-axes[0,1].set(xlabel = 'Time (ms)', ylabel = 'Flex-Extension (rad)', title = 'Flexion-Extension of the wrist')
-axes[0,1].grid()
+## Set common characteristics for all subfigures
+# Background color
+subFigures[0].set_facecolor('#CCCCCC')
+subFigures[1].set_facecolor('#CCCCCC')
 
-axes[1,1].plot(time,flexExt_velocity,linewidth=1.5, color='g')
-axes[1,1].set(xlabel = 'Time (ms)', ylabel = 'Flex-Extension vel (rad/s)', title = 'Flexion Extension velocity of the wrist')
-axes[1,1].grid()
+# Label for x-axis
+subFigures[0].supxlabel('Time (ms)')
+subFigures[1].supxlabel('Time (ms)')
 
+## Defining contents for subfigures for prono-supination axis
+ax_pronosup = subFigures[0].subplots(2,1,sharex = 'all')
+
+# Adding position
+ax_pronosup[0].plot(time,pronoSup_position,linewidth=1.5, color='b')
+ax_pronosup[0].set(ylabel = 'Position (rad)')
+ax_pronosup[0].grid()
+
+# Adding velocities
+ax_pronosup[1].plot(time,pronoSup_velocity,linewidth=1.5, color='b')
+ax_pronosup[1].set(ylabel = 'Velocity (rad/s)')
+ax_pronosup[1].grid()
+
+## Defining contents for subfigures for flexion-extension axis
+ax_flexExt = subFigures[1].subplots(2,1,sharex = 'all')
+
+# Adding positions
+ax_flexExt[0].plot(time,flexExt_position,linewidth=1.5, color='g')
+ax_flexExt[0].set(ylabel = 'Position (rad)')
+ax_flexExt[0].grid()
+
+# Adding velocities
+ax_flexExt[1].plot(time,flexExt_velocity,linewidth=1.5, color='g')
+ax_flexExt[1].set(ylabel = 'Velocity (rad/s)')
+ax_flexExt[1].grid()
 
 plt.show()
