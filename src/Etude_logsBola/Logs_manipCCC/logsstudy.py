@@ -12,11 +12,11 @@ pronoSup_velocity, flexExt_velocity = logCCC[:,3], logCCC[:,4]
 
 #================= Plotting data =================
 
-figure = plt.figure()
-figure.canvas.manager.set_window_title('Angular positions and velocities')
+angularDataFigure = plt.figure()
+angularDataFigure.canvas.manager.set_window_title('Angular positions and velocities')
 
 # Defining sub-figures for each axis
-subFigures = figure.subfigures(1,2)
+subFigures = angularDataFigure.subfigures(1,2)
 subFigures[0].suptitle('Prono-supination axis')
 subFigures[1].suptitle('Flexion-Extension axis')
 
