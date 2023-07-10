@@ -200,34 +200,34 @@ void ManipCCCvsMYO::driveJoint(int rightValue, int leftValue, int topValue, int 
         bool bottomPbRisingEdge = (bottomValue == 1 && prevBottomValue == 0);
 
         // Apply commands for Flexion Extension
-        if (rightPbFallingEdge)
+        if (topPbFallingEdge)
         {
             wristFlexExt_[0]();
             std::cout << "Begin extension" << std::endl;
         }
-        else if (leftPbFallingEdge)
+        else if (bottomPbFallingEdge)
         {
             wristFlexExt_[1]();
             std::cout << "Begin flexion" << std::endl;
         }
-        else if (rightPbRisingEdge || leftPbRisingEdge)
+        else if (topPbRisingEdge || bottomPbRisingEdge)
         {
             wristFlexExt_[2]();
             std::cout << "Stopping flex-ext movement" << std::endl;
         }
 
         // Apply commands for Prono-Supination
-        if (topPbFallingEdge)
+        if (rightPbFallingEdge)
         {
             wristPronoSup_[0]();
             std::cout << "Begin supination" << std::endl;
         }
-        else if (bottomPbFallingEdge)
+        else if (leftPbFallingEdge)
         {
             wristPronoSup_[1]();
             std::cout << "Begin pronation" << std::endl;
         }
-        else if (topPbRisingEdge || bottomPbRisingEdge)
+        else if (rightPbRisingEdge || leftPbRisingEdge)
         {
             wristPronoSup_[2]();
             std::cout << "Stopping prono-supination movement" << std::endl;
