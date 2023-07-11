@@ -21,7 +21,7 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
     _menu->add_item(robot_->joints.hand_rsl->menu());
 
     // Button 4
-    btn4 = (12, GPIO::DIR_INPUT, GPIO::PULL_UP);
+    btn4 = GPIO(12, GPIO::DIR_INPUT, GPIO::PULL_UP);
 
     // Possible movements
     wristPronoSup_ = { [robot]() { robot->joints.wrist_pronation->backward(30); },  // Turn right (supination)

@@ -26,6 +26,7 @@ class ManipCCCvsMYO : public ThreadedLoop{
 
         void switchStrategy();
         void showStrategy();
+        void showButtonState();
 
         void actionLoopCCC(clock::time_point time);
         void actionLoopMyo(clock::time_point time);
