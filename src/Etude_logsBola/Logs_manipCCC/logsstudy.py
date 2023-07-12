@@ -4,7 +4,7 @@ matplotlib.use('TkAgg')
 import matplotlib.pyplot as plt
 
 logCCC = np.loadtxt("/home/boladji/code/SAM/src/Etude_logsBola/Logs_manipCCC/CCC_logs_2.txt",dtype=float, delimiter=None)
-logMYO = np.loadtxt("/home/boladji/code/SAM/src/Etude_logsBola/Logs_manipCCC/MYO_logs_4.txt",dtype=float, delimiter=None)
+logMYO = np.loadtxt("/home/boladji/code/SAM/src/Etude_logsBola/Logs_manipCCC/MYO_logs_6.txt",dtype=float, delimiter=None)
 
 def showMYOlogs(logMYO):
 
