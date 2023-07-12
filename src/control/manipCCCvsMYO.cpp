@@ -103,14 +103,43 @@ void ManipCCCvsMYO::loop(double dt, clock::time_point time)
     //======== Filling log file ===========
     double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time-startTime_).count();
 
+    // Read encoder data
+    double currPronoSupPos = robot_-> joints.wrist_pronation->read_encoder_position()/c_encoderPronoSupGain;
+    double currFlexExtPos = robot_-> joints.wrist_flexion->read_encoder_position()/c_encoderFlexExtGain;
+    double currPronoSupVel = robot_-> joints.wrist_pronation->read_encoder_speed()/c_encoderPronoSupGain;
+    double currFlexExtVel = robot_-> joints.wrist_flexion->read_encoder_speed()/c_encoderFlexExtGain;
+
+    logsFile_ << timeWithDelta;
+    logsFile_ << "\t" << currPronoSupPos << "\t" << currFlexExtPos;
+    logsFile_ << "\t" << currPronoSupVel << "\t" << currFlexExtVel;
+
+    //==== Add data from OptiTrack system ====
+    robot_->sensors.optitrack->update();
+    optitrack_data_t optitrackData = robot_->sensors.optitrack->get_last_data();
+
+    // Read position and orientation
+    float posChest[3];
+    float quatChest[4];
+
+    posChest[0] = optitrackData.rigidBodies[0].x;    // Given in m
+    posChest[1] = optitrackData.rigidBodies[0].y;
+    posChest[2] = optitrackData.rigidBodies[0].z;
+    quatChest[0] = optitrackData.rigidBodies[0].qw;  // W coordinate first
+    quatChest[1] = optitrackData.rigidBodies[0].qx;
+    quatChest[2] = optitrackData.rigidBodies[0].qy;
+    quatChest[3] = optitrackData.rigidBodies[0].qz;
+
+    // Write it in log
+    logsFile_ << "\t" << posChest << "\t" << quatChest ;
+
     if (chooseControl_ == 0)
     {
-        actionLoopMyo(time);
+        actionLoopMyo();
     }
 
     else if (chooseControl_ == 1)
     {
-        actionLoopCCC(time);
+        actionLoopCCC();
     }
 
     else // Not supposed to happen
@@ -120,20 +149,15 @@ void ManipCCCvsMYO::loop(double dt, clock::time_point time)
 
 }
 
-void ManipCCCvsMYO::actionLoopCCC(clock::time_point time)
+void ManipCCCvsMYO::actionLoopCCC()
 {
     if(chooseControl_ == 1) // Small verification
     {
-        double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time-startTime_).count();
-
         // Read current forearm orientation from IMU
         getQuatFromImu();
 
         // Read encoder data
         double currPronoSupPos = robot_-> joints.wrist_pronation->read_encoder_position()/c_encoderPronoSupGain;
-        double currFlexExtPos = robot_-> joints.wrist_flexion->read_encoder_position()/c_encoderFlexExtGain;
-        double currPronoSupVel = robot_-> joints.wrist_pronation->read_encoder_speed()/c_encoderPronoSupGain;
-        double currFlexExtVel = robot_-> joints.wrist_flexion->read_encoder_speed()/c_encoderFlexExtGain;
 
         // Compute angular velocities to compensate IMU orientation
         lawImu_.computeJointAngles(quatRecord_);
@@ -147,10 +171,6 @@ void ManipCCCvsMYO::actionLoopCCC(clock::time_point time)
         robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
 
         //=============== Filling log file ====================
-        logsFile_ <<timeWithDelta;
-        logsFile_ << "\t" << currPronoSupPos << "\t" << currFlexExtPos;
-        logsFile_ << "\t" << currPronoSupVel << "\t" << currFlexExtVel;
-        logsFile_ << "\t" << pronoSupVel << "\t" << flexVel;
         logsFile_ << std::endl;
     }
     else // Not supposed to happen
@@ -160,11 +180,10 @@ void ManipCCCvsMYO::actionLoopCCC(clock::time_point time)
 
 }
 
-void ManipCCCvsMYO::actionLoopMyo(clock::time_point time)
+void ManipCCCvsMYO::actionLoopMyo()
 {
     if(chooseControl_ == 0)
     {
-        double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time-startTime_).count();
         int leftPbValue = robot_->btn1;
         int rightPbValue = robot_->btn2;
         int topPbValue = robot_->btn3;
@@ -173,20 +192,8 @@ void ManipCCCvsMYO::actionLoopMyo(clock::time_point time)
         driveJoint(rightPbValue,leftPbValue,topPbValue,bottomPbValue);
 
         //=============== Filling log file ====================
-        logsFile_ <<timeWithDelta;
         logsFile_ << "\t" << leftPbValue << "\t" << rightPbValue << "\t" << topPbValue << "\t" << bottomPbValue ;
-
-        // Get data from encoder
-        double currPronoSupPos = robot_-> joints.wrist_pronation->read_encoder_position()/c_encoderPronoSupGain;
-        double currFlexExtPos = robot_-> joints.wrist_flexion->read_encoder_position()/c_encoderFlexExtGain;
-        double currPronoSupVel = robot_-> joints.wrist_pronation->read_encoder_speed()/c_encoderPronoSupGain;
-        double currFlexExtVel = robot_-> joints.wrist_flexion->read_encoder_speed()/c_encoderFlexExtGain;
-
-        logsFile_ << "\t" << currPronoSupPos << "\t" << currFlexExtPos;
-        logsFile_ << "\t" << currPronoSupVel << "\t" << currFlexExtVel;
         logsFile_ << std::endl;
-
-
     }
     else
     {
