@@ -5,6 +5,7 @@
 #include "utils/threaded_loop.h"
 #include <array>
 #include <fstream>
+#include "utils/socket.h"
 
 class ManipCCCvsMYO : public ThreadedLoop{
     public :
@@ -54,4 +55,9 @@ class ManipCCCvsMYO : public ThreadedLoop{
 
         // Creating logs
         std::ofstream logsFile_;
+
+        // Elements for Optitrack
+        const int c_idRB = 3; // ID of the rigid body to track
+        Socket optiReceiver_; // Socket receiving data packets from Optitrack
+        bool useOptiTrack = false;
 };

@@ -6,8 +6,25 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
                                                                         robot_(robot)
 {
     // Check if all required components are present
-    if (!check_ptr(robot_->joints.wrist_pronation, robot_->joints.wrist_flexion, robot_->sensors.bnoImu)) {
-        throw std::runtime_error("Manip CCC is missing components");
+    if(useOptiTrack)
+    {
+        if (!check_ptr(robot_->joints.wrist_pronation, robot_->joints.wrist_flexion, robot_->sensors.bnoImu, robot_-> sensors.optitrack))
+        {
+            throw std::runtime_error("Manip CCC is missing components");
+        }
+
+        // Bind receiving socket to address and port
+        if (!optiReceiver_.bind("0.0.0.0", 45454))
+        {
+            critical() << "Manip CCC: Failed to bind receiver";
+        }
+    }
+    else
+    {
+        if (!check_ptr(robot_->joints.wrist_pronation, robot_->joints.wrist_flexion, robot_->sensors.bnoImu))
+        {
+            throw std::runtime_error("Manip CCC is missing components");
+        }
     }
 
     // Initialisations
