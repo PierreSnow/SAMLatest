@@ -101,7 +101,7 @@ void ManipCCCvsMYO::cleanup()
 void ManipCCCvsMYO::loop(double dt, clock::time_point time)
 {
     //======== Filling log file ===========
-    double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time-startTime_).count();
+    uint64_t timeWithDelta = std::chrono::duration_cast<std::chrono::milliseconds>(time-startTime_).count();
 
     // Read encoder data
     double currPronoSupPos = robot_-> joints.wrist_pronation->read_encoder_position()/c_encoderPronoSupGain;
