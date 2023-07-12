@@ -100,6 +100,9 @@ void ManipCCCvsMYO::cleanup()
 
 void ManipCCCvsMYO::loop(double dt, clock::time_point time)
 {
+    //======== Filling log file ===========
+    double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time-startTime_).count();
+
     if (chooseControl_ == 0)
     {
         actionLoopMyo(time);
