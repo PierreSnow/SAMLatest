@@ -144,7 +144,7 @@ void ManipCCCvsMYO::actionLoopCCC()
         robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
 
         //=============== Filling log file ====================
-        logsFile_ << std::endl;
+        logsFile_ << pronoSupVel << flexVel << std::endl;
     }
     else // Not supposed to happen
     {
