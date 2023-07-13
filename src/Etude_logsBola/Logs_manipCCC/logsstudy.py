@@ -10,10 +10,10 @@ def showMYOlogs(logMYO):
 
     #================= Features extraction ==============================
     time = logMYO[:,0]
-    leftButton, rightButton = logMYO[:,1],logMYO[:,2]
-    topButton, bottomButton = logMYO[:,3],logMYO[:,4]
-    pronoSup_position,flexExt_position = logMYO[:,5],logMYO[:,6]
-    pronoSup_velocity, flexExt_velocity = logMYO[:,7], logMYO[:,8]
+    pronoSup_position,flexExt_position = logMYO[:,1],logMYO[:,2]
+    pronoSup_velocity, flexExt_velocity = logMYO[:,3], logMYO[:,4]
+    leftButton, rightButton = logMYO[:,5],logMYO[:,6]
+    topButton, bottomButton = logMYO[:,7],logMYO[:,8]
 
     # ================= Plotting Data ================================
 
@@ -84,6 +84,7 @@ def showCCClogs(logCCC):
     time = logCCC[:,0]
     pronoSup_position,flexExt_position = logCCC[:,1],logCCC[:,2]
     pronoSup_velocity, flexExt_velocity = logCCC[:,3], logCCC[:,4]
+    pronoSup_velocity_imu, flexExt_velocity_imu = logCCC[:,5],logCCC[:,6]
 
     #================= Plotting data =================
 
@@ -105,8 +106,8 @@ def showCCClogs(logCCC):
     subFigures[1].supxlabel('Time (ms)')
 
     ## Defining contents for subfigures for prono-supination and flexion-extension axis
-    ax_pronosup = subFigures[0].subplots(2,1,sharex = 'all')
-    ax_flexExt = subFigures[1].subplots(2,1,sharex = 'all')
+    ax_pronosup = subFigures[0].subplots(3,1,sharex = 'all')
+    ax_flexExt = subFigures[1].subplots(3,1,sharex = 'all')
 
     # Adding positions
     ax_pronosup[0].plot(time,pronoSup_position,linewidth=1.5, color='b')
@@ -125,6 +126,15 @@ def showCCClogs(logCCC):
     ax_flexExt[1].plot(time,flexExt_velocity,linewidth=1.5, color='g')
     ax_flexExt[1].set(ylabel = 'Velocity (rad/s)')
     ax_flexExt[1].grid()
+
+    # Adding velocities measured by imu
+    ax_pronosup[2].plot(time,pronoSup_velocity_imu,linewidth=1.5, color='b')
+    ax_pronosup[2].set(ylabel = 'Velocity from IMU (rad/s)')
+    ax_pronosup[2].grid()
+
+    ax_flexExt[2].plot(time,flexExt_velocity_imu,linewidth=1.5, color='g')
+    ax_flexExt[2].set(ylabel = 'Velocity from IMU (rad/s)')
+    ax_flexExt[2].grid()
 
     plt.show()
 
