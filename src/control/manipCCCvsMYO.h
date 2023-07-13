@@ -34,6 +34,9 @@ class ManipCCCvsMYO : public ThreadedLoop{
         void driveJoint(int rightValue, int leftValue, int topValue, int bottomValue);
         bool buttonCallCheck(int rightValue, int leftValue, int topValue, int bottomValue);
 
+        void writeGenericLogs(clock::time_point time);
+        void writeOptitrackLogs();
+
         std::shared_ptr<SAM::Components> robot_;
         clock::time_point startTime_;
 
