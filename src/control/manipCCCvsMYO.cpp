@@ -104,26 +104,7 @@ void ManipCCCvsMYO::loop(double dt, clock::time_point time)
     writeGenericLogs(time);
 
     //==== Add data from OptiTrack system ====
-    if(useOptiTrack)
-    {
-        robot_->sensors.optitrack->update();
-        optitrack_data_t optitrackData = robot_->sensors.optitrack->get_last_data();
-
-        // Read position and orientation
-        float posChest[3];
-        float quatChest[4];
-
-        posChest[0] = optitrackData.rigidBodies[0].x;    // Given in m
-        posChest[1] = optitrackData.rigidBodies[0].y;
-        posChest[2] = optitrackData.rigidBodies[0].z;
-        quatChest[0] = optitrackData.rigidBodies[0].qw;  // W coordinate first
-        quatChest[1] = optitrackData.rigidBodies[0].qx;
-        quatChest[2] = optitrackData.rigidBodies[0].qy;
-        quatChest[3] = optitrackData.rigidBodies[0].qz;
-
-        // Write it in log
-        logsFile_ << "\t" << posChest << "\t" << quatChest ;
-    }
+    writeOptitrackLogs();
 
     if (chooseControl_ == 0)
     {
@@ -342,4 +323,29 @@ void ManipCCCvsMYO::writeGenericLogs(clock::time_point time)
     logsFile_ << timeWithDelta;
     logsFile_ << "\t" << currPronoSupPos << "\t" << currFlexExtPos;
     logsFile_ << "\t" << currPronoSupVel << "\t" << currFlexExtVel;
+}
+
+void ManipCCCvsMYO::writeOptitrackLogs()
+{
+    if(useOptiTrack)
+    {
+        robot_->sensors.optitrack->update();
+        optitrack_data_t optitrackData = robot_->sensors.optitrack->get_last_data();
+
+        // Read position and orientation
+        float posChest[3];
+        float quatChest[4];
+
+        posChest[0] = optitrackData.rigidBodies[0].x;    // Given in m
+        posChest[1] = optitrackData.rigidBodies[0].y;
+        posChest[2] = optitrackData.rigidBodies[0].z;
+        quatChest[0] = optitrackData.rigidBodies[0].qw;  // W coordinate first
+        quatChest[1] = optitrackData.rigidBodies[0].qx;
+        quatChest[2] = optitrackData.rigidBodies[0].qy;
+        quatChest[3] = optitrackData.rigidBodies[0].qz;
+
+        // Write it in log
+        //FIXME: Trouver la bonne façon de l'écrire
+        logsFile_ << "\t" << posChest << "\t" << quatChest ;
+    }
 }
