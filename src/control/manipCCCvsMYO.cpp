@@ -119,7 +119,8 @@ void ManipCCCvsMYO::loop(double dt, clock::time_point time)
     }
 
     // ==== Add data from OptiTrack system ====
-    writeOptitrackLogs();
+    if(useOptiTrack) {writeOptitrackLogs(); }
+
 }
 
 void ManipCCCvsMYO::actionLoopCCC()
@@ -144,7 +145,11 @@ void ManipCCCvsMYO::actionLoopCCC()
         robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
 
         //=============== Filling log file ====================
-        logsFile_ << pronoSupVel << flexVel << std::endl;
+        logsFile_ << pronoSupVel << flexVel;
+        if(!useOptiTrack) // We can end the line at this point
+        {
+            logsFile_ << std::endl;
+        }
     }
     else // Not supposed to happen
     {
@@ -166,7 +171,10 @@ void ManipCCCvsMYO::actionLoopMyo()
 
         //=============== Filling log file ====================
         logsFile_ << "\t" << leftPbValue << "\t" << rightPbValue << "\t" << topPbValue << "\t" << bottomPbValue ;
-        logsFile_ << std::endl;
+        if(!useOptiTrack) // We can end the line at this point
+        {
+            logsFile_ << std::endl;
+        }
     }
     else
     {
@@ -346,5 +354,6 @@ void ManipCCCvsMYO::writeOptitrackLogs()
         // Write it in log
         //FIXME: Trouver la bonne façon de l'écrire
         logsFile_ << "\t" << posChest << "\t" << quatChest ;
+        logsFile_ << std::endl;
     }
 }
