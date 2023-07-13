@@ -103,9 +103,6 @@ void ManipCCCvsMYO::loop(double dt, clock::time_point time)
     //======== Filling log file ===========
     writeGenericLogs(time);
 
-    //==== Add data from OptiTrack system ====
-    writeOptitrackLogs();
-
     if (chooseControl_ == 0)
     {
         actionLoopMyo();
@@ -121,6 +118,8 @@ void ManipCCCvsMYO::loop(double dt, clock::time_point time)
         std::invalid_argument("No control mode was selected");
     }
 
+    // ==== Add data from OptiTrack system ====
+    writeOptitrackLogs();
 }
 
 void ManipCCCvsMYO::actionLoopCCC()
