@@ -11,8 +11,8 @@ The source code of SAM is organized following this architecture:
   * `meson` - Meson configuration files (see Meson documentation). Should only be modified when setting up the development environment.
   * `src` - The source code itself: everything that is compilable
     * `components` - Software interfaces for all of the robot's components
-      * `external` - Components that are not fixed to the robot
-      * `internal` - Parts of the robot located inside the carter
+      * `external` - Components (mostly sensors) that are not fixed to the robot
+      * `internal` - Parts of the robotic limb and components located inside the plastic shell
     * `control` - Control sub-programs. All files at the root of this folder define classes that inherit from `ThreadedLoop`.
       * `algo` - Generic control laws.
     * `sam` - The core of the SAM program

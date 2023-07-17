@@ -271,8 +271,6 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
     static bool prevBtnPress = false;      // Short-term memory of button binary state (pressed or released)
     static int btnPressDuration = 0;       // Duration of current button press
 
-    // std::cout << currState << "\t" << currStateDuration << std::endl;
-
     if (b_isGripChanging) {  // Grip change phase ongoing
         // Hand is not responsive to buttons nor contractions during this phase
         if (gripChangeDuration < gripChangeTh) {

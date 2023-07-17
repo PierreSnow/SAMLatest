@@ -7,7 +7,7 @@
 #include <unistd.h>
 
 OptiListener::OptiListener()
-{   
+{
 }
 
 OptiListener::~OptiListener()
