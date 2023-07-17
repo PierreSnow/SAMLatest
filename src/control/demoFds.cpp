@@ -20,15 +20,16 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     _menu->set_description("Demo Fête de la Science");
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
+    _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "1"; handSpeed_ = std::stoi(arg); });
 
     lawImu_.setParams(2., 5. * M_PI / 180.);
 
-    wristActions_ = { [robot]() { robot->joints.wrist_pronation->backward(80); },  // Turn right (supination)
-                      [robot]() { robot->joints.wrist_pronation->forward(80); },   // Turn left (pronation)
-                      [robot]() { robot->joints.wrist_pronation->forward(0); } };  // Stop
-    handActions_ = { [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4); },  // Open
-                     [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4); },  // Close
-                     [robot]() { robot->joints.hand_rsl->makeContraction(RSLHand::STOP); } };             // Stop
+    wristActions_ = { [this]() { robot_->joints.wrist_pronation->backward(80); },  // Turn right (supination)
+                      [this]() { robot_->joints.wrist_pronation->forward(80); },   // Turn left (pronation)
+                      [this]() { robot_->joints.wrist_pronation->forward(0); } };  // Stop
+    handActions_ = { [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, handSpeed_); },  // Open
+                     [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, handSpeed_); },  // Close
+                     [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::STOP); } };             // Stop
     actionsArray_ = { wristActions_, handActions_ };
 }
 
@@ -122,12 +123,11 @@ void DemoFDS::actionLoopPb()
     // Short-term memory
     static std::list<int> prevConsecCopress(c_nPrevCopress);  // Store multiple previous copress states
     static bool b_waitForRelease = false;  // Signal to wait for both buttons to be released after copress
-    // Possible actions for currently active joint
 
     // Read pin states and detect rising edge
     int leftPbValue = robot_->btn1, rightPbValue = robot_->btn2;
-    bool b_isCopress = (1 - rightPbValue) && (1 - leftPbValue);
     // Update copress detection
+    bool b_isCopress = (1 - rightPbValue) && (1 - leftPbValue);
     prevConsecCopress.pop_front();  // Remove oldest element
     prevConsecCopress.push_back(b_isCopress);
     bool b_copressCountReached = (std::accumulate(prevConsecCopress.begin(), prevConsecCopress.end(), 0) >= c_nPrevCopress);
