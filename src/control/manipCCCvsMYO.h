@@ -54,7 +54,7 @@ class ManipCCCvsMYO : public ThreadedLoop{
         std::array<std::function<void(void)>, 3> wristPronoSup_; // Prono-supinationi of the wrist
 
         // Choice of the control strategy
-        int chooseControl_ = 0; // Choose 0 for myo-like strategy and 1 for CCC mode
+        int chooseControl_ = 1; // Choose 0 for myo-like strategy and 1 for CCC mode
 
         // Creating logs
         std::ofstream logsFile_;
