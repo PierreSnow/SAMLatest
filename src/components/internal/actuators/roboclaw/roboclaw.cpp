@@ -230,6 +230,7 @@ std::vector<std::byte> RC::RoboClaw::send(const Message& msg)
 
         if (elapsed_ms >= to) {
             _serial_port->release_ownership();
+            //FIXME: peut-être augmenter to ?
             throw std::runtime_error("Request timed out: " + msg.to_string());
         }
     }
