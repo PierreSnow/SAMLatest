@@ -345,16 +345,7 @@ void ManipCCCvsMYO::writeOptitrackLogs()
         float posRB[3];
         float quatRB[4];
 
-        posRB[0] = optitrackData.rigidBodies[0].x;    // Given in m
-        posRB[1] = optitrackData.rigidBodies[0].y;
-        posRB[2] = optitrackData.rigidBodies[0].z;
-        quatRB[0] = optitrackData.rigidBodies[0].qw;  // W coordinate first
-        quatRB[1] = optitrackData.rigidBodies[0].qx;
-        quatRB[2] = optitrackData.rigidBodies[0].qy;
-        quatRB[3] = optitrackData.rigidBodies[0].qz;
-
-        // Write it in log
-        //FIXME: Trouver la bonne façon de l'écrire
+        // Read data for each rigid body
         for(int iRigidBody = 0 ; iRigidBody < c_nbRigidBodies ; iRigidBody++)
         {
             posRB[0] = optitrackData.rigidBodies[c_idRigidBodies[iRigidBody]].x;    // Given in m
