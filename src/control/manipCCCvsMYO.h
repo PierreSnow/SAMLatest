@@ -37,6 +37,12 @@ class ManipCCCvsMYO : public ThreadedLoop{
         void writeGenericLogs(clock::time_point time);
         void writeOptitrackLogs();
 
+        void addNewPatient();
+        void initExperiment();
+        void startCCC();
+        void startMYO();
+        void setInitPose();
+
         std::shared_ptr<SAM::Components> robot_;
         clock::time_point startTime_;
 

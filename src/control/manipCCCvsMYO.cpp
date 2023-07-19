@@ -36,6 +36,11 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
     _menu->add_item("show", "Show current control strategy", [this](std::string) { this->showStrategy(); });
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
+    _menu->add_item("register", "Register New Patient", [this](std::string) {this->addNewPatient(); });
+    _menu->add_item("init", "Initialize experiment", [this](std::string) {this->initExperiment(); });
+    _menu->add_item("set", "Go back to initial pose", [this](std::string) {this->setInitPose(); });
+    _menu->add_item("ccc", "Start session with CCC mode", [this](std::string) {this->startCCC(); });
+    _menu->add_item("myo", "Start session with MYO mode", [this](std::string) {this->startMYO(); });
 
     // Button 4
     btn4 = GPIO(12, GPIO::DIR_INPUT, GPIO::PULL_UP);
