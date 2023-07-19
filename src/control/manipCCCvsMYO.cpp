@@ -121,6 +121,8 @@ void ManipCCCvsMYO::loop(double dt, clock::time_point time)
     // ==== Add data from OptiTrack system ====
     if(useOptiTrack) {writeOptitrackLogs(); }
 
+    // ==== end of the line ====
+    logsFile_ << std::endl;
 }
 
 void ManipCCCvsMYO::actionLoopCCC()
@@ -340,20 +342,32 @@ void ManipCCCvsMYO::writeOptitrackLogs()
         optitrack_data_t optitrackData = robot_->sensors.optitrack->get_last_data();
 
         // Read position and orientation
-        float posChest[3];
-        float quatChest[4];
+        float posRB[3];
+        float quatRB[4];
 
-        posChest[0] = optitrackData.rigidBodies[0].x;    // Given in m
-        posChest[1] = optitrackData.rigidBodies[0].y;
-        posChest[2] = optitrackData.rigidBodies[0].z;
-        quatChest[0] = optitrackData.rigidBodies[0].qw;  // W coordinate first
-        quatChest[1] = optitrackData.rigidBodies[0].qx;
-        quatChest[2] = optitrackData.rigidBodies[0].qy;
-        quatChest[3] = optitrackData.rigidBodies[0].qz;
+        posRB[0] = optitrackData.rigidBodies[0].x;    // Given in m
+        posRB[1] = optitrackData.rigidBodies[0].y;
+        posRB[2] = optitrackData.rigidBodies[0].z;
+        quatRB[0] = optitrackData.rigidBodies[0].qw;  // W coordinate first
+        quatRB[1] = optitrackData.rigidBodies[0].qx;
+        quatRB[2] = optitrackData.rigidBodies[0].qy;
+        quatRB[3] = optitrackData.rigidBodies[0].qz;
 
         // Write it in log
         //FIXME: Trouver la bonne façon de l'écrire
-        logsFile_ << "\t" << posChest << "\t" << quatChest ;
-        logsFile_ << std::endl;
+        for(int iRigidBody = 0 ; iRigidBody < c_nbRigidBodies ; iRigidBody++)
+        {
+            posRB[0] = optitrackData.rigidBodies[c_idRigidBodies[iRigidBody]].x;    // Given in m
+            posRB[1] = optitrackData.rigidBodies[c_idRigidBodies[iRigidBody]].y;
+            posRB[2] = optitrackData.rigidBodies[c_idRigidBodies[iRigidBody]].z;
+            quatRB[0] = optitrackData.rigidBodies[c_idRigidBodies[iRigidBody]].qw;  // W coordinate first
+            quatRB[1] = optitrackData.rigidBodies[c_idRigidBodies[iRigidBody]].qx;
+            quatRB[2] = optitrackData.rigidBodies[c_idRigidBodies[iRigidBody]].qy;
+            quatRB[3] = optitrackData.rigidBodies[c_idRigidBodies[iRigidBody]].qz;
+
+            // loG them into file
+            logsFile_ << "\t" << posRB[0] << "\t" << posRB[1] << "\t" << posRB[2];
+            logsFile_ << "\t" << quatRB[0] << "\t" << quatRB[1] << "\t" << quatRB[2] << "\t" << quatRB[3];
+        }
     }
 }
