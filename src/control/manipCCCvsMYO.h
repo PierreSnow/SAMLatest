@@ -38,7 +38,6 @@ class ManipCCCvsMYO : public ThreadedLoop{
         void writeOptitrackLogs();
 
         void addNewPatient();
-        void initExperiment();
         void startCCC();
         void startMYO();
         void setInitPose();
