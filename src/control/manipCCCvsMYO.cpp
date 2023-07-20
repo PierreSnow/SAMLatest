@@ -176,10 +176,7 @@ void ManipCCCvsMYO::actionLoopCCC()
 
         //=============== Filling log file ====================
         logsFile_ << pronoSupVel << flexVel;
-        if(!useOptiTrack) // We can end the line at this point
-        {
-            logsFile_ << std::endl;
-        }
+
     }
     else // Not supposed to happen
     {
@@ -201,10 +198,6 @@ void ManipCCCvsMYO::actionLoopMyo()
 
         //=============== Filling log file ====================
         logsFile_ << "\t" << leftPbValue << "\t" << rightPbValue << "\t" << topPbValue << "\t" << bottomPbValue ;
-        if(!useOptiTrack) // We can end the line at this point
-        {
-            logsFile_ << std::endl;
-        }
     }
     else
     {
