@@ -349,10 +349,10 @@ void ManipCCCvsMYO::addNewPatient()
     do
     {
         ++patientNumber_;
-        currentDirectory_ = "patient_" + std::to_string(patientNumber_);
+        logsDirectory_ = "patient_" + std::to_string(patientNumber_);
     }
-    while(std::filesystem::exists(currentDirectory_));
-    std::filesystem::create_directory(currentDirectory_);
+    while(std::filesystem::exists(logsDirectory_));
+    std::filesystem::create_directory(logsDirectory_);
     std::cout << "New patient successfully created" << std::endl;
 }
 
@@ -363,16 +363,16 @@ void ManipCCCvsMYO::showCurrentPatient()
 
 void ManipCCCvsMYO::setupLog()
 {
-    currentDirectory_ = "patient_" + std::to_string(patientNumber_);
+    logsDirectory_ = "patient_" + std::to_string(patientNumber_);
 
-    if(!std::filesystem::exists(currentDirectory_)) // We create the folder if it doesn't already exists
+    if(!std::filesystem::exists(logsDirectory_)) // We create the folder if it doesn't already exists
     {
-        std::filesystem::create_directory(currentDirectory_);
+        std::filesystem::create_directory(logsDirectory_);
         std::cout << "Folder for patient " << std::to_string(patientNumber_) << " created." << std::endl;
     }
 
     // Data for the name of the log to create
-    std::string location(currentDirectory_ + "/");
+    std::string location(logsDirectory_ + "/");
     std::string filenameMyo("MYO_logs");
     std::string filenameCCC("CCC_logs");
     std::string extension(".txt");

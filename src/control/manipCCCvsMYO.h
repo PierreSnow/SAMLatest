@@ -65,7 +65,7 @@ class ManipCCCvsMYO : public ThreadedLoop{
 
         // Creating logs
         std::ofstream logsFile_;
-        std::string currentDirectory_;
+        std::string logsDirectory_;
         int patientNumber_ = 0;
 
         // Elements for Optitrack
