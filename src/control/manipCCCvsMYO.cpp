@@ -79,7 +79,8 @@ bool ManipCCCvsMYO::setup()
 
     // Show the strategy control which is about to be used
     showStrategy();
-
+    //TODO: pour tester
+    addNewPatient();
     // Setup data in .txt file
     setupLog();
 
@@ -303,8 +304,20 @@ void ManipCCCvsMYO::showStrategy()
     std::cout << "Current strategy is :" << (chooseControl_ ? "CCC mode" : "Myo-like control mode") << std::endl;
 }
 
+void ManipCCCvsMYO::addNewPatient()
+{
+    do
+    {
+        ++patientNumber_;
+        currentDirectory_ = "patient_" + std::to_string(patientNumber_);
+    }
+    while(std::filesystem::exists(currentDirectory_));
+    std::filesystem::create_directory(currentDirectory_);
+}
+
 void ManipCCCvsMYO::setupLog()
 {
+    std::string location(currentDirectory_ + "/");
     std::string filenameMyo("MYO_logs");
     std::string filenameCCC("CCC_logs");
     std::string extension(".txt");
@@ -316,7 +329,8 @@ void ManipCCCvsMYO::setupLog()
         ++cntfile_;
         suffix = "_" + std::to_string(cntfile_);
 
-        path = (chooseControl_ ? filenameCCC : filenameMyo); // Choose right filename depending on the strategy
+        path = location;
+        path = path + (chooseControl_ ? filenameCCC : filenameMyo); // Choose right filename depending on the strategy
         path = path + suffix + extension;
 
     }
