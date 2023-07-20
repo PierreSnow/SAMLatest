@@ -36,7 +36,8 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
     _menu->add_item("show", "Show current control strategy", [this](std::string) { this->showStrategy(); });
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
-    _menu->add_item("register", "Register New Patient", [this](std::string) {this->addNewPatient(); });
+    _menu->add_item("register", "Register new patient", [this](std::string) {this->addNewPatient(); });
+    _menu->add_item("patient", "Show current patient", [this](std::string) {this->showCurrentPatient(); });
     _menu->add_item("init", "Initialize experiment", [this](std::string) {this->setup(); });
     _menu->add_item("set", "Go back to initial pose", [this](std::string) {this->setInitPose(); });
     _menu->add_item("ccc", "Start session with CCC mode", [this](std::string) {this->startCCC(); });
@@ -81,6 +82,9 @@ bool ManipCCCvsMYO::setup()
         // Set reference frame for IMU
         tareImu();
         startTime_ = clock::now();
+
+        // Show current patient
+        showCurrentPatient();
 
         // Show the strategy control which is about to be used
         showStrategy();
@@ -349,6 +353,12 @@ void ManipCCCvsMYO::addNewPatient()
     }
     while(std::filesystem::exists(currentDirectory_));
     std::filesystem::create_directory(currentDirectory_);
+    std::cout << "New patient successfully created" << std::endl;
+}
+
+void ManipCCCvsMYO::showCurrentPatient()
+{
+    std::cout << "Starting experiment with patient " << std::to_string(patientNumber_) << std::endl;
 }
 
 void ManipCCCvsMYO::setupLog()
