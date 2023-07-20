@@ -44,6 +44,7 @@ class ManipCCCvsMYO : public ThreadedLoop{
 
         std::shared_ptr<SAM::Components> robot_;
         clock::time_point startTime_;
+        bool setupDone = false;
 
         // IMU control
         Eigen::Quaterniond quatRecord_ ;

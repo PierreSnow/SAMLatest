@@ -62,38 +62,55 @@ ManipCCCvsMYO::~ManipCCCvsMYO()
 
 bool ManipCCCvsMYO::setup()
 {
-    // Set encoder positions
-    std::cout<< "Set encoder prono-supination position to zero... " ;
-    robot_->joints.wrist_pronation->set_encoder_position(0);
-    std::cout<< "OK" << std::endl;
-
-    // Calibrate IMU
-    std::cout << "Launch Calibration... " << std::endl;
-    robot_->joints.wrist_pronation->set_calibrated(true);
-    robot_->joints.wrist_flexion->calibrate();
-    robot_->joints.wrist_flexion->set_calibrated(true);
-    std::cout << "OK" << std::endl;
-
-    // Set reference frame for IMU
-    tareImu();
-    startTime_ = clock::now();
-
-    // Show the strategy control which is about to be used
-    showStrategy();
-    //TODO: pour tester
-    addNewPatient();
-    // Setup data in .txt file
-    setupLog();
-
-    // Check if the file has been successfully created
-    if (!logsFile_.good())
+    if(!setupDone)
     {
-        std::cout << "Failed to create log" << std::endl;
-        return false;
-    }
+        std::cout << "Initializing experiment" << std::endl;
 
-    std::cout<< "Setup done" << std::endl;
-    return true;
+        // Set encoder positions
+        std::cout<< "Set current encoder prono-supination position as zero... " ;
+        robot_->joints.wrist_pronation->set_encoder_position(0);
+        std::cout<< "OK" << std::endl;
+
+        // Calibrate IMU
+        std::cout << "Launch Flexor calibration... " << std::endl;
+        robot_->joints.wrist_pronation->set_calibrated(true);
+        robot_->joints.wrist_flexion->calibrate();
+        robot_->joints.wrist_flexion->set_calibrated(true);
+        std::cout << "OK" << std::endl;
+
+        // Set reference frame for IMU
+        tareImu();
+        startTime_ = clock::now();
+
+        // Show the strategy control which is about to be used
+        showStrategy();
+
+        // Setup data in .txt file
+        setupLog();
+
+        // Check if the file has been successfully created
+        if (!logsFile_.good())
+        {
+            std::cout << "Failed to create log" << std::endl;
+            return false;
+        }
+
+        std::cout<< "Setup done" << std::endl;
+        setupDone = true;
+        return true;
+    }
+    else // setup was already done before
+    {
+        std::cout << "Setup already done" << std::endl;
+        startTime_ = clock::now();
+
+        // Show the strategy control which is about to be used
+        showStrategy();
+
+        // Setup data in .txt file
+        setupLog();
+        return true;
+    }
 }
 
 void ManipCCCvsMYO::cleanup()
