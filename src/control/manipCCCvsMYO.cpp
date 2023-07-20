@@ -363,6 +363,15 @@ void ManipCCCvsMYO::showCurrentPatient()
 
 void ManipCCCvsMYO::setupLog()
 {
+    currentDirectory_ = "patient_" + std::to_string(patientNumber_);
+
+    if(!std::filesystem::exists(currentDirectory_)) // We create the folder if it doesn't already exists
+    {
+        std::filesystem::create_directory(currentDirectory_);
+        std::cout << "Folder for patient " << std::to_string(patientNumber_) << " created." << std::endl;
+    }
+
+    // Data for the name of the log to create
     std::string location(currentDirectory_ + "/");
     std::string filenameMyo("MYO_logs");
     std::string filenameCCC("CCC_logs");
@@ -370,7 +379,7 @@ void ManipCCCvsMYO::setupLog()
     std::string suffix, path;
 
     int cntfile_ = 0;
-    do
+    do // Create the first non existing file with respect to the name
     {
         ++cntfile_;
         suffix = "_" + std::to_string(cntfile_);
@@ -382,6 +391,7 @@ void ManipCCCvsMYO::setupLog()
     }
     while (std::filesystem::exists(path));
     logsFile_ = std::ofstream(path);
+
 }
 
 void ManipCCCvsMYO::writeGenericLogs(clock::time_point time)
