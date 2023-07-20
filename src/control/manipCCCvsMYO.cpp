@@ -63,7 +63,7 @@ ManipCCCvsMYO::~ManipCCCvsMYO()
 
 bool ManipCCCvsMYO::setup()
 {
-    if(!setupDone)
+    if(!setupDone_)
     {
         std::cout << "Initializing experiment" << std::endl;
 
@@ -100,7 +100,7 @@ bool ManipCCCvsMYO::setup()
         }
 
         std::cout<< "Setup done" << std::endl;
-        setupDone = true;
+        setupDone_ = true;
         return true;
     }
     else // setup was already done before
