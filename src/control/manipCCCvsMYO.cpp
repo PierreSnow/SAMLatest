@@ -71,6 +71,7 @@ bool ManipCCCvsMYO::setup()
     std::cout << "Launch Calibration... " << std::endl;
     robot_->joints.wrist_pronation->set_calibrated(true);
     robot_->joints.wrist_flexion->calibrate();
+    robot_->joints.wrist_flexion->set_calibrated(true);
     std::cout << "OK" << std::endl;
 
     // Set reference frame for IMU
