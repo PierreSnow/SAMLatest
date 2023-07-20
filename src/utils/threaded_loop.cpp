@@ -8,8 +8,7 @@ ThreadedLoop::ThreadedLoop(std::string name, double period_s)
     , _pref_cpu("pref_cpu", BaseParam::ReadWrite, this, DEFAULT_CPU_CORE)
     , _prio("prio", BaseParam::ReadWrite, this, DEFAULT_THREAD_PRIO)
 {
-    _menu->add_item("start", "Start loop", [this](std::string) { start(); });
-    _menu->add_item("stop", "Stop loop", [this](std::string) { stop_and_join(); });
+    _menu->add_item("s", "Stop loop", [this](std::string) { stop_and_join(); });
 }
 
 ThreadedLoop::~ThreadedLoop()

@@ -30,16 +30,11 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
     // Initialisations
     lawImu_.setParams(c_lambdaAngToVel_,c_angThreshold);
     _menu->set_code("cccvsmyo");
-    _menu->set_description("Manipulation pour comparer CCC avec commande myoélectrique");
-    _menu->add_item("tare", "Tare IMU", [this](std::string) { this->tareImu(); });
-    _menu->add_item("switch","Switch control mode", [this](std::string) { this->switchStrategy(); });
-    _menu->add_item("show", "Show current control strategy", [this](std::string) { this->showStrategy(); });
-    _menu->add_item(robot_->joints.wrist_pronation->menu());
-    _menu->add_item(robot_->joints.hand_rsl->menu());
+    _menu->set_description("Experiment to compare 2-dof CCC with 2-dof myo-like control");
     _menu->add_item("register", "Register new patient", [this](std::string) {this->addNewPatient(); });
     _menu->add_item("patient", "Show current patient", [this](std::string) {this->showCurrentPatient(); });
     _menu->add_item("exp", "Increase experiment counter", [this](std::string) {this->increaseExpCounter(); });
-    _menu->add_item("set", "Go back to initial pose", [this](std::string) {this->setInitPose(); });
+    _menu->add_item("i", "Go back to initial pose", [this](std::string) {this->setInitPose(); });
     _menu->add_item("ccc", "Start session with CCC mode", [this](std::string) {this->startCCC(); });
     _menu->add_item("myo", "Start session with MYO mode", [this](std::string) {this->startMYO(); });
 
