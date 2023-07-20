@@ -39,6 +39,7 @@ class ManipCCCvsMYO : public ThreadedLoop{
 
         void addNewPatient();
         void showCurrentPatient();
+        void increaseExpCounter();
         void startCCC();
         void startMYO();
         void setInitPose();

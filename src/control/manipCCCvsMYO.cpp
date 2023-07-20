@@ -38,7 +38,7 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
     _menu->add_item(robot_->joints.hand_rsl->menu());
     _menu->add_item("register", "Register new patient", [this](std::string) {this->addNewPatient(); });
     _menu->add_item("patient", "Show current patient", [this](std::string) {this->showCurrentPatient(); });
-    _menu->add_item("init", "Initialize experiment", [this](std::string) {this->setup(); });
+    _menu->add_item("exp", "Increase experiment counter", [this](std::string) {this->increaseExpCounter(); });
     _menu->add_item("set", "Go back to initial pose", [this](std::string) {this->setInitPose(); });
     _menu->add_item("ccc", "Start session with CCC mode", [this](std::string) {this->startCCC(); });
     _menu->add_item("myo", "Start session with MYO mode", [this](std::string) {this->startMYO(); });
@@ -361,6 +361,10 @@ void ManipCCCvsMYO::showCurrentPatient()
     std::cout << "Starting experiment with patient " << std::to_string(patientNumber_) << std::endl;
 }
 
+void ManipCCCvsMYO::increaseExpCounter()
+{
+    expCounter_++ ;
+}
 void ManipCCCvsMYO::setupLog()
 {
     logsDirectory_ = "patient_" + std::to_string(patientNumber_);
@@ -373,6 +377,8 @@ void ManipCCCvsMYO::setupLog()
 
     // Data for the name of the log to create
     std::string location(logsDirectory_ + "/");
+    std::string expNumber("EXP" + std::to_string(expCounter_) + "_");
+
     std::string filenameMyo("MYO_logs");
     std::string filenameCCC("CCC_logs");
     std::string extension(".txt");
@@ -384,7 +390,7 @@ void ManipCCCvsMYO::setupLog()
         ++cntfile_;
         suffix = "_" + std::to_string(cntfile_);
 
-        path = location;
+        path = location + expNumber;
         path = path + (chooseControl_ ? filenameCCC : filenameMyo); // Choose right filename depending on the strategy
         path = path + suffix + extension;
 
