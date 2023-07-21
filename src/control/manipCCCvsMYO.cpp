@@ -326,7 +326,7 @@ void ManipCCCvsMYO::startMYO()
     chooseControl_ = 0;
 
     // Add an audio feedback
-    robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+    robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
     start();
 }
 
