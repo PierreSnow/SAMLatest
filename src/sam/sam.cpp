@@ -107,7 +107,6 @@ Components::Components()
         btn1 = GPIO(5, GPIO::DIR_INPUT, GPIO::PULL_UP);
         btn2 = GPIO(6, GPIO::DIR_INPUT, GPIO::PULL_UP);
         btn3 = GPIO(13, GPIO::DIR_INPUT, GPIO::PULL_UP);
-        //TODO: Ajouter le btn4 avec ses caractéristiques
 
         user_feedback.buzzer = std::make_unique<Buzzer>(26);
         user_feedback.leds->setEpos(true);
