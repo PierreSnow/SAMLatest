@@ -96,6 +96,9 @@ bool ManipCCCvsMYO::setup()
 
         std::cout<< "Setup done" << std::endl;
         setupDone_ = true;
+
+        // audio feedback for beginning of control
+        robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
         return true;
     }
     else // setup was already done before
@@ -108,6 +111,9 @@ bool ManipCCCvsMYO::setup()
 
         // Setup data in .txt file
         setupLog();
+
+        // audio feedback for beginning of control
+        robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
         return true;
     }
 }
@@ -121,7 +127,7 @@ void ManipCCCvsMYO::cleanup()
     logsFile_.close();
 
     // Add an audio feedback
-    robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+    robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
 
     positionInitialized_ = false;
 }
@@ -326,7 +332,8 @@ void ManipCCCvsMYO::startCCC()
     if(!positionInitialized_) {setInitPose();}
 
     // Add an audio feedback
-    robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+    robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
+    std::this_thread::sleep_for(std::chrono::seconds(1));
     start();
 }
 
