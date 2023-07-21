@@ -184,8 +184,8 @@ void ManipCCCvsMYO::actionLoopMyo()
 {
     if(chooseControl_ == 0)
     {
-        int leftPbValue = robot_->btn1;
-        int rightPbValue = robot_->btn2;
+        int rightPbValue = robot_->btn1;
+        int leftPbValue = robot_->btn2;
         int topPbValue = robot_->btn3;
         int bottomPbValue = btn4;
 
