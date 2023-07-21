@@ -119,6 +119,9 @@ void ManipCCCvsMYO::cleanup()
     robot_->joints.wrist_pronation->forward(0);
     robot_->joints.wrist_flexion->forward(0);
     logsFile_.close();
+
+    // Add an audio feedback
+    robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
 }
 
 void ManipCCCvsMYO::loop(double dt, clock::time_point time)
@@ -312,12 +315,18 @@ void ManipCCCvsMYO::setInitPose()
 void ManipCCCvsMYO::startCCC()
 {
     chooseControl_ = 1;
+
+    // Add an audio feedback
+    robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
     start();
 }
 
 void ManipCCCvsMYO::startMYO()
 {
     chooseControl_ = 0;
+
+    // Add an audio feedback
+    robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
     start();
 }
 
@@ -353,6 +362,7 @@ void ManipCCCvsMYO::increaseExpCounter()
 {
     expCounter_++ ;
 }
+
 void ManipCCCvsMYO::setupLog()
 {
     logsDirectory_ = "patient_" + std::to_string(patientNumber_);
