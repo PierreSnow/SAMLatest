@@ -48,6 +48,7 @@ class ManipCCCvsMYO : public ThreadedLoop{
         clock::time_point startTime_;
         bool setupDone_ = false;
         int expCounter_ = 0; // counter for tracking experiments
+        bool positionInitialized_ = false;
 
         // IMU control
         Eigen::Quaterniond quatRecord_ ;

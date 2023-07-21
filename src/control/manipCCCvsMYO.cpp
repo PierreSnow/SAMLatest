@@ -122,6 +122,8 @@ void ManipCCCvsMYO::cleanup()
 
     // Add an audio feedback
     robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+
+    positionInitialized_ = false;
 }
 
 void ManipCCCvsMYO::loop(double dt, clock::time_point time)
@@ -308,13 +310,20 @@ void ManipCCCvsMYO::tareImu()
 
 void ManipCCCvsMYO::setInitPose()
 {
+    std::cout << "Set initial position" << std::endl;
+
     robot_->joints.wrist_flexion->move_to(0, 20, true);
     robot_->joints.wrist_pronation->move_to(0,20,true);
+
+    positionInitialized_ = true;
 }
 
 void ManipCCCvsMYO::startCCC()
 {
     chooseControl_ = 1;
+
+    // Set to initial pose if it wasn't done
+    if(!positionInitialized_) {setInitPose();}
 
     // Add an audio feedback
     robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
@@ -324,6 +333,9 @@ void ManipCCCvsMYO::startCCC()
 void ManipCCCvsMYO::startMYO()
 {
     chooseControl_ = 0;
+
+    // Set to initial pose if it wasn't done
+    if(!positionInitialized_) {setInitPose();}
 
     // Add an audio feedback
     robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
