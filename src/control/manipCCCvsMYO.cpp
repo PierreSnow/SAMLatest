@@ -31,8 +31,8 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
     lawImu_.setParams(c_lambdaAngToVel_,c_angThreshold);
     _menu->set_code("cccvsmyo");
     _menu->set_description("Experiment to compare 2-dof CCC with 2-dof myo-like control");
-    _menu->add_item("register", "Register new patient", [this](std::string) {this->addNewPatient(); });
-    _menu->add_item("patient", "Show current patient", [this](std::string) {this->showCurrentPatient(); });
+    _menu->add_item("reg", "Register new patient", [this](std::string) {this->addNewPatient(); });
+    _menu->add_item("pat", "Show current patient", [this](std::string) {this->showCurrentPatient(); });
     _menu->add_item("exp", "Increase experiment counter", [this](std::string) {this->increaseExpCounter(); });
     _menu->add_item("i", "Go back to initial pose", [this](std::string) {this->setInitPose(); });
     _menu->add_item("ccc", "Start session with CCC mode", [this](std::string) {this->startCCC(); });
