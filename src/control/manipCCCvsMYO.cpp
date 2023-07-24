@@ -192,9 +192,9 @@ void ManipCCCvsMYO::actionLoopCCC()
             robot_->joints.wrist_pronation->set_velocity_safe(pronoSupVel);
             robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
         }
-        else // if the button is pressed, we do nothing
+        else // The button is pressed
         {
-
+            // We do nothing
         }
 
         //=============== Filling log file ====================
