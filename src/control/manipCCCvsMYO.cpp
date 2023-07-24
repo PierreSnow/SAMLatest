@@ -164,25 +164,38 @@ void ManipCCCvsMYO::actionLoopCCC()
 {
     if(chooseControl_ == 1) // Small verification
     {
-        // Read current forearm orientation from IMU
-        getQuatFromImu();
+        // Acquire Top button data
+        int topPbValue = robot_->btn3;
 
-        // Read encoder data
-        double currPronoSupPos = robot_-> joints.wrist_pronation->read_encoder_position()/c_encoderPronoSupGain;
+        double pronoSupVel = 0;
+        double flexVel =  0;
 
-        // Compute angular velocities to compensate IMU orientation
-        lawImuArm_.computeJointAngles(quatRecordArm_);
-        lawImuArm_.computeJointVelocities(currPronoSupPos);
+        if(topPbValue) // If the button is left released
+        {
+            // Read current forearm orientation from IMU
+            getQuatFromImu();
 
-        lawImuChest_.computeJointAngles(quatRecordChest_);
-        lawImuChest_.computeJointVelocities(currPronoSupPos);
+            // Read encoder data
+            double currPronoSupPos = robot_-> joints.wrist_pronation->read_encoder_position()/c_encoderPronoSupGain;
 
-        double pronoSupVel = lawImuChest_.getPronoSupVel();
-        double flexVel = lawImuArm_.getFlexExtVel();
+            // Compute angular velocities to compensate IMU orientation
+            lawImuArm_.computeJointAngles(quatRecordArm_);
+            lawImuArm_.computeJointVelocities(currPronoSupPos);
 
-        // operate wrist movements
-        robot_->joints.wrist_pronation->set_velocity_safe(pronoSupVel);
-        robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
+            lawImuChest_.computeJointAngles(quatRecordChest_);
+            lawImuChest_.computeJointVelocities(currPronoSupPos);
+
+            double pronoSupVel = lawImuChest_.getPronoSupVel();
+            double flexVel = lawImuArm_.getFlexExtVel();
+
+            // operate wrist movements
+            robot_->joints.wrist_pronation->set_velocity_safe(pronoSupVel);
+            robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
+        }
+        else // if the button is pressed, we do nothing
+        {
+
+        }
 
         //=============== Filling log file ====================
         logsFile_ << pronoSupVel << flexVel;
