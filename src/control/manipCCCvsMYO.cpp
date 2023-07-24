@@ -299,9 +299,9 @@ bool ManipCCCvsMYO::buttonCallCheck(int rightValue, int leftValue, int topValue,
 
 void ManipCCCvsMYO::getQuatFromImu()
 {
-    double quat[4];
-    robot_->sensors.bnoImu->getQuat(quat);
-    quatRecordArm_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]);
+    double quatArm[4];
+    robot_->sensors.bnoImu->getQuat(quatArm);
+    quatRecordArm_ = Eigen::Quaterniond(quatArm[0], quatArm[1], quatArm[2], quatArm[3]);
     quatRecordArm_ = quatRecordArm_.normalized();
 }
 
