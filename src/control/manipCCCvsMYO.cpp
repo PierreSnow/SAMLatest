@@ -21,7 +21,7 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
     }
     else
     {
-        if (!check_ptr(robot_->joints.wrist_pronation, robot_->joints.wrist_flexion, robot_->sensors.bnoImu))
+        if (!check_ptr(robot_->joints.wrist_pronation, robot_->joints.wrist_flexion, robot_->sensors.bnoImu, robot_->sensors.yellow_imu)) //TODO: écrire une meilleure architecture de vérification des composants
         {
             throw std::runtime_error("Manip CCC is missing components");
         }
@@ -300,9 +300,25 @@ bool ManipCCCvsMYO::buttonCallCheck(int rightValue, int leftValue, int topValue,
 void ManipCCCvsMYO::getQuatFromImu()
 {
     double quatArm[4];
+    double quatChest[4];
+
+    // Read data fril sensors
     robot_->sensors.bnoImu->getQuat(quatArm);
+    robot_->sensors.yellow_imu->get_quat(quatChest);
+
+    // Write them into quaternions
     quatRecordArm_ = Eigen::Quaterniond(quatArm[0], quatArm[1], quatArm[2], quatArm[3]);
+    quatRecordChest_ = Eigen::Quaterniond(quatChest[0], quatChest[1], quatChest[2], quatChest[3]);
+
+    // Normalize quaternions
     quatRecordArm_ = quatRecordArm_.normalized();
+    quatRecordChest_ = quatRecordChest_.normalized();
+
+    // Convert chest quaternion into the frame of the arm
+    quatRecordChest_ = c_quatConverterChestToArm*quatRecordChest_*c_quatConverterChestToArm.conjugate();
+
+    // To fix a setting of the IMU
+    quatRecordChest_ = quatRecordChest_.conjugate();
 }
 
 void ManipCCCvsMYO::tareImu()
