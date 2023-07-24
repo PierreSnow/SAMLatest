@@ -174,7 +174,10 @@ void ManipCCCvsMYO::actionLoopCCC()
         lawImuArm_.computeJointAngles(quatRecordArm_);
         lawImuArm_.computeJointVelocities(currPronoSupPos);
 
-        double pronoSupVel = lawImuArm_.getPronoSupVel();
+        lawImuChest_.computeJointAngles(quatRecordChest_);
+        lawImuChest_.computeJointVelocities(currPronoSupPos);
+
+        double pronoSupVel = lawImuChest_.getPronoSupVel();
         double flexVel = lawImuArm_.getFlexExtVel();
 
         // operate wrist movements
