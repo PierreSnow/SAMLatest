@@ -324,9 +324,11 @@ void ManipCCCvsMYO::getQuatFromImu()
 void ManipCCCvsMYO::tareImu()
 {
     lawImuArm_.initialization();
+    lawImuChest_.initialization();
     for (int iBuf = 1; iBuf <= LawImu2Dof::c_bufferSize; iBuf++) {
         getQuatFromImu();
         lawImuArm_.initialPositions(quatRecordArm_, iBuf == LawImu2Dof::c_bufferSize);
+        lawImuChest_.initialPositions(quatRecordChest_, iBuf == LawImu2Dof::c_bufferSize);
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
 }
