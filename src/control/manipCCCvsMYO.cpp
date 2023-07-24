@@ -327,7 +327,6 @@ void ManipCCCvsMYO::setInitPose()
 void ManipCCCvsMYO::startCCC()
 {
     chooseControl_ = 1;
-    tareImu();
 
     // Set to initial pose if it wasn't done
     if(!positionInitialized_) {setInitPose();}
@@ -335,6 +334,9 @@ void ManipCCCvsMYO::startCCC()
     // Add an audio feedback
     robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
     std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+
+    // Set current position as reference
+    tareImu();
     start();
 }
 
