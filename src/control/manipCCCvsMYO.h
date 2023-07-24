@@ -60,7 +60,7 @@ class ManipCCCvsMYO : public ThreadedLoop{
 
         // For converting ChestImu frame into ArmImu frame, so that they use same conventions
         double c_converterChestToArm = 0.7071067811865475;
-        Eigen::Quaterniond quatConverterChestToArm = (0, c_converterChestToArm, 0, c_converterChestToArm);
+        Eigen::Quaterniond quatConverterChestToArm = Eigen::Quaterniond(0, c_converterChestToArm, 0, c_converterChestToArm);
 
         // Myo-like control
         GPIO btn4; // New button
