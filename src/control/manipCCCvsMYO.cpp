@@ -166,9 +166,27 @@ void ManipCCCvsMYO::actionLoopCCC()
     {
         // Acquire Top button data
         int topPbValue = robot_->btn3;
+        static int prevTopPbValue = 1; // short term memory
 
         double pronoSupVel = 0;
         double flexVel =  0;
+
+        // Detecting rising and falling edges
+        bool topPbFallingEdge = (topPbValue == 0 && prevTopPbValue == 1);
+        bool topPbRisingEdge = (topPbValue == 1 && prevTopPbValue == 0);
+
+        // Display message and audiofeedback
+        if(topPbFallingEdge) // The button has been pressed
+        {
+            std::cout << "CCC mode deactivated" << std::endl;
+            robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
+        }
+
+        if(topPbRisingEdge) // The button has been released
+        {
+            std::cout << "CCC mode reactivated" << std::endl;
+            robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+        }
 
         if(topPbValue) // If the button is left released
         {
