@@ -51,10 +51,16 @@ class ManipCCCvsMYO : public ThreadedLoop{
         bool positionInitialized_ = false;
 
         // IMU control
-        Eigen::Quaterniond quatRecord_ ;
-        LawImu2Dof lawImu_;
+        Eigen::Quaterniond quatRecordArm_ ;
+        Eigen::Quaterniond quatRecordChest_;
+        LawImu2Dof lawImuArm_;
+        LawImu2Dof lawImuChest_;
         double c_lambdaAngToVel_ = 2;
         double c_angThreshold = 6. * M_PI / 180;
+
+        // For converting ChestImu frame into ArmImu frame, so that they use same conventions
+        double c_converterChestToArm = 0.7071067811865475;
+        Eigen::Quaterniond quatConverterChestToArm = (0, c_converterChestToArm, 0, c_converterChestToArm);
 
         // Myo-like control
         GPIO btn4; // New button

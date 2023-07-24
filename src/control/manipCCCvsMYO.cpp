@@ -28,7 +28,8 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
     }
 
     // Initialisations
-    lawImu_.setParams(c_lambdaAngToVel_,c_angThreshold);
+    lawImuArm_.setParams(c_lambdaAngToVel_,c_angThreshold);
+    lawImuChest_.setParams(c_lambdaAngToVel_,c_angThreshold);
     _menu->set_code("cccvsmyo");
     _menu->set_description("Experiment to compare 2-dof CCC with 2-dof myo-like control");
     _menu->add_item("reg", "Register new patient", [this](std::string) {this->addNewPatient(); });
@@ -170,11 +171,11 @@ void ManipCCCvsMYO::actionLoopCCC()
         double currPronoSupPos = robot_-> joints.wrist_pronation->read_encoder_position()/c_encoderPronoSupGain;
 
         // Compute angular velocities to compensate IMU orientation
-        lawImu_.computeJointAngles(quatRecord_);
-        lawImu_.computeJointVelocities(currPronoSupPos);
+        lawImuArm_.computeJointAngles(quatRecordArm_);
+        lawImuArm_.computeJointVelocities(currPronoSupPos);
 
-        double pronoSupVel = lawImu_.getPronoSupVel();
-        double flexVel = lawImu_.getFlexExtVel();
+        double pronoSupVel = lawImuArm_.getPronoSupVel();
+        double flexVel = lawImuArm_.getFlexExtVel();
 
         // operate wrist movements
         robot_->joints.wrist_pronation->set_velocity_safe(pronoSupVel);
@@ -300,16 +301,16 @@ void ManipCCCvsMYO::getQuatFromImu()
 {
     double quat[4];
     robot_->sensors.bnoImu->getQuat(quat);
-    quatRecord_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]);
-    quatRecord_ = quatRecord_.normalized();
+    quatRecordArm_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]);
+    quatRecordArm_ = quatRecordArm_.normalized();
 }
 
 void ManipCCCvsMYO::tareImu()
 {
-    lawImu_.initialization();
+    lawImuArm_.initialization();
     for (int iBuf = 1; iBuf <= LawImu2Dof::c_bufferSize; iBuf++) {
         getQuatFromImu();
-        lawImu_.initialPositions(quatRecord_, iBuf == LawImu2Dof::c_bufferSize);
+        lawImuArm_.initialPositions(quatRecordArm_, iBuf == LawImu2Dof::c_bufferSize);
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
 }
