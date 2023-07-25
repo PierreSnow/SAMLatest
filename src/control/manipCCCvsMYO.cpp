@@ -186,6 +186,7 @@ void ManipCCCvsMYO::actionLoopCCC()
         {
             std::cout << "CCC mode reactivated" << std::endl;
             robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+            tareImu();
         }
 
         if(topPbValue) // If the button is left released
