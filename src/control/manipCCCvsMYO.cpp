@@ -214,6 +214,8 @@ void ManipCCCvsMYO::actionLoopCCC()
         else // The button is pressed
         {
             // We do nothing
+            robot_->joints.wrist_pronation->forward(0);
+            robot_->joints.wrist_flexion->forward(0);
         }
 
         prevTopPbValue = topPbValue; // Updating short term memory
