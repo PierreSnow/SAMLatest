@@ -36,7 +36,8 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
     _menu->add_item("pat", "Show current patient", [this](std::string) {this->showCurrentPatient(); });
     _menu->add_item("exp", "Increase experiment counter", [this](std::string) {this->increaseExpCounter(); });
     _menu->add_item("i", "Go back to initial pose", [this](std::string) {this->setInitPose(); });
-    _menu->add_item("ccc", "Start session with CCC mode", [this](std::string) {this->startCCC(); });
+    _menu->add_item("ch", "Start with CCC mode with chest control activated", [this](std::string) {this->useChestControl_ = true; this->startCCC(); });
+    _menu->add_item("arm","Start with CCC mode with only arm control", [this](std::string) {this->useChestControl_ = false; this->startCCC(); });
     _menu->add_item("myo", "Start session with MYO mode", [this](std::string) {this->startMYO(); });
 
     // Button 4
@@ -186,6 +187,8 @@ void ManipCCCvsMYO::actionLoopCCC()
         {
             std::cout << "CCC mode reactivated" << std::endl;
             robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+
+            // Set a new initial position
             tareImu();
         }
 
@@ -198,14 +201,17 @@ void ManipCCCvsMYO::actionLoopCCC()
             double currPronoSupPos = robot_-> joints.wrist_pronation->read_encoder_position()/c_encoderPronoSupGain;
 
             // Compute angular velocities to compensate IMU orientation
+            // From the arm
             lawImuArm_.computeJointAngles(quatRecordArm_);
             lawImuArm_.computeJointVelocities(currPronoSupPos);
 
+            // From the chest
             lawImuChest_.computeJointAngles(quatRecordChest_);
             lawImuChest_.computeJointVelocities(currPronoSupPos);
 
-            double pronoSupVel = lawImuChest_.getPronoSupVel();
-            double flexVel = lawImuArm_.getFlexExtVel();
+            // Use chest or arm to compute prono-supination velocity
+            pronoSupVel = (useChestControl_ ? lawImuChest_.getPronoSupVel() : lawImuArm_.getPronoSupVel());
+            flexVel = lawImuArm_.getFlexExtVel();
 
             // operate wrist movements
             robot_->joints.wrist_pronation->set_velocity_safe(pronoSupVel);

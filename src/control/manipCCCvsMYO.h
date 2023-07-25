@@ -57,6 +57,7 @@ class ManipCCCvsMYO : public ThreadedLoop{
         LawImu2Dof lawImuChest_;
         double c_lambdaAngToVel_ = 2;
         double c_angThreshold = 6. * M_PI / 180;
+        bool useChestControl_ = true;
 
         // For converting ChestImu frame into ArmImu frame, so that they use same conventions
         double c_converterChestToArm = 0.7071067811865475;
