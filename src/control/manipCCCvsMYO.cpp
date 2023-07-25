@@ -215,6 +215,8 @@ void ManipCCCvsMYO::actionLoopCCC()
             // We do nothing
         }
 
+        prevTopPbValue = topPbValue; // Updating short term memory
+
         //=============== Filling log file ====================
         logsFile_ << pronoSupVel << flexVel;
 
