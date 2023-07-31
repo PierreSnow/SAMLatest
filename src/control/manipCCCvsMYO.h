@@ -85,5 +85,5 @@ class ManipCCCvsMYO : public ThreadedLoop{
 
         const std::array<int,c_nbRigidBodies> c_idRigidBodies = {1,2,3,4}; //FIXME: ID of the rigid bodies to track
         Socket optiReceiver_; // Socket receiving data packets from Optitrack
-        bool useOptiTrack = false;
+        bool useOptiTrack_ = false; // To enable Optitrack or not
 };

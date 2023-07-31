@@ -18,7 +18,7 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
         }
 
     // Check optiTrack if relevant
-    if(useOptiTrack)
+    if(useOptiTrack_)
     {
         if (!check_ptr(robot_-> sensors.optitrack))
         {
@@ -161,7 +161,7 @@ void ManipCCCvsMYO::loop(double dt, clock::time_point time)
     }
 
     // ==== Add data from OptiTrack system ====
-    if(useOptiTrack) {writeOptitrackLogs(); }
+    if(useOptiTrack_) {writeOptitrackLogs(); }
 
     // ==== end of the line ====
     logsFile_ << std::endl;
@@ -505,7 +505,7 @@ void ManipCCCvsMYO::writeGenericLogs(clock::time_point time)
 
 void ManipCCCvsMYO::writeOptitrackLogs()
 {
-    if(useOptiTrack)
+    if(useOptiTrack_)
     {
         robot_->sensors.optitrack->update();
         optitrack_data_t optitrackData = robot_->sensors.optitrack->get_last_data();
@@ -534,8 +534,8 @@ void ManipCCCvsMYO::writeOptitrackLogs()
 
 void ManipCCCvsMYO::switchOptitrack()
 {
-    useOptiTrack = !useOptiTrack;
+    useOptiTrack_ = !useOptiTrack_;
 
-    if(useOptiTrack) { std::cout << "Optitrack activated" << std::endl;}
+    if(useOptiTrack_) { std::cout << "Optitrack activated" << std::endl;}
     else { std::cout << "Optitrack disabled" << std::endl;}
 }
