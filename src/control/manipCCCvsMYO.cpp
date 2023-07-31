@@ -44,6 +44,7 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
     _menu->add_item("ch", "Start with CCC mode with chest control activated", [this](std::string) {this->useChestControl_ = true; this->startCCC(); });
     _menu->add_item("arm","Start with CCC mode with only arm control", [this](std::string) {this->useChestControl_ = false; this->startCCC(); });
     _menu->add_item("myo", "Start session with MYO mode", [this](std::string) {this->startMYO(); });
+    _menu->add_item("opti", " Activate or deactivate Optitrack", [this](std::string) {this->switchOptitrack(); });
 
     // Button 4
     btn4 = GPIO(12, GPIO::DIR_INPUT, GPIO::PULL_UP);
@@ -529,4 +530,12 @@ void ManipCCCvsMYO::writeOptitrackLogs()
             logsFile_ << "\t" << quatRB[0] << "\t" << quatRB[1] << "\t" << quatRB[2] << "\t" << quatRB[3];
         }
     }
+}
+
+void ManipCCCvsMYO::switchOptitrack()
+{
+    useOptiTrack = !useOptiTrack;
+
+    if(useOptiTrack) { std::cout << "Optitrack activated" << std::endl;}
+    else { std::cout << "Optitrack disabled" << std::endl;}
 }

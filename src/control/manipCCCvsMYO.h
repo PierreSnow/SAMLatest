@@ -44,6 +44,8 @@ class ManipCCCvsMYO : public ThreadedLoop{
         void startMYO();
         void setInitPose();
 
+        void switchOptitrack();
+
         std::shared_ptr<SAM::Components> robot_;
         clock::time_point startTime_;
         bool setupDone_ = false;
