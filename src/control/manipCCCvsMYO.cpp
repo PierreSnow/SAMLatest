@@ -6,24 +6,29 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
                                                                         robot_(robot)
 {
     // Check if all required components are present
+    if (!check_ptr(robot_->joints.wrist_pronation, robot_->joints.wrist_flexion))
+        {
+            throw std::runtime_error("Prothesis is missing components");
+        }
+
+    // Check sensors used for CCC
+    if(!check_ptr(robot_->sensors.bnoImu,robot_->sensors.yellow_imu ))
+        {
+            std::cout << "Prothesis is missing sensors. CCC might be unavailable" << std::endl;
+        }
+
+    // Check optiTrack if relevant
     if(useOptiTrack)
     {
-        if (!check_ptr(robot_->joints.wrist_pronation, robot_->joints.wrist_flexion, robot_->sensors.bnoImu, robot_-> sensors.optitrack))
+        if (!check_ptr(robot_-> sensors.optitrack))
         {
-            throw std::runtime_error("Manip CCC is missing components");
+            throw std::runtime_error("Optitrack unavailable");
         }
 
         // Bind receiving socket to address and port
         if (!optiReceiver_.bind("0.0.0.0", 45454))
         {
             critical() << "Manip CCC: Failed to bind receiver";
-        }
-    }
-    else
-    {
-        if (!check_ptr(robot_->joints.wrist_pronation, robot_->joints.wrist_flexion, robot_->sensors.bnoImu, robot_->sensors.yellow_imu)) //TODO: écrire une meilleure architecture de vérification des composants
-        {
-            throw std::runtime_error("Manip CCC is missing components");
         }
     }
 
