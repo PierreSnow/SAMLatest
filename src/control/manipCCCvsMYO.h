@@ -13,44 +13,55 @@ class ManipCCCvsMYO : public ThreadedLoop{
         ~ManipCCCvsMYO() override;
 
     private:
-        // Constants
-        static constexpr double c_encoderPronoSupGain = 1000. * 180. / M_PI;
-        static constexpr double c_encoderFlexExtGain = 8500. * 180. / M_PI;
+
+        // ============= Methods ==================
+
+        bool setup() override;
+        void setInitPose();
+        void cleanup() override;
+
+        void startCCC();
+        void startMYO();
+        void loop(double dt, clock::time_point time) override;
+        void actionLoopCCC();
+        void actionLoopMyo();
 
         void getQuatFromImu();
         void tareImu();
-
-        bool setup() override;
-        void setupLog();
-        void loop(double dt, clock::time_point time) override;
-        void cleanup() override;
-
-        void switchStrategy();
-        void showStrategy();
-        void showButtonState();
-
-        void actionLoopCCC();
-        void actionLoopMyo();
         void driveJoint(int rightValue, int leftValue, int topValue, int bottomValue);
         bool buttonCallCheck(int rightValue, int leftValue, int topValue, int bottomValue);
 
+        void setupLog();
         void writeGenericLogs(clock::time_point time);
+        void switchOptitrack();
         void writeOptitrackLogs();
 
         void addNewPatient();
         void showCurrentPatient();
+        void showStrategy();
         void increaseExpCounter();
-        void startCCC();
-        void startMYO();
-        void setInitPose();
 
-        void switchOptitrack();
+
+        // ============= Attributes ==================
+        // Constants
+        static constexpr double c_encoderPronoSupGain = 1000. * 180. / M_PI;
+        static constexpr double c_encoderFlexExtGain = 8500. * 180. / M_PI;
 
         std::shared_ptr<SAM::Components> robot_;
         clock::time_point startTime_;
         bool setupDone_ = false;
         int expCounter_ = 0; // counter for tracking experiments
         bool positionInitialized_ = false;
+
+        // Possible actions for each degree of freedom of the wrist
+        std::array<std::function<void(void)>, 3> wristFlexExt_; // Flexion extension of the wrist
+        std::array<std::function<void(void)>, 3> wristPronoSup_; // Prono-supinationi of the wrist
+
+        // Choice of the control strategy
+        int chooseControl_ = 1; // Choose 0 for myo-like strategy and 1 for CCC mode
+
+        // Myo-like control
+        GPIO btn4; // New button
 
         // IMU control
         Eigen::Quaterniond quatRecordArm_ ;
@@ -65,16 +76,6 @@ class ManipCCCvsMYO : public ThreadedLoop{
         double c_converterChestToArm = 0.7071067811865475;
         Eigen::Quaterniond c_quatConverterChestToArm = Eigen::Quaterniond(0, c_converterChestToArm, 0, c_converterChestToArm);
 
-        // Myo-like control
-        GPIO btn4; // New button
-
-        // Possible actions for each degree of freedom of the wrist
-        std::array<std::function<void(void)>, 3> wristFlexExt_; // Flexion extension of the wrist
-        std::array<std::function<void(void)>, 3> wristPronoSup_; // Prono-supinationi of the wrist
-
-        // Choice of the control strategy
-        int chooseControl_ = 1; // Choose 0 for myo-like strategy and 1 for CCC mode
-
         // Creating logs
         std::ofstream logsFile_;
         std::string logsDirectory_;
@@ -82,8 +83,7 @@ class ManipCCCvsMYO : public ThreadedLoop{
 
         // Elements for Optitrack
         static const int c_nbRigidBodies = 4; // Number of rigid bodies to track
-
-        const std::array<int,c_nbRigidBodies> c_idRigidBodies = {1,2,3,4}; //FIXME: ID of the rigid bodies to track
+        const std::array<int,c_nbRigidBodies> c_idRigidBodies = {1,2,3,4};
         Socket optiReceiver_; // Socket receiving data packets from Optitrack
         bool useOptiTrack_ = false; // To enable Optitrack or not
 };

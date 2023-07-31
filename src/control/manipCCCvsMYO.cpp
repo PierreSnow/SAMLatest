@@ -420,11 +420,6 @@ void ManipCCCvsMYO::startMYO()
     start();
 }
 
-void ManipCCCvsMYO::switchStrategy()
-{
-    chooseControl_ = !chooseControl_;
-    std::cout << "Strategy is set to :" << (chooseControl_ ? "CCC mode" : "Myo-like control") << std::endl;
-}
 
 void ManipCCCvsMYO::showStrategy()
 {
