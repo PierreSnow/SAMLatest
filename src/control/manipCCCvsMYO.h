@@ -81,9 +81,9 @@ class ManipCCCvsMYO : public ThreadedLoop{
         int patientNumber_ = 0;
 
         // Elements for Optitrack
-        static const int c_nbRigidBodies = 5; // Number of rigid bodies to be tracked
+        static const int c_nbRigidBodies = 4; // Number of rigid bodies to track
 
-        const std::array<int,c_nbRigidBodies> c_idRigidBodies = {1,2,3,4,5}; //FIXME: ID of the rigid bodies to track
+        const std::array<int,c_nbRigidBodies> c_idRigidBodies = {1,2,3,4}; //FIXME: ID of the rigid bodies to track
         Socket optiReceiver_; // Socket receiving data packets from Optitrack
         bool useOptiTrack = false;
 };
