@@ -40,7 +40,7 @@ def showMYOlogs(logMYO):
     angularDataFigure.canvas.manager.set_window_title('Angular positions and velocities')
 
     buttonActivationFigure = plt.figure()
-    axes = buttonActivationFigure.subplots(2,2,sharex='all')
+    axesbuttonActivation = buttonActivationFigure.subplots(2,2,sharex='all')
     buttonActivationFigure.canvas.manager.set_window_title('Buttons activation')
 
     ## Creating subfigures
@@ -82,17 +82,17 @@ def showMYOlogs(logMYO):
     ax_flexExt[1].grid()
 
     # Adding button activations
-    axes[0,0].plot(time,leftButton,linewidth=1.5, color='gray')
-    axes[0,0].set(title = 'Left button')
+    axesbuttonActivation[0,0].plot(time,leftButton,linewidth=1.5, color='gray')
+    axesbuttonActivation[0,0].set(title = 'Left button')
 
-    axes[0,1].plot(time,rightButton,linewidth=1.5, color='gray')
-    axes[0,1].set(title = 'Right button')
+    axesbuttonActivation[0,1].plot(time,rightButton,linewidth=1.5, color='gray')
+    axesbuttonActivation[0,1].set(title = 'Right button')
 
-    axes[1,0].plot(time,topButton,linewidth=1.5, color='gray')
-    axes[1,0].set(title = 'Top button')
+    axesbuttonActivation[1,0].plot(time,topButton,linewidth=1.5, color='gray')
+    axesbuttonActivation[1,0].set(title = 'Top button')
 
-    axes[1,1].plot(time,bottomButton,linewidth=1.5, color='gray')
-    axes[1,1].set(title = 'Bottom button')
+    axesbuttonActivation[1,1].plot(time,bottomButton,linewidth=1.5, color='gray')
+    axesbuttonActivation[1,1].set(title = 'Bottom button')
 
     plt.show()
 
