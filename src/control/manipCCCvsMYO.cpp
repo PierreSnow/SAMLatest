@@ -502,8 +502,11 @@ void ManipCCCvsMYO::writeOptitrackLogs()
 {
     if(useOptiTrack_)
     {
+        std::cout << "enter in write optitrack logs" << std::endl;
         robot_->sensors.optitrack->update();
+        std::cout << "update done" << std::endl;
         optitrack_data_t optitrackData = robot_->sensors.optitrack->get_last_data();
+        std::cout << "last data obtained" << std::endl;
 
         // Read position and orientation
         float posRB[3];
