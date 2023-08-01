@@ -4,7 +4,7 @@ matplotlib.use('TkAgg')
 import matplotlib.pyplot as plt
 
 #logCCC = np.loadtxt("/home/boladji/code/SAM/src/Etude_logsBola/Logs_manipCCC/CCC_logs_2.txt",dtype=float, delimiter=None)
-logMYO = np.loadtxt("/home/boladji/Bureau/EXP1_MYO_logs_1.txt",dtype=float, delimiter=None)
+logMYO = np.loadtxt("/home/boladji/Bureau/EXP4_MYO_logs_1.txt",dtype=float, delimiter=None)
 
 def showMYOlogs(logMYO):
     # Some parameters
@@ -37,9 +37,6 @@ def showMYOlogs(logMYO):
 
     hip_position = logMYO[:,31:34]
     hip_quaternion = logMYO[:,34:38]
-
-    print("==========Taille des données===========")
-    print(prothesis_position[:,0])
 
     # ================= Plotting Data ================================
 
