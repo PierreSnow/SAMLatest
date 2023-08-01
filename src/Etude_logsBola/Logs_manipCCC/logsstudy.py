@@ -7,6 +7,11 @@ import matplotlib.pyplot as plt
 logMYO = np.loadtxt("/home/boladji/Bureau/EXP1_MYO_logs_1.txt",dtype=float, delimiter=None)
 
 def showMYOlogs(logMYO):
+    # Some parameters
+    nb_rigidBodies = 4; # Number of rigid bodies tracked
+    id_rigidBodies = [1,2,3,4] #Optitrack identifiers of RBs. 1 is for prothesis, 2 for shoulder, 3 for elbow and 4 for hip
+    rigidBodiesNames = ["Prothesis", "Shoulder", "Elbow", "Hip"]
+    dict_ridigBodies = dict(zip(id_rigidBodies,rigidBodiesNames)) # Create a dictionnary to store RB informations
 
     #================= Features extraction ==============================
     time = logMYO[:,0]
@@ -21,17 +26,20 @@ def showMYOlogs(logMYO):
 
     # Optitrack Data
     # Position data are in x,y,z order and quaternion are qw,qx,qy,qz
-    prothesis_position = logMYO[:,9:11]
-    prothesis_quaternion = logMYO[:,12:15]
+    prothesis_position = logMYO[:,9:12]
+    prothesis_quaternion = logMYO[:,12:16]
 
-    shoulder_position = logMYO[:,16:18]
-    shoulder_quaternion = logMYO[:,19:22]
+    shoulder_position = logMYO[:,16:19]
+    shoulder_quaternion = logMYO[:,19:23]
 
-    elbow_position = logMYO[:,23:25]
-    elbow_quaternion = logMYO[:,27:30]
+    elbow_position = logMYO[:,23:26]
+    elbow_quaternion = logMYO[:,27:31]
 
-    hip_position = logMYO[:,31:33]
-    hip_quaternion = logMYO[:,34:37]
+    hip_position = logMYO[:,31:34]
+    hip_quaternion = logMYO[:,34:38]
+
+    print("==========Taille des données===========")
+    print(prothesis_position[:,0])
 
     # ================= Plotting Data ================================
 
@@ -43,10 +51,19 @@ def showMYOlogs(logMYO):
     axesbuttonActivation = buttonActivationFigure.subplots(2,2,sharex='all')
     buttonActivationFigure.canvas.manager.set_window_title('Buttons activation')
 
+    optitrackDataFigure = plt.figure()
+    optitrackDataFigure.canvas.manager.set_window_title('Optitrack Position data')
+
     ## Creating subfigures
+    # For angular data from prothesis
     subFiguresAngularPositions = angularDataFigure.subfigures(1,2)
     subFiguresAngularPositions[0].suptitle('Prono-supination axis')
     subFiguresAngularPositions[1].suptitle('Flexion-Extension axis')
+
+    # For position data from Optitrack
+    subFiguresOptitrackData = optitrackDataFigure.subfigures(1,nb_rigidBodies)
+    for idRB,nameRB in dict_ridigBodies.items():
+        subFiguresOptitrackData[idRB-1].suptitle(nameRB)
 
     ## Set common characteristics for all subfigures
     # Background color
@@ -59,10 +76,22 @@ def showMYOlogs(logMYO):
     subFiguresAngularPositions[1].supxlabel('Time (ms)')
     buttonActivationFigure.supxlabel(('Time (ms)'))
 
+    # Doing the same for Optitrack data in a single loop
+    for idRB,namesRB in dict_ridigBodies.items():
+        subFiguresOptitrackData[idRB-1].set_facecolor('#CCCCCC')
+        subFiguresOptitrackData[idRB-1].supxlabel("Time (ms)")
+
     ## Defining contents for subfigures for prono-supination and flexion-extension axis
     ax_pronosup = subFiguresAngularPositions[0].subplots(2,1,sharex = 'all')
     ax_flexExt = subFiguresAngularPositions[1].subplots(2,1,sharex = 'all')
 
+    ## Defing contents for subfigures of Optitrack data
+    ax_prothesis = subFiguresOptitrackData[0].subplots(3,1,sharex = 'all')
+    ax_shoulder = subFiguresOptitrackData[1].subplots(3,1,sharex = 'all')
+    ax_elbow = subFiguresOptitrackData[2].subplots(3,1,sharex = 'all')
+    ax_hip = subFiguresOptitrackData[3].subplots(3,1,sharex = 'all')
+
+    ## Adding contents in subfigures for prono-supination and flexion extension axis
     # Adding positions
     ax_pronosup[0].plot(time,pronoSup_position,linewidth=1.5, color='b')
     ax_pronosup[0].set(ylabel = 'Position (rad)')
@@ -80,6 +109,58 @@ def showMYOlogs(logMYO):
     ax_flexExt[1].plot(time,flexExt_velocity,linewidth=1.5, color='g')
     ax_flexExt[1].set(ylabel = 'Velocity (rad/s)')
     ax_flexExt[1].grid()
+
+    ## Adding contents in subfigures for Optitrack data
+    # Adding x position
+    ax_prothesis[0].plot(time,prothesis_position[:,0],linewidth = 1.5, color = 'c')
+    ax_prothesis[0].set(ylabel = 'X (m)')
+    ax_prothesis[0].grid()
+
+    ax_shoulder[0].plot(time,shoulder_position[:,0],linewidth = 1.5, color = 'c')
+    ax_shoulder[0].set(ylabel = 'X (m)')
+    ax_shoulder[0].grid()
+
+    ax_elbow[0].plot(time,elbow_position[:,0],linewidth = 1.5, color = 'c')
+    ax_elbow[0].set(ylabel = 'X (m)')
+    ax_elbow[0].grid()
+
+    ax_hip[0].plot(time,hip_position[:,0],linewidth = 1.5, color = 'c')
+    ax_hip[0].set(ylabel = 'X (m)')
+    ax_hip[0].grid()
+
+    # Adding y position
+    ax_prothesis[1].plot(time,prothesis_position[:,1],linewidth = 1.5, color = 'c')
+    ax_prothesis[1].set(ylabel = 'Y (m)')
+    ax_prothesis[1].grid()
+
+    ax_shoulder[1].plot(time,shoulder_position[:,1],linewidth = 1.5, color = 'c')
+    ax_shoulder[1].set(ylabel = 'Y (m)')
+    ax_shoulder[1].grid()
+
+    ax_elbow[1].plot(time,elbow_position[:,1],linewidth = 1.5, color = 'c')
+    ax_elbow[1].set(ylabel = 'Y (m)')
+    ax_elbow[1].grid()
+
+    ax_hip[1].plot(time,hip_position[:,1],linewidth = 1.5, color = 'c')
+    ax_hip[1].set(ylabel = 'Y (m)')
+    ax_hip[1].grid()
+
+    # Adding z position
+    ax_prothesis[2].plot(time,prothesis_position[:,2],linewidth = 1.5, color = 'c')
+    ax_prothesis[2].set(ylabel = 'Z (m)')
+    ax_prothesis[2].grid()
+
+    ax_shoulder[2].plot(time,shoulder_position[:,2],linewidth = 1.5, color = 'c')
+    ax_shoulder[2].set(ylabel = 'Z (m)')
+    ax_shoulder[2].grid()
+
+    ax_elbow[2].plot(time,elbow_position[:,2],linewidth = 1.5, color = 'c')
+    ax_elbow[2].set(ylabel = 'Z (m)')
+    ax_elbow[2].grid()
+
+    ax_hip[2].plot(time,hip_position[:,2],linewidth = 1.5, color = 'c')
+    ax_hip[2].set(ylabel = 'Z (m)')
+    ax_hip[2].grid()
 
     # Adding button activations
     axesbuttonActivation[0,0].plot(time,leftButton,linewidth=1.5, color='gray')
