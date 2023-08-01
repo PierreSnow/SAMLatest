@@ -3,17 +3,35 @@ import matplotlib
 matplotlib.use('TkAgg')
 import matplotlib.pyplot as plt
 
-logCCC = np.loadtxt("/home/boladji/code/SAM/src/Etude_logsBola/Logs_manipCCC/CCC_logs_2.txt",dtype=float, delimiter=None)
-logMYO = np.loadtxt("/home/boladji/code/SAM/src/Etude_logsBola/Logs_manipCCC/MYO_logs_6.txt",dtype=float, delimiter=None)
+#logCCC = np.loadtxt("/home/boladji/code/SAM/src/Etude_logsBola/Logs_manipCCC/CCC_logs_2.txt",dtype=float, delimiter=None)
+logMYO = np.loadtxt("/home/boladji/Bureau/EXP1_MYO_logs_1.txt",dtype=float, delimiter=None)
 
 def showMYOlogs(logMYO):
 
     #================= Features extraction ==============================
     time = logMYO[:,0]
+
+    # Kinematic features
     pronoSup_position,flexExt_position = logMYO[:,1],logMYO[:,2]
     pronoSup_velocity, flexExt_velocity = logMYO[:,3], logMYO[:,4]
+
+    # Button activation
     leftButton, rightButton = logMYO[:,5],logMYO[:,6]
     topButton, bottomButton = logMYO[:,7],logMYO[:,8]
+
+    # Optitrack Data
+    # Position data are in x,y,z order and quaternion are qw,qx,qy,qz
+    prothesis_position = logMYO[:,9:11]
+    prothesis_quaternion = logMYO[:,12:15]
+
+    shoulder_position = logMYO[:,16:18]
+    shoulder_quaternion = logMYO[:,19:22]
+
+    elbow_position = logMYO[:,23:25]
+    elbow_quaternion = logMYO[:,27:30]
+
+    hip_position = logMYO[:,31:33]
+    hip_quaternion = logMYO[:,34:37]
 
     # ================= Plotting Data ================================
 
