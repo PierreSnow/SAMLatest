@@ -54,8 +54,8 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
                       [robot]() { robot->joints.wrist_pronation->forward(30); },   // Turn left (pronation)
                       [robot]() { robot->joints.wrist_pronation->forward(0); } };  // Stop
 
-    wristFlexExt_ = { [robot]() { robot->joints.wrist_flexion->backward(30); },  // Turn down (extension)
-                      [robot]() { robot->joints.wrist_flexion->forward(30); },   // Turn up (flexion)
+    wristFlexExt_ = { [robot]() { robot->joints.wrist_flexion->backward(45); },  // Turn down (extension)
+                      [robot]() { robot->joints.wrist_flexion->forward(45); },   // Turn up (flexion)
                       [robot]() { robot->joints.wrist_flexion->forward(0); } };  // Stop
 }
 
@@ -325,8 +325,8 @@ void ManipCCCvsMYO::driveJoint(int rightValue, int leftValue, int topValue, int 
     {
         std::cout << "WARNING - Trying to make two opposite movements" << std::endl;
         std::cout << "Stopping actuators" << std::endl;
-        wristPronoSup_[0]();
-        wristFlexExt_[0]();
+        wristPronoSup_[2]();
+        wristFlexExt_[2]();
     }
 
     // Update short term memory
