@@ -501,30 +501,39 @@ void ManipCCCvsMYO::writeOptitrackLogs()
 {
     if(useOptiTrack_)
     {
-        std::cout << "enter in write optitrack logs" << std::endl;
         robot_->sensors.optitrack->update();
-        std::cout << "update done" << std::endl;
         optitrack_data_t optitrackData = robot_->sensors.optitrack->get_last_data();
-        std::cout << "last data obtained" << std::endl;
 
         // Read position and orientation
         float posRB[3];
         float quatRB[4];
 
         // Read data for each rigid body
-        for(int iRigidBody = 0 ; iRigidBody < c_nbRigidBodies ; iRigidBody++)
+        for(int iRB = 0 ; iRB < c_nbRigidBodies ; iRB++)
         {
-            posRB[0] = optitrackData.rigidBodies[c_idRigidBodies[iRigidBody]].x;    // Given in m
-            posRB[1] = optitrackData.rigidBodies[c_idRigidBodies[iRigidBody]].y;
-            posRB[2] = optitrackData.rigidBodies[c_idRigidBodies[iRigidBody]].z;
-            quatRB[0] = optitrackData.rigidBodies[c_idRigidBodies[iRigidBody]].qw;  // W coordinate first
-            quatRB[1] = optitrackData.rigidBodies[c_idRigidBodies[iRigidBody]].qx;
-            quatRB[2] = optitrackData.rigidBodies[c_idRigidBodies[iRigidBody]].qy;
-            quatRB[3] = optitrackData.rigidBodies[c_idRigidBodies[iRigidBody]].qz;
+            // First, we get the ID of the current rigidBody
+            int idRB = optitrackData.rigidBodies[iRB].ID;
 
-            // loG them into file
-            logsFile_ << "\t" << posRB[0] << "\t" << posRB[1] << "\t" << posRB[2];
-            logsFile_ << "\t" << quatRB[0] << "\t" << quatRB[1] << "\t" << quatRB[2] << "\t" << quatRB[3];
+            // Then, we extract all data
+            posRB[0] = optitrackData.rigidBodies[idRB].x;    // Given in m
+            posRB[1] = optitrackData.rigidBodies[idRB].y;
+            posRB[2] = optitrackData.rigidBodies[idRB].z;
+            quatRB[0] = optitrackData.rigidBodies[idRB].qw;  // W coordinate first
+            quatRB[1] = optitrackData.rigidBodies[idRB].qx;
+            quatRB[2] = optitrackData.rigidBodies[idRB].qy;
+            quatRB[3] = optitrackData.rigidBodies[idRB].qz;
+
+            // We store the data in the good order
+            optiContainer_[idRB] = {posRB[0],posRB[1],posRB[2],quatRB[0],quatRB[1],quatRB[2],quatRB[3]};
+        }
+
+        // Finally, we write data into the log file
+        for(int idRB = 0 ; idRB < c_nbRigidBodies ; idRB++)
+        {
+            for(int dataRB = 0 ; dataRB < 7 ; dataRB++)
+            {
+                logsFile_ << "\t" << optiContainer_[idRB][dataRB];
+            }
         }
     }
 }

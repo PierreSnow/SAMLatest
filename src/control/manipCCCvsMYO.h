@@ -83,7 +83,7 @@ class ManipCCCvsMYO : public ThreadedLoop{
 
         // Elements for Optitrack
         static const int c_nbRigidBodies = 4; // Number of rigid bodies to track
-        const std::array<int,c_nbRigidBodies> c_idRigidBodies = {0,1,2,3}; // Identifiers of the rigid bodies to track
         Socket optiReceiver_; // Socket receiving data packets from Optitrack
+        std::array<std::array<float,7>,c_nbRigidBodies> optiContainer_ ;// Container of the data extracted from optitrack system. It is made of nb_rigidBodies arrays of size 7 (x,y,z,qw,qx,qy,qz)
         bool useOptiTrack_ = true; // To enable Optitrack or not
 };
