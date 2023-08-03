@@ -9,7 +9,7 @@ logMYO = np.loadtxt("/home/boladji/Bureau/EXP4_MYO_logs_1.txt",dtype=float, deli
 def showMYOlogs(logMYO):
     # Some parameters
     nb_rigidBodies = 4; # Number of rigid bodies tracked
-    id_rigidBodies = [1,2,3,4] #Optitrack identifiers of RBs. 1 is for prothesis, 2 for shoulder, 3 for elbow and 4 for hip
+    id_rigidBodies = [0,1,2,3] #Optitrack identifiers of RBs. 0 is for prothesis, 1 for shoulder, 2 for elbow and 3 for hip
     rigidBodiesNames = ["Prothesis", "Shoulder", "Elbow", "Hip"]
     dict_ridigBodies = dict(zip(id_rigidBodies,rigidBodiesNames)) # Create a dictionnary to store RB informations
 
@@ -33,10 +33,10 @@ def showMYOlogs(logMYO):
     shoulder_quaternion = logMYO[:,19:23]
 
     elbow_position = logMYO[:,23:26]
-    elbow_quaternion = logMYO[:,27:31]
+    elbow_quaternion = logMYO[:,26:30]
 
-    hip_position = logMYO[:,31:34]
-    hip_quaternion = logMYO[:,34:38]
+    hip_position = logMYO[:,30:33]
+    hip_quaternion = logMYO[:,33:37]
 
     # ================= Plotting Data ================================
 
@@ -60,7 +60,7 @@ def showMYOlogs(logMYO):
     # For position data from Optitrack
     subFiguresOptitrackData = optitrackDataFigure.subfigures(1,nb_rigidBodies)
     for idRB,nameRB in dict_ridigBodies.items():
-        subFiguresOptitrackData[idRB-1].suptitle(nameRB)
+        subFiguresOptitrackData[idRB].suptitle(nameRB)
 
     ## Set common characteristics for all subfigures
     # Background color
