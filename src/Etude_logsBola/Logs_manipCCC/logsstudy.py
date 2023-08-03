@@ -9,8 +9,8 @@ logMYO = np.loadtxt("/home/boladji/Bureau/EXP4_MYO_logs_1.txt",dtype=float, deli
 def showMYOlogs(logMYO):
     # Some parameters
     nb_rigidBodies = 4; # Number of rigid bodies tracked
-    id_rigidBodies = [0,1,2,3] #Optitrack identifiers of RBs. 0 is for prothesis, 1 for shoulder, 2 for elbow and 3 for hip
-    rigidBodiesNames = ["Prothesis", "Shoulder", "Elbow", "Hip"]
+    id_rigidBodies = [0,1,2,3] #Optitrack identifiers of RBs. 0 is for hip, 1 for prothesis, 2 for shoulder and 3 for elbow
+    rigidBodiesNames = ["Hip", "Prothesis", "Shoulder", "Elbow"]
     dict_ridigBodies = dict(zip(id_rigidBodies,rigidBodiesNames)) # Create a dictionnary to store RB informations
 
     #================= Features extraction ==============================
@@ -26,17 +26,17 @@ def showMYOlogs(logMYO):
 
     # Optitrack Data
     # Position data are in x,y,z order and quaternion are qw,qx,qy,qz
-    prothesis_position = logMYO[:,9:12]
-    prothesis_quaternion = logMYO[:,12:16]
+    hip_position = logMYO[:,9:12]
+    hip_quaternion = logMYO[:,12:16]
 
-    shoulder_position = logMYO[:,16:19]
-    shoulder_quaternion = logMYO[:,19:23]
+    prothesis_position = logMYO[:,16:19]
+    prothesis_quaternion = logMYO[:,19:23]
 
-    elbow_position = logMYO[:,23:26]
-    elbow_quaternion = logMYO[:,26:30]
+    shoulder_position = logMYO[:,23:26]
+    shoulder_quaternion = logMYO[:,26:30]
 
-    hip_position = logMYO[:,30:33]
-    hip_quaternion = logMYO[:,33:37]
+    elbow_position = logMYO[:,30:33]
+    elbow_quaternion = logMYO[:,33:37]
 
     # ================= Plotting Data ================================
 
@@ -75,8 +75,8 @@ def showMYOlogs(logMYO):
 
     # Doing the same for Optitrack data in a single loop
     for idRB,namesRB in dict_ridigBodies.items():
-        subFiguresOptitrackData[idRB-1].set_facecolor('#CCCCCC')
-        subFiguresOptitrackData[idRB-1].supxlabel("Time (ms)")
+        subFiguresOptitrackData[idRB].set_facecolor('#CCCCCC')
+        subFiguresOptitrackData[idRB].supxlabel("Time (ms)")
 
     ## Defining contents for subfigures for prono-supination and flexion-extension axis
     ax_pronosup = subFiguresAngularPositions[0].subplots(2,1,sharex = 'all')
