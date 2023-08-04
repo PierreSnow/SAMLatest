@@ -9,8 +9,8 @@ logMYO = np.loadtxt("/home/boladji/Bureau/EXP4_MYO_logs_1.txt",dtype=float, deli
 def showMYOlogs(logMYO):
     # Some parameters
     nb_rigidBodies = 4; # Number of rigid bodies tracked
-    id_rigidBodies = [0,1,2,3] #Optitrack identifiers of RBs. 0 is for hip, 1 for prothesis, 2 for shoulder and 3 for elbow
-    rigidBodiesNames = ["Hip", "Prothesis", "Shoulder", "Elbow"]
+    id_rigidBodies = [0,1,2,3] # the order they will be displayed. Independant from the IDs in optitrack system
+    rigidBodiesNames = ["Prothesis", "Shoulder", "Elbow","Hip"]
     dict_ridigBodies = dict(zip(id_rigidBodies,rigidBodiesNames)) # Create a dictionnary to store RB informations
 
     #================= Features extraction ==============================
