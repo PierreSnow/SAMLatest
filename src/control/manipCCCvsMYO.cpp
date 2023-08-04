@@ -378,7 +378,7 @@ void ManipCCCvsMYO::getQuatFromImu()
     double quatArm[4];
     double quatChest[4];
 
-    // Read data fril sensors
+    // Read data from sensors
     robot_->sensors.bnoImu->getQuat(quatArm);
     robot_->sensors.yellow_imu->get_quat(quatChest);
 
@@ -526,9 +526,21 @@ void ManipCCCvsMYO::writeGenericLogs(clock::time_point time)
     double currPronoSupVel = robot_-> joints.wrist_pronation->read_encoder_speed()/c_encoderPronoSupGain;
     double currFlexExtVel = robot_-> joints.wrist_flexion->read_encoder_speed()/c_encoderFlexExtGain;
 
+    // Read IMUs data
+    // From the Prothesis
+    double flexExtArmAngle = lawImuArm_.getFlexExtAng();
+    double pronoSupArmAngle = lawImuArm_.getPronoSupAng();
+
+    // From the chest
+    double flexExtChestAngle = lawImuChest_.getFlexExtAng();
+    double pronoSupChestAngle = lawImuChest_.getPronoSupAng();
+
     logsFile_ << timeWithDelta;
     logsFile_ << "\t" << currPronoSupPos << "\t" << currFlexExtPos;
     logsFile_ << "\t" << currPronoSupVel << "\t" << currFlexExtVel;
+    logsFile_ << "\t" << pronoSupArmAngle << "\t" << flexExtArmAngle;
+    logsFile_ << "\t" << pronoSupChestAngle << "\t" << flexExtChestAngle;
+
 }
 
 void ManipCCCvsMYO::writeOptitrackLogs()
