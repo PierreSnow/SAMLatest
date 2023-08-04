@@ -234,5 +234,29 @@ def showCCClogs(logCCC):
 
     plt.show()
 
+def extract_optitrack_data(logfile,IDs, beginIdx):
+
+    '''
+    Function that extracts optitrack data from the logfile.
+
+    :param logfile: Log file from which extract data
+    :param IDs: Identifiers of Rigid bodies according to Optitrack. Data are stored in that order. They are assumed to go from 0 to nbOfRigidBodies-1
+    :param beginIdx: Index of column from which start reading data
+
+    :return: Array of size (nbOfRigidBodies x dataSize x 7)
+    '''
+
+    nbOfRigidBodies = len(IDs)
+    dataSize = logfile.shape[0] # Number of lines of the logfile
+    nbParameters = 7 # For x,y,z,qw,qx,qy,qz
+
+    dataExtracted = np.zeros((nbOfRigidBodies,dataSize,nbParameters))
+
+    for iRB in range(nbOfRigidBodies):
+        dataToAdd = logfile[:,beginIdx + iRB*nbParameters : beginIdx + (iRB+1)*nbParameters]
+        dataExtracted[iRB] = dataToAdd
+
+    return dataExtracted
+
 #showCCClogs(logCCC)
 showMYOlogs(logMYO)
