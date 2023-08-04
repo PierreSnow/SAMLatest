@@ -287,6 +287,8 @@ void ManipCCCvsMYO::driveJoint(int rightValue, int leftValue, int topValue, int 
         bool topPbRisingEdge = (topValue == 1 && prevTopValue == 0);
         bool bottomPbRisingEdge = (bottomValue == 1 && prevBottomValue == 0);
 
+        checkSafety(rightValue, leftValue, topValue, bottomValue);
+
         // Apply commands for Flexion Extension
         if (topPbFallingEdge)
         {
@@ -348,6 +350,32 @@ bool ManipCCCvsMYO::buttonCallCheck(int rightValue, int leftValue, int topValue,
     return (isFlexExtValid && isPronoSupValid);
 }
 
+void ManipCCCvsMYO::checkSafety(int rightValue, int leftValue, int topValue, int bottomValue)
+{
+    if(robot_->joints.wrist_pronation->read_encoder_position() <= -c_encoderPronoSupinationLimit && rightValue == 0)
+    {
+        std::cout<< "Limit in pronation reached" << std::endl;
+        wristPronoSup_[2]();
+    }
+
+    if(robot_->joints.wrist_pronation->read_encoder_position() >= c_encoderPronoSupinationLimit && leftValue == 0)
+    {
+        std::cout<< "Limit in Supination reached" << std::endl;
+        wristPronoSup_[2]();
+    }
+
+    if(robot_->joints.wrist_flexion->read_encoder_position() <= c_encoderExtLimit && topValue == 0 )
+    {
+        std::cout << "Extension limit reached" << std::endl;
+        wristFlexExt_[2]();
+    }
+
+    if(robot_->joints.wrist_flexion->read_encoder_position() >= c_encoderFlexLimit && bottomValue == 0 )
+    {
+        std::cout << "Flexion limit reached" << std::endl;
+        wristFlexExt_[2]();
+    }
+}
 void ManipCCCvsMYO::getQuatFromImu()
 {
     double quatArm[4];

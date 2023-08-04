@@ -31,6 +31,13 @@ class ManipCCCvsMYO : public ThreadedLoop{
         void driveJoint(int rightValue, int leftValue, int topValue, int bottomValue);
         bool buttonCallCheck(int rightValue, int leftValue, int topValue, int bottomValue);
 
+        /**
+         * @brief This function ensures that the limit of the prosthesis are not reached when in Myo (open-loop) control.
+         * It takes for input the values of the button of the telecommand
+         * It takes as input the state of telecommand's buttons
+        */
+        void checkSafety(int rightValue, int leftValue, int topValue, int bottomValue);
+
         void setupLog();
         void writeGenericLogs(clock::time_point time);
         void switchOptitrack();
@@ -46,6 +53,9 @@ class ManipCCCvsMYO : public ThreadedLoop{
         // Constants
         static constexpr double c_encoderPronoSupGain = 1000. * 180. / M_PI;
         static constexpr double c_encoderFlexExtGain = 8500. * 180. / M_PI;
+        static constexpr int c_encoderExtLimit = -350000; // Limit in extension in encoder unit
+        static constexpr int c_encoderFlexLimit = 200000; // Limit in flexion in encoder unit
+        static constexpr int c_encoderPronoSupinationLimit = 35000;
 
         std::shared_ptr<SAM::Components> robot_;
         clock::time_point startTime_;
