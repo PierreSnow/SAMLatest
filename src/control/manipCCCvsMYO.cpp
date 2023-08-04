@@ -102,14 +102,14 @@ bool ManipCCCvsMYO::setup()
 
 void ManipCCCvsMYO::standardSetup()
 {
-    // Show informations about the trial to come
-    displayTrialInfos();
+    // Setup data in .txt file
+    setupLog();
 
     // Show the strategy control which is about to be used
     showStrategy();
 
-    // Setup data in .txt file
-    setupLog();
+    // Show informations about the trial to come
+    displayTrialInfos();
 
     // Check if the file has been successfully created
     if (!logsFile_.good())
@@ -476,7 +476,7 @@ void ManipCCCvsMYO::increaseExpCounter()
 
 void ManipCCCvsMYO::displayTrialInfos()
 {
-    std::cout << "Evaluating patient number " << patientNumber_;
+    std::cout << "Evaluating patient number " << patientNumber_ << std::endl;
     std::cout << "Starting experiment " << expCounter_ << std::endl;
     std::cout << "Trial " << trialCounter_ << std::endl;
 }
