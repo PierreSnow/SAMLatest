@@ -490,11 +490,11 @@ void ManipCCCvsMYO::setupLog()
     std::string extension(".txt");
     std::string suffix, path;
 
-    int cntfile_ = 0;
+    trialCounter_ = 0;
     do // Create the first non existing file with respect to the name
     {
-        ++cntfile_;
-        suffix = "_" + std::to_string(cntfile_);
+        ++trialCounter_;
+        suffix = "_" + std::to_string(trialCounter_);
 
         path = location + expNumber;
         path = path + (chooseControl_ ? filenameCCC : filenameMyo); // Choose right filename depending on the strategy

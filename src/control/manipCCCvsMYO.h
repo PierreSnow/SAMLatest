@@ -62,6 +62,7 @@ class ManipCCCvsMYO : public ThreadedLoop{
         clock::time_point startTime_;
         bool setupDone_ = false;
         int expCounter_ = 0; // counter for tracking experiments
+        int trialCounter_ = 0; // Counter for trials within one experiment
         bool positionInitialized_ = false;
 
         // Possible actions for each degree of freedom of the wrist
