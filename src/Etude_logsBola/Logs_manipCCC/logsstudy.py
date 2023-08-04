@@ -4,32 +4,38 @@ matplotlib.use('TkAgg')
 import matplotlib.pyplot as plt
 
 #logCCC = np.loadtxt("/home/boladji/code/SAM/src/Etude_logsBola/Logs_manipCCC/CCC_logs_2.txt",dtype=float, delimiter=None)
-logMYO = np.loadtxt("/home/boladji/Bureau/EXP4_MYO_logs_1.txt",dtype=float, delimiter=None)
+logMYO = np.loadtxt("/home/boladji/Bureau/EXP0_MYO_logs_2.txt",dtype=float, delimiter=None)
 
 ID_RIGID_BODIES = [0,1,2,3] # Identifiants of rigidBodies. Data are stored in a log file, in the same order
 NAMES_RIGID_BODIES = ["Hip","Prothesis","Shoulder","Elbow"] # Accordingly to the IDs
 INFOS_RIGID_BODIES = dict(zip(ID_RIGID_BODIES, NAMES_RIGID_BODIES))
 
-def showMYOlogs(logMYO, infos_rigid_bodies):
+def showlogs(log, logType, infos_rigid_bodies):
     # Some parameters
     nb_rigidBodies = len(infos_rigid_bodies.items()); # Number of rigid bodies tracked
-    orderToDisplay = [1,2,3,0] # The order data they will be displayed in figures. The number correspond to the IDs.
+    orderToDisplay = [1,2,3,0] # The order optitrack data they will be displayed in figures. The number correspond to the IDs.
     IDs = list(infos_rigid_bodies.keys())
     names = list(infos_rigid_bodies.values())
 
     # ================= Features extraction ==============================
-    time = logMYO[:,0]
+    time = log[:,0]
 
     # Kinematic features
-    pronoSup_position,flexExt_position = logMYO[:,1],logMYO[:,2]
-    pronoSup_velocity, flexExt_velocity = logMYO[:,3], logMYO[:,4]
+    pronoSup_position,flexExt_position = log[:,1],log[:,2]
+    pronoSup_velocity, flexExt_velocity = log[:,3], log[:,4]
 
-    # Button activation
-    leftButton, rightButton = logMYO[:,5],logMYO[:,6]
-    topButton, bottomButton = logMYO[:,7],logMYO[:,8]
+    if logType == "CCC":
+        pronoSup_velocity_imu, flexExt_velocity_imu = log[:,5],log[:,6]
+        beginIdxForOptitrack = 7
+
+    if logType == "MYO" :
+        # Button activation
+        leftButton, rightButton = log[:,5],log[:,6]
+        topButton, bottomButton = log[:,7],log[:,8]
+        beginIdxForOptitrack = 9
 
     # Optitrack Data
-    optitrackData = extract_optitrack_data(logMYO,IDs,9)
+    optitrackData = extract_optitrack_data(log,IDs,beginIdxForOptitrack)
 
     # Extraction of Data for each Rigid Body.
     # As optitrackData data are stored in the order of IDs, we find the ID of the rigid Body by searching by its name
@@ -57,9 +63,10 @@ def showMYOlogs(logMYO, infos_rigid_bodies):
     angularDataFigure = plt.figure()
     angularDataFigure.canvas.manager.set_window_title('Angular positions and velocities')
 
-    buttonActivationFigure = plt.figure()
-    axesbuttonActivation = buttonActivationFigure.subplots(2,2,sharex='all')
-    buttonActivationFigure.canvas.manager.set_window_title('Buttons activation')
+    if logType == "MYO":
+        buttonActivationFigure = plt.figure()
+        axesbuttonActivation = buttonActivationFigure.subplots(2,2,sharex='all')
+        buttonActivationFigure.canvas.manager.set_window_title('Buttons activation')
 
     optitrackDataFigure = plt.figure()
     optitrackDataFigure.canvas.manager.set_window_title('Optitrack Position data')
@@ -79,17 +86,20 @@ def showMYOlogs(logMYO, infos_rigid_bodies):
     # Background color
     subFiguresAngularPositions[0].set_facecolor('#CCCCCC')
     subFiguresAngularPositions[1].set_facecolor('#CCCCCC')
-    buttonActivationFigure.set_facecolor('#CCCCCC')
 
     # Label for x-axis
     subFiguresAngularPositions[0].supxlabel('Time (ms)')
     subFiguresAngularPositions[1].supxlabel('Time (ms)')
-    buttonActivationFigure.supxlabel(('Time (ms)'))
 
     # Doing the same for Optitrack data in a single loop
     for idRB in orderToDisplay:
         subFiguresOptitrackData[idRB].set_facecolor('#CCCCCC')
         subFiguresOptitrackData[idRB].supxlabel("Time (ms)")
+
+    # Doing the same for specifics log
+    if logType == "MYO":
+        buttonActivationFigure.set_facecolor('#CCCCCC')
+        buttonActivationFigure.supxlabel(('Time (ms)'))
 
     ## Defining contents for subfigures for prono-supination and flexion-extension axis
     ax_pronosup = subFiguresAngularPositions[0].subplots(2,1,sharex = 'all')
@@ -172,80 +182,24 @@ def showMYOlogs(logMYO, infos_rigid_bodies):
     ax_hip[2].set(ylabel = 'Z (m)')
     ax_hip[2].grid()
 
-    # Adding button activations
-    axesbuttonActivation[0,0].plot(time,leftButton,linewidth=1.5, color='gray')
-    axesbuttonActivation[0,0].set(title = 'Left button')
+    # Adding data for specific cases
+    if logType == "MYO":
 
-    axesbuttonActivation[0,1].plot(time,rightButton,linewidth=1.5, color='gray')
-    axesbuttonActivation[0,1].set(title = 'Right button')
+        # Adding data for button activation
+        axesbuttonActivation[0,0].plot(time,leftButton,linewidth=1.5, color='gray')
+        axesbuttonActivation[0,0].set(title = 'Left button')
 
-    axesbuttonActivation[1,0].plot(time,topButton,linewidth=1.5, color='gray')
-    axesbuttonActivation[1,0].set(title = 'Top button')
+        axesbuttonActivation[0,1].plot(time,rightButton,linewidth=1.5, color='gray')
+        axesbuttonActivation[0,1].set(title = 'Right button')
 
-    axesbuttonActivation[1,1].plot(time,bottomButton,linewidth=1.5, color='gray')
-    axesbuttonActivation[1,1].set(title = 'Bottom button')
+        axesbuttonActivation[1,0].plot(time,topButton,linewidth=1.5, color='gray')
+        axesbuttonActivation[1,0].set(title = 'Top button')
 
-    plt.show()
-
-def showCCClogs(logCCC):
-
-    #===================== Features extraction =====================
-    time = logCCC[:,0]
-    pronoSup_position,flexExt_position = logCCC[:,1],logCCC[:,2]
-    pronoSup_velocity, flexExt_velocity = logCCC[:,3], logCCC[:,4]
-    pronoSup_velocity_imu, flexExt_velocity_imu = logCCC[:,5],logCCC[:,6]
-
-    #================= Plotting data =================
-
-    angularDataFigure = plt.figure()
-    angularDataFigure.canvas.manager.set_window_title('Angular positions and velocities')
-
-    # Defining sub-figures for each axis
-    subFigures = angularDataFigure.subfigures(1,2)
-    subFigures[0].suptitle('Prono-supination axis')
-    subFigures[1].suptitle('Flexion-Extension axis')
-
-    ## Set common characteristics for all subfigures
-    # Background color
-    subFigures[0].set_facecolor('#CCCCCC')
-    subFigures[1].set_facecolor('#CCCCCC')
-
-    # Label for x-axis
-    subFigures[0].supxlabel('Time (ms)')
-    subFigures[1].supxlabel('Time (ms)')
-
-    ## Defining contents for subfigures for prono-supination and flexion-extension axis
-    ax_pronosup = subFigures[0].subplots(3,1,sharex = 'all')
-    ax_flexExt = subFigures[1].subplots(3,1,sharex = 'all')
-
-    # Adding positions
-    ax_pronosup[0].plot(time,pronoSup_position,linewidth=1.5, color='b')
-    ax_pronosup[0].set(ylabel = 'Position (rad)')
-    ax_pronosup[0].grid()
-
-    ax_flexExt[0].plot(time,flexExt_position,linewidth=1.5, color='g')
-    ax_flexExt[0].set(ylabel = 'Position (rad)')
-    ax_flexExt[0].grid()
-
-    # Adding velocities
-    ax_pronosup[1].plot(time,pronoSup_velocity,linewidth=1.5, color='b')
-    ax_pronosup[1].set(ylabel = 'Velocity (rad/s)')
-    ax_pronosup[1].grid()
-
-    ax_flexExt[1].plot(time,flexExt_velocity,linewidth=1.5, color='g')
-    ax_flexExt[1].set(ylabel = 'Velocity (rad/s)')
-    ax_flexExt[1].grid()
-
-    # Adding velocities measured by imu
-    ax_pronosup[2].plot(time,pronoSup_velocity_imu,linewidth=1.5, color='b')
-    ax_pronosup[2].set(ylabel = 'Velocity from IMU (rad/s)')
-    ax_pronosup[2].grid()
-
-    ax_flexExt[2].plot(time,flexExt_velocity_imu,linewidth=1.5, color='g')
-    ax_flexExt[2].set(ylabel = 'Velocity from IMU (rad/s)')
-    ax_flexExt[2].grid()
+        axesbuttonActivation[1,1].plot(time,bottomButton,linewidth=1.5, color='gray')
+        axesbuttonActivation[1,1].set(title = 'Bottom button')
 
     plt.show()
+
 
 def extract_optitrack_data(logfile,IDs, beginIdx):
 
@@ -272,4 +226,4 @@ def extract_optitrack_data(logfile,IDs, beginIdx):
     return dataExtracted
 
 #showCCClogs(logCCC)
-showMYOlogs(logMYO,INFOS_RIGID_BODIES)
+showlogs(logMYO,"MYO",INFOS_RIGID_BODIES)
