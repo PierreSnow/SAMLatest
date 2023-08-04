@@ -12,12 +12,12 @@ INFOS_RIGID_BODIES = dict(zip(ID_RIGID_BODIES, NAMES_RIGID_BODIES))
 
 def showMYOlogs(logMYO, infos_rigid_bodies):
     # Some parameters
-    nb_rigidBodies = 4; # Number of rigid bodies tracked
-    id_rigidBodies = [0,1,2,3] # the order they will be displayed. Independant from the IDs in optitrack system
-    rigidBodiesNames = ["Prothesis", "Shoulder", "Elbow","Hip"]
-    dict_ridigBodies = dict(zip(id_rigidBodies,rigidBodiesNames)) # Create a dictionnary to store RB informations
+    nb_rigidBodies = len(infos_rigid_bodies.items()); # Number of rigid bodies tracked
+    orderToDisplay = [1,2,3,0] # The order data they will be displayed in figures. The number correspond to the IDs.
+    IDs = list(infos_rigid_bodies.keys())
+    names = list(infos_rigid_bodies.values())
 
-    #================= Features extraction ==============================
+    # ================= Features extraction ==============================
     time = logMYO[:,0]
 
     # Kinematic features
@@ -29,18 +29,27 @@ def showMYOlogs(logMYO, infos_rigid_bodies):
     topButton, bottomButton = logMYO[:,7],logMYO[:,8]
 
     # Optitrack Data
+    optitrackData = extract_optitrack_data(logMYO,IDs,9)
+
+    # Extraction of Data for each Rigid Body.
+    # As optitrackData data are stored in the order of IDs, we find the ID of the rigid Body by searching by its name
+    hipData = optitrackData[IDs[names.index("Hip")]]
+    prothesisData = optitrackData[IDs[names.index("Prothesis")]]
+    elbowData = optitrackData[IDs[names.index("Elbow")]]
+    shoulderData = optitrackData[IDs[names.index("Shoulder")]]
+
     # Position data are in x,y,z order and quaternion are qw,qx,qy,qz
-    hip_position = logMYO[:,9:12]
-    hip_quaternion = logMYO[:,12:16]
+    prothesis_position = prothesisData[:,0:3]
+    prothesis_quaternion = prothesisData[:,3:7]
 
-    prothesis_position = logMYO[:,16:19]
-    prothesis_quaternion = logMYO[:,19:23]
+    shoulder_position = shoulderData[:,0:3]
+    shoulder_quaternion = shoulderData[:,3:7]
 
-    shoulder_position = logMYO[:,23:26]
-    shoulder_quaternion = logMYO[:,26:30]
+    elbow_position = elbowData[:,0:3]
+    elbow_quaternion = elbowData[:,3:7]
 
-    elbow_position = logMYO[:,30:33]
-    elbow_quaternion = logMYO[:,33:37]
+    hip_position = hipData[:,0:3]
+    hip_quaternion = hipData[:,3:7]
 
     # ================= Plotting Data ================================
 
@@ -63,8 +72,8 @@ def showMYOlogs(logMYO, infos_rigid_bodies):
 
     # For position data from Optitrack
     subFiguresOptitrackData = optitrackDataFigure.subfigures(1,nb_rigidBodies)
-    for idRB,nameRB in dict_ridigBodies.items():
-        subFiguresOptitrackData[idRB].suptitle(nameRB)
+    for idRB, iOrder in zip(orderToDisplay, range(nb_rigidBodies)):
+        subFiguresOptitrackData[iOrder].suptitle(infos_rigid_bodies[idRB])
 
     ## Set common characteristics for all subfigures
     # Background color
@@ -78,7 +87,7 @@ def showMYOlogs(logMYO, infos_rigid_bodies):
     buttonActivationFigure.supxlabel(('Time (ms)'))
 
     # Doing the same for Optitrack data in a single loop
-    for idRB,namesRB in dict_ridigBodies.items():
+    for idRB in orderToDisplay:
         subFiguresOptitrackData[idRB].set_facecolor('#CCCCCC')
         subFiguresOptitrackData[idRB].supxlabel("Time (ms)")
 
