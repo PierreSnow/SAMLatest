@@ -102,8 +102,8 @@ bool ManipCCCvsMYO::setup()
 
 void ManipCCCvsMYO::standardSetup()
 {
-    // Show current patient
-    showCurrentPatient();
+    // Show informations about the trial to come
+    displayTrialInfos();
 
     // Show the strategy control which is about to be used
     showStrategy();
@@ -469,6 +469,14 @@ void ManipCCCvsMYO::showCurrentPatient()
 void ManipCCCvsMYO::increaseExpCounter()
 {
     expCounter_++ ;
+    std::cout << "New experiment started ("<< expCounter_ << ")" << std::endl;
+}
+
+void ManipCCCvsMYO::displayTrialInfos()
+{
+    std::cout << "Evaluating patient number " << patientNumber_;
+    std::cout << "Starting experiment " << expCounter_ << std::endl;
+    std::cout << "Trial " << trialCounter_ << std::endl;
 }
 
 void ManipCCCvsMYO::setupLog()

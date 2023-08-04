@@ -48,6 +48,7 @@ class ManipCCCvsMYO : public ThreadedLoop{
         void showCurrentPatient();
         void showStrategy();
         void increaseExpCounter();
+        void displayTrialInfos();
 
 
         // ============= Attributes ==================
