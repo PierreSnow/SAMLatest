@@ -372,6 +372,7 @@ void ManipCCCvsMYO::checkSafety(int rightValue, int leftValue, int topValue, int
         wristFlexExt_[2]();
     }
 }
+
 void ManipCCCvsMYO::getQuatFromImu()
 {
     double quatArm[4];
@@ -446,7 +447,7 @@ void ManipCCCvsMYO::startMYO()
 
 void ManipCCCvsMYO::showStrategy()
 {
-    std::cout << "Current strategy is :" << (chooseControl_ ? "CCC mode" : "Myo-like control mode") << std::endl;
+    std::cout << "Current strategy is " << (chooseControl_ ? "CCC mode" : "Myo-like control mode") << std::endl;
 }
 
 void ManipCCCvsMYO::addNewPatient()
@@ -459,6 +460,7 @@ void ManipCCCvsMYO::addNewPatient()
     while(std::filesystem::exists(logsDirectory_));
     std::filesystem::create_directory(logsDirectory_);
     std::cout << "New patient successfully created" << std::endl;
+    std::cout << "New patient number: " << patientNumber_ << std::endl;
 }
 
 void ManipCCCvsMYO::showCurrentPatient()
