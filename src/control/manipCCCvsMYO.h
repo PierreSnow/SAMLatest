@@ -17,6 +17,7 @@ class ManipCCCvsMYO : public ThreadedLoop{
         // ============= Methods ==================
 
         bool setup() override;
+        void standardSetup();
         void setInitPose();
         void cleanup() override;
 

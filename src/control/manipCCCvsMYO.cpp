@@ -71,7 +71,7 @@ bool ManipCCCvsMYO::setup()
         std::cout << "Initializing experiment" << std::endl;
 
         // Set encoder positions
-        std::cout<< "Set current encoder prono-supination position as zero... " ;
+        std::cout<< "Set current encoder prono-supination position as zero... " << std::endl; ;
         robot_->joints.wrist_pronation->set_encoder_position(0);
         std::cout<< "OK" << std::endl;
 
@@ -84,46 +84,42 @@ bool ManipCCCvsMYO::setup()
 
         // Set reference frame for IMU
         tareImu();
-        startTime_ = clock::now();
 
-        // Show current patient
-        showCurrentPatient();
-
-        // Show the strategy control which is about to be used
-        showStrategy();
-
-        // Setup data in .txt file
-        setupLog();
-
-        // Check if the file has been successfully created
-        if (!logsFile_.good())
-        {
-            std::cout << "Failed to create log" << std::endl;
-            return false;
-        }
-
+        // Launching setup routine
+        standardSetup();
         std::cout<< "Setup done" << std::endl;
         setupDone_ = true;
 
-        // audio feedback for beginning of control
-        robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
         return true;
     }
     else // setup was already done before
     {
         std::cout << "Setup already done" << std::endl;
-        startTime_ = clock::now();
-
-        // Show the strategy control which is about to be used
-        showStrategy();
-
-        // Setup data in .txt file
-        setupLog();
-
-        // audio feedback for beginning of control
-        robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
+        standardSetup();
         return true;
     }
+}
+
+void ManipCCCvsMYO::standardSetup()
+{
+    // Show current patient
+    showCurrentPatient();
+
+    // Show the strategy control which is about to be used
+    showStrategy();
+
+    // Setup data in .txt file
+    setupLog();
+
+    // Check if the file has been successfully created
+    if (!logsFile_.good())
+    {
+        throw std::runtime_error("Failed to create log");
+    }
+
+    // audio feedback for beginning of control
+    robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
+    startTime_ = clock::now();
 }
 
 void ManipCCCvsMYO::cleanup()
