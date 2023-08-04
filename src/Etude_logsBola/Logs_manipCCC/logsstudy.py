@@ -11,6 +11,7 @@ NAMES_RIGID_BODIES = ["Hip","Prothesis","Shoulder","Elbow"] # Accordingly to the
 INFOS_RIGID_BODIES = dict(zip(ID_RIGID_BODIES, NAMES_RIGID_BODIES))
 
 def showlogs(log, logType, infos_rigid_bodies):
+
     # Some parameters
     nb_rigidBodies = len(infos_rigid_bodies.items()); # Number of rigid bodies tracked
     orderToDisplay = [1,2,3,0] # The order optitrack data they will be displayed in figures. The number correspond to the IDs.
@@ -24,15 +25,18 @@ def showlogs(log, logType, infos_rigid_bodies):
     pronoSup_position,flexExt_position = log[:,1],log[:,2]
     pronoSup_velocity, flexExt_velocity = log[:,3], log[:,4]
 
+    # Imu data
+    pronoSup_imuArm, flexExt_imuArm = log[:,5], log[:,6]
+    pronoSup_imuChest, flexExt_imuChest = log[:,7], log[:,8]
+
     if logType == "CCC":
-        pronoSup_velocity_imu, flexExt_velocity_imu = log[:,5],log[:,6]
-        beginIdxForOptitrack = 7
+        beginIdxForOptitrack = 9
 
     if logType == "MYO" :
         # Button activation
-        leftButton, rightButton = log[:,5],log[:,6]
-        topButton, bottomButton = log[:,7],log[:,8]
-        beginIdxForOptitrack = 9
+        leftButton, rightButton = log[:,9],log[:,10]
+        topButton, bottomButton = log[:,11],log[:,12]
+        beginIdxForOptitrack = 13
 
     # Optitrack Data
     optitrackData = extract_optitrack_data(log,IDs,beginIdxForOptitrack)
@@ -63,6 +67,9 @@ def showlogs(log, logType, infos_rigid_bodies):
     angularDataFigure = plt.figure()
     angularDataFigure.canvas.manager.set_window_title('Angular positions and velocities')
 
+    imuDataFigure = plt.figure()
+    imuDataFigure.canvas.manager.set_window_title('Arm and chest orientations')
+
     if logType == "MYO":
         buttonActivationFigure = plt.figure()
         axesbuttonActivation = buttonActivationFigure.subplots(2,2,sharex='all')
@@ -77,6 +84,11 @@ def showlogs(log, logType, infos_rigid_bodies):
     subFiguresAngularPositions[0].suptitle('Prono-supination axis')
     subFiguresAngularPositions[1].suptitle('Flexion-Extension axis')
 
+    # For IMU data
+    subFiguresImu = imuDataFigure.subfigures(1,2)
+    subFiguresImu[0].suptitle('Arm')
+    subFiguresImu[1].suptitle('Chest')
+
     # For position data from Optitrack
     subFiguresOptitrackData = optitrackDataFigure.subfigures(1,nb_rigidBodies)
     for idRB, iOrder in zip(orderToDisplay, range(nb_rigidBodies)):
@@ -86,10 +98,14 @@ def showlogs(log, logType, infos_rigid_bodies):
     # Background color
     subFiguresAngularPositions[0].set_facecolor('#CCCCCC')
     subFiguresAngularPositions[1].set_facecolor('#CCCCCC')
+    subFiguresImu[0].set_facecolor('#CCCCCC')
+    subFiguresImu[1].set_facecolor('#CCCCCC')
 
     # Label for x-axis
     subFiguresAngularPositions[0].supxlabel('Time (ms)')
     subFiguresAngularPositions[1].supxlabel('Time (ms)')
+    subFiguresImu[0].supxlabel('Time (ms)')
+    subFiguresImu[1].supxlabel('Time (ms)')
 
     # Doing the same for Optitrack data in a single loop
     for idRB in orderToDisplay:
@@ -101,9 +117,13 @@ def showlogs(log, logType, infos_rigid_bodies):
         buttonActivationFigure.set_facecolor('#CCCCCC')
         buttonActivationFigure.supxlabel(('Time (ms)'))
 
-    ## Defining contents for subfigures for prono-supination and flexion-extension axis
+    ## Defining contents for subfigures for prono-supination and flexion-extension axis from encoder data
     ax_pronosup = subFiguresAngularPositions[0].subplots(2,1,sharex = 'all')
     ax_flexExt = subFiguresAngularPositions[1].subplots(2,1,sharex = 'all')
+
+    ## Defining contents for subfigures for IMUs
+    ax_armImu = subFiguresImu[0].subplots(2,1,sharex = 'all')
+    ax_chestImu = subFiguresImu[1].subplots(2,1,sharex = 'all')
 
     ## Defing contents for subfigures of Optitrack data
     ax_prothesis = subFiguresOptitrackData[0].subplots(3,1,sharex = 'all')
@@ -111,7 +131,7 @@ def showlogs(log, logType, infos_rigid_bodies):
     ax_elbow = subFiguresOptitrackData[2].subplots(3,1,sharex = 'all')
     ax_hip = subFiguresOptitrackData[3].subplots(3,1,sharex = 'all')
 
-    ## Adding contents in subfigures for prono-supination and flexion extension axis
+    ## Adding contents in subfigures for prono-supination and flexion extension axis 
     # Adding positions
     ax_pronosup[0].plot(time,pronoSup_position,linewidth=1.5, color='b')
     ax_pronosup[0].set(ylabel = 'Position (rad)')
@@ -129,6 +149,25 @@ def showlogs(log, logType, infos_rigid_bodies):
     ax_flexExt[1].plot(time,flexExt_velocity,linewidth=1.5, color='g')
     ax_flexExt[1].set(ylabel = 'Velocity (rad/s)')
     ax_flexExt[1].grid()
+
+    ## Adding contents in subfigures for IMU data
+    # Adding Pronosupination
+    ax_armImu[0].plot(time,pronoSup_imuArm,linewidth=1.5, color='r')
+    ax_armImu[0].set(ylabel = 'Prono Supination (deg)')
+    ax_armImu[0].grid()
+
+    ax_chestImu[0].plot(time,pronoSup_imuChest,linewidth=1.5, color='r')
+    ax_chestImu[0].set(ylabel = 'Prono Supination (deg)')
+    ax_chestImu[0].grid()
+
+    # Adding Flexion extension
+    ax_armImu[0].plot(time,flexExt_imuArm,linewidth=1.5, color='r')
+    ax_armImu[0].set(ylabel = 'Flexion-Extension (deg)')
+    ax_armImu[0].grid()
+
+    ax_chestImu[0].plot(time,flexExt_imuChest,linewidth=1.5, color='r')
+    ax_chestImu[0].set(ylabel = 'Flexion-Extension (deg)')
+    ax_chestImu[0].grid()
 
     ## Adding contents in subfigures for Optitrack data
     # Adding x position
