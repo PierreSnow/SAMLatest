@@ -6,7 +6,11 @@ import matplotlib.pyplot as plt
 #logCCC = np.loadtxt("/home/boladji/code/SAM/src/Etude_logsBola/Logs_manipCCC/CCC_logs_2.txt",dtype=float, delimiter=None)
 logMYO = np.loadtxt("/home/boladji/Bureau/EXP4_MYO_logs_1.txt",dtype=float, delimiter=None)
 
-def showMYOlogs(logMYO):
+ID_RIGID_BODIES = [0,1,2,3] # Identifiants of rigidBodies. Data are stored in a log file, in the same order
+NAMES_RIGID_BODIES = ["Hip","Prothesis","Shoulder","Elbow"] # Accordingly to the IDs
+INFOS_RIGID_BODIES = dict(zip(ID_RIGID_BODIES, NAMES_RIGID_BODIES))
+
+def showMYOlogs(logMYO, infos_rigid_bodies):
     # Some parameters
     nb_rigidBodies = 4; # Number of rigid bodies tracked
     id_rigidBodies = [0,1,2,3] # the order they will be displayed. Independant from the IDs in optitrack system
@@ -259,4 +263,4 @@ def extract_optitrack_data(logfile,IDs, beginIdx):
     return dataExtracted
 
 #showCCClogs(logCCC)
-showMYOlogs(logMYO)
+showMYOlogs(logMYO,INFOS_RIGID_BODIES)
