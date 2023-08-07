@@ -28,9 +28,7 @@ def showlogs(log, logType, infos_rigid_bodies):
     # Imu data
     pronoSup_imuArm, flexExt_imuArm = log[:,5], log[:,6]
     pronoSup_imuChest, flexExt_imuChest = log[:,7], log[:,8]
-
-    if logType == "CCC":
-        beginIdxForOptitrack = 9
+    beginIdxForOptitrack = 9
 
     if logType == "MYO" :
         # Button activation
