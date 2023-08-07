@@ -447,6 +447,7 @@ void ManipCCCvsMYO::startNONE()
     start();
 
 }
+
 void ManipCCCvsMYO::startMYO()
 {
     controlStrategy_ = 1;
@@ -521,7 +522,7 @@ void ManipCCCvsMYO::setupLog()
 
     // Data for the name of the log to create
     std::string location(logsDirectory_ + "/");
-    std::string expNumber("EXP" + std::to_string(expCounter_) + "_");
+    std::string expNumber("EXP" + std::to_string(expCounter_));
     std::string controlName(controlStrategyName_[controlStrategy_]);
 
     std::string extension(".txt");
@@ -531,9 +532,9 @@ void ManipCCCvsMYO::setupLog()
     do // Create the first non existing file with respect to the name
     {
         ++trialCounter_;
-        suffix = "_" + std::to_string(trialCounter_);
+        suffix = std::to_string(trialCounter_);
 
-        path = location + expNumber + controlName + suffix + extension;
+        path = location + controlName + "_" + expNumber + "_" + suffix + extension;
     }
     while (std::filesystem::exists(path));
     logsFile_ = std::ofstream(path);
