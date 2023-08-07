@@ -44,6 +44,7 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
     _menu->add_item("ch", "Start with CCC mode with chest control activated", [this](std::string) {this->useChestControl_ = true; this->startCCC(); });
     _menu->add_item("arm","Start with CCC mode with only arm control", [this](std::string) {this->useChestControl_ = false; this->startCCC(); });
     _menu->add_item("myo", "Start session with MYO mode", [this](std::string) {this->startMYO(); });
+    _menu->add_item("no", "Start session with no control mode", [this](std::string) {this->startNONE(); });
     _menu->add_item("opti", " Activate or deactivate Optitrack", [this](std::string) {this->switchOptitrack(); });
 
     // Button 4
