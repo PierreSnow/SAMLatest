@@ -141,19 +141,24 @@ void ManipCCCvsMYO::loop(double dt, clock::time_point time)
     //======== Filling log file ===========
     writeGenericLogs(time);
 
-    if (chooseControl_ == 0)
+    if(controlStrategy_ == 0)
     {
-        actionLoopMyo();
+        actionLoopNONE();
     }
 
-    else if (chooseControl_ == 1)
+    else if (controlStrategy_ == 1)
+    {
+        actionLoopMYO();
+    }
+
+    else if (controlStrategy_ == 2)
     {
         actionLoopCCC();
     }
 
     else // Not supposed to happen
     {
-        std::invalid_argument("No control mode was selected");
+        std::invalid_argument("No valid control mode was selected");
     }
 
     // ==== Add data from OptiTrack system ====
@@ -165,7 +170,7 @@ void ManipCCCvsMYO::loop(double dt, clock::time_point time)
 
 void ManipCCCvsMYO::actionLoopCCC()
 {
-    if(chooseControl_ == 1) // Small verification
+    if(controlStrategy_ == 2) // Small verification
     {
         // Acquire Top button data
         int topPbValue = robot_->btn3;
@@ -239,9 +244,9 @@ void ManipCCCvsMYO::actionLoopCCC()
 
 }
 
-void ManipCCCvsMYO::actionLoopMyo()
+void ManipCCCvsMYO::actionLoopMYO()
 {
-    if(chooseControl_ == 0)
+    if(controlStrategy_ == 1)
     {
         int rightPbValue = robot_->btn1;
         int leftPbValue = robot_->btn2;
@@ -256,6 +261,18 @@ void ManipCCCvsMYO::actionLoopMyo()
     else
     {
         std::logic_error("You got into myo action loop without myo mode activated");
+    }
+}
+
+void ManipCCCvsMYO::actionLoopNONE()
+{
+    if(controlStrategy_ == 0)
+    {
+        // Do nothing
+    }
+    else // Not supposed to happen
+    {
+        std::logic_error("You got into no control action loop without that mode activated");
     }
 }
 
@@ -419,9 +436,29 @@ void ManipCCCvsMYO::setInitPose()
     positionInitialized_ = true;
 }
 
+void ManipCCCvsMYO::startNONE()
+{
+    controlStrategy_ = 0;
+
+    // Set to initial pose if it wasn't done
+    if(!positionInitialized_) {setInitPose();}
+
+    start();
+
+}
+void ManipCCCvsMYO::startMYO()
+{
+    controlStrategy_ = 1;
+
+    // Set to initial pose if it wasn't done
+    if(!positionInitialized_) {setInitPose();}
+
+    start();
+}
+
 void ManipCCCvsMYO::startCCC()
 {
-    chooseControl_ = 1;
+    controlStrategy_ = 2;
 
     // Set to initial pose if it wasn't done
     if(!positionInitialized_) {setInitPose();}
@@ -435,19 +472,9 @@ void ManipCCCvsMYO::startCCC()
     start();
 }
 
-void ManipCCCvsMYO::startMYO()
-{
-    chooseControl_ = 0;
-
-    // Set to initial pose if it wasn't done
-    if(!positionInitialized_) {setInitPose();}
-
-    start();
-}
-
 void ManipCCCvsMYO::showStrategy()
 {
-    std::cout << "Current strategy is " << (chooseControl_ ? "CCC mode" : "Myo-like control mode") << std::endl;
+    std::cout << "Current strategy is: " << controlStrategyName_[controlStrategy_] << std::endl;
 }
 
 void ManipCCCvsMYO::addNewPatient()
@@ -494,9 +521,8 @@ void ManipCCCvsMYO::setupLog()
     // Data for the name of the log to create
     std::string location(logsDirectory_ + "/");
     std::string expNumber("EXP" + std::to_string(expCounter_) + "_");
+    std::string controlName(controlStrategyName_[controlStrategy_]);
 
-    std::string filenameMyo("MYO_logs");
-    std::string filenameCCC("CCC_logs");
     std::string extension(".txt");
     std::string suffix, path;
 
@@ -506,10 +532,7 @@ void ManipCCCvsMYO::setupLog()
         ++trialCounter_;
         suffix = "_" + std::to_string(trialCounter_);
 
-        path = location + expNumber;
-        path = path + (chooseControl_ ? filenameCCC : filenameMyo); // Choose right filename depending on the strategy
-        path = path + suffix + extension;
-
+        path = location + expNumber + controlName + suffix + extension;
     }
     while (std::filesystem::exists(path));
     logsFile_ = std::ofstream(path);

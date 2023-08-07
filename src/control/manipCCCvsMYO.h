@@ -21,11 +21,14 @@ class ManipCCCvsMYO : public ThreadedLoop{
         void setInitPose();
         void cleanup() override;
 
-        void startCCC();
+        void startNONE();
         void startMYO();
+        void startCCC();
+
         void loop(double dt, clock::time_point time) override;
+        void actionLoopNONE();
+        void actionLoopMYO();
         void actionLoopCCC();
-        void actionLoopMyo();
 
         void getQuatFromImu();
         void tareImu();
@@ -71,7 +74,8 @@ class ManipCCCvsMYO : public ThreadedLoop{
         std::array<std::function<void(void)>, 3> wristPronoSup_; // Prono-supinationi of the wrist
 
         // Choice of the control strategy
-        int chooseControl_ = 1; // Choose 0 for myo-like strategy and 1 for CCC mode
+        int controlStrategy_ = 1; // Choose 0 for No control, 1 for myo-like strategy and 2 for CCC mode
+        std::array<std::string,3> controlStrategyName_ = {"NONE", "MYO", "CCC"};
 
         // Myo-like control
         GPIO btn4; // New button
