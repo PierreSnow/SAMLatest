@@ -4,7 +4,7 @@ matplotlib.use('TkAgg')
 import matplotlib.pyplot as plt
 
 #logCCC = np.loadtxt("/home/boladji/code/SAM/src/Etude_logsBola/Logs_manipCCC/CCC_logs_2.txt",dtype=float, delimiter=None)
-logMYO = np.loadtxt("/home/boladji/Bureau/EXP0_MYO_logs_2.txt",dtype=float, delimiter=None)
+logMYO = np.loadtxt("/home/boladji/Bureau/EXP0_MYO_logs_5.txt",dtype=float, delimiter=None)
 
 ID_RIGID_BODIES = [0,1,2,3] # Identifiants of rigidBodies. Data are stored in a log file, in the same order
 NAMES_RIGID_BODIES = ["Hip","Prothesis","Shoulder","Elbow"] # Accordingly to the IDs
@@ -161,13 +161,13 @@ def showlogs(log, logType, infos_rigid_bodies):
     ax_chestImu[0].grid()
 
     # Adding Flexion extension
-    ax_armImu[0].plot(time,flexExt_imuArm,linewidth=1.5, color='r')
-    ax_armImu[0].set(ylabel = 'Flexion-Extension (deg)')
-    ax_armImu[0].grid()
+    ax_armImu[1].plot(time,flexExt_imuArm,linewidth=1.5, color='r')
+    ax_armImu[1].set(ylabel = 'Flexion-Extension (deg)')
+    ax_armImu[1].grid()
 
-    ax_chestImu[0].plot(time,flexExt_imuChest,linewidth=1.5, color='r')
-    ax_chestImu[0].set(ylabel = 'Flexion-Extension (deg)')
-    ax_chestImu[0].grid()
+    ax_chestImu[1].plot(time,flexExt_imuChest,linewidth=1.5, color='r')
+    ax_chestImu[1].set(ylabel = 'Flexion-Extension (deg)')
+    ax_chestImu[1].grid()
 
     ## Adding contents in subfigures for Optitrack data
     # Adding x position
