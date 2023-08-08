@@ -3,8 +3,15 @@ import matplotlib
 matplotlib.use('TkAgg')
 import matplotlib.pyplot as plt
 
-#logCCC = np.loadtxt("/home/boladji/code/SAM/src/Etude_logsBola/Logs_manipCCC/CCC_logs_2.txt",dtype=float, delimiter=None)
-logMYO = np.loadtxt("/home/boladji/Bureau/EXP0_MYO_logs_5.txt",dtype=float, delimiter=None)
+location = "/home/boladji/Bureau/patient_2/"
+logName = "MYO_EXP0_2.txt"
+
+logCharacteristics = logName.split('_')
+logType = logCharacteristics[0]
+
+log = np.loadtxt(location+logName,dtype=float, delimiter=None)
+log.size
+
 
 ID_RIGID_BODIES = [0,1,2,3] # Identifiants of rigidBodies. Data are stored in a log file, in the same order
 NAMES_RIGID_BODIES = ["Hip","Prothesis","Shoulder","Elbow"] # Accordingly to the IDs
@@ -263,4 +270,4 @@ def extract_optitrack_data(logfile,IDs, beginIdx):
     return dataExtracted
 
 #showCCClogs(logCCC)
-showlogs(logMYO,"MYO",INFOS_RIGID_BODIES)
+showlogs(log,logType,INFOS_RIGID_BODIES)
