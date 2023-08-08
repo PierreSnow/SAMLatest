@@ -222,8 +222,8 @@ void ManipCCCvsMYO::actionLoopCCC()
             flexVel = lawImuArm_.getFlexExtVel();
 
             // operate wrist movements
-            robot_->joints.wrist_pronation->set_velocity_safe(pronoSupVel);
-            robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
+            robot_->joints.wrist_pronation->set_velocity_safe(c_pronoSupGainCCC*pronoSupVel);
+            robot_->joints.wrist_flexion->set_velocity_safe(c_flexExtGainCCC*flexVel);
         }
         else // The button is pressed
         {
@@ -233,9 +233,6 @@ void ManipCCCvsMYO::actionLoopCCC()
         }
 
         prevTopPbValue = topPbValue; // Updating short term memory
-
-        //=============== Filling log file ====================
-        logsFile_ << pronoSupVel << flexVel;
 
     }
     else // Not supposed to happen

@@ -61,6 +61,8 @@ class ManipCCCvsMYO : public ThreadedLoop{
         static constexpr int c_encoderExtLimit = -350000; // Limit in extension in encoder unit
         static constexpr int c_encoderFlexLimit = 200000; // Limit in flexion in encoder unit
         static constexpr int c_encoderPronoSupinationLimit = 35000;
+        static constexpr double c_pronoSupGainCCC = 2; // Gain used in CCC control for pronosupination axis
+        static constexpr double c_flexExtGainCCC = 1; // Gain used in CCC control for flexion-extension axis
 
         std::shared_ptr<SAM::Components> robot_;
         clock::time_point startTime_;
