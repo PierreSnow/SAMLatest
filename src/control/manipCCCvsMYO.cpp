@@ -512,13 +512,17 @@ void ManipCCCvsMYO::displayTrialInfos()
 
 void ManipCCCvsMYO::setupLog()
 {
-    logsDirectory_ = "patient_" + std::to_string(patientNumber_);
-
-    if(!std::filesystem::exists(logsDirectory_)) // We create the folder if it doesn't already exists
+    // Looking for the most recent patient file
+    patientNumber_ = 0;
+    do
     {
-        std::filesystem::create_directory(logsDirectory_);
-        std::cout << "Folder for patient " << std::to_string(patientNumber_) << " created." << std::endl;
+        ++patientNumber_;
+        logsDirectory_ = "patient_" + std::to_string(patientNumber_);
     }
+    while(std::filesystem::exists(logsDirectory_));
+    patientNumber_--; // For keeping the last one
+
+    logsDirectory_ = "patient_" + std::to_string(patientNumber_);
 
     // Data for the name of the log to create
     std::string location(logsDirectory_ + "/");
