@@ -37,6 +37,10 @@ def showlogs(log, logType, infos_rigid_bodies):
     pronoSup_imuChest, flexExt_imuChest = log[:,7], log[:,8]
     beginIdxForOptitrack = 9
 
+    if logType == "CCC":
+        topButton = log[:,9]
+        beginIdxForOptitrack = 10
+
     if logType == "MYO" :
         # Button activation
         leftButton, rightButton = log[:,9],log[:,10]
@@ -80,6 +84,11 @@ def showlogs(log, logType, infos_rigid_bodies):
         axesbuttonActivation = buttonActivationFigure.subplots(2,2,sharex='all')
         buttonActivationFigure.canvas.manager.set_window_title('Buttons activation')
 
+    if logType == "CCC":
+        cccActivationFigure = plt.figure()
+        axeCCCActivation = cccActivationFigure.subplots()
+        buttonActivationFigure.canvas.manager.set_window_title('CCC activation history')
+
     optitrackDataFigure = plt.figure()
     optitrackDataFigure.canvas.manager.set_window_title('Optitrack Position data')
 
@@ -121,6 +130,9 @@ def showlogs(log, logType, infos_rigid_bodies):
     if logType == "MYO":
         buttonActivationFigure.set_facecolor('#CCCCCC')
         buttonActivationFigure.supxlabel(('Time (ms)'))
+
+    if logType == "CCC":
+        cccActivationFigure.set_facecolor('#CCCCCC')
 
     ## Defining contents for subfigures for prono-supination and flexion-extension axis from encoder data
     ax_pronosup = subFiguresAngularPositions[0].subplots(2,1,sharex = 'all')
@@ -241,6 +253,10 @@ def showlogs(log, logType, infos_rigid_bodies):
 
         axesbuttonActivation[1,1].plot(time,bottomButton,linewidth=1.5, color='gray')
         axesbuttonActivation[1,1].set(title = 'Bottom button')
+
+    if logType == 'CCC':
+        axeCCCActivation.plot(time,topButton,linewidth=1.5, color='gray')
+        axeCCCActivation.set(xlabel = 'Time (ms)', ylabel = 'Top button value')
 
     plt.show()
 

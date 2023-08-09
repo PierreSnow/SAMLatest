@@ -234,6 +234,9 @@ void ManipCCCvsMYO::actionLoopCCC()
 
         prevTopPbValue = topPbValue; // Updating short term memory
 
+        //=============== Filling log file ====================
+        logsFile_ << "\t" << topPbValue;
+
     }
     else // Not supposed to happen
     {
