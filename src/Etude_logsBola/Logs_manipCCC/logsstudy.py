@@ -298,13 +298,19 @@ def extract_optitrack_data(logfile,IDs, beginIdx):
 
     return dataExtracted
 
-def euler_from_quaternion(x, y, z, w):
+def euler_from_quaternion(quat):
         """
         Convert a quaternion into euler angles (roll, pitch, yaw)
         roll is rotation around x in radians (counterclockwise)
         pitch is rotation around y in radians (counterclockwise)
         yaw is rotation around z in radians (counterclockwise)
         """
+
+        w = quat[0]
+        x = quat[1]
+        y = quat[2]
+        z = quat[3]
+
         t0 = +2.0 * (w * x + y * z)
         t1 = +1.0 - 2.0 * (x * x + y * y)
         roll_x = math.atan2(t0, t1)
@@ -318,7 +324,6 @@ def euler_from_quaternion(x, y, z, w):
         t4 = +1.0 - 2.0 * (y * y + z * z)
         yaw_z = math.atan2(t3, t4)
 
-        return roll_x, pitch_y, yaw_z # in radians
+        return np.array([roll_x, pitch_y, yaw_z]) # in radians
 
-#showCCClogs(logCCC)
 showlogs(log,logType,INFOS_RIGID_BODIES)
