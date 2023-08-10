@@ -266,54 +266,54 @@ def showlogs(log, logType, infos_rigid_bodies):
 
     ## Adding contents in subfigures for Optitrack position data
     # Adding roll rotation
-    ax_prothesis_rot[0].plot(time,prothesis_rotation[:,0],linewidth = 1.5, color = '#15A59B')
-    ax_prothesis_rot[0].set(ylabel = 'X (m)')
+    ax_prothesis_rot[0].plot(time,prothesis_rotation[:,0],linewidth = 1.5, color = '#7F00FF')
+    ax_prothesis_rot[0].set(ylabel = 'Roll (deg)')
     ax_prothesis_rot[0].grid()
 
-    ax_shoulder_rot[0].plot(time,shoulder_rotation[:,0],linewidth = 1.5, color = '#15A59B')
-    ax_shoulder_rot[0].set(ylabel = 'X (m)')
+    ax_shoulder_rot[0].plot(time,shoulder_rotation[:,0],linewidth = 1.5, color = '#7F00FF')
+    ax_shoulder_rot[0].set(ylabel = 'Roll (deg)')
     ax_shoulder_rot[0].grid()
 
-    ax_elbow_rot[0].plot(time,elbow_rotation[:,0],linewidth = 1.5, color = '#15A59B')
-    ax_elbow_rot[0].set(ylabel = 'X (m)')
+    ax_elbow_rot[0].plot(time,elbow_rotation[:,0],linewidth = 1.5, color = '#7F00FF')
+    ax_elbow_rot[0].set(ylabel = 'Roll (deg)')
     ax_elbow_rot[0].grid()
 
-    ax_hip_rot[0].plot(time,hip_rotation[:,0],linewidth = 1.5, color = '#15A59B')
-    ax_hip_rot[0].set(ylabel = 'X (m)')
+    ax_hip_rot[0].plot(time,hip_rotation[:,0],linewidth = 1.5, color = '#7F00FF')
+    ax_hip_rot[0].set(ylabel = 'Roll (deg)')
     ax_hip_rot[0].grid()
 
     # Adding y rotation
-    ax_prothesis_rot[1].plot(time,prothesis_rotation[:,1],linewidth = 1.5, color = '#15A59B')
-    ax_prothesis_rot[1].set(ylabel = 'Y (m)')
+    ax_prothesis_rot[1].plot(time,prothesis_rotation[:,1],linewidth = 1.5, color = '#7F00FF')
+    ax_prothesis_rot[1].set(ylabel = 'Pitch (deg)')
     ax_prothesis_rot[1].grid()
 
-    ax_shoulder_rot[1].plot(time,shoulder_rotation[:,1],linewidth = 1.5, color = '#15A59B')
-    ax_shoulder_rot[1].set(ylabel = 'Y (m)')
+    ax_shoulder_rot[1].plot(time,shoulder_rotation[:,1],linewidth = 1.5, color = '#7F00FF')
+    ax_shoulder_rot[1].set(ylabel = 'Pitch (deg)')
     ax_shoulder_rot[1].grid()
 
-    ax_elbow_rot[1].plot(time,elbow_rotation[:,1],linewidth = 1.5, color = '#15A59B')
-    ax_elbow_rot[1].set(ylabel = 'Y (m)')
+    ax_elbow_rot[1].plot(time,elbow_rotation[:,1],linewidth = 1.5, color = '#7F00FF')
+    ax_elbow_rot[1].set(ylabel = 'Pitch (deg)')
     ax_elbow_rot[1].grid()
 
-    ax_hip_rot[1].plot(time,hip_rotation[:,1],linewidth = 1.5, color = '#15A59B')
-    ax_hip_rot[1].set(ylabel = 'Y (m)')
+    ax_hip_rot[1].plot(time,hip_rotation[:,1],linewidth = 1.5, color = '#7F00FF')
+    ax_hip_rot[1].set(ylabel = 'Pitch (deg)')
     ax_hip_rot[1].grid()
 
     # Adding z rotation
-    ax_prothesis_rot[2].plot(time,prothesis_rotation[:,2],linewidth = 1.5, color = '#15A59B')
-    ax_prothesis_rot[2].set(ylabel = 'Z (m)')
+    ax_prothesis_rot[2].plot(time,prothesis_rotation[:,2],linewidth = 1.5, color = '#7F00FF')
+    ax_prothesis_rot[2].set(ylabel = 'yaw (deg)')
     ax_prothesis_rot[2].grid()
 
-    ax_shoulder_rot[2].plot(time,shoulder_rotation[:,2],linewidth = 1.5, color = '#15A59B')
-    ax_shoulder_rot[2].set(ylabel = 'Z (m)')
+    ax_shoulder_rot[2].plot(time,shoulder_rotation[:,2],linewidth = 1.5, color = '#7F00FF')
+    ax_shoulder_rot[2].set(ylabel = 'yaw (deg)')
     ax_shoulder_rot[2].grid()
 
-    ax_elbow_rot[2].plot(time,elbow_rotation[:,2],linewidth = 1.5, color = '#15A59B')
-    ax_elbow_rot[2].set(ylabel = 'Z (m)')
+    ax_elbow_rot[2].plot(time,elbow_rotation[:,2],linewidth = 1.5, color = '#7F00FF')
+    ax_elbow_rot[2].set(ylabel = 'yaw (deg)')
     ax_elbow_rot[2].grid()
 
-    ax_hip_rot[2].plot(time,hip_rotation[:,2],linewidth = 1.5, color = '#15A59B')
-    ax_hip_rot[2].set(ylabel = 'Z (m)')
+    ax_hip_rot[2].plot(time,hip_rotation[:,2],linewidth = 1.5, color = '#7F00FF')
+    ax_hip_rot[2].set(ylabel = 'yaw (deg)')
     ax_hip_rot[2].grid()
 
     # Adding data for specific cases
@@ -388,6 +388,6 @@ def euler_from_quaternion(quat):
         t4 = +1.0 - 2.0 * (y * y + z * z)
         yaw_z = math.atan2(t3, t4)
 
-        return np.array([roll_x, pitch_y, yaw_z]) # in radians
+        return np.array([math.degrees(roll_x), math.degrees(pitch_y), math.degrees(yaw_z)]) # in radians
 
 showlogs(log,logType,INFOS_RIGID_BODIES)
