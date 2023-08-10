@@ -320,20 +320,20 @@ def showlogs(log, logType, infos_rigid_bodies):
     if logType == "MYO":
 
         # Adding data for button activation
-        axesbuttonActivation[0,0].plot(time,leftButton,linewidth=1.5, color='gray')
+        axesbuttonActivation[0,0].plot(time,1-leftButton,linewidth=1.5, color='gray')
         axesbuttonActivation[0,0].set(title = 'Left button')
 
-        axesbuttonActivation[0,1].plot(time,rightButton,linewidth=1.5, color='gray')
+        axesbuttonActivation[0,1].plot(time,1-rightButton,linewidth=1.5, color='gray')
         axesbuttonActivation[0,1].set(title = 'Right button')
 
-        axesbuttonActivation[1,0].plot(time,topButton,linewidth=1.5, color='gray')
+        axesbuttonActivation[1,0].plot(time,1-topButton,linewidth=1.5, color='gray')
         axesbuttonActivation[1,0].set(title = 'Top button')
 
-        axesbuttonActivation[1,1].plot(time,bottomButton,linewidth=1.5, color='gray')
+        axesbuttonActivation[1,1].plot(time,1-bottomButton,linewidth=1.5, color='gray')
         axesbuttonActivation[1,1].set(title = 'Bottom button')
 
     if logType == 'CCC':
-        axeCCCActivation.plot(time,topButton,linewidth=1.5, color='gray')
+        axeCCCActivation.plot(time,1-topButton,linewidth=1.5, color='gray')
         axeCCCActivation.set(xlabel = 'Time (ms)', ylabel = 'Top button value')
 
     plt.show()
