@@ -11,8 +11,6 @@ logCharacteristics = logName.split('_')
 logType = logCharacteristics[0]
 
 log = np.loadtxt(location+logName,dtype=float, delimiter=None)
-log.size
-
 
 ID_RIGID_BODIES = [0,1,2,3] # Identifiants of rigidBodies. Data are stored in a log file, in the same order
 NAMES_RIGID_BODIES = ["Hip","Prothesis","Shoulder","Elbow"] # Accordingly to the IDs
@@ -28,6 +26,7 @@ def showlogs(log, logType, infos_rigid_bodies):
 
     # ================= Features extraction ==============================
     time = log[:,0]
+    ndata = len(log)
 
     # Kinematic features
     pronoSup_position,flexExt_position = log[:,1],log[:,2]
@@ -59,6 +58,8 @@ def showlogs(log, logType, infos_rigid_bodies):
     shoulderData = optitrackData[IDs[names.index("Shoulder")]]
 
     # Position data are in x,y,z order and quaternion are qw,qx,qy,qz
+    # Rotation data are in roll (around X), pitch (around Y) and yaw (around Z) order
+
     prothesis_position = prothesisData[:,0:3]
     prothesis_quaternion = prothesisData[:,3:7]
 
@@ -70,6 +71,18 @@ def showlogs(log, logType, infos_rigid_bodies):
 
     hip_position = hipData[:,0:3]
     hip_quaternion = hipData[:,3:7]
+
+    ## Computing rotation angles
+    prothesis_rotation = np.zeros((ndata,3))
+    shoulder_rotation = np.zeros((ndata,3))
+    elbow_rotation = np.zeros((ndata,3))
+    hip_rotation = np.zeros((ndata,3))
+
+    for idata in range(ndata):
+        prothesis_rotation[idata] = euler_from_quaternion(prothesis_quaternion[idata,:])
+        shoulder_rotation[idata] = euler_from_quaternion(shoulder_quaternion[idata,:])
+        elbow_rotation[idata] = euler_from_quaternion(elbow_quaternion[idata,:])
+        hip_rotation[idata] = euler_from_quaternion(hip_quaternion[idata,:])
 
     # ================= Plotting Data ================================
 
@@ -260,7 +273,6 @@ def showlogs(log, logType, infos_rigid_bodies):
         axeCCCActivation.set(xlabel = 'Time (ms)', ylabel = 'Top button value')
 
     plt.show()
-
 
 def extract_optitrack_data(logfile,IDs, beginIdx):
 
