@@ -101,7 +101,7 @@ def showlogs(log, logType, infos_rigid_bodies):
     if logType == "CCC":
         cccActivationFigure = plt.figure()
         axeCCCActivation = cccActivationFigure.subplots()
-        buttonActivationFigure.canvas.manager.set_window_title('CCC activation history')
+        cccActivationFigure.canvas.manager.set_window_title('CCC activation history')
 
     optitrackPositionDataFigure = plt.figure()
     optitrackPositionDataFigure.canvas.manager.set_window_title('Body Position data')
@@ -333,7 +333,7 @@ def showlogs(log, logType, infos_rigid_bodies):
         axesbuttonActivation[1,1].set(title = 'Bottom button')
 
     if logType == 'CCC':
-        axeCCCActivation.plot(time,1-topButton,linewidth=1.5, color='gray')
+        axeCCCActivation.plot(time,topButton,linewidth=1.5, color='gray')
         axeCCCActivation.set(xlabel = 'Time (ms)', ylabel = 'Top button value')
 
     plt.show()
