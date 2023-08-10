@@ -103,8 +103,11 @@ def showlogs(log, logType, infos_rigid_bodies):
         axeCCCActivation = cccActivationFigure.subplots()
         buttonActivationFigure.canvas.manager.set_window_title('CCC activation history')
 
-    optitrackDataFigure = plt.figure()
-    optitrackDataFigure.canvas.manager.set_window_title('Optitrack Position data')
+    optitrackPositionDataFigure = plt.figure()
+    optitrackPositionDataFigure.canvas.manager.set_window_title('Body Position data')
+
+    optitrackRotationDataFigure = plt.figure()
+    optitrackRotationDataFigure.canvas.manager.set_window_title('Body Rotation data')
 
     ## Creating subfigures
     # For angular data from prothesis
@@ -117,10 +120,12 @@ def showlogs(log, logType, infos_rigid_bodies):
     subFiguresImu[0].suptitle('Arm')
     subFiguresImu[1].suptitle('Chest')
 
-    # For position data from Optitrack
-    subFiguresOptitrackData = optitrackDataFigure.subfigures(1,nb_rigidBodies)
+    # For position and rotation data from Optitrack
+    subFiguresOptitrackPositionData = optitrackPositionDataFigure.subfigures(1,nb_rigidBodies)
+    subFiguresOptitrackRotationData = optitrackRotationDataFigure.subfigures(1,nb_rigidBodies)
     for idRB, iOrder in zip(orderToDisplay, range(nb_rigidBodies)):
-        subFiguresOptitrackData[iOrder].suptitle(infos_rigid_bodies[idRB])
+        subFiguresOptitrackPositionData[iOrder].suptitle(infos_rigid_bodies[idRB])
+        subFiguresOptitrackRotationData[iOrder].suptitle(infos_rigid_bodies[idRB])
 
     ## Set common characteristics for all subfigures
     # Background color
@@ -137,8 +142,10 @@ def showlogs(log, logType, infos_rigid_bodies):
 
     # Doing the same for Optitrack data in a single loop
     for idRB in orderToDisplay:
-        subFiguresOptitrackData[idRB].set_facecolor('#CCCCCC')
-        subFiguresOptitrackData[idRB].supxlabel("Time (ms)")
+        subFiguresOptitrackPositionData[idRB].set_facecolor('#CCCCCC')
+        subFiguresOptitrackPositionData[idRB].supxlabel("Time (ms)")
+        subFiguresOptitrackRotationData[idRB].set_facecolor('#CCCCCC')
+        subFiguresOptitrackRotationData[idRB].supxlabel("Time (ms)")
 
     # Doing the same for specifics log
     if logType == "MYO":
@@ -157,10 +164,15 @@ def showlogs(log, logType, infos_rigid_bodies):
     ax_chestImu = subFiguresImu[1].subplots(2,1,sharex = 'all')
 
     ## Defing contents for subfigures of Optitrack data
-    ax_prothesis = subFiguresOptitrackData[0].subplots(3,1,sharex = 'all')
-    ax_shoulder = subFiguresOptitrackData[1].subplots(3,1,sharex = 'all')
-    ax_elbow = subFiguresOptitrackData[2].subplots(3,1,sharex = 'all')
-    ax_hip = subFiguresOptitrackData[3].subplots(3,1,sharex = 'all')
+    ax_prothesis_pos = subFiguresOptitrackPositionData[0].subplots(3,1,sharex = 'all')
+    ax_shoulder_pos = subFiguresOptitrackPositionData[1].subplots(3,1,sharex = 'all')
+    ax_elbow_pos = subFiguresOptitrackPositionData[2].subplots(3,1,sharex = 'all')
+    ax_hip_pos = subFiguresOptitrackPositionData[3].subplots(3,1,sharex = 'all')
+
+    ax_prothesis_rot = subFiguresOptitrackRotationData[0].subplots(3,1,sharex = 'all')
+    ax_shoulder_rot = subFiguresOptitrackRotationData[1].subplots(3,1,sharex = 'all')
+    ax_elbow_rot = subFiguresOptitrackRotationData[2].subplots(3,1,sharex = 'all')
+    ax_hip_rot = subFiguresOptitrackRotationData[3].subplots(3,1,sharex = 'all')
 
     ## Adding contents in subfigures for prono-supination and flexion extension axis 
     # Adding positions
@@ -200,57 +212,109 @@ def showlogs(log, logType, infos_rigid_bodies):
     ax_chestImu[1].set(ylabel = 'Flexion-Extension (deg)')
     ax_chestImu[1].grid()
 
-    ## Adding contents in subfigures for Optitrack data
+    ## Adding contents in subfigures for Optitrack position data
     # Adding x position
-    ax_prothesis[0].plot(time,prothesis_position[:,0],linewidth = 1.5, color = 'c')
-    ax_prothesis[0].set(ylabel = 'X (m)')
-    ax_prothesis[0].grid()
+    ax_prothesis_pos[0].plot(time,prothesis_position[:,0],linewidth = 1.5, color = 'c')
+    ax_prothesis_pos[0].set(ylabel = 'X (m)')
+    ax_prothesis_pos[0].grid()
 
-    ax_shoulder[0].plot(time,shoulder_position[:,0],linewidth = 1.5, color = 'c')
-    ax_shoulder[0].set(ylabel = 'X (m)')
-    ax_shoulder[0].grid()
+    ax_shoulder_pos[0].plot(time,shoulder_position[:,0],linewidth = 1.5, color = 'c')
+    ax_shoulder_pos[0].set(ylabel = 'X (m)')
+    ax_shoulder_pos[0].grid()
 
-    ax_elbow[0].plot(time,elbow_position[:,0],linewidth = 1.5, color = 'c')
-    ax_elbow[0].set(ylabel = 'X (m)')
-    ax_elbow[0].grid()
+    ax_elbow_pos[0].plot(time,elbow_position[:,0],linewidth = 1.5, color = 'c')
+    ax_elbow_pos[0].set(ylabel = 'X (m)')
+    ax_elbow_pos[0].grid()
 
-    ax_hip[0].plot(time,hip_position[:,0],linewidth = 1.5, color = 'c')
-    ax_hip[0].set(ylabel = 'X (m)')
-    ax_hip[0].grid()
+    ax_hip_pos[0].plot(time,hip_position[:,0],linewidth = 1.5, color = 'c')
+    ax_hip_pos[0].set(ylabel = 'X (m)')
+    ax_hip_pos[0].grid()
 
     # Adding y position
-    ax_prothesis[1].plot(time,prothesis_position[:,1],linewidth = 1.5, color = 'c')
-    ax_prothesis[1].set(ylabel = 'Y (m)')
-    ax_prothesis[1].grid()
+    ax_prothesis_pos[1].plot(time,prothesis_position[:,1],linewidth = 1.5, color = 'c')
+    ax_prothesis_pos[1].set(ylabel = 'Y (m)')
+    ax_prothesis_pos[1].grid()
 
-    ax_shoulder[1].plot(time,shoulder_position[:,1],linewidth = 1.5, color = 'c')
-    ax_shoulder[1].set(ylabel = 'Y (m)')
-    ax_shoulder[1].grid()
+    ax_shoulder_pos[1].plot(time,shoulder_position[:,1],linewidth = 1.5, color = 'c')
+    ax_shoulder_pos[1].set(ylabel = 'Y (m)')
+    ax_shoulder_pos[1].grid()
 
-    ax_elbow[1].plot(time,elbow_position[:,1],linewidth = 1.5, color = 'c')
-    ax_elbow[1].set(ylabel = 'Y (m)')
-    ax_elbow[1].grid()
+    ax_elbow_pos[1].plot(time,elbow_position[:,1],linewidth = 1.5, color = 'c')
+    ax_elbow_pos[1].set(ylabel = 'Y (m)')
+    ax_elbow_pos[1].grid()
 
-    ax_hip[1].plot(time,hip_position[:,1],linewidth = 1.5, color = 'c')
-    ax_hip[1].set(ylabel = 'Y (m)')
-    ax_hip[1].grid()
+    ax_hip_pos[1].plot(time,hip_position[:,1],linewidth = 1.5, color = 'c')
+    ax_hip_pos[1].set(ylabel = 'Y (m)')
+    ax_hip_pos[1].grid()
 
     # Adding z position
-    ax_prothesis[2].plot(time,prothesis_position[:,2],linewidth = 1.5, color = 'c')
-    ax_prothesis[2].set(ylabel = 'Z (m)')
-    ax_prothesis[2].grid()
+    ax_prothesis_pos[2].plot(time,prothesis_position[:,2],linewidth = 1.5, color = 'c')
+    ax_prothesis_pos[2].set(ylabel = 'Z (m)')
+    ax_prothesis_pos[2].grid()
 
-    ax_shoulder[2].plot(time,shoulder_position[:,2],linewidth = 1.5, color = 'c')
-    ax_shoulder[2].set(ylabel = 'Z (m)')
-    ax_shoulder[2].grid()
+    ax_shoulder_pos[2].plot(time,shoulder_position[:,2],linewidth = 1.5, color = 'c')
+    ax_shoulder_pos[2].set(ylabel = 'Z (m)')
+    ax_shoulder_pos[2].grid()
 
-    ax_elbow[2].plot(time,elbow_position[:,2],linewidth = 1.5, color = 'c')
-    ax_elbow[2].set(ylabel = 'Z (m)')
-    ax_elbow[2].grid()
+    ax_elbow_pos[2].plot(time,elbow_position[:,2],linewidth = 1.5, color = 'c')
+    ax_elbow_pos[2].set(ylabel = 'Z (m)')
+    ax_elbow_pos[2].grid()
 
-    ax_hip[2].plot(time,hip_position[:,2],linewidth = 1.5, color = 'c')
-    ax_hip[2].set(ylabel = 'Z (m)')
-    ax_hip[2].grid()
+    ax_hip_pos[2].plot(time,hip_position[:,2],linewidth = 1.5, color = 'c')
+    ax_hip_pos[2].set(ylabel = 'Z (m)')
+    ax_hip_pos[2].grid()
+
+    ## Adding contents in subfigures for Optitrack position data
+    # Adding roll rotation
+    ax_prothesis_rot[0].plot(time,prothesis_rotation[:,0],linewidth = 1.5, color = '#15A59B')
+    ax_prothesis_rot[0].set(ylabel = 'X (m)')
+    ax_prothesis_rot[0].grid()
+
+    ax_shoulder_rot[0].plot(time,shoulder_rotation[:,0],linewidth = 1.5, color = '#15A59B')
+    ax_shoulder_rot[0].set(ylabel = 'X (m)')
+    ax_shoulder_rot[0].grid()
+
+    ax_elbow_rot[0].plot(time,elbow_rotation[:,0],linewidth = 1.5, color = '#15A59B')
+    ax_elbow_rot[0].set(ylabel = 'X (m)')
+    ax_elbow_rot[0].grid()
+
+    ax_hip_rot[0].plot(time,hip_rotation[:,0],linewidth = 1.5, color = '#15A59B')
+    ax_hip_rot[0].set(ylabel = 'X (m)')
+    ax_hip_rot[0].grid()
+
+    # Adding y rotation
+    ax_prothesis_rot[1].plot(time,prothesis_rotation[:,1],linewidth = 1.5, color = '#15A59B')
+    ax_prothesis_rot[1].set(ylabel = 'Y (m)')
+    ax_prothesis_rot[1].grid()
+
+    ax_shoulder_rot[1].plot(time,shoulder_rotation[:,1],linewidth = 1.5, color = '#15A59B')
+    ax_shoulder_rot[1].set(ylabel = 'Y (m)')
+    ax_shoulder_rot[1].grid()
+
+    ax_elbow_rot[1].plot(time,elbow_rotation[:,1],linewidth = 1.5, color = '#15A59B')
+    ax_elbow_rot[1].set(ylabel = 'Y (m)')
+    ax_elbow_rot[1].grid()
+
+    ax_hip_rot[1].plot(time,hip_rotation[:,1],linewidth = 1.5, color = '#15A59B')
+    ax_hip_rot[1].set(ylabel = 'Y (m)')
+    ax_hip_rot[1].grid()
+
+    # Adding z rotation
+    ax_prothesis_rot[2].plot(time,prothesis_rotation[:,2],linewidth = 1.5, color = '#15A59B')
+    ax_prothesis_rot[2].set(ylabel = 'Z (m)')
+    ax_prothesis_rot[2].grid()
+
+    ax_shoulder_rot[2].plot(time,shoulder_rotation[:,2],linewidth = 1.5, color = '#15A59B')
+    ax_shoulder_rot[2].set(ylabel = 'Z (m)')
+    ax_shoulder_rot[2].grid()
+
+    ax_elbow_rot[2].plot(time,elbow_rotation[:,2],linewidth = 1.5, color = '#15A59B')
+    ax_elbow_rot[2].set(ylabel = 'Z (m)')
+    ax_elbow_rot[2].grid()
+
+    ax_hip_rot[2].plot(time,hip_rotation[:,2],linewidth = 1.5, color = '#15A59B')
+    ax_hip_rot[2].set(ylabel = 'Z (m)')
+    ax_hip_rot[2].grid()
 
     # Adding data for specific cases
     if logType == "MYO":
