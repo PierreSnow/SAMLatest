@@ -119,7 +119,7 @@ void ManipCCCvsMYO::standardSetup()
     }
 
     // audio feedback for beginning of control
-    robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
+    robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ, 8800);
     startTime_ = clock::now();
 }
 
@@ -132,7 +132,7 @@ void ManipCCCvsMYO::cleanup()
     logsFile_.close();
 
     // Add an audio feedback
-    robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+    robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ,440);
 
     positionInitialized_ = false;
 }
@@ -188,13 +188,13 @@ void ManipCCCvsMYO::actionLoopCCC()
         if(topPbFallingEdge) // The button has been pressed
         {
             std::cout << "CCC mode deactivated" << std::endl;
-            robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
+            robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ,660);
         }
 
         if(topPbRisingEdge) // The button has been released
         {
             std::cout << "CCC mode reactivated" << std::endl;
-            robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+            robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ,880);
 
             // Set a new initial position
             tareImu();
