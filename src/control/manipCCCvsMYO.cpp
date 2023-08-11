@@ -524,6 +524,11 @@ void ManipCCCvsMYO::setupLog()
 
     logsDirectory_ = "patient_" + std::to_string(patientNumber_);
 
+    if(!std::filesystem::exists(logsDirectory_)) // Creating the file if it doesn't exists
+    {
+        std::filesystem::create_directory(logsDirectory_);
+    }
+
     // Data for the name of the log to create
     std::string location(logsDirectory_ + "/");
     std::string expNumber("EXP" + std::to_string(expCounter_));
