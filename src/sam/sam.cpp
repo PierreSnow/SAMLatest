@@ -79,6 +79,7 @@ Joints::Joints()
         if (hand_taska) {
             hand_taska->connect(TaskaHand::c_TaskaRight);
             if (!hand_taska->isconnected()) {
+                std::cout << "TASKA - Right hand not found." << std::endl;
                 hand_taska->connect(TaskaHand::c_TaskaLeft);
             }
         } else {

@@ -56,6 +56,7 @@ private:
     std::condition_variable _cv;
     std::mutex _cv_mutex;
 
+    // Control sub-programs
     std::unique_ptr<VoluntaryControl> _vc;
     std::unique_ptr<pushButtons> _pb;
     std::unique_ptr<myo_2electrodes> _myo2;

@@ -152,13 +152,15 @@ void Cybathlon::loop(double dt, clock::time_point time)
         emgValues_[3] < emgValues_[2] + 500 &&
         emgValues_[4] < emgValues_[2] &&
         emgValues_[5] < emgValues_[2] + 500 ) {
-        robot_->joints.elbow_flexion->set_velocity_safe(40); // Elbow flexion
+        robot_->joints.elbow_flexion->set_velocity_safe(31); // Elbow flexion
+        // Previous value 28
         b_isElbowMoving = true;
     } else if (emgValues_[4] > c_emgTh[4] &&  // EMG4 activation
         emgValues_[2] < emgValues_[4] &&
         emgValues_[3] < emgValues_[4] - 500 &&
         emgValues_[5] < emgValues_[4]) {
-        robot_->joints.elbow_flexion->set_velocity_safe(-40); // Elbow extension
+        robot_->joints.elbow_flexion->set_velocity_safe(-31); // Elbow extension
+        // Previous value -28
         b_isElbowMoving = true;
     } else if (b_isElbowMoving) {
         robot_->joints.elbow_flexion->set_velocity_safe(0);
@@ -174,7 +176,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
             cntImu_ = 0;  // Initialize counter for CCC
             robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
             b_isWristCccActive = true;
-            robot_->user_feedback.leds->set(LedStrip::red, 10);
+            robot_->user_feedback.leds->set(LedStrip::purple, 10);
         }
 
         int initcntImu_ = 10;
@@ -208,7 +210,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
             robot_->joints.wrist_pronation->forward(0);  // Stop wrist
             robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
             b_isWristCccActive = false;
-            // changeGripPattern(robot_->joints.hand_taska->getGripPattern());  // Open in full and update LEDs
+            updateColorCode(robot_->joints.hand_taska->getGripPattern());  // Restore LED color code
         }
         if (emgValues_[5] > c_emgTh[5] &&  // EMG5 activation
             emgValues_[2] < emgValues_[5] &&
@@ -454,11 +456,16 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
 
 void Cybathlon::changeGripPattern(TaskaHand::GRIP grip)
 {
+    updateColorCode(grip);
+    robot_->joints.hand_taska->setGripPattern(grip);
+}
+
+void Cybathlon::updateColorCode(TaskaHand::GRIP grip)
+{
     std::map<TaskaHand::GRIP, LedStrip::color>::const_iterator keyVal = c_gripColorMap.find(grip);
     // White is default color if grip is not in global set
     LedStrip::color col = (keyVal == c_gripColorMap.end() ? LedStrip::white : keyVal->second);
     robot_->user_feedback.leds->set(col, 10);
-    robot_->joints.hand_taska->setGripPattern(grip);
 }
 
 void Cybathlon::initIMU()

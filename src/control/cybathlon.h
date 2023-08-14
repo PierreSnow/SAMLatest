@@ -56,6 +56,7 @@ private:
 
     void readAllADC();
     void changeGripPattern(TaskaHand::GRIP grip);
+    void updateColorCode(TaskaHand::GRIP grip);
     void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
     void processTouch();
     void changeTouch();

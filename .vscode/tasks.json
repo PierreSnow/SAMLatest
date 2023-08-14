@@ -22,7 +22,7 @@
         {
             "label": "Setup meson",
             "type": "shell",
-            "command": "meson . builddir --cross-file meson/cross_file.ini",
+            "command": "meson setup . builddir --cross-file meson/cross_file.ini",
             "group": "build",
             "problemMatcher": [],
             "options": {

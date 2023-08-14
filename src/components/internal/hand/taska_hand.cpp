@@ -200,7 +200,7 @@ void TaskaHand::connect(std::string address)
         if (ans2 == vect) {
             _connected = true;
             std::string side = (address[16] == c_TaskaRight[16] ? "Right" : "Left");
-            std::cout << "Taska connected: " << side << std::endl;
+            std::cout << "TASKA - " << side << " hand connected" << std::endl;
         }
     }
 }
