@@ -4,8 +4,8 @@ import math
 matplotlib.use('TkAgg')
 import matplotlib.pyplot as plt
 
-location = "/home/boladji/Bureau/patient_2/"
-logName = "MYO_EXP0_2.txt"
+location = "/home/boladji/Bureau/patient_1/"
+logName = "NONE_EXP0_6.txt"
 
 logCharacteristics = logName.split('_')
 logType = logCharacteristics[0]
@@ -390,4 +390,70 @@ def euler_from_quaternion(quat):
 
         return np.array([math.degrees(roll_x), math.degrees(pitch_y), math.degrees(yaw_z)]) # in radians
 
-showlogs(log,logType,INFOS_RIGID_BODIES)
+def orientation_body(log,logType,infos_rigid_bodies):
+
+    # Some parameters
+    nb_rigidBodies = len(infos_rigid_bodies.items()); # Number of rigid bodies tracked
+    orderToDisplay = [1,2,3,0] # The order optitrack data they will be displayed in figures. The number correspond to the IDs.
+    IDs = list(infos_rigid_bodies.keys())
+    names = list(infos_rigid_bodies.values())
+
+    # ================= Features extraction ==============================
+    time = log[:,0]
+    ndata = len(log)
+
+    # Kinematic features
+    pronoSup_position,flexExt_position = log[:,1],log[:,2]
+    pronoSup_velocity, flexExt_velocity = log[:,3], log[:,4]
+
+    # Imu data
+    pronoSup_imuArm, flexExt_imuArm = log[:,5], log[:,6]
+    pronoSup_imuChest, flexExt_imuChest = log[:,7], log[:,8]
+    beginIdxForOptitrack = 9
+
+    if logType == "CCC":
+        topButton = log[:,9]
+        beginIdxForOptitrack = 10
+
+    if logType == "MYO" :
+        # Button activation
+        leftButton, rightButton = log[:,9],log[:,10]
+        topButton, bottomButton = log[:,11],log[:,12]
+        beginIdxForOptitrack = 13
+
+    # Optitrack Data
+    optitrackData = extract_optitrack_data(log,IDs,beginIdxForOptitrack)
+
+    # Extraction of Data for each Rigid Body.
+    # As optitrackData data are stored in the order of IDs, we find the ID of the rigid Body by searching by its name
+    hipData = optitrackData[IDs[names.index("Hip")]]
+    prothesisData = optitrackData[IDs[names.index("Prothesis")]]
+    elbowData = optitrackData[IDs[names.index("Elbow")]]
+    shoulderData = optitrackData[IDs[names.index("Shoulder")]]
+
+    # Initial values
+    idx_ini = range(0,75)
+    initial_prothesis_data =  np.array([np.mean(prothesisData[idx_ini,1]),np.mean(prothesisData[idx_ini,2])])
+    initial_hip_data = np.array([np.mean(hipData[idx_ini,1]),np.mean(hipData[idx_ini,2])])
+    initial_elbow_data = np.array([np.mean(elbowData[idx_ini,1]),np.mean(elbowData[idx_ini,2])])
+    initial_shoulder_data = np.array([np.mean(shoulderData[idx_ini,1]),np.mean(shoulderData[idx_ini,2])])
+
+
+    initial_body_axis = initial_elbow_data - initial_hip_data
+    initial_body_angle = np.degrees(np.arctan2(initial_body_axis[1],initial_body_axis[0]))
+    angle_offset = 90-initial_body_angle
+
+    initial_body_angle+= angle_offset
+
+    # Current values
+    body_axis = elbowData[:,1:3] - hipData[:,1:3]
+    body_angle = np.degrees(np.arctan2(body_axis[:,1],body_axis[:,0]))
+    body_angle+=angle_offset
+
+    ini_body_angle = initial_body_angle*np.ones_like(time)
+    plt.plot(time,ini_body_angle,'--b')
+    plt.plot(time,body_angle,'-g')
+    plt.show()
+
+#showlogs(log,logType,INFOS_RIGID_BODIES)
+orientation_body(log,logType,INFOS_RIGID_BODIES)
