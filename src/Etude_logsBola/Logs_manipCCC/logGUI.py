@@ -15,16 +15,11 @@ logs_list_column = [
     [
         sg.Text("Patient file"),
         sg.In(size = (25,1), enable_events = True, key = "-PATIENT-"),
-        sg.FolderBrowse()
-    ],
-    [
-        sg.Text("Logs to study"),
-        sg.In(size = (25,1),enable_events = True, key = "-LOG-"),
-        sg.FolderBrowse(),
+        sg.FolderBrowse(initial_folder = "/home/boladji/Bureau/")
     ],
     [
         sg.Listbox(
-            values=[], enable_events=True, size=(40,20),key="-LOG LIST-"
+            values=[], enable_events=True, size=(40,20),visible=False, key="-LOG LIST-"
         )
     ],
 ]
@@ -43,13 +38,47 @@ plot_viewer_column = [
     ]
 
 #==== Final Layout ======
-layout = [
+layout_main = [
     [
         sg.Column(logs_list_column),
         sg.VSeperator(),
-        sg.Column(plot_viewer_column),
+        sg.Column(plot_viewer_column, visible=False, key='-PLOT VIEWER-'),
     ]
 ]
+
+layoutNONE = [
+    [
+        sg.Button("Body position data",enable_events = True, key="-bodyPosition-"),
+        sg.Button("Button orientation data",enable_events = True, key = "-bodyOrientation"),
+        sg.Button("Prothesis angular data",enable_events = True, key = "prothesisData" ),
+        sg.Button("Compensations", enable_events=True, key="-compensations-")
+    ]
+]
+
+layoutCCC = [
+    [
+        sg.Text("CCC log"),
+        sg.Button("Show IMU")
+    ]
+]
+
+layoutMYO = [
+    [
+        sg.Text("MYO Log"),
+        sg.Button("Button activation")
+    ]
+]
+
+layoutPlots = [
+   [sg.Column(layoutNONE, visible=False, key = "-layoutNONE-"), sg.Column(layoutCCC, visible=False, key = "-layoutCCC-"), sg.Column(layoutMYO, visible=False, key = "-layoutMYO-")]
+]
+
+layout = [
+    [sg.Column(layout_main, key='-MAIN-')],
+    [sg.Column(layoutPlots, key = "-layoutPlots-", visible=False)],
+
+]
+
 
 def draw_figure(canvas, figure):
     figure_canvas_agg = FigureCanvasTkAgg(figure, canvas)
@@ -69,10 +98,12 @@ window = sg.Window(
 draw_figure(window["-CANVAS-"].TKCanvas, fig)
 
 while True:
+
     event, values = window.read()
     if event == "Exit" or event == sg.WIN_CLOSED:
         break
-    if event == "-PATIENT-":
+
+    if event == "-PATIENT-": # A patient folder was chosen
         folder = values["-PATIENT-"]
         try:
             log_list = os.listdir(folder)
@@ -80,5 +111,24 @@ while True:
             log_list = []
 
         logsNames = [log for log in log_list if os.path.isfile(os.path.join(folder,log))]
+        window["-LOG LIST-"].update(visible = True)
         window["-LOG LIST-"].update(logsNames)
+
+    elif event == "-LOG LIST-": # A log was selected from the list
+        try:
+            logName = values["-LOG LIST-"][0]
+            logCharacteristics = logName.split('_')
+            logType = logCharacteristics[0]
+
+            # Make the window for choosing the data to appear
+            window["-layoutPlots-"].update(visible = True)
+            window["-layout" + logType + "-"].update(visible=True)
+        except:
+            pass
+
+    elif event == "-bodyPosition-":
+        window["-PLOT VIEWER-"].update(visible = True)
+        draw_figure(window["-CANVAS-"].TKCanvas, fig)
+
+
 window.close()
