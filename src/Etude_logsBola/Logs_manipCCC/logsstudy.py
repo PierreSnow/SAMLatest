@@ -438,7 +438,6 @@ def orientation_body(log,logType,infos_rigid_bodies):
     initial_elbow_data = np.array([np.mean(elbowData[idx_ini,1]),np.mean(elbowData[idx_ini,2])])
     initial_shoulder_data = np.array([np.mean(shoulderData[idx_ini,1]),np.mean(shoulderData[idx_ini,2])])
 
-
     initial_body_axis = initial_elbow_data - initial_hip_data
     initial_body_angle = np.degrees(np.arctan2(initial_body_axis[1],initial_body_axis[0]))
     angle_offset = 90-initial_body_angle
@@ -451,8 +450,39 @@ def orientation_body(log,logType,infos_rigid_bodies):
     body_angle+=angle_offset
 
     ini_body_angle = initial_body_angle*np.ones_like(time)
-    plt.plot(time,ini_body_angle,'--b')
-    plt.plot(time,body_angle,'-g')
+    ini_shoulder_height = initial_shoulder_data[1]*np.ones_like(time)
+    ini_elbow_height = initial_elbow_data[1]*np.ones_like(time)
+
+    # =========== Plotting data ====================
+    # Creating figures
+    shoulderCompFigure = plt.figure()
+    shoulderCompFigure.canvas.manager.set_window_title('Shoulder and elbow compensations')
+
+    torsoCompFigure = plt.figure()
+    torsoCompFigure.canvas.manager.set_window_title('Torso compensation')
+
+    # Creating subfigures
+    shoulderCompSubFigures = shoulderCompFigure.subfigures(1,2)
+
+    # axes
+    axs_shoulderComp = shoulderCompSubFigures[0].subplots(2,1,sharex='all')
+    axTorse = torsoCompFigure.subplots(1,1)
+
+    axTorse.plot(time,ini_body_angle,'--b')
+    axTorse.plot(time,body_angle,'-g')
+    axTorse.legend("Reference")
+    axTorse.set_title("Orientation of body around x-axis")
+
+    # Shoulder data
+    axs_shoulderComp[0].plot(time,ini_shoulder_height,'--b')
+    axs_shoulderComp[0].plot(time,shoulderData[:,2],'-g')
+    axs_shoulderComp[0].set_title('Shoulder height')
+
+    axs_shoulderComp[1].plot(time,ini_elbow_height,'--b')
+    axs_shoulderComp[1].plot(time,elbowData[:,2],'-r')
+    axs_shoulderComp[1].set_title('Elbow height')
+
+
     plt.show()
 
 #showlogs(log,logType,INFOS_RIGID_BODIES)
