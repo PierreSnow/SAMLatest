@@ -48,10 +48,10 @@ layout_main = [
 
 layoutNONE = [
     [
-        sg.Button("Body position data",enable_events = True, key="-bodyPosition-"),
-        sg.Button("Button orientation data",enable_events = True, key = "-bodyOrientation"),
-        sg.Button("Prothesis angular data",enable_events = True, key = "prothesisData" ),
-        sg.Button("Compensations", enable_events=True, key="-compensations-")
+        sg.Button("Body position data",enable_events = True, key = "-bodyPosition-"),
+        sg.Button("Body orientation data",enable_events = True, key = "-bodyOrientation"),
+        sg.Button("Prothesis angular data",enable_events = True, key = "-prothesisData" ),
+        sg.Button("Compensations", enable_events = True, key = "-compensations-")
     ]
 ]
 
@@ -70,7 +70,7 @@ layoutMYO = [
 ]
 
 layoutPlots = [
-   [sg.Column(layoutNONE, visible=False, key = "-layoutNONE-"), sg.Column(layoutCCC, visible=False, key = "-layoutCCC-"), sg.Column(layoutMYO, visible=False, key = "-layoutMYO-")]
+   [sg.Column(layoutNONE, visible=True, key = "-layoutNONE-"), sg.Column(layoutCCC, visible=False, key = "-layoutCCC-"), sg.Column(layoutMYO, visible=False, key = "-layoutMYO-")]
 ]
 
 layout = [
@@ -116,19 +116,47 @@ while True:
 
     elif event == "-LOG LIST-": # A log was selected from the list
         try:
+            window["-layoutPlots-"].update(visible = True)
+
+            # By default, everything has to be hidden
+            window["-layoutCCC-"].update(visible = False)
+            window["-layoutMYO-"].update(visible = False)
+
+            # We extract logtype from its name
             logName = values["-LOG LIST-"][0]
             logCharacteristics = logName.split('_')
             logType = logCharacteristics[0]
 
-            # Make the window for choosing the data to appear
-            window["-layoutPlots-"].update(visible = True)
+            # Make only the relevant information to appear
             window["-layout" + logType + "-"].update(visible=True)
+
         except:
             pass
 
     elif event == "-bodyPosition-":
         window["-PLOT VIEWER-"].update(visible = True)
+        print("Body position")
         draw_figure(window["-CANVAS-"].TKCanvas, fig)
+
+    elif event == "-bodyOrientation-":
+        window["-PLOT VIEWER-"].update(visible = True)
+        print("Body orienation")
+
+    elif event == "-bodyPosition-":
+        window["-PLOT VIEWER-"].update(visible = True)
+        print("OK")
+
+    elif event == "-bodyOrientation":
+        window["-PLOT VIEWER-"].update(visible = True)
+        print("OK")
+
+    elif event == "-prothesisData":
+        window["-PLOT VIEWER-"].update(visible = True)
+        print("OK")
+
+    elif event == "-compensations-":
+        window["-PLOT VIEWER-"].update(visible = True)
+        print("OK")
 
 
 window.close()
