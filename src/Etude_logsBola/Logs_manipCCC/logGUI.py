@@ -13,6 +13,11 @@ matplotlib.use("TkAgg")
 
 logs_list_column = [
     [
+        sg.Text("Patient file"),
+        sg.In(size = (25,1), enable_events = True, key = "-PATIENT-"),
+        sg.FolderBrowse()
+    ],
+    [
         sg.Text("Logs to study"),
         sg.In(size = (25,1),enable_events = True, key = "-LOG-"),
         sg.FolderBrowse(),
@@ -63,5 +68,17 @@ window = sg.Window(
 
 draw_figure(window["-CANVAS-"].TKCanvas, fig)
 
-event, values = window.read()
+while True:
+    event, values = window.read()
+    if event == "Exit" or event == sg.WIN_CLOSED:
+        break
+    if event == "-PATIENT-":
+        folder = values["-PATIENT-"]
+        try:
+            log_list = os.listdir(folder)
+        except:
+            log_list = []
+
+        logsNames = [log for log in log_list if os.path.isfile(os.path.join(folder,log))]
+        window["-LOG LIST-"].update(logsNames)
 window.close()

@@ -485,5 +485,5 @@ def orientation_body(log,logType,infos_rigid_bodies):
 
     plt.show()
 
-#showlogs(log,logType,INFOS_RIGID_BODIES)
+showlogs(log,logType,INFOS_RIGID_BODIES)
 orientation_body(log,logType,INFOS_RIGID_BODIES)
