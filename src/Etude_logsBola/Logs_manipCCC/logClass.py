@@ -1,6 +1,10 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
+ID_RIGID_BODIES = [0,1,2,3] # Identifiants of rigidBodies. Data are stored in a log file, in the same order
+NAMES_RIGID_BODIES = ["Hip","Prothesis","Shoulder","Elbow"] # Accordingly to the IDs
+INFOS_RIGID_BODIES = dict(zip(ID_RIGID_BODIES, NAMES_RIGID_BODIES))
+
 class Log:
 
     def __init__(self, location, logName) -> None:
