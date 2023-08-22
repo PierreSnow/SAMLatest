@@ -10,10 +10,12 @@ COLORS = ["#D6BA73","#8BBF9F","#59344F","#407076","#698996","#E3170A","#2D1E2F",
 class Log:
 
     def __init__(self, location, logName) -> None:
-        logCharacteristics = logName.split('_')
-        self.Type = logCharacteristics[0]
+
+        self.type = logName.split('_')[0] # Get the type of the log (NONE,CCC,MYO) using its name
+        self.label = logName.strip(".txt") # Create a label used for plots
+        self.color = random.choice(COLORS) # Choose a random color from the predefined for plots
+
         log = np.loadtxt(location+logName,dtype=float, delimiter=None)
-        self.color = random.choice(COLORS)
 
         self.time = log[:,0]
 
