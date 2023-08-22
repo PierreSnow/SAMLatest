@@ -66,6 +66,7 @@ sam_src = [
     'src/control/demo_imu_2dof.cpp',
     'src/control/drillCCC.cpp',
     'src/control/manipCCC.cpp',
+    'src/control/optiCCC.cpp',
     'src/control/hololens.cpp',
     'src/control/jf_opti.cpp',
     'src/control/jfoptiorientation.cpp',

@@ -17,7 +17,7 @@ ManipCCC::ManipCCC(std::shared_ptr<SAM::Components> robot)
                     robot_->joints.wrist_flexion,
                     robot_->joints.hand_rsl)
           && checkImu)) {
-        throw std::runtime_error("Demo FdS is missing components");
+        throw std::runtime_error("Manip CCC is missing components");
     } else if (b_useExternalImu) {
         robot_->sensors.yellow_imu->send_command_algorithm_init_then_tare();
     }

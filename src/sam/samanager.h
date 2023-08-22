@@ -11,6 +11,7 @@
 #include "control/demo_imu_2dof.h"
 #include "control/drillCCC.h"
 #include "control/manipCCC.h"
+#include "control/optiCCC.h"
 #include "control/jf_opti.h"
 #include "control/jfoptiorientation.h"
 #include "control/matlab_optimization.h"
@@ -57,6 +58,16 @@ private:
     std::mutex _cv_mutex;
 
     // Control sub-programs
+    std::unique_ptr<Cybathlon> _cyb;
+    std::unique_ptr<DemoFDS> _demofds;
+    std::unique_ptr<TrainingBox> _train;
+    std::unique_ptr<ManipCCC> _manipCcc;
+    std::unique_ptr<OptiCCC> _optiCcc;
+    std::unique_ptr<DrillCCC> _drillCcc;
+    std::unique_ptr<TestBNO> _testBno;
+    std::unique_ptr<ReadADC> _adc;
+    std::unique_ptr<SocketReceiver> _sr;
+
     std::unique_ptr<VoluntaryControl> _vc;
     std::unique_ptr<pushButtons> _pb;
     std::unique_ptr<myo_2electrodes> _myo2;
@@ -67,23 +78,16 @@ private:
     std::unique_ptr<RemoteComputerControl> _rm;
     std::unique_ptr<MatlabOptimization> _mo;
     std::unique_ptr<MatlabReceiver> _mr;
-    std::unique_ptr<SocketReceiver> _sr;
     std::unique_ptr<Demo> _demo;
-    std::unique_ptr<DemoFDS> _demofds;
     std::unique_ptr<DemoIMU> _demoimu;
     std::unique_ptr<DemoIMU2dof> _demoimu2dof;
     std::unique_ptr<SystemMonitor> _sm;
-    std::unique_ptr<ReadADC> _adc;
     std::unique_ptr<CompensationIMU> _imu;
-    std::unique_ptr<Cybathlon> _cyb;
     std::unique_ptr<Test> _test;
     std::unique_ptr<ControleBretelles> _bretelles;
     std::unique_ptr<Hololens> _hololens;
-    std::unique_ptr<TrainingBox> _train;
-    std::unique_ptr<ManipCCC> _manipCcc;
-    std::unique_ptr<DrillCCC> _drillCcc;
-    std::unique_ptr<TestBNO> _testBno;
 
+    // Menu
     std::unique_ptr<MenuBackend> _main_menu;
     std::unique_ptr<MenuMQTT> _menu_mqtt_binding;
     std::unique_ptr<MenuConsole> _menu_console_binding;
