@@ -1,13 +1,18 @@
 import PySimpleGUI as sg
 import numpy as np
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+import matplotlib.pyplot as plt
 import PySimpleGUI as sg
 import matplotlib.figure
 import os.path
+import random
 
 fig = matplotlib.figure.Figure(figsize=(5, 4), dpi=100)
 t = np.arange(0, 3, .01)
 fig.add_subplot(111).plot(t, 2 * np.sin(2 * np.pi * t))
+
+cccActivationFigure = plt.figure()
+axeCCCActivation = cccActivationFigure.subplots()
 
 matplotlib.use("TkAgg")
 
@@ -80,12 +85,6 @@ layout = [
 ]
 
 
-def draw_figure(canvas, figure):
-    figure_canvas_agg = FigureCanvasTkAgg(figure, canvas)
-    figure_canvas_agg.draw()
-    figure_canvas_agg.get_tk_widget().pack(side="top", fill="both", expand=1)
-    return figure_canvas_agg
-
 window = sg.Window(
     "Log study",
     layout,
@@ -95,7 +94,10 @@ window = sg.Window(
     font="Helvetica 18",
 )
 
-draw_figure(window["-CANVAS-"].TKCanvas, fig)
+def testrr():
+    global axeCCCActivation
+    axeCCCActivation.plot(random.randint(0,100)*t, (random.randint(0,100) + 2)* np.sin(2 * np.pi * t),linewidth=1.5)
+    plt.show()
 
 while True:
 
@@ -135,28 +137,25 @@ while True:
 
     elif event == "-bodyPosition-":
         window["-PLOT VIEWER-"].update(visible = True)
-        print("Body position")
-        draw_figure(window["-CANVAS-"].TKCanvas, fig)
+        testrr()
+
+        #draw_figure(window["-CANVAS-"].TKCanvas, fig)
 
     elif event == "-bodyOrientation-":
         window["-PLOT VIEWER-"].update(visible = True)
-        print("Body orienation")
+
 
     elif event == "-bodyPosition-":
         window["-PLOT VIEWER-"].update(visible = True)
-        print("OK")
 
     elif event == "-bodyOrientation":
         window["-PLOT VIEWER-"].update(visible = True)
-        print("OK")
 
     elif event == "-prothesisData":
         window["-PLOT VIEWER-"].update(visible = True)
-        print("OK")
 
     elif event == "-compensations-":
         window["-PLOT VIEWER-"].update(visible = True)
-        print("OK")
 
 
 window.close()
