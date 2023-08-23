@@ -37,7 +37,46 @@ def add_IMUs_data(log,logViewer):
     logViewer.ax_chestImu[1].legend()
 
 def add_body_position_data(log,logViewer):
-    pass
+
+    ## Adding contents in subfigures for Optitrack position data
+    # Adding x position
+    logViewer.ax_prothesis_pos[0].plot(log.time,log.prothesis_position[:,0],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_prothesis_pos[0].legend()
+
+    logViewer.ax_shoulder_pos[0].plot(log.time,log.shoulder_position[:,0],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_shoulder_pos[0].legend()
+
+    logViewer.ax_elbow_pos[0].plot(log.time,log.elbow_position[:,0],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_elbow_pos[0].legend()
+
+    logViewer.ax_hip_pos[0].plot(log.time,log.hip_position[:,0],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_hip_pos[0].legend()
+
+    # Adding y position
+    logViewer.ax_prothesis_pos[1].plot(log.time,log.prothesis_position[:,1],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_prothesis_pos[1].legend()
+
+    logViewer.ax_shoulder_pos[1].plot(log.time,log.shoulder_position[:,1],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_shoulder_pos[1].legend()
+
+    logViewer.ax_elbow_pos[1].plot(log.time,log.elbow_position[:,1],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_elbow_pos[1].legend()
+
+    logViewer.ax_hip_pos[1].plot(log.time,log.hip_position[:,1],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_hip_pos[1].legend()
+
+    # Adding z position
+    logViewer.ax_prothesis_pos[2].plot(log.time,log.prothesis_position[:,2],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_prothesis_pos[2].legend()
+
+    logViewer.ax_shoulder_pos[2].plot(log.time,log.shoulder_position[:,2],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_shoulder_pos[2].legend()
+
+    logViewer.ax_elbow_pos[2].plot(log.time,log.elbow_position[:,2],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_elbow_pos[2].legend()
+
+    logViewer.ax_hip_pos[2].plot(log.time,log.hip_position[:,2],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_hip_pos[2].legend()
 
 def add_body_orientation_data(log,logViewer):
     pass
