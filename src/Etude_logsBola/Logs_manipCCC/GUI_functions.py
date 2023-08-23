@@ -35,3 +35,12 @@ def add_IMUs_data(log,logViewer):
 
     logViewer.ax_chestImu[1].plot(log.time,log.flexExt_imuChest,linewidth=1.5, color=log.color, label=log.label)
     logViewer.ax_chestImu[1].legend()
+
+def add_body_position_data(log,logViewer):
+    pass
+
+def add_body_orientation_data(log,logViewer):
+    pass
+
+def add_body_compensations_plots(log,logViewer):
+    pass
