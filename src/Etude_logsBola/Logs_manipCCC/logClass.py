@@ -1,6 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import random
+import math
 
 ID_RIGID_BODIES = [0,1,2,3] # Identifiants of rigidBodies. Data are stored in a log file, in the same order
 NAMES_RIGID_BODIES = ["Hip","Prothesis","Shoulder","Elbow"] # Accordingly to the IDs
@@ -15,27 +16,27 @@ class Log:
         self.label = logName.strip(".txt") # Create a label used for plots
         self.color = random.choice(COLORS) # Choose a random color from the predefined for plots
 
-        log = np.loadtxt(location+logName,dtype=float, delimiter=None)
+        self.file = np.loadtxt(location+logName,dtype=float, delimiter=None)
 
-        self.time = log[:,0]
+        self.time = self.file[:,0]
 
         # Kinematic features
-        self.pronoSup_position,self.flexExt_position = log[:,1],log[:,2]
-        self.pronoSup_velocity, self.flexExt_velocity = log[:,3], log[:,4]
+        self.pronoSup_position,self.flexExt_position = self.file[:,1],self.file[:,2]
+        self.pronoSup_velocity, self.flexExt_velocity = self.file[:,3], self.file[:,4]
 
         # Imu data
-        self.pronoSup_imuArm, self.flexExt_imuArm = log[:,5], log[:,6]
-        self.pronoSup_imuChest, self.flexExt_imuChest = log[:,7], log[:,8]
+        self.pronoSup_imuArm, self.flexExt_imuArm = self.file[:,5], self.file[:,6]
+        self.pronoSup_imuChest, self.flexExt_imuChest = self.file[:,7], self.file[:,8]
         self.beginIdxForOptitrack = 9
 
         if self.type == "CCC":
-            self.topButton = log[:,9]
+            self.topButton = self.file[:,9]
             self.beginIdxForOptitrack = 10
 
         if self.type == "MYO" :
             # Button activation
-            self.leftButton, self.rightButton = log[:,9],log[:,10]
-            self.topButton, self.bottomButton = log[:,11],log[:,12]
+            self.leftButton, self.rightButton = self.file[:,9],self.file[:,10]
+            self.topButton, self.bottomButton = self.file[:,11],self.file[:,12]
             self.beginIdxForOptitrack = 13
 
 class LogViewer:
@@ -230,3 +231,103 @@ class LogViewer:
         self.axesbuttonActivation[1,0].set(title = 'Top button')
         self.axesbuttonActivation[1,1].set(title = 'Bottom button')
         self.axeCCCActivation.set(xlabel = 'Time (ms)', ylabel = 'Top button value')
+
+class OptitrackData:
+
+    def __init__(self, infos_rigid_bodies, log,) -> None:
+
+        # Parameters
+        IDs = list(infos_rigid_bodies.keys())
+        names = list(infos_rigid_bodies.values())
+        ndata = len(log.file) # Number of samples
+
+        # Optitrack Data
+        optitrackData = self.extract_data(IDs, log.file, log.beginIdxForOptitrack)
+
+        # Extraction of Data for each Rigid Body.
+        # As optitrackData data are stored in the order of IDs, we find the ID of the rigid Body by searching by its name
+        hipData = optitrackData[IDs[names.index("Hip")]]
+        prothesisData = optitrackData[IDs[names.index("Prothesis")]]
+        elbowData = optitrackData[IDs[names.index("Elbow")]]
+        shoulderData = optitrackData[IDs[names.index("Shoulder")]]
+
+        # Position data are in x,y,z order and quaternion are qw,qx,qy,qz
+        # Rotation data are in roll (around X), pitch (around Y) and yaw (around Z) order
+
+        self.prothesis_position = prothesisData[:,0:3]
+        prothesis_quaternion = prothesisData[:,3:7]
+
+        self.shoulder_position = shoulderData[:,0:3]
+        shoulder_quaternion = shoulderData[:,3:7]
+
+        self.elbow_position = elbowData[:,0:3]
+        elbow_quaternion = elbowData[:,3:7]
+
+        self.hip_position = hipData[:,0:3]
+        hip_quaternion = hipData[:,3:7]
+
+        ## Computing rotation angles
+        self.prothesis_rotation = np.zeros((ndata,3))
+        self.shoulder_rotation = np.zeros((ndata,3))
+        self.elbow_rotation = np.zeros((ndata,3))
+        self.hip_rotation = np.zeros((ndata,3))
+
+        for idata in range(ndata):
+            self.prothesis_rotation[idata] = self.euler_from_quaternion(prothesis_quaternion[idata,:])
+            self.shoulder_rotation[idata] = self.euler_from_quaternion(shoulder_quaternion[idata,:])
+            self.elbow_rotation[idata] = self.euler_from_quaternion(elbow_quaternion[idata,:])
+            self.hip_rotation[idata] = self.euler_from_quaternion(hip_quaternion[idata,:])
+
+
+    def extract_data(self, IDs, logfile, beginIdx):
+
+        '''
+        Function that extracts optitrack data from the logfile.
+
+        :param logfile: Log file from which extract data
+        :param IDs: Identifiers of Rigid bodies according to Optitrack. Data are stored in that order. They are assumed to go from 0 to nbOfRigidBodies-1
+        :param beginIdx: Index of column from which start reading data
+
+        :return: Array of size (nbOfRigidBodies x dataSize x 7)
+        '''
+
+        nbOfRigidBodies = len(IDs)
+        dataSize = logfile.shape[0] # Number of lines of the logfile
+        nbParameters = 7 # For x,y,z,qw,qx,qy,qz
+
+        dataExtracted = np.zeros((nbOfRigidBodies,dataSize,nbParameters))
+
+        for iRB in range(nbOfRigidBodies):
+            dataToAdd = logfile[:,beginIdx + iRB*nbParameters : beginIdx + (iRB+1)*nbParameters]
+            dataExtracted[iRB] = dataToAdd
+
+        return dataExtracted
+
+
+    def euler_from_quaternion(self,quat):
+        """
+        Convert a quaternion into euler angles (roll, pitch, yaw)
+        roll is rotation around x in radians (counterclockwise)
+        pitch is rotation around y in radians (counterclockwise)
+        yaw is rotation around z in radians (counterclockwise)
+        """
+
+        w = quat[0]
+        x = quat[1]
+        y = quat[2]
+        z = quat[3]
+
+        t0 = +2.0 * (w * x + y * z)
+        t1 = +1.0 - 2.0 * (x * x + y * y)
+        roll_x = math.atan2(t0, t1)
+
+        t2 = +2.0 * (w * y - z * x)
+        t2 = +1.0 if t2 > +1.0 else t2
+        t2 = -1.0 if t2 < -1.0 else t2
+        pitch_y = math.asin(t2)
+
+        t3 = +2.0 * (w * z + x * y)
+        t4 = +1.0 - 2.0 * (y * y + z * z)
+        yaw_z = math.atan2(t3, t4)
+
+        return np.array([math.degrees(roll_x), math.degrees(pitch_y), math.degrees(yaw_z)]) # in radians
