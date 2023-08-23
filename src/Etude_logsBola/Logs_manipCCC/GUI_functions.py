@@ -1,6 +1,6 @@
 from logClass import *
 
-def add_prothesis_position_data(log,logViewer):
+def add_prothesis_data(log,logViewer):
     '''This function add new prothesis position and velocity data for a given log'''
 
     ## Adding contents in subfigures for prono-supination and flexion extension axis 
@@ -19,3 +19,19 @@ def add_prothesis_position_data(log,logViewer):
     logViewer.ax_flexExt[1].plot(log.time,log.flexExt_velocity,linewidth=1.5, color=log.color, label=log.label)
     logViewer.ax_flexExt[1].legend()
 
+def add_imu_data(log,logViewer):
+
+    ## Adding contents in subfigures for IMU data
+    # Adding Pronosupination
+    logViewer.ax_armImu[0].plot(log.time,log.pronoSup_imuArm,linewidth=1.5, color=log.color, label=log.label)
+    logViewer.ax_armImu[0].legend()
+
+    logViewer.ax_chestImu[0].plot(log.time,log.pronoSup_imuChest,linewidth=1.5, color=log.color, label=log.label)
+    logViewer.ax_chestImu[0].legend()
+
+    # Adding Flexion extension
+    logViewer.ax_armImu[1].plot(log.time,log.flexExt_imuArm,linewidth=1.5, color=log.color, label=log.label)
+    logViewer.ax_armImu[1].legend()
+
+    logViewer.ax_chestImu[1].plot(log.time,log.flexExt_imuChest,linewidth=1.5, color=log.color, label=log.label)
+    logViewer.ax_chestImu[1].legend()

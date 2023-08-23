@@ -28,11 +28,11 @@ class Log:
         self.pronoSup_imuChest, self.flexExt_imuChest = log[:,7], log[:,8]
         self.beginIdxForOptitrack = 9
 
-        if self.Type == "CCC":
+        if self.type == "CCC":
             self.topButton = log[:,9]
             self.beginIdxForOptitrack = 10
 
-        if self.Type == "MYO" :
+        if self.type == "MYO" :
             # Button activation
             self.leftButton, self.rightButton = log[:,9],log[:,10]
             self.topButton, self.bottomButton = log[:,11],log[:,12]
