@@ -39,6 +39,8 @@ class Log:
             self.topButton, self.bottomButton = self.file[:,11],self.file[:,12]
             self.beginIdxForOptitrack = 13
 
+        self.optitrackData = OptitrackData(INFOS_RIGID_BODIES,self)
+
 class LogViewer:
 
     def __init__(self) -> None:
@@ -245,7 +247,7 @@ class OptitrackData:
         optitrackData = self.extract_data(IDs, log.file, log.beginIdxForOptitrack)
 
         # Extraction of Data for each Rigid Body.
-        # As optitrackData data are stored in the order of IDs, we find the ID of the rigid Body by searching by its name
+        # As optitrack data are stored in the order of IDs, we find the ID of the wanted rigid Body by looking for its name
         hipData = optitrackData[IDs[names.index("Hip")]]
         prothesisData = optitrackData[IDs[names.index("Prothesis")]]
         elbowData = optitrackData[IDs[names.index("Elbow")]]
