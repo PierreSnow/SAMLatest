@@ -29,11 +29,6 @@ logs_list_column = [
     ],
 ]
 
-# Temporary
-fig = matplotlib.figure.Figure(figsize=(5, 4), dpi=100)
-t = np.arange(0, 3, .01)
-fig.add_subplot(111).plot(t, 2 * np.sin(2 * np.pi * t))
-matplotlib.use("TkAgg")
 
 plot_viewer_column = [
 
@@ -93,11 +88,6 @@ window = sg.Window(
     element_justification="center",
     font="Helvetica 18",
 )
-
-def testrr():
-    global axeCCCActivation
-    axeCCCActivation.plot(random.randint(0,100)*t, (random.randint(0,100) + 2)* np.sin(2 * np.pi * t),linewidth=1.5)
-    plt.show()
 
 while True:
 
