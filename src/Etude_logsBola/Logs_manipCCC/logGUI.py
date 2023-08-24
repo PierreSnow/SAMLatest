@@ -5,90 +5,88 @@ import matplotlib.pyplot as plt
 import PySimpleGUI as sg
 import matplotlib.figure
 import os.path
-import random
+import GUI_functions
+import base64
+from logClass import *
 
-fig = matplotlib.figure.Figure(figsize=(5, 4), dpi=100)
-t = np.arange(0, 3, .01)
-fig.add_subplot(111).plot(t, 2 * np.sin(2 * np.pi * t))
+logViewer = LogViewer()
+logViewer.formatFigures()
+logViewer.setTitles()
 
-cccActivationFigure = plt.figure()
-axeCCCActivation = cccActivationFigure.subplots()
 
-matplotlib.use("TkAgg")
+# ====== Designing interface ======
+sg.theme('SystemDefaultForReal')
+
+img_eraser_location = "/home/boladji/Bureau/eraser.png"
+eraser_contents = open(img_eraser_location, 'rb').read()
+eraserIMG = base64.b64encode(eraser_contents)
+
+# ========= Layouts ===========
+
+layoutNONE = [
+
+        [sg.Button("Body position",enable_events = True, key = "-bodyPosition-", font = ('SF', 15), border_width=2, button_color="#A0C7E3"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearBodyPosition-")],
+        [sg.Button("Body orientation",enable_events = True, key = "-bodyOrientation", font = ('SF', 15), border_width=2, button_color="#A0C7E3"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearBodyPosition-")],
+        [sg.Button("Prothesis angular",enable_events = True, key = "-prothesisData", font = ('SF', 15), border_width=2 , button_color="#A0C7E3"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearProthesisData-")],
+        [sg.Button("Compensations", enable_events = True, key = "-compensations-", font = ('SF', 15), border_width=2, button_color="#A0C7E3"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearCompensations-")],
+        [sg.Text("_________________", justification='center')]
+]
+
+layoutCCC = [
+    [ sg.Text("CCC log", justification='center', font= ('SF', 16))],
+    [ sg.Button("CCC activation", enable_events = True, key = "-CCCbutton-", button_color="#C4ACAB")]
+]
+
+layoutMYO = [
+
+    [ sg.Text("MYO Log", justification='center', font= ('SF', 16))],
+    [ sg.Button("Buttons activations", enable_events= True, key = "-MYObuttons-", button_color="#98AEA2")]
+]
 
 logs_list_column = [
     [
-        sg.Text("Patient file"),
-        sg.In(size = (25,1), enable_events = True, key = "-PATIENT-"),
-        sg.FolderBrowse(initial_folder = "/home/boladji/Bureau/")
+        sg.Text("Patient file :")],
+        [sg.In(size = (17,1), enable_events = True, key = "-PATIENT-", font=("SF 14")),
+        sg.FolderBrowse(initial_folder = "/home/boladji/Bureau/patient_1", button_color="#BBBBBB")
     ],
     [
         sg.Listbox(
-            values=[], enable_events=True, size=(40,20),visible=False, key="-LOG LIST-"
+            values=[], enable_events=True, size=(20,15),visible=False, key="-LOG LIST-", font=("Arial 13")
         )
     ],
 ]
 
 
-plot_viewer_column = [
+plot_selector_column = [
 
-    [sg.Text("Plot test")],
-    [sg.Canvas(key="-CANVAS-")],
-    [sg.Button("Ok")],
+    [sg.Text("Plots availables", justification='center', font= ('SF', 20))],
+    [sg.Column(layoutNONE, visible=True, key = "-layoutNONE-")],
+    [sg.Column(layoutCCC, visible=False, key = "-layoutCCC-"), sg.Column(layoutMYO, visible=False, key = "-layoutMYO-")],
+
+    [sg.Button("Close all", border_width=10)],
     ]
 
-#==== Final Layout ======
-layout_main = [
+# ====== Layouts ======
+layout = [
     [
         sg.Column(logs_list_column),
         sg.VSeperator(),
-        sg.Column(plot_viewer_column, visible=False, key='-PLOT VIEWER-'),
+        sg.Column(plot_selector_column, visible=False, key='-PLOT SELECTOR-'),
     ]
 ]
 
-layoutNONE = [
-    [
-        sg.Button("Body position data",enable_events = True, key = "-bodyPosition-"),
-        sg.Button("Body orientation data",enable_events = True, key = "-bodyOrientation"),
-        sg.Button("Prothesis angular data",enable_events = True, key = "-prothesisData" ),
-        sg.Button("Compensations", enable_events = True, key = "-compensations-")
-    ]
-]
 
-layoutCCC = [
-    [
-        sg.Text("CCC log"),
-        sg.Button("Show IMU")
-    ]
-]
-
-layoutMYO = [
-    [
-        sg.Text("MYO Log"),
-        sg.Button("Button activation")
-    ]
-]
-
-layoutPlots = [
-   [sg.Column(layoutNONE, visible=True, key = "-layoutNONE-"), sg.Column(layoutCCC, visible=False, key = "-layoutCCC-"), sg.Column(layoutMYO, visible=False, key = "-layoutMYO-")]
-]
-
-layout = [
-    [sg.Column(layout_main, key='-MAIN-')],
-    [sg.Column(layoutPlots, key = "-layoutPlots-", visible=False)],
-
-]
-
-
+# ====== Creating window =======
 window = sg.Window(
     "Log study",
     layout,
     location=(0, 0),
     finalize=True,
     element_justification="center",
-    font="Helvetica 18",
+    font="Arial 18",
 )
 
+# ======== EVENTS LOOP =========
 while True:
 
     event, values = window.read()
@@ -108,44 +106,47 @@ while True:
 
     elif event == "-LOG LIST-": # A log was selected from the list
         try:
-            window["-layoutPlots-"].update(visible = True)
+            window['-PLOT SELECTOR-'].update(visible = True)
 
             # By default, everything has to be hidden
             window["-layoutCCC-"].update(visible = False)
             window["-layoutMYO-"].update(visible = False)
 
-            # We extract logtype from its name
+            # We extract log name from the list
             logName = values["-LOG LIST-"][0]
-            logCharacteristics = logName.split('_')
-            logType = logCharacteristics[0]
+
+            # Creating the log object with name and location
+            global currentLog
+            currentLog = Log(folder +"/",logName)
 
             # Make only the relevant information to appear
-            window["-layout" + logType + "-"].update(visible=True)
+            window["-layout" + currentLog.type + "-"].update(visible=True)
 
         except:
             pass
 
     elif event == "-bodyPosition-":
-        window["-PLOT VIEWER-"].update(visible = True)
-        testrr()
-
-        #draw_figure(window["-CANVAS-"].TKCanvas, fig)
+        GUI_functions.add_body_position_data(currentLog,logViewer)
+        logViewer.optitrackPositionDataFigure.show()
 
     elif event == "-bodyOrientation-":
-        window["-PLOT VIEWER-"].update(visible = True)
-
-
-    elif event == "-bodyPosition-":
-        window["-PLOT VIEWER-"].update(visible = True)
-
-    elif event == "-bodyOrientation":
-        window["-PLOT VIEWER-"].update(visible = True)
+        GUI_functions.add_body_orientation_data(currentLog,logViewer)
+        logViewer.optitrackRotationDataFigure.show()
 
     elif event == "-prothesisData":
-        window["-PLOT VIEWER-"].update(visible = True)
+        GUI_functions.add_prothesis_encoder_data(currentLog,logViewer)
+        logViewer.angularDataFigure.show()
+
+    elif event == "-MYObuttons-":
+        GUI_functions.add_myoButtons_data(currentLog,logViewer)
+        logViewer.buttonActivationFigure.show()
+
+    elif event == "-CCCbutton-":
+        GUI_functions.add_cccButton_data(currentLog,logViewer)
+        logViewer.cccActivationFigure.show()
 
     elif event == "-compensations-":
-        window["-PLOT VIEWER-"].update(visible = True)
+        pass
 
 
 window.close()

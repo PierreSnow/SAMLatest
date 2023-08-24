@@ -122,3 +122,22 @@ def add_body_orientation_data(log,logViewer):
 
 def add_body_compensations_plots(log,logViewer):
     pass
+
+def add_myoButtons_data(log, logViewer):
+
+    # Adding data for button activation
+        logViewer.axesbuttonActivation[0,0].plot(log.time,1-log.leftButton,linewidth=1.5, color = log.color, label = log.label)
+        logViewer.axesbuttonActivation[0,0].legend()
+
+        logViewer.axesbuttonActivation[0,1].plot(log.time,1-log.rightButton,linewidth=1.5, color = log.color, label = log.label)
+        logViewer.axesbuttonActivation[0,1].legend()
+
+        logViewer.axesbuttonActivation[1,0].plot(log.time,1-log.topButton,linewidth=1.5, color = log.color, label = log.label)
+        logViewer.axesbuttonActivation[1,0].legend()
+
+        logViewer.axesbuttonActivation[1,1].plot(log.time,1-log.bottomButton,linewidth=1.5, color = log.color, label = log.label)
+        logViewer.axesbuttonActivation[1,1].legend()
+
+def add_cccButton_data(log, logViewer):
+    logViewer.axeCCCActivation.plot(log.time,log.topButton,linewidth=1.5, color = log.color, label = log.label)
+    logViewer.axeCCCActivation.legend()
