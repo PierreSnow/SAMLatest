@@ -1,5 +1,8 @@
 from logClass import *
 
+
+# =========== Adding data functions ===========
+
 def add_prothesis_encoder_data(log,logViewer):
     '''This function add new prothesis position and velocity data for a given log'''
 
@@ -141,3 +144,122 @@ def add_myoButtons_data(log, logViewer):
 def add_cccButton_data(log, logViewer):
     logViewer.axeCCCActivation.plot(log.time,log.topButton,linewidth=1.5, color = log.color, label = log.label)
     logViewer.axeCCCActivation.legend()
+
+
+# ====== Clearing functions ============
+def clear_prothesis_encoder_data(logViewer):
+
+    logViewer.ax_pronosup[0].cla()
+    logViewer.ax_pronosup[0].grid()
+
+    logViewer.ax_flexExt[0].cla()
+    logViewer.ax_flexExt[0].grid()
+
+
+    # Adding velocities
+    logViewer.ax_pronosup[1].cla()
+    logViewer.ax_pronosup[1].grid()
+
+    logViewer.ax_flexExt[1].cla()
+    logViewer.ax_flexExt[1].grid()
+
+def clear_IMUs_data(logViewer):
+    pass
+
+def clear_body_position_data(logViewer):
+    ''' Clear body position data but keeping the windows and subfigures'''
+
+    # Removing x position
+    logViewer.ax_prothesis_pos[0].cla()
+    logViewer.ax_prothesis_pos[0].grid()
+
+    logViewer.ax_shoulder_pos[0].cla()
+    logViewer.ax_shoulder_pos[0].grid()
+
+    logViewer.ax_elbow_pos[0].cla()
+    logViewer.ax_elbow_pos[0].grid()
+
+    logViewer.ax_hip_pos[0].cla()
+    logViewer.ax_hip_pos[0].grid()
+
+
+    # Removing y position
+    logViewer.ax_prothesis_pos[1].cla()
+    logViewer.ax_prothesis_pos[1].grid()
+
+    logViewer.ax_shoulder_pos[1].cla()
+    logViewer.ax_shoulder_pos[1].grid()
+
+    logViewer.ax_elbow_pos[1].cla()
+    logViewer.ax_elbow_pos[1].grid()
+
+    logViewer.ax_hip_pos[1].cla()
+    logViewer.ax_hip_pos[1].grid()
+
+
+    # Removing z position
+    logViewer.ax_prothesis_pos[2].cla()
+    logViewer.ax_prothesis_pos[2].grid()
+
+    logViewer.ax_shoulder_pos[2].cla()
+    logViewer.ax_shoulder_pos[2].grid()
+
+    logViewer.ax_elbow_pos[2].cla()
+    logViewer.ax_elbow_pos[2].grid()
+
+    logViewer.ax_hip_pos[2].cla()
+    logViewer.ax_hip_pos[2].grid()
+
+def clear_body_orientation_data(logViewer):
+    ''' Clear body orientation data but keeping the windows and subfigures'''
+
+    # Removing roll
+    logViewer.ax_prothesis_rot[0].cla()
+    logViewer.ax_prothesis_rot[0].grid()
+
+    logViewer.ax_shoulder_rot[0].cla()
+    logViewer.ax_shoulder_rot[0].grid()
+
+    logViewer.ax_elbow_rot[0].cla()
+    logViewer.ax_elbow_rot[0].grid()
+
+    logViewer.ax_hip_rot[0].cla()
+    logViewer.ax_hip_rot[0].grid()
+
+
+    # Removing pitch
+    logViewer.ax_prothesis_rot[1].cla()
+    logViewer.ax_prothesis_rot[1].grid()
+
+    logViewer.ax_shoulder_rot[1].cla()
+    logViewer.ax_shoulder_rot[1].grid()
+
+    logViewer.ax_elbow_rot[1].cla()
+    logViewer.ax_elbow_rot[1].grid()
+
+    logViewer.ax_hip_rot[1].cla()
+    logViewer.ax_hip_rot[1].grid()
+
+
+    # Removing yaw
+    logViewer.ax_prothesis_rot[2].cla()
+    logViewer.ax_prothesis_rot[2].grid()
+
+    logViewer.ax_shoulder_rot[2].cla()
+    logViewer.ax_shoulder_rot[2].grid()
+
+    logViewer.ax_elbow_rot[2].cla()
+    logViewer.ax_elbow_rot[2].grid()
+
+    logViewer.ax_hip_rot[2].cla()
+    logViewer.ax_hip_rot[2].grid()
+
+def clear_myoButtons_data(logViewer):
+    logViewer.axesbuttonActivation[0,0].cla()
+    logViewer.axesbuttonActivation[0,1].cla()
+    logViewer.axesbuttonActivation[1,0].cla()
+    logViewer.axesbuttonActivation[1,1].cla()
+
+
+def clear_cccButton_data(logViewer):
+    logViewer.axeCCCActivation.cla()
