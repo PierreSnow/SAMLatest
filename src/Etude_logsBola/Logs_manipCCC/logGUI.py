@@ -26,21 +26,21 @@ eraserIMG = base64.b64encode(eraser_contents)
 layoutNONE = [
 
         [sg.Button("Body position",enable_events = True, key = "-bodyPosition-", font = ('SF', 15), border_width=2, button_color="#A0C7E3"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearBodyPosition-")],
-        [sg.Button("Body orientation",enable_events = True, key = "-bodyOrientation", font = ('SF', 15), border_width=2, button_color="#A0C7E3"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearBodyPosition-")],
-        [sg.Button("Prothesis angular",enable_events = True, key = "-prothesisData", font = ('SF', 15), border_width=2 , button_color="#A0C7E3"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearProthesisData-")],
+        [sg.Button("Body orientation",enable_events = True, key = "-bodyOrientation-", font = ('SF', 15), border_width=2, button_color="#A0C7E3"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearBodyOrientation-")],
+        [sg.Button("Prothesis angular",enable_events = True, key = "-prothesisData-", font = ('SF', 15), border_width=2 , button_color="#A0C7E3"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearProthesisData-")],
         [sg.Button("Compensations", enable_events = True, key = "-compensations-", font = ('SF', 15), border_width=2, button_color="#A0C7E3"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearCompensations-")],
         [sg.Text("_________________", justification='center')]
 ]
 
 layoutCCC = [
     [ sg.Text("CCC log", justification='center', font= ('SF', 16))],
-    [ sg.Button("CCC activation", enable_events = True, key = "-CCCbutton-", button_color="#C4ACAB")]
+    [ sg.Button("CCC activation", enable_events = True, key = "-CCCbutton-", button_color="#C4ACAB"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearCCCbutton-")]
 ]
 
 layoutMYO = [
 
     [ sg.Text("MYO Log", justification='center', font= ('SF', 16))],
-    [ sg.Button("Buttons activations", enable_events= True, key = "-MYObuttons-", button_color="#98AEA2")]
+    [ sg.Button("Buttons activations", enable_events= True, key = "-MYObuttons-", button_color="#98AEA2"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearMYObuttons-")]
 ]
 
 logs_list_column = [
@@ -125,6 +125,8 @@ while True:
         except:
             pass
 
+    # ====== EVENTS TO ADD DATA =======
+
     elif event == "-bodyPosition-":
         GUI_functions.add_body_position_data(currentLog,logViewer)
         logViewer.optitrackPositionDataFigure.show()
@@ -133,7 +135,7 @@ while True:
         GUI_functions.add_body_orientation_data(currentLog,logViewer)
         logViewer.optitrackRotationDataFigure.show()
 
-    elif event == "-prothesisData":
+    elif event == "-prothesisData-":
         GUI_functions.add_prothesis_encoder_data(currentLog,logViewer)
         logViewer.angularDataFigure.show()
 
@@ -147,6 +149,28 @@ while True:
 
     elif event == "-compensations-":
         pass
+
+# ====== EVENTS TO REMOVE DATA =======
+
+    elif event == "-clearBodyPosition-":
+        GUI_functions.clear_body_position_data(logViewer)
+        logViewer.optitrackPositionDataFigure.show()
+
+    elif event == "-clearBodyOrientation-":
+        GUI_functions.clear_body_orientation_data(logViewer)
+        logViewer.optitrackRotationDataFigure.show()
+
+    elif event == "-clearProthesisData-":
+        GUI_functions.clear_prothesis_encoder_data(logViewer)
+        logViewer.angularDataFigure.show()
+
+    elif event == "-clearMYObuttons-":
+        GUI_functions.clear_myoButtons_data(logViewer)
+        logViewer.buttonActivationFigure.show()
+
+    elif event == "-clearCCCbutton-":
+        GUI_functions.clear_cccButton_data(logViewer)
+        logViewer.cccActivationFigure.show()
 
 
 window.close()
