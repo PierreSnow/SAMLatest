@@ -47,6 +47,7 @@ class LogViewer:
         global INFOS_RIGID_BODIES
         nb_rigidBodies = len(INFOS_RIGID_BODIES.items()); # Number of rigid bodies tracked
 
+        ## Creating figures
         self.angularDataFigure = plt.figure()
         self.angularDataFigure.canvas.manager.set_window_title('Angular positions and velocities')
 
@@ -67,11 +68,18 @@ class LogViewer:
         self.optitrackRotationDataFigure = plt.figure()
         self.optitrackRotationDataFigure.canvas.manager.set_window_title('Body Rotation data')
 
+        self.shoulderElbowCompFigure = plt.figure()
+        self.shoulderElbowCompFigure.canvas.manager.set_window_title('Shoulder and elbow compensations')
+
+        self.torsoCompFigure = plt.figure()
+        self.torsoCompFigure.canvas.manager.set_window_title('Torso compensation')
+
         ## Creating subfigures
         self.subFiguresAngularPositions = self.angularDataFigure.subfigures(1,2)
         self.subFiguresImu = self.imuDataFigure.subfigures(1,2)
         self.subFiguresOptitrackPositionData = self.optitrackPositionDataFigure.subfigures(1,nb_rigidBodies)
         self.subFiguresOptitrackRotationData = self.optitrackRotationDataFigure.subfigures(1,nb_rigidBodies)
+        self.subFiguresShoulderElbowComp = self.shoulderElbowCompFigure.subfigures(1,2)
 
         ## Creating axes
         self.ax_pronosup = self.subFiguresAngularPositions[0].subplots(2,1,sharex = 'all')
@@ -92,8 +100,12 @@ class LogViewer:
         self.ax_elbow_rot = self.subFiguresOptitrackRotationData[2].subplots(3,1,sharex = 'all')
         self.ax_hip_rot = self.subFiguresOptitrackRotationData[3].subplots(3,1,sharex = 'all')
 
+        self.ax_shoulderElbowComp = self.subFiguresShoulderElbowComp[0].subplots(2,1,sharex='all')
+        self.ax_torsoComp = self.torsoCompFigure.subplots(1,1)
+
 
     def formatFigures(self):
+
         nb_rigidBodies = len(INFOS_RIGID_BODIES.items()) # Number of rigid bodies tracked
         orderToDisplay = [1,2,3,0] # The order optitrack data they will be displayed in figures. The number correspond to the IDs.
 
@@ -102,6 +114,9 @@ class LogViewer:
 
         self.subFiguresImu[0].suptitle('Arm')
         self.subFiguresImu[1].suptitle('Chest')
+
+        self.ax_shoulderElbowComp[0].set_title('Shoulder height')
+        self.ax_shoulderElbowComp[1].set_title('Elbow height')
 
         for idRB, iOrder in zip(orderToDisplay, range(nb_rigidBodies)):
             self.subFiguresOptitrackPositionData[iOrder].suptitle(INFOS_RIGID_BODIES[idRB])
@@ -113,12 +128,16 @@ class LogViewer:
         self.subFiguresAngularPositions[1].set_facecolor('#CCCCCC')
         self.subFiguresImu[0].set_facecolor('#CCCCCC')
         self.subFiguresImu[1].set_facecolor('#CCCCCC')
+        self.subFiguresShoulderElbowComp[0].set_facecolor('#CCCCCC')
+        self.subFiguresShoulderElbowComp[1].set_facecolor('#CCCCCC')
 
         # Label for x-axis
         self.subFiguresAngularPositions[0].supxlabel('Time (ms)')
         self.subFiguresAngularPositions[1].supxlabel('Time (ms)')
         self.subFiguresImu[0].supxlabel('Time (ms)')
         self.subFiguresImu[1].supxlabel('Time (ms)')
+        self.subFiguresShoulderElbowComp[0].supxlabel('Time (ms)')
+        self.subFiguresShoulderElbowComp[1].supxlabel('Time (ms)')
 
         # Doing the same for Optitrack data in a single loop
         for idRB in orderToDisplay:
@@ -131,9 +150,13 @@ class LogViewer:
         self.buttonActivationFigure.set_facecolor('#CCCCCC')
         self.buttonActivationFigure.supxlabel(('Time (ms)'))
         self.cccActivationFigure.set_facecolor('#CCCCCC')
+        self.cccActivationFigure.supxlabel('Time (ms)')
+        self.torsoCompFigure.set_facecolor('#CCCCCC')
+        self.torsoCompFigure.supxlabel('Time (ms)')
 
 
     def setTitles(self):
+
         self.ax_armImu[0].set(ylabel = 'Prono Supination (deg)')
         self.ax_armImu[0].grid()
 
@@ -226,6 +249,15 @@ class LogViewer:
 
         self.ax_hip_rot[2].set(ylabel = 'yaw (deg)')
         self.ax_hip_rot[2].grid()
+
+        # Adding data for shoulder and elbow compensations
+        self.ax_shoulderElbowComp[0].set(ylabel= 'Height (m)')
+        self.ax_shoulderElbowComp[0].grid()
+        self.ax_shoulderElbowComp[0].set_title('Shoulder height')
+
+        self.ax_shoulderElbowComp[1].set(ylabel= 'Height (m)')
+        self.ax_shoulderElbowComp[1].grid()
+        self.ax_shoulderElbowComp[1].set_title('Elbow height')
 
         # Adding data for button activation
         self.axesbuttonActivation[0,0].set(title = 'Left button')
