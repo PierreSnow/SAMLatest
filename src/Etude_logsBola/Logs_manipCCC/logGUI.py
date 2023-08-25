@@ -24,23 +24,35 @@ eraserIMG = base64.b64encode(eraser_contents)
 # ========= Layouts ===========
 
 layoutNONE = [
-
-        [sg.Button("Body position",enable_events = True, key = "-bodyPosition-", font = ('SF', 15), border_width=2, button_color="#A0C7E3"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearBodyPosition-")],
-        [sg.Button("Body orientation",enable_events = True, key = "-bodyOrientation-", font = ('SF', 15), border_width=2, button_color="#A0C7E3"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearBodyOrientation-")],
-        [sg.Button("Prothesis angular",enable_events = True, key = "-prothesisData-", font = ('SF', 15), border_width=2 , button_color="#A0C7E3"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearProthesisData-")],
-        [sg.Button("Compensations", enable_events = True, key = "-compensations-", font = ('SF', 15), border_width=2, button_color="#A0C7E3"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearCompensations-")],
-        [sg.Text("_________________", justification='center')]
+    [sg.Text("Standard data", justification='center', font = ('SF', 16))],
+    [sg.Button("Body position",enable_events = True, key = "-bodyPosition-", font = ('SF', 15), border_width=2, button_color="#A0C7E3"),
+        sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearBodyPosition-")],
+    [sg.Button("Body orientation",enable_events = True, key = "-bodyOrientation-", font = ('SF', 15), border_width=2, button_color="#A0C7E3"),
+        sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearBodyOrientation-")],
+    [sg.Button("Prothesis angular",enable_events = True, key = "-prothesisData-", font = ('SF', 15), border_width=2 , button_color="#A0C7E3"),
+        sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearProthesisData-")],
+    [sg.Button("IMUs", enable_events=True, key = "-imus-", font = ('SF', 15), border_width=2 , button_color="#A0C7E3"),
+        sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearIMU-")],
+    [sg.Text("__________", justification='center')],
+    [sg.Text("Compensation plots", justification='center', font = ('SF', 16))],
+    [sg.Button("Shoulder and elbow", enable_events = True, key = "-shoulderElbowComp-", font = ('SF', 15), border_width=2, button_color="#A0C7E3"),
+        sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearShoulderElbowComp-")],
+    [sg.Button("Torso", enable_events = True, key = "-torsoComp-", font = ('SF', 15), border_width=2, button_color="#A0C7E3"),
+        sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearTorsoComp-")],
+    [sg.Text("_________________", justification='center')]
 ]
 
 layoutCCC = [
-    [ sg.Text("CCC log", justification='center', font= ('SF', 16))],
-    [ sg.Button("CCC activation", enable_events = True, key = "-CCCbutton-", button_color="#C4ACAB"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearCCCbutton-")]
+
+    [sg.Text("CCC log", justification='center', font= ('SF', 16))],
+    [sg.Button("CCC activation", enable_events = True, key = "-CCCbutton-", button_color="#C4ACAB"),
+        sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearCCCbutton-")]
 ]
 
 layoutMYO = [
 
-    [ sg.Text("MYO Log", justification='center', font= ('SF', 16))],
-    [ sg.Button("Buttons activations", enable_events= True, key = "-MYObuttons-", button_color="#98AEA2"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearMYObuttons-")]
+    [sg.Text("MYO Log", justification='center', font= ('SF', 16))],
+    [sg.Button("Buttons activations", enable_events= True, key = "-MYObuttons-", button_color="#98AEA2"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearMYObuttons-")]
 ]
 
 logs_list_column = [
@@ -63,7 +75,7 @@ plot_selector_column = [
     [sg.Column(layoutNONE, visible=True, key = "-layoutNONE-")],
     [sg.Column(layoutCCC, visible=False, key = "-layoutCCC-"), sg.Column(layoutMYO, visible=False, key = "-layoutMYO-")],
 
-    [sg.Button("Close all", border_width=10)],
+    [sg.Button("Close all", border_width=10, enable_events=True, key="-CLOSING ALL-")],
     ]
 
 # ====== Layouts ======
@@ -160,6 +172,13 @@ while True:
         logViewer.torsoCompFigure.show()
 
 # ====== EVENTS TO REMOVE DATA =======
+
+    elif event == "-CLOSING ALL-":
+        logViewer.optitrackPositionDataFigure.close()
+        logViewer.optitrackRotationDataFigure.close()
+        logViewer.angularDataFigure.close()
+        logViewer.buttonActivationFigure.close()
+        logViewer.cccActivationFigure.close()
 
     elif event == "-clearBodyPosition-":
         GUI_functions.clear_body_position_data(logViewer)

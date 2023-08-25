@@ -128,8 +128,8 @@ def add_body_orientation_data(log,logViewer):
 def add_shoulder_and_elbow_compensations(log,logViewer):
 
     # For elbow and shoulder, we only get values from y-z plan. The initial value is considered as the mean of the first value
-    initial_elbow_data = np.array([np.mean(log.optitrackData.elbow_pos[IDX_INI,1]),np.mean(log.optitrackData.elbow_pon[IDX_INI,2])])
-    initial_shoulder_data = np.array([np.mean(log.optitrackData.shoulder_pos[IDX_INI,1]),np.mean(log.optitrackData.shoulder_pos[IDX_INI,2])])
+    initial_elbow_data = np.array([np.mean(log.optitrackData.elbow_position[IDX_INI,1]),np.mean(log.optitrackData.elbow_position[IDX_INI,2])])
+    initial_shoulder_data = np.array([np.mean(log.optitrackData.shoulder_position[IDX_INI,1]),np.mean(log.optitrackData.shoulder_position[IDX_INI,2])])
 
     ini_shoulder_height = initial_shoulder_data[1]*np.ones_like(log.time)
     ini_elbow_height = initial_elbow_data[1]*np.ones_like(log.time)
@@ -146,8 +146,8 @@ def add_shoulder_and_elbow_compensations(log,logViewer):
 
 def add_torso_compensations(log,logViewer):
 
-    initial_shoulder_data = np.array([np.mean(log.optitrackData.shoulder_pos[IDX_INI,1]),np.mean(log.optitrackData.shoulder_pos[IDX_INI,2])])
-    initial_hip_data = np.array([np.mean(log.optitrackData.hip_pos[IDX_INI,1]),np.mean(log.optitrackData.hip_pos[IDX_INI,2])])
+    initial_shoulder_data = np.array([np.mean(log.optitrackData.shoulder_position[IDX_INI,1]),np.mean(log.optitrackData.shoulder_position[IDX_INI,2])])
+    initial_hip_data = np.array([np.mean(log.optitrackData.hip_position[IDX_INI,1]),np.mean(log.optitrackData.hip_position[IDX_INI,2])])
     initial_body_axis = initial_shoulder_data - initial_hip_data
 
     # We assume the body to be perfectly straight (the body axis is 90 deg) at initial position. But as markers are not perfectly aligned, an angle remains
@@ -163,7 +163,7 @@ def add_torso_compensations(log,logViewer):
 
     logViewer.ax_torsoComp.plot(log.time, 90*np.ones_like(log.time), '--', linewidth=1.5, color = log.color, label = log.label) # The 90 deg reference
     logViewer.ax_torsoComp.plot(log.time, body_angle, linewidth=1.5, color = log.color, label = log.label)
-    log.ax_torsoComp.legend()
+    logViewer.ax_torsoComp.legend()
 
 
 def add_myoButtons_data(log, logViewer):
