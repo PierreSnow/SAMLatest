@@ -151,8 +151,13 @@ while True:
         GUI_functions.add_IMUs_data(currentLog,logViewer)
         logViewer.imuDataFigure.show()
 
-    elif event == "-compensations-":
-        pass
+    elif event == "-shoulderElbowComp-":
+        GUI_functions.add_shoulder_and_elbow_compensations(currentLog,logViewer)
+        logViewer.shoulderElbowCompFigure.show()
+
+    elif event == "-torsoComp-":
+        GUI_functions.add_torso_compensations(currentLog,logViewer)
+        logViewer.torsoCompFigure.show()
 
 # ====== EVENTS TO REMOVE DATA =======
 
@@ -180,6 +185,13 @@ while True:
         GUI_functions.clear_IMUs_data(logViewer)
         logViewer.imuDataFigure.show()
 
+    elif event == "-clearShoulderElbowComp-":
+        GUI_functions.clear_shoulder_elbow_compensation(logViewer)
+        logViewer.shoulderElbowCompFigure.show()
+
+    elif event == "-clearTorsoComp-":
+        GUI_functions.clear_torso_compensations(logViewer)
+        logViewer.torsoCompFigure.show()
 
 
 window.close()
