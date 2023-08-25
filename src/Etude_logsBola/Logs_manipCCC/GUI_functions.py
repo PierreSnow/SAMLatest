@@ -1,4 +1,5 @@
 from logClass import *
+import matplotlib.pyplot
 
 
 # =========== Adding data functions ===========
@@ -123,8 +124,27 @@ def add_body_orientation_data(log,logViewer):
     logViewer.ax_hip_rot[2].plot(log.time,log.optitrackData.hip_rotation[:,2],linewidth = 1.5, color = log.color, label = log.label)
     logViewer.ax_hip_rot[2].legend()
 
-def add_body_compensations_plots(log,logViewer):
-    pass
+def add_shoulder_and_elbow_compensations(log,logViewer):
+
+    idx_ini = range(0,40) # Range of values from which we compute an initial value
+
+    # For elbow and shoulder, we only get values from y-z plan. The initial value is considered as the mean of the first value
+    initial_elbow_data = np.array([np.mean(log.optitrackData.elbow_pos[idx_ini,1]),np.mean(log.optitrackData.elbow_pon[idx_ini,2])])
+    initial_shoulder_data = np.array([np.mean(log.optitrackData.shoulder_pos[idx_ini,1]),np.mean(log.optitrackData.shoulder_pos[idx_ini,2])])
+
+    ini_shoulder_height = initial_shoulder_data[1]*np.ones_like(log.time)
+    ini_elbow_height = initial_elbow_data[1]*np.ones_like(log.time)
+
+    # Plotting evolution of shoulder height
+    logViewer.ax_shoulderElbowComp[0].plot(log.time, ini_shoulder_height,'--',linewidth=1.5, color = log.color, label = log.label)
+    logViewer.ax_shoulderElbowComp[0].plot(log.time, log.optitrackData.shoulder_position[:,2], linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_shoulderElbowComp[0].legend()
+
+    # Plotting evolution of elbow height
+    logViewer.ax_shoulderElbowComp[1].plot(log.time, ini_elbow_height,'--',linewidth=1.5, color = log.color, label = log.label)
+    logViewer.ax_shoulderElbowComp[1].plot(log.time, log.optitrackData.elbow_position[:,2], linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_shoulderElbowComp[1].legend()
+
 
 def add_myoButtons_data(log, logViewer):
 
@@ -263,3 +283,10 @@ def clear_myoButtons_data(logViewer):
 
 def clear_cccButton_data(logViewer):
     logViewer.axeCCCActivation.cla()
+
+def clear_shoulder_elbow_compensation(logViewer):
+    logViewer.ax_shoulderElbowComp[0].cla()
+    logViewer.ax_shoulderElbowComp[0].grid()
+
+    logViewer.ax_shoulderElbowComp[1].cla()
+    logViewer.ax_shoulderElbowComp[1].grid()
