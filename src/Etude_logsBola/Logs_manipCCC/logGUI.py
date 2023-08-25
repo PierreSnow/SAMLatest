@@ -147,6 +147,10 @@ while True:
         GUI_functions.add_cccButton_data(currentLog,logViewer)
         logViewer.cccActivationFigure.show()
 
+    elif event == "-imus-":
+        GUI_functions.add_IMUs_data(currentLog,logViewer)
+        logViewer.imuDataFigure.show()
+
     elif event == "-compensations-":
         pass
 
@@ -171,6 +175,11 @@ while True:
     elif event == "-clearCCCbutton-":
         GUI_functions.clear_cccButton_data(logViewer)
         logViewer.cccActivationFigure.show()
+
+    elif event == "-clearIMU-":
+        GUI_functions.clear_IMUs_data(logViewer)
+        logViewer.imuDataFigure.show()
+
 
 
 window.close()
