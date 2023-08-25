@@ -42,7 +42,42 @@ class Patient:
                 print("Problem with log name") #TODO: temporaire
 
     def computeDurations(self):
-        pass
+        '''Compute the durations of the different trials '''
+
+        # Initialisations
+        ccc_durations = np.zeros(self.nb_ccc_trials)
+        myo_durations = np.zeros(self.nb_myo_trials)
+        none_durations = np.zeros(self.nb_none_trials)
+
+        ccc_counter = 0 # Identifies how many CCC logs have been met
+        myo_counter = 0 # Identifies how many myo logs have been met
+        none_counter = 0 # Identifies how many none logs have been met
+
+        for trial in self.logNames:
+            log = Log(self.location + "/", trial) # create a Log object
+
+            if log.type == "CCC":
+                ccc_durations[ccc_counter] = log.time[-1]/1000 # To convert it in seconds
+                ccc_counter +=1
+
+            elif log.type == "MYO":
+                myo_durations[myo_counter] = log.time[-1]/1000 # To convert it in seconds
+                myo_counter +=1
+
+            elif log.type == "NONE":
+                none_durations[none_counter] = log.time[-1]/1000 # To convert it in seconds
+                none_counter +=1
+
+            else:
+                print("Problem with log name") #TODO: temporaire
+
+        # Compute means
+        self.mean_duration_ccc = np.mean(ccc_durations)
+        self.mean_duration_myo = np.mean(myo_durations)
+        self.mean_duration_none = np.mean(none_durations)
+
+        durations = np.concatenate((ccc_durations, myo_durations, none_durations))
+        self.mean_duration_total = np.mean(durations)
 
     def get_mean_duration_ccc(self):
         return self.mean_duration_ccc
