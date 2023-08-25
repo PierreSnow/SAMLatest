@@ -135,12 +135,12 @@ def add_shoulder_and_elbow_compensations(log,logViewer):
     ini_elbow_height = initial_elbow_data[1]*np.ones_like(log.time)
 
     # Plotting evolution of shoulder height
-    logViewer.ax_shoulderElbowComp[0].plot(log.time, ini_shoulder_height,'--',linewidth=1.5, color = log.color, label = log.label)
+    logViewer.ax_shoulderElbowComp[0].plot(log.time, ini_shoulder_height,'--',linewidth=1.5, color = log.color, label = "Initial value")
     logViewer.ax_shoulderElbowComp[0].plot(log.time, log.optitrackData.shoulder_position[:,2], linewidth = 1.5, color = log.color, label = log.label)
     logViewer.ax_shoulderElbowComp[0].legend()
 
     # Plotting evolution of elbow height
-    logViewer.ax_shoulderElbowComp[1].plot(log.time, ini_elbow_height,'--',linewidth=1.5, color = log.color, label = log.label)
+    logViewer.ax_shoulderElbowComp[1].plot(log.time, ini_elbow_height,'--',linewidth=1.5, color = log.color, label = "Initial value" )
     logViewer.ax_shoulderElbowComp[1].plot(log.time, log.optitrackData.elbow_position[:,2], linewidth = 1.5, color = log.color, label = log.label)
     logViewer.ax_shoulderElbowComp[1].legend()
 
