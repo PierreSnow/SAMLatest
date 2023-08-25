@@ -25,7 +25,21 @@ class Patient:
         self.mean_duration_total = 0
 
     def countTrials(self):
-        pass
+
+        for log in self.logNames:
+            logType = log.split('_')[0]
+
+            if logType == "CCC":
+                self.nb_ccc_trials +=1
+
+            elif logType == "MYO":
+                self.nb_myo_trials +=1
+
+            elif logType == "NONE":
+                self.nb_none_trials +=1
+
+            else :
+                print("Problem with log name") #TODO: temporaire
 
     def computeDurations(self):
         pass
