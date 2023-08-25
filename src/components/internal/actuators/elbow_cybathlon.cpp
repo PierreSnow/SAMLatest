@@ -20,8 +20,8 @@ ElbowCybathlon::ElbowCybathlon()
 
 void ElbowCybathlon::calibrate()
 {
-    Actuator::calibrate(-11, -15, 0.5, false);
-    move_to(0, 11, true);
+    Actuator::calibrate(-15., -15., 1., false);
+    move_to(0., 15., true);
 }
 
 void ElbowCybathlon::move_to(double deg, double speed, bool block)

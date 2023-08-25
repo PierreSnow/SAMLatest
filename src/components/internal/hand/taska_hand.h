@@ -48,11 +48,11 @@ public:
         GRIP_MOUSE = 16,
         GRIP_ACTIVEINDEX = 17,
         GRIP_ACTIVEINDEX2 = 18,
-        GRIP_CUSTOM1 = 19,
-        GRIP_CUSTOM2 = 20,
-        GRIP_CUSTOM3 = 21,
-        GRIP_CUSTOM4 = 22,
-        GRIP_CUSTOM5 = 23,
+        GRIP_CUSTOM1 = 19,  // Gobelet
+        GRIP_CUSTOM2 = 20,  // PincAlt: clean sweep
+        GRIP_CUSTOM3 = 21,  // Wire
+        GRIP_CUSTOM4 = 22,  // TriAlt: bottles
+        GRIP_CUSTOM5 = 23,  // Rock on!
     };
 
     enum class FINGER : uint8_t {

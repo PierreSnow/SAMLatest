@@ -43,16 +43,16 @@ private:
 
     // Color map to indicate which grip pattern is active
     static inline const std::map<TaskaHand::GRIP, LedStrip::color>
-    c_gripColorMap = { {c_gripGlobalSet[0], LedStrip::red},   // Like the Coca Cola crate used to carry bottles
-                       {c_gripGlobalSet[1], LedStrip::blue},  // Like the Ikea box where items are placed
-                       {c_gripGlobalSet[2], LedStrip::yellow},
-                       {c_gripGlobalSet[3], LedStrip::green} };
+    c_gripColorMap = { {c_gripGlobalSet[0], LedStrip::yellow},
+                       {c_gripGlobalSet[1], LedStrip::green},
+                       {c_gripGlobalSet[2], LedStrip::red},
+                       {c_gripGlobalSet[3], LedStrip::blue} };
 
     // Task-specific grip profiles, available with wrist buttons
     static inline const std::array<TaskaHand::GRIP, 2>
-        c_gripProfileBottleCrate = { c_gripGlobalSet[0], c_gripGlobalSet[3] },         // Red
-        c_gripProfileCupStacking = { c_gripGlobalSet[2], c_gripGlobalSet[3] },         // White
-        c_gripProfileCleanSweep =  { c_gripGlobalSet[1], TaskaHand::GRIP::GRIP_KEY };  // Blue
+        c_gripProfileBottleCrate = { c_gripGlobalSet[2], c_gripGlobalSet[1] },             // Red
+        c_gripProfileCupStacking = { c_gripGlobalSet[0], c_gripGlobalSet[1] },             // White
+        c_gripProfileCleanSweep =  { TaskaHand::GRIP::GRIP_CUSTOM3, c_gripGlobalSet[3] };  // Blue
 
     void readAllADC();
     void changeGripPattern(TaskaHand::GRIP grip);

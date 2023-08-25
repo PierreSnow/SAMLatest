@@ -151,16 +151,14 @@ void Cybathlon::loop(double dt, clock::time_point time)
     if (emgValues_[2] > c_emgTh[2] &&  // EMG2 activation
         emgValues_[3] < emgValues_[2] + 500 &&
         emgValues_[4] < emgValues_[2] &&
-        emgValues_[5] < emgValues_[2] + 500 ) {
-        robot_->joints.elbow_flexion->set_velocity_safe(31); // Elbow flexion
-        // Previous value 28
+        emgValues_[5] < emgValues_[2] + 500) {
+        robot_->joints.elbow_flexion->set_velocity_safe(32); // Elbow flexion
         b_isElbowMoving = true;
     } else if (emgValues_[4] > c_emgTh[4] &&  // EMG4 activation
         emgValues_[2] < emgValues_[4] &&
         emgValues_[3] < emgValues_[4] - 500 &&
         emgValues_[5] < emgValues_[4]) {
-        robot_->joints.elbow_flexion->set_velocity_safe(-31); // Elbow extension
-        // Previous value -28
+        robot_->joints.elbow_flexion->set_velocity_safe(-32); // Elbow extension
         b_isElbowMoving = true;
     } else if (b_isElbowMoving) {
         robot_->joints.elbow_flexion->set_velocity_safe(0);
