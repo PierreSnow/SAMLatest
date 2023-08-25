@@ -79,7 +79,7 @@ class LogViewer:
         self.subFiguresImu = self.imuDataFigure.subfigures(1,2)
         self.subFiguresOptitrackPositionData = self.optitrackPositionDataFigure.subfigures(1,nb_rigidBodies)
         self.subFiguresOptitrackRotationData = self.optitrackRotationDataFigure.subfigures(1,nb_rigidBodies)
-        self.subFiguresShoulderElbowComp = self.shoulderElbowCompFigure.subfigures(1,2)
+        self.subFiguresShoulderElbowComp = self.shoulderElbowCompFigure.subfigures(1,1)
 
         ## Creating axes
         self.ax_pronosup = self.subFiguresAngularPositions[0].subplots(2,1,sharex = 'all')
@@ -100,7 +100,7 @@ class LogViewer:
         self.ax_elbow_rot = self.subFiguresOptitrackRotationData[2].subplots(3,1,sharex = 'all')
         self.ax_hip_rot = self.subFiguresOptitrackRotationData[3].subplots(3,1,sharex = 'all')
 
-        self.ax_shoulderElbowComp = self.subFiguresShoulderElbowComp[0].subplots(2,1,sharex='all')
+        self.ax_shoulderElbowComp = self.subFiguresShoulderElbowComp.subplots(1,2,sharex='all')
         self.ax_torsoComp = self.torsoCompFigure.subplots(1,1)
 
 
@@ -128,16 +128,16 @@ class LogViewer:
         self.subFiguresAngularPositions[1].set_facecolor('#CCCCCC')
         self.subFiguresImu[0].set_facecolor('#CCCCCC')
         self.subFiguresImu[1].set_facecolor('#CCCCCC')
-        self.subFiguresShoulderElbowComp[0].set_facecolor('#CCCCCC')
-        self.subFiguresShoulderElbowComp[1].set_facecolor('#CCCCCC')
+        self.subFiguresShoulderElbowComp.set_facecolor('#CCCCCC')
+        self.subFiguresShoulderElbowComp.set_facecolor('#CCCCCC')
 
         # Label for x-axis
         self.subFiguresAngularPositions[0].supxlabel('Time (ms)')
         self.subFiguresAngularPositions[1].supxlabel('Time (ms)')
         self.subFiguresImu[0].supxlabel('Time (ms)')
         self.subFiguresImu[1].supxlabel('Time (ms)')
-        self.subFiguresShoulderElbowComp[0].supxlabel('Time (ms)')
-        self.subFiguresShoulderElbowComp[1].supxlabel('Time (ms)')
+        self.subFiguresShoulderElbowComp.supxlabel('Time (ms)')
+        self.subFiguresShoulderElbowComp.supxlabel('Time (ms)')
 
         # Doing the same for Optitrack data in a single loop
         for idRB in orderToDisplay:

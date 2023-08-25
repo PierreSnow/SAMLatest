@@ -35,9 +35,9 @@ layoutNONE = [
         sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearIMU-")],
     [sg.Text("__________", justification='center')],
     [sg.Text("Compensation plots", justification='center', font = ('SF', 16))],
-    [sg.Button("Shoulder and elbow", enable_events = True, key = "-shoulderElbowComp-", font = ('SF', 15), border_width=2, button_color="#A0C7E3"),
+    [sg.Button("Shoulder and elbow", enable_events = True, key = "-shoulderElbowComp-", font = ('SF', 15), border_width=2, button_color="#D0C5D3"),
         sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearShoulderElbowComp-")],
-    [sg.Button("Torso", enable_events = True, key = "-torsoComp-", font = ('SF', 15), border_width=2, button_color="#A0C7E3"),
+    [sg.Button("Torso", enable_events = True, key = "-torsoComp-", font = ('SF', 15), border_width=2, button_color="#D0C5D3"),
         sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearTorsoComp-")],
     [sg.Text("_________________", justification='center')]
 ]
@@ -172,13 +172,6 @@ while True:
         logViewer.torsoCompFigure.show()
 
 # ====== EVENTS TO REMOVE DATA =======
-
-    elif event == "-CLOSING ALL-":
-        logViewer.optitrackPositionDataFigure.close()
-        logViewer.optitrackRotationDataFigure.close()
-        logViewer.angularDataFigure.close()
-        logViewer.buttonActivationFigure.close()
-        logViewer.cccActivationFigure.close()
 
     elif event == "-clearBodyPosition-":
         GUI_functions.clear_body_position_data(logViewer)
