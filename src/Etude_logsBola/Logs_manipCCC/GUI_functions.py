@@ -1,6 +1,7 @@
 from logClass import *
 import matplotlib.pyplot
 
+IDX_INI = range(0,40) # Index from which initial values are computed
 
 # =========== Adding data functions ===========
 
@@ -126,11 +127,9 @@ def add_body_orientation_data(log,logViewer):
 
 def add_shoulder_and_elbow_compensations(log,logViewer):
 
-    idx_ini = range(0,40) # Range of values from which we compute an initial value
-
     # For elbow and shoulder, we only get values from y-z plan. The initial value is considered as the mean of the first value
-    initial_elbow_data = np.array([np.mean(log.optitrackData.elbow_pos[idx_ini,1]),np.mean(log.optitrackData.elbow_pon[idx_ini,2])])
-    initial_shoulder_data = np.array([np.mean(log.optitrackData.shoulder_pos[idx_ini,1]),np.mean(log.optitrackData.shoulder_pos[idx_ini,2])])
+    initial_elbow_data = np.array([np.mean(log.optitrackData.elbow_pos[IDX_INI,1]),np.mean(log.optitrackData.elbow_pon[IDX_INI,2])])
+    initial_shoulder_data = np.array([np.mean(log.optitrackData.shoulder_pos[IDX_INI,1]),np.mean(log.optitrackData.shoulder_pos[IDX_INI,2])])
 
     ini_shoulder_height = initial_shoulder_data[1]*np.ones_like(log.time)
     ini_elbow_height = initial_elbow_data[1]*np.ones_like(log.time)
@@ -144,6 +143,27 @@ def add_shoulder_and_elbow_compensations(log,logViewer):
     logViewer.ax_shoulderElbowComp[1].plot(log.time, ini_elbow_height,'--',linewidth=1.5, color = log.color, label = log.label)
     logViewer.ax_shoulderElbowComp[1].plot(log.time, log.optitrackData.elbow_position[:,2], linewidth = 1.5, color = log.color, label = log.label)
     logViewer.ax_shoulderElbowComp[1].legend()
+
+def add_torso_compensations(log,logViewer):
+
+    initial_shoulder_data = np.array([np.mean(log.optitrackData.shoulder_pos[IDX_INI,1]),np.mean(log.optitrackData.shoulder_pos[IDX_INI,2])])
+    initial_hip_data = np.array([np.mean(log.optitrackData.hip_pos[IDX_INI,1]),np.mean(log.optitrackData.hip_pos[IDX_INI,2])])
+    initial_body_axis = initial_shoulder_data - initial_hip_data
+
+    # We assume the body to be perfectly straight (the body axis is 90 deg) at initial position. But as markers are not perfectly aligned, an angle remains
+    # We use that angle as an offset to see the evolution of body axis ange
+    initial_body_angle = np.degrees(np.arctan2(initial_body_axis[1],initial_body_axis[0]))
+    angle_offset = 90-initial_body_angle
+
+    ## Current values
+    body_axis = log.optitrackData.shoulder_position[:,1:3] - log.optitrackData.hip_position[:,1:3]
+    body_angle = np.degrees(np.arctan2(body_axis[:,1],body_axis[:,0]))
+
+    body_angle+=angle_offset # Correction of body angle
+
+    logViewer.ax_torsoComp.plot(log.time, 90*np.ones_like(log.time), '--', linewidth=1.5, color = log.color, label = log.label) # The 90 deg reference
+    logViewer.ax_torsoComp.plot(log.time, body_angle, linewidth=1.5, color = log.color, label = log.label)
+    log.ax_torsoComp.legend()
 
 
 def add_myoButtons_data(log, logViewer):
@@ -280,7 +300,6 @@ def clear_myoButtons_data(logViewer):
     logViewer.axesbuttonActivation[1,0].cla()
     logViewer.axesbuttonActivation[1,1].cla()
 
-
 def clear_cccButton_data(logViewer):
     logViewer.axeCCCActivation.cla()
 
@@ -290,3 +309,7 @@ def clear_shoulder_elbow_compensation(logViewer):
 
     logViewer.ax_shoulderElbowComp[1].cla()
     logViewer.ax_shoulderElbowComp[1].grid()
+
+def clear_torso_compensations(logViewer):
+    logViewer.ax_torsoComp.plot.cla()
+    logViewer.ax_torsoComp.grid()
