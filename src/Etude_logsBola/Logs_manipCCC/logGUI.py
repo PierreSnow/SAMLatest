@@ -54,14 +54,14 @@ layoutNONE = [
 layoutCCC = [
 
     [sg.Text("CCC log", justification='center', font = font_subtitle)],
-    [sg.Button("CCC activation", enable_events = True, key = "-CCCbutton-", button_color = ccc_button_color),
+    [sg.Button("CCC activation", enable_events = True, key = "-CCCbutton-", button_color = ccc_button_color, font = font_buttons),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearCCCbutton-")]
 ]
 
 layoutMYO = [
 
     [sg.Text("MYO Log", justification='center', font = font_subtitle)],
-    [sg.Button("Buttons activations", enable_events= True, key = "-MYObuttons-", button_color = myo_button_color), sg.Button("Clear", font = font_buttons, button_color="#AAAAAA", enable_events = True, key = "-clearMYObuttons-")]
+    [sg.Button("Buttons activations", enable_events= True, key = "-MYObuttons-", button_color = myo_button_color, font = font_buttons), sg.Button("Clear", font = font_buttons, button_color="#AAAAAA", enable_events = True, key = "-clearMYObuttons-")]
 ]
 
 layoutStats = [
@@ -73,19 +73,19 @@ layoutStats = [
     ],
 
     [
-        sg.Text("Durations", font = font_subtitle),
+        sg.Text("Duration means", font = font_subtitle),
     ],
     [
-        sg.Text("Mean of all durations : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_global-"), sg.Text("s", font = font_dispInfos)
+        sg.Text("Global : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_global-"), sg.Text("s", font = font_dispInfos)
     ],
     [
-        sg.Text("Duration mean CCC : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_ccc-"), sg.Text("s", font = font_dispInfos)
+        sg.Text("With CCC : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_ccc-"), sg.Text("s", font = font_dispInfos)
     ],
     [
-        sg.Text("Duration mean MYO : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_myo-"), sg.Text("s", font = font_dispInfos)
+        sg.Text("With MYO : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_myo-"), sg.Text("s", font = font_dispInfos)
     ],
     [
-        sg.Text("Duration mean NONE : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_none-"), sg.Text("s", font = font_dispInfos)
+        sg.Text("With NONE : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_none-"), sg.Text("s", font = font_dispInfos)
     ],
 ]
 
@@ -108,11 +108,11 @@ logs_list_column = [
 
 plot_selector_column = [
 
-    [sg.Text("Plots availables", justification='center', font= font_title)],
+    [sg.Text("Available plots", justification='center', font= font_title)],
     [sg.Column(layoutNONE, visible=True, key = "-layoutNONE-")],
     [sg.Column(layoutCCC, visible=False, key = "-layoutCCC-"), sg.Column(layoutMYO, visible=False, key = "-layoutMYO-")],
 
-    [sg.Button("Close all", border_width=10, enable_events=True, key="-CLOSING ALL-")],
+    [sg.Button("Close all", border_width=10, enable_events=True, font = font_buttons, key="-CLOSING ALL-")],
     ]
 
 # ====== Layouts ======
