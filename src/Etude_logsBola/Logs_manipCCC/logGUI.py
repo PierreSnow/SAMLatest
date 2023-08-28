@@ -33,24 +33,35 @@ myo_button_color = "#98AEA2"
 # ========= Layouts ===========
 
 layoutNONE = [
+    # ======== Standard plots part ========
     [sg.Text("Standard data", justification='center', font = font_subtitle)],
     [sg.Button("Body position",enable_events = True, key = "-bodyPosition-", font = font_buttons, border_width=2, button_color = standard_button_color),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearBodyPosition-")],
+
     [sg.Button("Body orientation",enable_events = True, key = "-bodyOrientation-", font = font_buttons, border_width=2, button_color = standard_button_color),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearBodyOrientation-")],
+
     [sg.Button("Prothesis angular",enable_events = True, key = "-prothesisData-", font = font_buttons, border_width=2 , button_color = standard_button_color),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color,  enable_events = True, key = "-clearProthesisData-")],
+
     [sg.Button("Arm IMU", enable_events=True, key = "-armImu-", font = font_buttons, border_width=2 , button_color = standard_button_color),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color,  enable_events = True, key = "-clearArmIMU-"),
+
     sg.VSeperator(),
+
     sg.Button("Chest IMU", enable_events=True, key = "-chestImu-", font = font_buttons, border_width=2 , button_color = standard_button_color),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color,  enable_events = True, key = "-clearChestIMU-") ],
+
+    # ======= Compensation plots part=======
     [sg.Text("__________", justification='center')],
     [sg.Text("Compensation plots", justification='center', font = font_subtitle)],
+
     [sg.Button("Shoulder and elbow", enable_events = True, key = "-shoulderElbowComp-", font = font_buttons, border_width=2, button_color = compensations_button_color),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color,  enable_events = True, key = "-clearShoulderElbowComp-")],
+
     [sg.Button("Torso", enable_events = True, key = "-torsoComp-", font = font_buttons, border_width=2, button_color = compensations_button_color),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color,  enable_events = True, key = "-clearTorsoComp-")],
+
     [sg.Text("_________________", justification='center')]
 ]
 
@@ -64,7 +75,8 @@ layoutCCC = [
 layoutMYO = [
 
     [sg.Text("MYO Log", justification='center', font = font_subtitle)],
-    [sg.Button("Buttons activations", enable_events= True, key = "-MYObuttons-", button_color = myo_button_color, font = font_buttons), sg.Button("Clear", font = font_buttons, button_color="#AAAAAA", enable_events = True, key = "-clearMYObuttons-")]
+    [sg.Button("Buttons activations", enable_events= True, key = "-MYObuttons-", button_color = myo_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color="#AAAAAA", enable_events = True, key = "-clearMYObuttons-")]
 ]
 
 layoutStats = [
