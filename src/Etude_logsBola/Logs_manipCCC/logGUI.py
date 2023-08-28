@@ -1,9 +1,5 @@
 import PySimpleGUI as sg
-import numpy as np
-from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
-import matplotlib.pyplot as plt
 import PySimpleGUI as sg
-import matplotlib.figure
 import os.path
 import GUI_functions
 import base64
@@ -21,79 +17,87 @@ duration_num = 0 # variable used for plotting data in the stats layout
 
 # ====== Designing interface ======
 sg.theme('SystemDefaultForReal')
+font_title = ('SF', 20)
+font_subtitle = ('SF', 16)
+font_buttons = ('SF', 15)
+font_dispInfos = ("SF", 12)
 
-img_eraser_location = "/home/boladji/Bureau/eraser.png"
-eraser_contents = open(img_eraser_location, 'rb').read()
-eraserIMG = base64.b64encode(eraser_contents)
+# Buttons color
+browse_button_color = "#BBBBBB"
+standard_button_color = "#A0C7E3"
+clear_button_color = "#AAAAAA"
+compensations_button_color = "#D0C5D3"
+ccc_button_color = "#C4ACAB"
+myo_button_color = "#98AEA2"
 
 # ========= Layouts ===========
 
 layoutNONE = [
-    [sg.Text("Standard data", justification='center', font = ('SF', 16))],
-    [sg.Button("Body position",enable_events = True, key = "-bodyPosition-", font = ('SF', 15), border_width=2, button_color="#A0C7E3"),
-        sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearBodyPosition-")],
-    [sg.Button("Body orientation",enable_events = True, key = "-bodyOrientation-", font = ('SF', 15), border_width=2, button_color="#A0C7E3"),
-        sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearBodyOrientation-")],
-    [sg.Button("Prothesis angular",enable_events = True, key = "-prothesisData-", font = ('SF', 15), border_width=2 , button_color="#A0C7E3"),
-        sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearProthesisData-")],
-    [sg.Button("IMUs", enable_events=True, key = "-imus-", font = ('SF', 15), border_width=2 , button_color="#A0C7E3"),
-        sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearIMU-")],
+    [sg.Text("Standard data", justification='center', font = font_subtitle)],
+    [sg.Button("Body position",enable_events = True, key = "-bodyPosition-", font = font_buttons, border_width=2, button_color = standard_button_color),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearBodyPosition-")],
+    [sg.Button("Body orientation",enable_events = True, key = "-bodyOrientation-", font = font_buttons, border_width=2, button_color = standard_button_color),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearBodyOrientation-")],
+    [sg.Button("Prothesis angular",enable_events = True, key = "-prothesisData-", font = font_buttons, border_width=2 , button_color = standard_button_color),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color,  enable_events = True, key = "-clearProthesisData-")],
+    [sg.Button("IMUs", enable_events=True, key = "-imus-", font = font_buttons, border_width=2 , button_color = standard_button_color),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color,  enable_events = True, key = "-clearIMU-")],
     [sg.Text("__________", justification='center')],
-    [sg.Text("Compensation plots", justification='center', font = ('SF', 16))],
-    [sg.Button("Shoulder and elbow", enable_events = True, key = "-shoulderElbowComp-", font = ('SF', 15), border_width=2, button_color="#D0C5D3"),
-        sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearShoulderElbowComp-")],
-    [sg.Button("Torso", enable_events = True, key = "-torsoComp-", font = ('SF', 15), border_width=2, button_color="#D0C5D3"),
-        sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA",  enable_events = True, key = "-clearTorsoComp-")],
+    [sg.Text("Compensation plots", justification='center', font = font_subtitle)],
+    [sg.Button("Shoulder and elbow", enable_events = True, key = "-shoulderElbowComp-", font = font_buttons, border_width=2, button_color = compensations_button_color),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color,  enable_events = True, key = "-clearShoulderElbowComp-")],
+    [sg.Button("Torso", enable_events = True, key = "-torsoComp-", font = font_buttons, border_width=2, button_color = compensations_button_color),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color,  enable_events = True, key = "-clearTorsoComp-")],
     [sg.Text("_________________", justification='center')]
 ]
 
 layoutCCC = [
 
-    [sg.Text("CCC log", justification='center', font= ('SF', 16))],
-    [sg.Button("CCC activation", enable_events = True, key = "-CCCbutton-", button_color="#C4ACAB"),
-        sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearCCCbutton-")]
+    [sg.Text("CCC log", justification='center', font = font_subtitle)],
+    [sg.Button("CCC activation", enable_events = True, key = "-CCCbutton-", button_color = ccc_button_color),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearCCCbutton-")]
 ]
 
 layoutMYO = [
 
-    [sg.Text("MYO Log", justification='center', font= ('SF', 16))],
-    [sg.Button("Buttons activations", enable_events= True, key = "-MYObuttons-", button_color="#98AEA2"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearMYObuttons-")]
+    [sg.Text("MYO Log", justification='center', font = font_subtitle)],
+    [sg.Button("Buttons activations", enable_events= True, key = "-MYObuttons-", button_color = myo_button_color), sg.Button("Clear", font = font_buttons, button_color="#AAAAAA", enable_events = True, key = "-clearMYObuttons-")]
 ]
 
 layoutStats = [
     [
-        sg.Text("Patient Statistics",justification='center', font= ('SF', 16))
+        sg.Text("Statistics",justification='center', font= font_title)
     ],
     [
-        sg.Text("_________", font=("SF", 14)),
+        sg.Text("_________"),
     ],
 
     [
-        sg.Text("Durations", font=("SF", 14)),
+        sg.Text("Durations", font = font_subtitle),
     ],
     [
-        sg.Text("Mean of all durations : ", font=("SF", 12)) , sg.Text(duration_num, font=("SF", 12), key="-duration_global-"), sg.Text("s", font=("SF", 12))
+        sg.Text("Mean of all durations : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_global-"), sg.Text("s", font = font_dispInfos)
     ],
     [
-        sg.Text("Duration mean CCC : ", font=("SF", 12)) , sg.Text(duration_num, font=("SF", 12), key="-duration_ccc-"), sg.Text("s", font=("SF", 12))
+        sg.Text("Duration mean CCC : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_ccc-"), sg.Text("s", font = font_dispInfos)
     ],
     [
-        sg.Text("Duration mean MYO : ", font=("SF", 12)) , sg.Text(duration_num, font=("SF", 12), key="-duration_myo-"), sg.Text("s", font=("SF", 12))
+        sg.Text("Duration mean MYO : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_myo-"), sg.Text("s", font = font_dispInfos)
     ],
     [
-        sg.Text("Duration mean NONE : ", font=("SF", 12)) , sg.Text(duration_num, font=("SF", 12), key="-duration_none-"), sg.Text("s", font=("SF", 12))
+        sg.Text("Duration mean NONE : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_none-"), sg.Text("s", font = font_dispInfos)
     ],
 ]
 
 logs_list_column = [
     [
-        sg.Text("Patient file :")],
-        [sg.In(size = (17,1), enable_events = True, key = "-PATIENT-", font=("SF 14")),
-        sg.FolderBrowse(initial_folder = "/home/boladji/Bureau/patient_1", button_color="#BBBBBB")
+        sg.Text("Patient file :", font = font_title)],
+        [sg.In(size = (17,1), enable_events = True, key = "-PATIENT-", font=font_dispInfos),
+        sg.FolderBrowse(initial_folder = "/home/boladji/Bureau/patient_1", button_color = browse_button_color, font=font_buttons)
     ],
     [
         sg.Listbox(
-            values=[], enable_events=True, size=(20,15),visible=False, key="-LOG LIST-", font=("Arial 13")
+            values=[], enable_events=True, size=(20,15),visible=False, key="-LOG LIST-", font=font_dispInfos
         )
     ],
     [
@@ -104,7 +108,7 @@ logs_list_column = [
 
 plot_selector_column = [
 
-    [sg.Text("Plots availables", justification='center', font= ('SF', 20))],
+    [sg.Text("Plots availables", justification='center', font= font_title)],
     [sg.Column(layoutNONE, visible=True, key = "-layoutNONE-")],
     [sg.Column(layoutCCC, visible=False, key = "-layoutCCC-"), sg.Column(layoutMYO, visible=False, key = "-layoutMYO-")],
 
@@ -128,7 +132,6 @@ window = sg.Window(
     location=(0, 0),
     finalize=True,
     element_justification="center",
-    font="Arial 18",
 )
 
 # ======== EVENTS LOOP =========
