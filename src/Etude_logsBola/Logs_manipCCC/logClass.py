@@ -16,11 +16,6 @@ class Patient:
         self.nb_myo_trials = 0
         self.nb_none_trials = 0
 
-        self.mean_duration_ccc = 0
-        self.mean_duration_myo = 0
-        self.mean_duration_none = 0
-        self.mean_duration_total = 0
-
         if logNames != None and location != None:
             self.logNames = logNames
             self.location = location
@@ -50,9 +45,9 @@ class Patient:
         '''Compute the durations of the different trials '''
 
         # Initialisations
-        ccc_durations = np.zeros(self.nb_ccc_trials)
-        myo_durations = np.zeros(self.nb_myo_trials)
-        none_durations = np.zeros(self.nb_none_trials)
+        self.ccc_durations = np.zeros(self.nb_ccc_trials)
+        self.myo_durations = np.zeros(self.nb_myo_trials)
+        self.none_durations = np.zeros(self.nb_none_trials)
 
         # The following counters identify how many CCC or myo or NONE logs have been met
         ccc_counter = 0
@@ -63,39 +58,38 @@ class Patient:
             log = Log(self.location + "/", trial) # create a Log object
 
             if log.type == "CCC":
-                ccc_durations[ccc_counter] = log.time[-1]/1000 # To convert it in seconds
+                self.ccc_durations[ccc_counter] = log.time[-1]/1000 # To convert it in seconds
                 ccc_counter +=1
 
             elif log.type == "MYO":
-                myo_durations[myo_counter] = log.time[-1]/1000 # To convert it in seconds
+                self.myo_durations[myo_counter] = log.time[-1]/1000 # To convert it in seconds
                 myo_counter +=1
 
             elif log.type == "NONE":
-                none_durations[none_counter] = log.time[-1]/1000 # To convert it in seconds
+                self.none_durations[none_counter] = log.time[-1]/1000 # To convert it in seconds
                 none_counter +=1
 
             else:
                 print("Problem with log name") #TODO: temporaire
 
         # Compute means but only if the data allow it
-        if self.nb_ccc_trials > 0 : self.mean_duration_ccc = np.mean(ccc_durations)
-        if self.nb_myo_trials > 0 : self.mean_duration_myo = np.mean(myo_durations)
-        if self.nb_none_trials > 0 : self.mean_duration_none = np.mean(none_durations)
+        if self.nb_ccc_trials > 0 : self.mean_duration_ccc = np.mean(self.ccc_durations)
+        if self.nb_myo_trials > 0 : self.mean_duration_myo = np.mean(self.myo_durations)
+        if self.nb_none_trials > 0 : self.mean_duration_none = np.mean(self.none_durations)
 
-        durations = np.concatenate((ccc_durations, myo_durations, none_durations))
-        self.mean_duration_total = np.mean(durations)
+        self.durations = np.concatenate((self.ccc_durations, self.myo_durations, self.none_durations))
 
-    def get_mean_duration_ccc(self):
-        return round(self.mean_duration_ccc,2)
+    def get_global_durations(self):
+        return self.durations
 
-    def get_mean_duration_myo(self):
-        return round(self.mean_duration_myo,2)
+    def get_ccc_durations(self):
+        return self.ccc_durations
 
-    def get_mean_duration_none(self):
-        return round(self.mean_duration_none,2)
+    def get_myo_durations(self):
+        return self.myo_durations
 
-    def get_mean_duration(self):
-        return round(self.mean_duration_total,2)
+    def get_none_durations(self):
+        return self.none_durations
 
 
 class Log:
@@ -140,8 +134,6 @@ class Log:
         self.chest_rotation = np.zeros((ndata,3)) # Initialization
         for idata in range(ndata):
             self.chest_rotation[idata] = euler_from_quaternion(self.imuChestQuaternion[idata,:])
-
-
 
 
 class LogViewer:

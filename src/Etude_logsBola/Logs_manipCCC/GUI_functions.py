@@ -7,10 +7,10 @@ IDX_INI = range(0,40) # Index from which initial values are computed
 def update_durations_values(patient, durations):
     '''Function that updates the values of the dictionnary "durations" and update values from the patient object'''
 
-    durations["global"] = patient.get_mean_duration()
-    durations["ccc"] = patient.get_mean_duration_ccc()
-    durations["myo"] = patient.get_mean_duration_myo()
-    durations["none"] = patient.get_mean_duration_none()
+    durations["global"] = patient.get_global_durations()
+    durations["ccc"] = patient.get_ccc_durations()
+    durations["myo"] = patient.get_myo_durations()
+    durations["none"] = patient.get_none_durations()
 
     return durations
 

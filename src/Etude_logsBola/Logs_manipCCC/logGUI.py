@@ -91,16 +91,41 @@ layoutStats = [
         sg.Text("Duration means", font = font_subtitle),
     ],
     [
-        sg.Text("Global : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_global-"), sg.Text("s", font = font_dispInfos)
+        sg.Text("Global : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_global-"), sg.Text("s", font = font_dispInfos),
+            sg.VSeparator(),
+            sg.Text("Max : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-max_global-"), sg.Text("s", font = font_dispInfos),
+            sg.VSeparator(),
+            sg.Text("Min : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-min_global-"), sg.Text("s", font = font_dispInfos),
+            sg.VSeparator(),
+            sg.Text("Std : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-std_global-"), sg.Text("s", font = font_dispInfos),
+
     ],
     [
-        sg.Text("With CCC : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_ccc-"), sg.Text("s", font = font_dispInfos)
+        sg.Text("With CCC : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_ccc-"), sg.Text("s", font = font_dispInfos),
+            sg.VSeparator(),
+            sg.Text("Max : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-max_ccc-"), sg.Text("s", font = font_dispInfos),
+            sg.VSeparator(),
+            sg.Text("Min : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-min_ccc-"), sg.Text("s", font = font_dispInfos),
+            sg.VSeparator(),
+            sg.Text("Std : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-std_ccc-"), sg.Text("s", font = font_dispInfos),
     ],
     [
-        sg.Text("With MYO : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_myo-"), sg.Text("s", font = font_dispInfos)
+        sg.Text("With MYO : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_myo-"), sg.Text("s", font = font_dispInfos),
+            sg.VSeparator(),
+            sg.Text("Max : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-max_myo-"), sg.Text("s", font = font_dispInfos),
+            sg.VSeparator(),
+            sg.Text("Min : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-min_myo-"), sg.Text("s", font = font_dispInfos),
+            sg.VSeparator(),
+            sg.Text("Std : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-std_myo-"), sg.Text("s", font = font_dispInfos),
     ],
     [
-        sg.Text("With NONE : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_none-"), sg.Text("s", font = font_dispInfos)
+        sg.Text("With NONE : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_none-"), sg.Text("s", font = font_dispInfos),
+            sg.VSeparator(),
+            sg.Text("Max : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-max_none-"), sg.Text("s", font = font_dispInfos),
+            sg.VSeparator(),
+            sg.Text("Min : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-min_none-"), sg.Text("s", font = font_dispInfos),
+            sg.VSeparator(),
+            sg.Text("Std : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-std_none-"), sg.Text("s", font = font_dispInfos),
     ],
 ]
 
@@ -172,12 +197,36 @@ while True:
         window["-LOG LIST-"].update(visible = True)
         window["-LOG LIST-"].update(logsNames)
 
-        # For patient stats
+        ## For patient stats
         window["-layoutSTATS-"].update(visible = True)
-        window["-duration_global-"].update(durations["global"])
-        window["-duration_ccc-"].update(durations["ccc"])
-        window["-duration_myo-"].update(durations["myo"])
-        window["-duration_none-"].update(durations["none"])
+
+        # Global values
+        window["-duration_global-"].update(round(np.mean(durations["global"]),2))
+        window["-max_global-"].update(np.max(durations["global"]))
+        window["-min_global-"].update(np.min(durations["global"]))
+        window["-std_global-"].update(round(np.std(durations["global"]),2))
+
+        # CCC Values
+        if len(durations["ccc"]) > 0:
+            window["-duration_ccc-"].update(round(np.mean(durations["ccc"]),2))
+            window["-max_ccc-"].update(np.max(durations["ccc"]))
+            window["-min_ccc-"].update(np.min(durations["ccc"]))
+            window["-std_ccc-"].update(round(np.std(durations["ccc"]),2))
+
+        # Myo values
+        if len(durations["myo"]) > 0:
+            window["-duration_myo-"].update(round(np.mean(durations["myo"]),2))
+            window["-max_myo-"].update(np.max(durations["myo"]))
+            window["-min_myo-"].update(np.min(durations["myo"]))
+            window["-std_myo-"].update(round(np.std(durations["myo"]),2))
+
+        # None values
+        if len(durations["none"]) > 0:
+            window["-duration_none-"].update(round(np.mean(durations["none"]),2))
+            window["-max_none-"].update(np.max(durations["none"]))
+            window["-min_none-"].update(np.min(durations["none"]))
+            window["-std_none-"].update(round(np.std(durations["none"]),2))
+
 
     elif event == "-LOG LIST-": # A log was selected from the list
         try:
