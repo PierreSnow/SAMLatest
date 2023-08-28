@@ -3,6 +3,17 @@ import matplotlib.pyplot
 
 IDX_INI = range(0,40) # Index from which initial values are computed
 
+#==== Fonction to update stats ====
+def update_durations_values(patient, durations):
+    '''Function that updates the values of the dictionnary "durations" and update values from the patient object'''
+
+    durations["global"] = patient.get_mean_duration()
+    durations["ccc"] = patient.get_mean_duration_ccc()
+    durations["myo"] = patient.get_mean_duration_myo()
+    durations["none"] = patient.get_mean_duration_none()
+
+    return durations
+
 # =========== Adding data functions ===========
 
 def add_prothesis_encoder_data(log,logViewer):
