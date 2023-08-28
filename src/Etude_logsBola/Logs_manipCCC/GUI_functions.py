@@ -35,17 +35,18 @@ def add_prothesis_encoder_data(log,logViewer):
     logViewer.ax_flexExt[1].plot(log.time,log.flexExt_velocity,linewidth=1.5, color=log.color, label=log.label)
     logViewer.ax_flexExt[1].legend()
 
-def add_IMUs_data(log,logViewer):
+def add_arm_IMU_data(log,logViewer):
+    ''' Add arm IMU data. First plot is for Pronosupination movement, second for Flexion extension'''
 
-    ## Adding contents in subfigures for IMU data
-    # Adding Arm IMU
     logViewer.ax_armImu[0].plot(log.time,log.pronoSup_imuArm,linewidth=1.5, color=log.color, label=log.label)
     logViewer.ax_armImu[0].legend()
 
     logViewer.ax_armImu[1].plot(log.time,log.flexExt_imuArm,linewidth=1.5, color=log.color, label=log.label)
     logViewer.ax_armImu[1].legend()
 
-    # Adding chest IMU
+def add_chest_IMU_data(log,logViewer):
+    ''' Add chest IMU data. First plot is for around-x rotation, second for around-y and last around z'''
+
     logViewer.ax_chestImu[0].plot(log.time,log.chest_rotation[:,0],linewidth=1.5, color=log.color, label=log.label)
     logViewer.ax_chestImu[0].legend()
 
@@ -179,7 +180,6 @@ def add_torso_compensations(log,logViewer):
     logViewer.ax_torsoComp.plot(log.time, body_angle, linewidth=1.5, color = log.color, label = log.label)
     logViewer.ax_torsoComp.legend()
 
-
 def add_myoButtons_data(log, logViewer):
 
     # Adding data for button activation
@@ -217,8 +217,24 @@ def clear_prothesis_encoder_data(logViewer):
     logViewer.ax_flexExt[1].cla()
     logViewer.ax_flexExt[1].grid()
 
-def clear_IMUs_data(logViewer):
-    pass
+def clear_arm_IMU_data(logViewer):
+
+    logViewer.ax_armImu[0].cla()
+    logViewer.ax_armImu[0].grid()
+
+    logViewer.ax_armImu[1].cla()
+    logViewer.ax_armImu[1].grid()
+
+def clear_chest_IMU_data(logViewer):
+
+    logViewer.ax_chestImu[0].cla()
+    logViewer.ax_chestImu[0].grid()
+
+    logViewer.ax_chestImu[1].cla()
+    logViewer.ax_chestImu[1].grid()
+
+    logViewer.ax_chestImu[2].cla()
+    logViewer.ax_chestImu[2].grid()
 
 def clear_body_position_data(logViewer):
     ''' Clear body position data but keeping the windows and subfigures'''

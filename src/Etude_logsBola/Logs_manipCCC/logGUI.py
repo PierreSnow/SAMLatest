@@ -40,8 +40,11 @@ layoutNONE = [
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearBodyOrientation-")],
     [sg.Button("Prothesis angular",enable_events = True, key = "-prothesisData-", font = font_buttons, border_width=2 , button_color = standard_button_color),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color,  enable_events = True, key = "-clearProthesisData-")],
-    [sg.Button("IMUs", enable_events=True, key = "-imus-", font = font_buttons, border_width=2 , button_color = standard_button_color),
-        sg.Button("Clear", font = font_buttons, button_color = clear_button_color,  enable_events = True, key = "-clearIMU-")],
+    [sg.Button("Arm IMU", enable_events=True, key = "-armImu-", font = font_buttons, border_width=2 , button_color = standard_button_color),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color,  enable_events = True, key = "-clearArmIMU-"),
+    sg.VSeperator(),
+    sg.Button("Chest IMU", enable_events=True, key = "-chestImu-", font = font_buttons, border_width=2 , button_color = standard_button_color),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color,  enable_events = True, key = "-clearChestIMU-") ],
     [sg.Text("__________", justification='center')],
     [sg.Text("Compensation plots", justification='center', font = font_subtitle)],
     [sg.Button("Shoulder and elbow", enable_events = True, key = "-shoulderElbowComp-", font = font_buttons, border_width=2, button_color = compensations_button_color),
@@ -207,9 +210,12 @@ while True:
         GUI_functions.add_cccButton_data(currentLog,logViewer)
         logViewer.cccActivationFigure.show()
 
-    elif event == "-imus-":
-        GUI_functions.add_IMUs_data(currentLog,logViewer)
+    elif event == "-armImu-":
+        GUI_functions.add_arm_IMU_data(currentLog,logViewer)
         logViewer.armImuDataFigure.show()
+
+    elif event == "-chestImu-":
+        GUI_functions.add_chest_IMU_data(currentLog,logViewer)
         logViewer.chestImuDataFigure.show()
 
     elif event == "-shoulderElbowComp-":
@@ -242,9 +248,13 @@ while True:
         GUI_functions.clear_cccButton_data(logViewer)
         logViewer.cccActivationFigure.show()
 
-    elif event == "-clearIMU-":
-        GUI_functions.clear_IMUs_data(logViewer)
-        logViewer.imuDataFigure.show()
+    elif event == "-clearArmIMU-":
+        GUI_functions.clear_arm_IMU_data(logViewer)
+        logViewer.armImuDataFigure.show()
+
+    elif event == "-clearChestIMU-":
+        GUI_functions.clear_chest_IMU_data(logViewer)
+        logViewer.chestImuDataFigure.show()
 
     elif event == "-clearShoulderElbowComp-":
         GUI_functions.clear_shoulder_elbow_compensation(logViewer)
