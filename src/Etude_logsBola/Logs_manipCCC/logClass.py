@@ -400,10 +400,10 @@ class OptitrackData:
         self.hip_rotation = np.zeros((ndata,3))
 
         for idata in range(ndata):
-            self.prothesis_rotation[idata] = self.euler_from_quaternion(prothesis_quaternion[idata,:])
-            self.shoulder_rotation[idata] = self.euler_from_quaternion(shoulder_quaternion[idata,:])
-            self.elbow_rotation[idata] = self.euler_from_quaternion(elbow_quaternion[idata,:])
-            self.hip_rotation[idata] = self.euler_from_quaternion(hip_quaternion[idata,:])
+            self.prothesis_rotation[idata] = euler_from_quaternion(prothesis_quaternion[idata,:])
+            self.shoulder_rotation[idata] = euler_from_quaternion(shoulder_quaternion[idata,:])
+            self.elbow_rotation[idata] = euler_from_quaternion(elbow_quaternion[idata,:])
+            self.hip_rotation[idata] = euler_from_quaternion(hip_quaternion[idata,:])
 
 
     def extract_data(self, IDs, logfile, beginIdx):
@@ -430,10 +430,11 @@ class OptitrackData:
 
         return dataExtracted
 
+# ==== Utilitaries ====
 
-    def euler_from_quaternion(self,quat):
+def euler_from_quaternion(quat):
         """
-        Convert a quaternion into euler angles (roll, pitch, yaw)
+        Convert a quaternion (expected format : w-x-y-z) into euler angles (roll, pitch, yaw)
         roll is rotation around x in radians (counterclockwise)
         pitch is rotation around y in radians (counterclockwise)
         yaw is rotation around z in radians (counterclockwise)
