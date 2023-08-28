@@ -13,6 +13,11 @@ logViewer = LogViewer()
 logViewer.formatFigures()
 logViewer.setTitles()
 
+#====== Defining variables ========
+global patient, durations
+patient = Patient()
+durations = {"global":0, "ccc":0, "myo":0, "none": 0}
+duration_num = 0 # variable used for plotting data in the stats layout
 
 # ====== Designing interface ======
 sg.theme('SystemDefaultForReal')
@@ -55,6 +60,31 @@ layoutMYO = [
     [sg.Button("Buttons activations", enable_events= True, key = "-MYObuttons-", button_color="#98AEA2"), sg.Button("Clear", font = ('SF', 15), button_color="#AAAAAA", enable_events = True, key = "-clearMYObuttons-")]
 ]
 
+layoutStats = [
+    [
+        sg.Text("Patient Statistics",justification='center', font= ('SF', 16))
+    ],
+    [
+        sg.Text("_________", font=("SF", 14)),
+    ],
+
+    [
+        sg.Text("Durations", font=("SF", 14)),
+    ],
+    [
+        sg.Text("Mean of all durations : ", font=("SF", 12)) , sg.Text(duration_num, font=("SF", 12), key="-duration_global-")
+    ],
+    [
+        sg.Text("Duration mean CCC : ", font=("SF", 12)) , sg.Text(duration_num, font=("SF", 12), key="-duration_ccc-")
+    ],
+    [
+        sg.Text("Duration mean MYO : ", font=("SF", 12)) , sg.Text(duration_num, font=("SF", 12), key="-duration_myo-")
+    ],
+    [
+        sg.Text("Duration mean NONE : ", font=("SF", 12)) , sg.Text(duration_num, font=("SF", 12), key="-duration_none-")
+    ],
+]
+
 logs_list_column = [
     [
         sg.Text("Patient file :")],
@@ -66,6 +96,9 @@ logs_list_column = [
             values=[], enable_events=True, size=(20,15),visible=False, key="-LOG LIST-", font=("Arial 13")
         )
     ],
+    [
+        sg.Column(layoutStats, visible=False, key="-layoutSTATS-")
+    ]
 ]
 
 
@@ -113,8 +146,20 @@ while True:
             log_list = []
 
         logsNames = [log for log in log_list if os.path.isfile(os.path.join(folder,log))]
+        patient = Patient(logsNames,folder)
+        durations = GUI_functions.update_durations_values(patient,durations)
+
+        ## Updating values of the layouts
+        # For log list
         window["-LOG LIST-"].update(visible = True)
         window["-LOG LIST-"].update(logsNames)
+
+        # For patient stats
+        window["-layoutSTATS-"].update(visible = True)
+        window["-duration_global-"].update(durations["global"])
+        window["-duration_ccc-"].update(durations["ccc"])
+        window["-duration_myo-"].update(durations["myo"])
+        window["-duration_none-"].update(durations["none"])
 
     elif event == "-LOG LIST-": # A log was selected from the list
         try:
