@@ -81,51 +81,66 @@ layoutMYO = [
 
 layoutStats = [
     [
-        sg.Text("Statistics",justification='center', font= font_title)
+        sg.Text("Durations",justification='center', font= font_title)
+    ],
+
+    [
+        sg.Text("Global", font = font_subtitle),
+    ],
+    [
+        sg.Text("Mean : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_global-"), sg.Text("s", font = font_dispInfos),
+            sg.VSeparator(),
+        sg.Text("Std : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-std_global-"), sg.Text("s", font = font_dispInfos)
+    ],
+    [   sg.Text("Max : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-max_global-"), sg.Text("s", font = font_dispInfos),
+            sg.VSeparator(),
+        sg.Text("Min : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-min_global-"), sg.Text("s", font = font_dispInfos)
     ],
     [
         sg.Text("_________"),
     ],
-
     [
-        sg.Text("Duration means", font = font_subtitle),
+        sg.Text("CCC trials", font = font_subtitle),
     ],
     [
-        sg.Text("Global : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_global-"), sg.Text("s", font = font_dispInfos),
+        sg.Text("Mean : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_ccc-"), sg.Text("s", font = font_dispInfos),
             sg.VSeparator(),
-            sg.Text("Max : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-max_global-"), sg.Text("s", font = font_dispInfos),
-            sg.VSeparator(),
-            sg.Text("Min : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-min_global-"), sg.Text("s", font = font_dispInfos),
-            sg.VSeparator(),
-            sg.Text("Std : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-std_global-"), sg.Text("s", font = font_dispInfos),
-
+        sg.Text("Std : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-std_ccc-"), sg.Text("s", font = font_dispInfos)
     ],
     [
-        sg.Text("With CCC : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_ccc-"), sg.Text("s", font = font_dispInfos),
+        sg.Text("Max : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-max_ccc-"), sg.Text("s", font = font_dispInfos),
             sg.VSeparator(),
-            sg.Text("Max : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-max_ccc-"), sg.Text("s", font = font_dispInfos),
-            sg.VSeparator(),
-            sg.Text("Min : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-min_ccc-"), sg.Text("s", font = font_dispInfos),
-            sg.VSeparator(),
-            sg.Text("Std : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-std_ccc-"), sg.Text("s", font = font_dispInfos),
+        sg.Text("Min : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-min_ccc-"), sg.Text("s", font = font_dispInfos),
     ],
     [
-        sg.Text("With MYO : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_myo-"), sg.Text("s", font = font_dispInfos),
-            sg.VSeparator(),
-            sg.Text("Max : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-max_myo-"), sg.Text("s", font = font_dispInfos),
-            sg.VSeparator(),
-            sg.Text("Min : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-min_myo-"), sg.Text("s", font = font_dispInfos),
-            sg.VSeparator(),
-            sg.Text("Std : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-std_myo-"), sg.Text("s", font = font_dispInfos),
+        sg.Text("_________"),
     ],
     [
-        sg.Text("With NONE : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_none-"), sg.Text("s", font = font_dispInfos),
+        sg.Text("MYO trials", font = font_subtitle),
+    ],
+    [
+        sg.Text("Mean : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_myo-"), sg.Text("s", font = font_dispInfos),
             sg.VSeparator(),
-            sg.Text("Max : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-max_none-"), sg.Text("s", font = font_dispInfos),
+        sg.Text("Std : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-std_myo-"), sg.Text("s", font = font_dispInfos)
+    ],
+    [   sg.Text("Max : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-max_myo-"), sg.Text("s", font = font_dispInfos),
             sg.VSeparator(),
-            sg.Text("Min : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-min_none-"), sg.Text("s", font = font_dispInfos),
+        sg.Text("Min : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-min_myo-"), sg.Text("s", font = font_dispInfos),
+    ],
+    [
+        sg.Text("_________"),
+    ],
+    [
+        sg.Text("NONE trials", font = font_subtitle),
+    ],
+    [
+        sg.Text("Mean : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_none-"), sg.Text("s", font = font_dispInfos),
             sg.VSeparator(),
-            sg.Text("Std : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-std_none-"), sg.Text("s", font = font_dispInfos),
+        sg.Text("Std : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-std_none-"), sg.Text("s", font = font_dispInfos),
+    ],
+    [   sg.Text("Max : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-max_none-"), sg.Text("s", font = font_dispInfos),
+            sg.VSeparator(),
+        sg.Text("Min : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-min_none-"), sg.Text("s", font = font_dispInfos)
     ],
 ]
 
