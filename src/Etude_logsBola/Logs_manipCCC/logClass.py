@@ -85,16 +85,16 @@ class Patient:
         self.mean_duration_total = np.mean(durations)
 
     def get_mean_duration_ccc(self):
-        return self.mean_duration_ccc
+        return round(self.mean_duration_ccc,2)
 
     def get_mean_duration_myo(self):
-        return self.mean_duration_myo
+        return round(self.mean_duration_myo,2)
 
     def get_mean_duration_none(self):
-        return self.mean_duration_none
+        return round(self.mean_duration_none,2)
 
     def get_mean_duration(self):
-        return self.mean_duration_total
+        return round(self.mean_duration_total,2)
 
 
 

@@ -72,16 +72,16 @@ layoutStats = [
         sg.Text("Durations", font=("SF", 14)),
     ],
     [
-        sg.Text("Mean of all durations : ", font=("SF", 12)) , sg.Text(duration_num, font=("SF", 12), key="-duration_global-")
+        sg.Text("Mean of all durations : ", font=("SF", 12)) , sg.Text(duration_num, font=("SF", 12), key="-duration_global-"), sg.Text("s", font=("SF", 12))
     ],
     [
-        sg.Text("Duration mean CCC : ", font=("SF", 12)) , sg.Text(duration_num, font=("SF", 12), key="-duration_ccc-")
+        sg.Text("Duration mean CCC : ", font=("SF", 12)) , sg.Text(duration_num, font=("SF", 12), key="-duration_ccc-"), sg.Text("s", font=("SF", 12))
     ],
     [
-        sg.Text("Duration mean MYO : ", font=("SF", 12)) , sg.Text(duration_num, font=("SF", 12), key="-duration_myo-")
+        sg.Text("Duration mean MYO : ", font=("SF", 12)) , sg.Text(duration_num, font=("SF", 12), key="-duration_myo-"), sg.Text("s", font=("SF", 12))
     ],
     [
-        sg.Text("Duration mean NONE : ", font=("SF", 12)) , sg.Text(duration_num, font=("SF", 12), key="-duration_none-")
+        sg.Text("Duration mean NONE : ", font=("SF", 12)) , sg.Text(duration_num, font=("SF", 12), key="-duration_none-"), sg.Text("s", font=("SF", 12))
     ],
 ]
 
