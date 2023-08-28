@@ -9,11 +9,8 @@ INFOS_RIGID_BODIES = dict(zip(ID_RIGID_BODIES, NAMES_RIGID_BODIES))
 COLORS = ["#D6BA73","#8BBF9F","#59344F","#407076","#698996","#E3170A","#2D1E2F","#F7B32B","#BD4089","#32936F","#387D7A"]
 
 class Patient:
-    def __init__(self,logNames,location) -> None:
+    def __init__(self,logNames=None,location=None) -> None:
         'The class is initialized with a list of all of the logs names'
-
-        self.logNames = logNames
-        self.location = location
 
         self.nb_ccc_trials = 0
         self.nb_myo_trials = 0
@@ -23,6 +20,14 @@ class Patient:
         self.mean_duration_myo = 0
         self.mean_duration_none = 0
         self.mean_duration_total = 0
+
+        if logNames != None and location != None:
+            self.logNames = logNames
+            self.location = location
+
+            # Call methods
+            self.countTrials()
+            self.computeDurations()
 
     def countTrials(self):
 
