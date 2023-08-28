@@ -577,7 +577,7 @@ void ManipCCCvsMYO::writeGenericLogs(clock::time_point time)
     logsFile_ << "\t" << currPronoSupPos << "\t" << currFlexExtPos;
     logsFile_ << "\t" << currPronoSupVel << "\t" << currFlexExtVel;
     logsFile_ << "\t" << pronoSupArmAngle << "\t" << flexExtArmAngle;
-    logsFile_ << "\t" << pronoSupChestAngle << "\t" << flexExtChestAngle;
+    logsFile_ << "\t" << quatRecordChest_.w() << "\t" << quatRecordChest_.x() << "\t" << quatRecordChest_.y() << "\t" << quatRecordChest_.z();
 }
 
 void ManipCCCvsMYO::writeOptitrackLogs()
@@ -606,7 +606,7 @@ void ManipCCCvsMYO::writeOptitrackLogs()
             quatRB[2] = optitrackData.rigidBodies[idRB].qy;
             quatRB[3] = optitrackData.rigidBodies[idRB].qz;
 
-            // We store the data in the good order
+            // We store data in the order of IDs
             optiContainer_[idRB] = {posRB[0],posRB[1],posRB[2],quatRB[0],quatRB[1],quatRB[2],quatRB[3]};
         }
 

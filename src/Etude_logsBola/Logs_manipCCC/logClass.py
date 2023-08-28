@@ -97,9 +97,6 @@ class Patient:
         return round(self.mean_duration_total,2)
 
 
-
-
-
 class Log:
 
     def __init__(self, location, logName) -> None:
@@ -118,20 +115,33 @@ class Log:
 
         # Imu data
         self.pronoSup_imuArm, self.flexExt_imuArm = self.file[:,5], self.file[:,6]
-        self.pronoSup_imuChest, self.flexExt_imuChest = self.file[:,7], self.file[:,8]
-        self.beginIdxForOptitrack = 9
+        self.imuChestQuaternion = self.file[:,7:11]
+        self.convertIMUdata()
+
+        self.beginIdxForOptitrack = 11
 
         if self.type == "CCC":
-            self.topButton = self.file[:,9]
-            self.beginIdxForOptitrack = 10
+            self.topButton = self.file[:,11]
+            self.beginIdxForOptitrack = 12
 
         if self.type == "MYO" :
             # Button activation
-            self.leftButton, self.rightButton = self.file[:,9],self.file[:,10]
-            self.topButton, self.bottomButton = self.file[:,11],self.file[:,12]
-            self.beginIdxForOptitrack = 13
+            self.leftButton, self.rightButton = self.file[:,11],self.file[:,12]
+            self.topButton, self.bottomButton = self.file[:,13],self.file[:,14]
+            self.beginIdxForOptitrack = 15
 
         self.optitrackData = OptitrackData(INFOS_RIGID_BODIES,self)
+
+    def convertIMUdata(self):
+        ''' Convert quaternion data of chest IMU into rotation matrixes'''
+
+        ndata = len(self.file)
+        self.chest_rotation = np.zeros((ndata,3)) # Initialization
+        for idata in range(ndata):
+            self.chest_rotation[idata] = euler_from_quaternion(self.imuChestQuaternion[idata,:])
+
+
+
 
 class LogViewer:
 
@@ -143,8 +153,11 @@ class LogViewer:
         self.angularDataFigure = plt.figure()
         self.angularDataFigure.canvas.manager.set_window_title('Angular positions and velocities')
 
-        self.imuDataFigure = plt.figure()
-        self.imuDataFigure.canvas.manager.set_window_title('Arm and chest orientations')
+        self.armImuDataFigure = plt.figure()
+        self.armImuDataFigure.canvas.manager.set_window_title('Prothesis orientation')
+
+        self.chestImuDataFigure = plt.figure()
+        self.chestImuDataFigure.canvas.manager.set_window_title('Chest orientation')
 
         self.buttonActivationFigure = plt.figure()
         self.axesbuttonActivation = self.buttonActivationFigure.subplots(2,2,sharex='all')
@@ -168,20 +181,20 @@ class LogViewer:
 
         ## Creating subfigures
         self.subFiguresAngularPositions = self.angularDataFigure.subfigures(1,2)
-        self.subFiguresImu = self.imuDataFigure.subfigures(1,2)
         self.subFiguresOptitrackPositionData = self.optitrackPositionDataFigure.subfigures(1,nb_rigidBodies)
         self.subFiguresOptitrackRotationData = self.optitrackRotationDataFigure.subfigures(1,nb_rigidBodies)
         self.subFiguresShoulderElbowComp = self.shoulderElbowCompFigure.subfigures(1,1)
 
         ## Creating axes
+        # Angular positions
         self.ax_pronosup = self.subFiguresAngularPositions[0].subplots(2,1,sharex = 'all')
         self.ax_flexExt = self.subFiguresAngularPositions[1].subplots(2,1,sharex = 'all')
 
-        ## Defining contents for subfigures for IMUs
-        self.ax_armImu = self.subFiguresImu[0].subplots(2,1,sharex = 'all')
-        self.ax_chestImu = self.subFiguresImu[1].subplots(2,1,sharex = 'all')
+        # For IMUs
+        self.ax_armImu = self.armImuDataFigure.subplots(1,2,sharex = 'all')
+        self.ax_chestImu = self.chestImuDataFigure.subplots(1,3,sharex='all')
 
-        ## Defing self.contents for self.subfigures of Optitrack data
+        # For optitrack data
         self.ax_prothesis_pos = self.subFiguresOptitrackPositionData[0].subplots(3,1,sharex = 'all')
         self.ax_shoulder_pos = self.subFiguresOptitrackPositionData[1].subplots(3,1,sharex = 'all')
         self.ax_elbow_pos = self.subFiguresOptitrackPositionData[2].subplots(3,1,sharex = 'all')
@@ -201,11 +214,9 @@ class LogViewer:
         nb_rigidBodies = len(INFOS_RIGID_BODIES.items()) # Number of rigid bodies tracked
         orderToDisplay = [1,2,3,0] # The order optitrack data they will be displayed in figures. The number correspond to the IDs.
 
+        ## Set titles for subfigures
         self.subFiguresAngularPositions[0].suptitle('Prono-supination axis')
         self.subFiguresAngularPositions[1].suptitle('Flexion-Extension axis')
-
-        self.subFiguresImu[0].suptitle('Arm')
-        self.subFiguresImu[1].suptitle('Chest')
 
         self.ax_shoulderElbowComp[0].set_title('Shoulder height')
         self.ax_shoulderElbowComp[1].set_title('Elbow height')
@@ -218,16 +229,12 @@ class LogViewer:
         # Background color
         self.subFiguresAngularPositions[0].set_facecolor('#CCCCCC')
         self.subFiguresAngularPositions[1].set_facecolor('#CCCCCC')
-        self.subFiguresImu[0].set_facecolor('#CCCCCC')
-        self.subFiguresImu[1].set_facecolor('#CCCCCC')
         self.subFiguresShoulderElbowComp.set_facecolor('#CCCCCC')
         self.subFiguresShoulderElbowComp.set_facecolor('#CCCCCC')
 
         # Label for x-axis
         self.subFiguresAngularPositions[0].supxlabel('Time (ms)')
         self.subFiguresAngularPositions[1].supxlabel('Time (ms)')
-        self.subFiguresImu[0].supxlabel('Time (ms)')
-        self.subFiguresImu[1].supxlabel('Time (ms)')
         self.subFiguresShoulderElbowComp.supxlabel('Time (ms)')
         self.subFiguresShoulderElbowComp.supxlabel('Time (ms)')
 
@@ -238,29 +245,39 @@ class LogViewer:
             self.subFiguresOptitrackRotationData[idRB].set_facecolor('#CCCCCC')
             self.subFiguresOptitrackRotationData[idRB].supxlabel("Time (ms)")
 
-        # Doing the same for specifics log
+        # Doing the same for data without subfigures
         self.buttonActivationFigure.set_facecolor('#CCCCCC')
-        self.buttonActivationFigure.supxlabel(('Time (ms)'))
+        self.buttonActivationFigure.supxlabel('Time (ms)')
         self.cccActivationFigure.set_facecolor('#CCCCCC')
         self.cccActivationFigure.supxlabel('Time (ms)')
+
         self.torsoCompFigure.set_facecolor('#CCCCCC')
         self.torsoCompFigure.supxlabel('Time (ms)')
 
+        self.armImuDataFigure.set_facecolor('#CCCCCC')
+        self.armImuDataFigure.supxlabel('Time (ms)')
+        self.chestImuDataFigure.set_facecolor('#CCCCCC')
+        self.chestImuDataFigure.supxlabel('Time (ms)')
 
     def setTitles(self):
 
+        # For arm IMU
         self.ax_armImu[0].set(ylabel = 'Prono Supination (deg)')
         self.ax_armImu[0].grid()
 
-        self.ax_chestImu[0].set(ylabel = 'Prono Supination (deg)')
-        self.ax_chestImu[0].grid()
-
-        # Adding Flexion extension
         self.ax_armImu[1].set(ylabel = 'Flexion-Extension (deg)')
         self.ax_armImu[1].grid()
 
-        self.ax_chestImu[1].set(ylabel = 'Flexion-Extension (deg)')
+
+        # For chest IMU
+        self.ax_chestImu[0].set(ylabel = 'Roll (deg)')
+        self.ax_chestImu[0].grid()
+
+        self.ax_chestImu[1].set(ylabel = 'Pitch (deg)')
         self.ax_chestImu[1].grid()
+
+        self.ax_chestImu[2].set(ylabel = 'Yaw (deg)')
+        self.ax_chestImu[2].grid()
 
         ## Adding contents in subfigures for Optitrack position data
         # Adding x position

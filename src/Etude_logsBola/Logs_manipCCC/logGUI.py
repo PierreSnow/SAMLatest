@@ -209,7 +209,8 @@ while True:
 
     elif event == "-imus-":
         GUI_functions.add_IMUs_data(currentLog,logViewer)
-        logViewer.imuDataFigure.show()
+        logViewer.armImuDataFigure.show()
+        logViewer.chestImuDataFigure.show()
 
     elif event == "-shoulderElbowComp-":
         GUI_functions.add_shoulder_and_elbow_compensations(currentLog,logViewer)

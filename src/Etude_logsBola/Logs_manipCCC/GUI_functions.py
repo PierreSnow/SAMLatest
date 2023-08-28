@@ -38,19 +38,22 @@ def add_prothesis_encoder_data(log,logViewer):
 def add_IMUs_data(log,logViewer):
 
     ## Adding contents in subfigures for IMU data
-    # Adding Pronosupination
+    # Adding Arm IMU
     logViewer.ax_armImu[0].plot(log.time,log.pronoSup_imuArm,linewidth=1.5, color=log.color, label=log.label)
     logViewer.ax_armImu[0].legend()
 
-    logViewer.ax_chestImu[0].plot(log.time,log.pronoSup_imuChest,linewidth=1.5, color=log.color, label=log.label)
-    logViewer.ax_chestImu[0].legend()
-
-    # Adding Flexion extension
     logViewer.ax_armImu[1].plot(log.time,log.flexExt_imuArm,linewidth=1.5, color=log.color, label=log.label)
     logViewer.ax_armImu[1].legend()
 
-    logViewer.ax_chestImu[1].plot(log.time,log.flexExt_imuChest,linewidth=1.5, color=log.color, label=log.label)
+    # Adding chest IMU
+    logViewer.ax_chestImu[0].plot(log.time,log.chest_rotation[:,0],linewidth=1.5, color=log.color, label=log.label)
+    logViewer.ax_chestImu[0].legend()
+
+    logViewer.ax_chestImu[1].plot(log.time,log.chest_rotation[:,1],linewidth=1.5, color=log.color, label=log.label)
     logViewer.ax_chestImu[1].legend()
+
+    logViewer.ax_chestImu[2].plot(log.time,log.chest_rotation[:,2],linewidth=1.5, color=log.color, label=log.label)
+    logViewer.ax_chestImu[2].legend()
 
 def add_body_position_data(log,logViewer):
 
