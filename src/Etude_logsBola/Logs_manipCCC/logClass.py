@@ -54,9 +54,10 @@ class Patient:
         myo_durations = np.zeros(self.nb_myo_trials)
         none_durations = np.zeros(self.nb_none_trials)
 
-        ccc_counter = 0 # Identifies how many CCC logs have been met
-        myo_counter = 0 # Identifies how many myo logs have been met
-        none_counter = 0 # Identifies how many none logs have been met
+        # The following counters identify how many CCC or myo or NONE logs have been met
+        ccc_counter = 0
+        myo_counter = 0
+        none_counter = 0
 
         for trial in self.logNames:
             log = Log(self.location + "/", trial) # create a Log object
@@ -76,10 +77,10 @@ class Patient:
             else:
                 print("Problem with log name") #TODO: temporaire
 
-        # Compute means
-        self.mean_duration_ccc = np.mean(ccc_durations)
-        self.mean_duration_myo = np.mean(myo_durations)
-        self.mean_duration_none = np.mean(none_durations)
+        # Compute means but only if the data allow it
+        if self.nb_ccc_trials > 0 : self.mean_duration_ccc = np.mean(ccc_durations)
+        if self.nb_myo_trials > 0 : self.mean_duration_myo = np.mean(myo_durations)
+        if self.nb_none_trials > 0 : self.mean_duration_none = np.mean(none_durations)
 
         durations = np.concatenate((ccc_durations, myo_durations, none_durations))
         self.mean_duration_total = np.mean(durations)
