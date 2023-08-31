@@ -53,3 +53,7 @@ Le collecteur est une petite carte à trous qui facilite les connexions entre mo
   * Celui du haut branché au câble à 8 fils
   * Celui de droite branché à l'interrupteur du moteur "pan"
   * Celui de gauche branché à l'interrupteur du moteur "tilt"
+
+## Schéma
+
+![Illustration du câblage du collecteur](/doc/img/DrillCollectorWiring.png)

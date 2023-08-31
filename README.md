@@ -110,7 +110,7 @@ When opened for the first time, GitKraken ask for the .dat license file, select 
 
 Clone the SAM repo : `Clone > Clone from URL` with this URL : `https://gitlab.isir.upmc.fr/team-sam/SAM.git`
 
-![Screenshot from GitKraken for cloning with URL](/doc/GitKraken_clone.png)
+![Screenshot from GitKraken for cloning with URL](/doc/img/GitKrakenClone.png)
 
 If GitKraken asks to "connect to the service", enter your ISIR login and password.
 
