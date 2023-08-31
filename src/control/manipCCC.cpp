@@ -14,8 +14,7 @@ ManipCCC::ManipCCC(std::shared_ptr<SAM::Components> robot)
     bool checkImu = check_ptr(robot_->sensors.bnoImu) || b_useExternalImu;
 
     if (!(check_ptr(robot_->joints.wrist_pronation,
-                    robot_->joints.wrist_flexion,
-                    robot_->joints.hand_rsl)
+                    robot_->joints.wrist_flexion)
           && checkImu)) {
         throw std::runtime_error("Manip CCC is missing components");
     } else if (b_useExternalImu) {
@@ -29,8 +28,8 @@ ManipCCC::ManipCCC(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.wrist_flexion->menu());
 
-    // Set to single-DoF mode on start
-    b_is2DoFMode_ = false;
+    // Set to two-DoF mode on start
+    b_is2DoFMode_ = true;
 
     lawImu_.setParams(2., 5. * M_PI / 180.);  // Parameters for IMU-based control law
     // Conversion gain: turn a 1° angular deviation into a 2°/s angular velocity

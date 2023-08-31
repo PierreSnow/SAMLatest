@@ -2,7 +2,7 @@
 #include "utils/check_ptr.h"
 
 TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("Test BNO", 0.01)
+    : ThreadedLoop("Test BNO", 0.02)
     , robot_(robot)
 {
     if (!check_ptr(robot_->sensors.bnoImu)) {

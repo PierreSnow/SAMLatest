@@ -10,7 +10,7 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     b_useExternalImu = check_ptr(robot_->sensors.yellow_imu);
     bool checkImu = check_ptr(robot_->sensors.bnoImu) || b_useExternalImu;
 
-    if (!(check_ptr(robot_->joints.hand_rsl, robot_->joints.wrist_pronation) && checkImu)) {
+    if (!(check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl) && checkImu)) {
         throw std::runtime_error("Demo FdS is missing components");
     } else if (b_useExternalImu) {
         robot_->sensors.yellow_imu->send_command_algorithm_init_then_tare();

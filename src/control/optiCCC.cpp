@@ -12,7 +12,6 @@ OptiCCC::OptiCCC(std::shared_ptr<SAM::Components> robot)
 {
     if (!(check_ptr(robot_->joints.wrist_pronation,
                     robot_->joints.wrist_flexion,
-                    robot_->joints.hand_rsl,
                     robot_->sensors.optitrack))) {
         throw std::runtime_error("Opti CCC is missing components");
     }
@@ -25,11 +24,9 @@ OptiCCC::OptiCCC(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(robot_->joints.wrist_flexion->menu());
 
     // Set to single-DoF mode on start
-    b_is2DoFMode_ = false;
+    b_is2DoFMode_ = true;
 
     lawImu_.setParams(2., 5. * M_PI / 180.);  // Parameters for orientation-based control law
-    // Conversion gain: turn a 1° angular deviation into a 2°/s angular velocity
-    // Threshold: trigger a movement only for angular deviations over 6°
 }
 
 OptiCCC::~OptiCCC()
@@ -39,7 +36,6 @@ OptiCCC::~OptiCCC()
 
 bool OptiCCC::setup()
 {
-    // robot_->joints.wrist_pronation->calibrate();  // @SM skip pronation calibration to avoid pulling on wires
     robot_->joints.wrist_pronation->set_encoder_position(0);
     robot_->joints.wrist_pronation->set_calibrated(true);
     if (!robot_->joints.wrist_flexion->is_calibrated())

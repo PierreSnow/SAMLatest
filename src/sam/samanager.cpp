@@ -208,6 +208,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_train);
     _main_menu->add_submenu_from_user(_demofds);
     _main_menu->add_submenu_from_user(_manipCcc);
+    _main_menu->add_submenu_from_user(_optiCcc);
     _main_menu->add_submenu_from_user(_sr);
     _main_menu->add_submenu_from_user(_testBno);
 
