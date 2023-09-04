@@ -81,7 +81,7 @@ layoutMYO = [
 
 layoutStats = [
     [
-        sg.Text("Durations",justification='center', font= font_title)
+        sg.Text("Durations",justification='center', font= font_title), sg.Button("Show evolution", enable_events=True, key="-durationsEvolution-", button_color=standard_button_color, font = font_buttons)
     ],
 
     [
@@ -301,6 +301,10 @@ while True:
     elif event == "-torsoComp-":
         GUI_functions.add_torso_compensations(currentLog,logViewer)
         logViewer.torsoCompFigure.show()
+
+    elif event == "-durationsEvolution-":
+        GUI_functions.show_durations_data(durations,logViewer)
+        logViewer.durationsFigure.show()
 
 # ====== EVENTS TO REMOVE DATA =======
 

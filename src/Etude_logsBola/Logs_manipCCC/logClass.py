@@ -172,6 +172,9 @@ class LogViewer:
         self.torsoCompFigure = plt.figure()
         self.torsoCompFigure.canvas.manager.set_window_title('Torso compensation')
 
+        self.durationsFigure = plt.figure()
+        self.durationsFigure.canvas.manager.set_window_title("Evolution of durations")
+
         ## Creating subfigures
         self.subFiguresAngularPositions = self.angularDataFigure.subfigures(1,2)
         self.subFiguresOptitrackPositionData = self.optitrackPositionDataFigure.subfigures(1,nb_rigidBodies)
@@ -200,6 +203,9 @@ class LogViewer:
 
         self.ax_shoulderElbowComp = self.subFiguresShoulderElbowComp.subplots(1,2,sharex='all')
         self.ax_torsoComp = self.torsoCompFigure.subplots(1,1)
+
+        # For duratinos
+        self.ax_durations = self.durationsFigure.subplots(1,1)
 
 
     def formatFigures(self):
@@ -251,6 +257,9 @@ class LogViewer:
         self.armImuDataFigure.supxlabel('Time (ms)')
         self.chestImuDataFigure.set_facecolor('#CCCCCC')
         self.chestImuDataFigure.supxlabel('Time (ms)')
+
+        self.durationsFigure.set_facecolor("#CCCCCC")
+
 
     def setTitles(self):
 
@@ -367,6 +376,9 @@ class LogViewer:
         self.axesbuttonActivation[1,0].set(title = 'Top button')
         self.axesbuttonActivation[1,1].set(title = 'Bottom button')
         self.axeCCCActivation.set(xlabel = 'Time (ms)', ylabel = 'Top button value')
+
+        self.ax_durations.set(xlabel = 'Trial number', ylabel = "Duration")
+        self.ax_durations.grid()
 
 
 class OptitrackData:

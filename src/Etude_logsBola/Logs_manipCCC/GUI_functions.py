@@ -199,6 +199,11 @@ def add_cccButton_data(log, logViewer):
     logViewer.axeCCCActivation.plot(log.time,log.topButton,linewidth=1.5, color = log.color, label = log.label)
     logViewer.axeCCCActivation.legend()
 
+def show_durations_data(durations,logViewer):
+    logViewer.ax_durations.plot(durations["none"], label = "None")
+    logViewer.ax_durations.plot(durations["ccc"], label = "CCC")
+    logViewer.ax_durations.plot(durations["myo"], label = "MYO")
+    logViewer.ax_durations.legend()
 
 # ====== Clearing functions ============
 def clear_prothesis_encoder_data(logViewer):
