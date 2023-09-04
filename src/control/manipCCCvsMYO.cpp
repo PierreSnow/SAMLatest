@@ -569,10 +569,6 @@ void ManipCCCvsMYO::writeGenericLogs(clock::time_point time)
     double flexExtArmAngle = lawImuArm_.getFlexExtAng();
     double pronoSupArmAngle = lawImuArm_.getPronoSupAng();
 
-    // From the chest
-    double flexExtChestAngle = lawImuChest_.getFlexExtAng();
-    double pronoSupChestAngle = lawImuChest_.getPronoSupAng();
-
     logsFile_ << timeWithDelta;
     logsFile_ << "\t" << currPronoSupPos << "\t" << currFlexExtPos;
     logsFile_ << "\t" << currPronoSupVel << "\t" << currFlexExtVel;
