@@ -24,12 +24,6 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
         {
             throw std::runtime_error("Optitrack unavailable");
         }
-
-        // Bind receiving socket to address and port
-        if (!optiReceiver_.bind("0.0.0.0", 45454))
-        {
-            critical() << "Manip CCC: Failed to bind receiver";
-        }
     }
 
     // Initialisations
@@ -594,13 +588,13 @@ void ManipCCCvsMYO::writeOptitrackLogs()
             int idRB = optitrackData.rigidBodies[iRB].ID;
 
             // Then, we extract all data
-            posRB[0] = optitrackData.rigidBodies[idRB].x;    // Given in m
-            posRB[1] = optitrackData.rigidBodies[idRB].y;
-            posRB[2] = optitrackData.rigidBodies[idRB].z;
-            quatRB[0] = optitrackData.rigidBodies[idRB].qw;  // W coordinate first
-            quatRB[1] = optitrackData.rigidBodies[idRB].qx;
-            quatRB[2] = optitrackData.rigidBodies[idRB].qy;
-            quatRB[3] = optitrackData.rigidBodies[idRB].qz;
+            posRB[0] = optitrackData.rigidBodies[iRB].x;    // Given in m
+            posRB[1] = optitrackData.rigidBodies[iRB].y;
+            posRB[2] = optitrackData.rigidBodies[iRB].z;
+            quatRB[0] = optitrackData.rigidBodies[iRB].qw;  // W coordinate first
+            quatRB[1] = optitrackData.rigidBodies[iRB].qx;
+            quatRB[2] = optitrackData.rigidBodies[iRB].qy;
+            quatRB[3] = optitrackData.rigidBodies[iRB].qz;
 
             // We store data in the order of IDs
             optiContainer_[idRB] = {posRB[0],posRB[1],posRB[2],quatRB[0],quatRB[1],quatRB[2],quatRB[3]};

@@ -148,7 +148,7 @@ logs_list_column = [
     [
         sg.Text("Patient file :", font = font_title)],
         [sg.In(size = (17,1), enable_events = True, key = "-PATIENT-", font=font_dispInfos),
-        sg.FolderBrowse(initial_folder = "/home/boladji/Bureau/patient_1", button_color = browse_button_color, font=font_buttons)
+        sg.FolderBrowse(initial_folder = "/home/boladji/Bureau", button_color = browse_button_color, font=font_buttons)
     ],
     [
         sg.Listbox(

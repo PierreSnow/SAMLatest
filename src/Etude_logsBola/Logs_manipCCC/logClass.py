@@ -4,7 +4,7 @@ import random
 import math
 
 ID_RIGID_BODIES = [0,1,2,3] # Identifiants of rigidBodies. Data are stored in a log file, in the same order
-NAMES_RIGID_BODIES = ["Hip","Prothesis","Shoulder","Elbow"] # Accordingly to the IDs
+NAMES_RIGID_BODIES = ["Prothesis","Shoulder","Elbow", "Hip"] # Accordingly to the IDs
 INFOS_RIGID_BODIES = dict(zip(ID_RIGID_BODIES, NAMES_RIGID_BODIES))
 COLORS = ["#D6BA73","#8BBF9F","#59344F","#407076","#698996","#E3170A","#2D1E2F","#F7B32B","#BD4089","#32936F","#387D7A"]
 
@@ -211,7 +211,7 @@ class LogViewer:
     def formatFigures(self):
 
         nb_rigidBodies = len(INFOS_RIGID_BODIES.items()) # Number of rigid bodies tracked
-        orderToDisplay = [1,2,3,0] # The order optitrack data they will be displayed in figures. The number correspond to the IDs.
+        orderToDisplay = [0,1,2,3] # The order optitrack data they will be displayed in figures. The number correspond to the IDs.
 
         ## Set titles for subfigures
         self.subFiguresAngularPositions[0].suptitle('Prono-supination axis')
