@@ -484,6 +484,9 @@ void ManipCCCvsMYO::addNewPatient()
     std::filesystem::create_directory(logsDirectory_);
     std::cout << "New patient successfully created" << std::endl;
     std::cout << "New patient number: " << patientNumber_ << std::endl;
+
+    expCounter_ = 0;
+    std::cout << "Set exp counter to zero" << std::endl;
 }
 
 void ManipCCCvsMYO::showCurrentPatient()
@@ -497,14 +500,7 @@ void ManipCCCvsMYO::increaseExpCounter()
     std::cout << "New experiment started ("<< expCounter_ << ")" << std::endl;
 }
 
-void ManipCCCvsMYO::displayTrialInfos()
-{
-    std::cout << "Evaluating patient number " << patientNumber_ << std::endl;
-    std::cout << "Starting experiment " << expCounter_ << std::endl;
-    std::cout << "Trial " << trialCounter_ << std::endl;
-}
-
-void ManipCCCvsMYO::setupLog()
+void ManipCCCvsMYO::setExpAndPatientCounters()
 {
     // Looking for the most recent patient file
     patientNumber_ = 0;
@@ -515,6 +511,46 @@ void ManipCCCvsMYO::setupLog()
     }
     while(std::filesystem::exists(logsDirectory_));
     patientNumber_--; // For keeping the last one
+
+    // =========  Looking for the greater exp counter in the most recent patient file =============
+    static int maxExpNumber = 0;
+    expCounter_ = 0;
+
+    std::string path = "patient_" + std::to_string(patientNumber_);
+    for (const auto & entry : std::filesystem::directory_iterator(path))
+    {
+        std::string logName = entry.path().string();
+        int expPosition = logName.find("EXP"); // We look for the first occurrence of pattern "EXP"
+        int expNumberBegin = expPosition + 3; // Where the expNumber begins in the file name
+
+        // We look for the next delimiter "_" position AFTER the position of EXP.
+        // As we want to make sure to read all character of the filename, we create a substring of all remaining characters after the position of EXP
+        std::string sublogName = logName.substr(expPosition,logName.size()- expPosition);
+        int expEnd = sublogName.find("_");
+
+        // We read the value and convert it into an int
+        int currExpCounter = stoi(logName.substr(expNumberBegin, expEnd - 3));
+
+        if (currExpCounter > maxExpNumber) {maxExpNumber = currExpCounter; }
+    }
+    expCounter_ = maxExpNumber;
+}
+
+void ManipCCCvsMYO::displayTrialInfos()
+{
+    if (!setupDone_)
+    {
+        setExpAndPatientCounters();
+    }
+
+    std::cout << "Evaluating patient number " << patientNumber_ << std::endl;
+    std::cout << "Starting experiment " << expCounter_ << std::endl;
+    std::cout << "Trial " << trialCounter_ << std::endl;
+}
+
+void ManipCCCvsMYO::setupLog()
+{
+    setExpAndPatientCounters();
 
     logsDirectory_ = "patient_" + std::to_string(patientNumber_);
 
@@ -527,7 +563,6 @@ void ManipCCCvsMYO::setupLog()
     std::string location(logsDirectory_ + "/");
     std::string expNumber("EXP" + std::to_string(expCounter_));
     std::string controlName(controlStrategyName_[controlStrategy_]);
-
     std::string extension(".txt");
     std::string suffix, path;
 
