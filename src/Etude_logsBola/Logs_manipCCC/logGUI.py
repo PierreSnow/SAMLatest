@@ -200,6 +200,9 @@ while True:
         folder = values["-PATIENT-"]
         try:
             log_list = os.listdir(folder)
+
+            # Sort the list by experiment first, then logtype and finally trial number
+            log_list = sorted(log_list, key=lambda x: (int(x.split('_')[1][3]), x.split('_')[0], int(x.split('_')[2][0])))
         except:
             log_list = []
 
