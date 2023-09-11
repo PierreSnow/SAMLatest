@@ -79,6 +79,102 @@ class Patient:
 
         self.durations = np.concatenate((self.ccc_durations, self.myo_durations, self.none_durations))
 
+    def computeAmplitudes(self):
+        '''Compute the amplitudes of many measurements along different trials '''
+
+        #============= Initialisations ==============
+        self.amplitude_prothesis_ccc = np.zeros((self.nb_ccc_trials,2)) #Amplitudes in flexion extension and prono-supination axis
+        self.amplitude_prothesis_myo = np.zeros((self.nb_myo_trials,2))
+        self.amplitude_prothesis_none = np.zeros((self.nb_none_trials,2))
+
+        self.amplitude_endEffector_ccc = np.zeros((self.nb_ccc_trials,3)) # Amplitudes in m along x,y, and z axis
+        self.amplitude_endEffector_myo = np.zeros((self.nb_myo_trials,3))
+        self.amplitude_endEffector_none = np.zeros((self.nb_none_trials,3))
+
+        self.amplitude_chest_ccc = np.zeros((self.nb_ccc_trials,3)) # Amplitudes in deg for rotations around x,y, and z axis
+        self.amplitude_chest_myo = np.zeros((self.nb_myo_trials,3))
+        self.amplitude_chest_none = np.zeros((self.nb_none_trials,3))
+
+        self.amplitude_shoulder_ccc = np.zeros((self.nb_ccc_trials,3)) # Amplitudes in meter along x,y and z axis
+        self.amplitude_shoulder_myo = np.zeros((self.nb_myo_trials,3))
+        self.amplitude_shoulder_none = np.zeros((self.nb_none_trials,3))
+
+        self.amplitude_elbow_ccc = np.zeros((self.nb_ccc_trials,3)) # Amplitudes in meter along x,y and z axis
+        self.amplitude_elbow_myo = np.zeros((self.nb_myo_trials,3))
+        self.amplitude_elbow_none = np.zeros((self.nb_none_trials,3))
+
+        self.myo_durations = np.zeros(self.nb_myo_trials)
+        self.none_durations = np.zeros(self.nb_none_trials)
+
+        # The following counters identify how many CCC or myo or NONE logs have been met
+        ccc_counter = 0
+        myo_counter = 0
+        none_counter = 0
+
+        for trial in self.logNames:
+            log = Log(self.location + "/", trial) # create a Log object
+
+            if log.type == "CCC":
+                self.amplitude_prothesis_ccc[ccc_counter] = self.compute_amplitude_prothesis(log)
+                self.amplitude_endEffector_ccc[ccc_counter] = self.compute_amplitude_endEffector(log)
+                self.amplitude_chest_ccc[ccc_counter] = self.compute_amplitude_chest(log)
+                self.amplitude_shoulder_ccc[ccc_counter] = self.compute_amplitude_shoulder(log)
+                self.amplitude_elbow_ccc[ccc_counter] = self.compute_amplitude_elbow(log)
+                ccc_counter +=1
+
+            elif log.type == "MYO":
+                self.amplitude_prothesis_myo[myo_counter] = self.compute_amplitude_prothesis(log)
+                self.amplitude_endEffector_myo[myo_counter] = self.compute_amplitude_endEffector(log)
+                self.amplitude_chest_myo[myo_counter] = self.compute_amplitude_chest(log)
+                self.amplitude_shoulder_myo[myo_counter] = self.compute_amplitude_shoulder(log)
+                self.amplitude_elbow_myo[myo_counter] = self.compute_amplitude_elbow(log)
+                myo_counter +=1
+
+            elif log.type == "NONE":
+                self.amplitude_prothesis_none[none_counter] = self.compute_amplitude_prothesis(log)
+                self.amplitude_endEffector_none[none_counter] = self.compute_amplitude_endEffector(log)
+                self.amplitude_chest_none[none_counter] = self.compute_amplitude_chest(log)
+                self.amplitude_shoulder_none[none_counter] = self.compute_amplitude_shoulder(log)
+                self.amplitude_elbow_none[none_counter] = self.compute_amplitude_elbow(log)
+                none_counter +=1
+
+            else:
+                print("Problem with log name") #TODO: temporaire
+
+    def compute_amplitude_prothesis(self, log):
+        amp_flexExt = max(log.flexExt_position) - min(log.flexExt_position)
+        amp_pronoSup = max(log.pronoSup_position) - min(log.pronoSup_position)
+
+        return [amp_flexExt, amp_pronoSup]
+
+    def compute_amplitude_endEffector(self,log):
+        amp_endEffector_x = max(log.optitrackData.prothesis_position[:,0]) - min(log.optitrackData.prothesis_position[:,0])
+        amp_endEffector_y = max(log.optitrackData.prothesis_position[:,1]) - min(log.optitrackData.prothesis_position[:,1])
+        amp_endEffector_z = max(log.optitrackData.prothesis_position[:,2]) - min(log.optitrackData.prothesis_position[:,2])
+
+        return [amp_endEffector_x, amp_endEffector_y, amp_endEffector_z]
+
+    def compute_amplitude_chest(self,log):
+        amp_chest_x = max(log.chest_rotation[:,0]) - min(log.chest_rotation[:,0])
+        amp_chest_y = max(log.chest_rotation[:,1]) - min(log.chest_rotation[:,1])
+        amp_chest_z = max(log.chest_rotation[:,2]) - min(log.chest_rotation[:,2])
+
+        return [amp_chest_x, amp_chest_y, amp_chest_z]
+
+    def compute_amplitude_shoulder(self,log):
+        amp_shoulder_x = max(log.optitrackData.shoulder_position[:,0]) - min(log.optitrackData.shoulder_position[:,0])
+        amp_shoulder_y = max(log.optitrackData.shoulder_position[:,1]) - min(log.optitrackData.shoulder_position[:,1])
+        amp_shoulder_z = max(log.optitrackData.shoulder_position[:,2]) - min(log.optitrackData.shoulder_position[:,2])
+
+        return [amp_shoulder_x, amp_shoulder_y, amp_shoulder_z]
+
+    def compute_amplitude_elbow(self,log):
+        amp_elbow_x = max(log.optitrackData.elbow_position[:,0]) - min(log.optitrackData.elbow_position[:,0])
+        amp_elbow_y = max(log.optitrackData.elbow_position[:,1]) - min(log.optitrackData.elbow_position[:,1])
+        amp_elbow_z = max(log.optitrackData.elbow_position[:,2]) - min(log.optitrackData.elbow_position[:,2])
+
+        return [amp_elbow_x, amp_elbow_y, amp_elbow_z]
+
     def get_global_durations(self):
         return self.durations
 
