@@ -271,6 +271,21 @@ class LogViewer:
         self.durationsFigure = plt.figure()
         self.durationsFigure.canvas.manager.set_window_title("Evolution of durations")
 
+        self.amplitudeProthesisFigure = plt.figure()
+        self.amplitudeProthesisFigure.canvas.manager.set_window_title("Amplitudes of movement of prothesis")
+
+        self.amplitudeEndEffectorFigure = plt.figure()
+        self.amplitudeEndEffectorFigure.canvas.manager.set_window_title("Amplitudes of movement of end effector")
+
+        self.amplitudeChestFigure = plt.figure()
+        self.amplitudeChestFigure.canvas.manager.set_window_title("Amplitudes of movement of chest")
+
+        self.amplitudeShoulderFigure = plt.figure()
+        self.amplitudeShoulderFigure.canvas.manager.set_window_title("Amplitudes of movement of shoulder")
+
+        self.amplitudeElbowFigure = plt.figure()
+        self.amplitudeElbowFigure.canvas.manager.set_window_title("Amplitudes of movement of elbow")
+
         ## Creating subfigures
         self.subFiguresAngularPositions = self.angularDataFigure.subfigures(1,2)
         self.subFiguresOptitrackPositionData = self.optitrackPositionDataFigure.subfigures(1,nb_rigidBodies)
@@ -300,8 +315,14 @@ class LogViewer:
         self.ax_shoulderElbowComp = self.subFiguresShoulderElbowComp.subplots(1,2,sharex='all')
         self.ax_torsoComp = self.torsoCompFigure.subplots(1,1)
 
-        # For duratinos
+        # For durations
         self.ax_durations = self.durationsFigure.subplots(1,1)
+
+        self.ax_amplitude_prothesis = self.amplitudeProthesisFigure.subplots(1,2)
+        self.ax_amplitude_endEffector = self.amplitudeEndEffectorFigure.subplots(1,3)
+        self.ax_amplitude_chest = self.amplitudeChestFigure.subplots(1,3)
+        self.ax_amplitude_shoulder = self.amplitudeShoulderFigure.subplots(1,3)
+        self.ax_amplitude_elbow = self.amplitudeElbowFigure.subplots(1,3)
 
 
     def formatFigures(self):
@@ -355,6 +376,17 @@ class LogViewer:
         self.chestImuDataFigure.supxlabel('Time (ms)')
 
         self.durationsFigure.set_facecolor("#CCCCCC")
+
+        self.amplitudeProthesisFigure.set_facecolor('#CCCCCC')
+        self.amplitudeProthesisFigure.supxlabel('Trials')
+        self.amplitudeEndEffectorFigure.set_facecolor('#CCCCCC')
+        self.amplitudeEndEffectorFigure.supxlabel('Trials')
+        self.amplitudeChestFigure.set_facecolor('#CCCCCC')
+        self.amplitudeChestFigure.supxlabel('Trials')
+        self.amplitudeShoulderFigure.set_facecolor('#CCCCCC')
+        self.amplitudeShoulderFigure.supxlabel('Trials')
+        self.amplitudeElbowFigure.set_facecolor('#CCCCCC')
+        self.amplitudeElbowFigure.supxlabel('Trials')
 
 
     def setTitles(self):
@@ -475,6 +507,40 @@ class LogViewer:
 
         self.ax_durations.set(xlabel = 'Trial number', ylabel = "Duration")
         self.ax_durations.grid()
+
+        # For amplitudes infos
+        self.ax_amplitude_prothesis[0].set(ylabel = "Amplitude (deg)")
+        self.ax_amplitude_prothesis[0].grid()
+        self.ax_amplitude_prothesis[1].set(ylabel = "Amplitude (deg)")
+        self.ax_amplitude_prothesis[1].grid()
+
+        self.ax_amplitude_endEffector[0].set(ylabel = "Amplitude (m)")
+        self.ax_amplitude_endEffector[0].grid()
+        self.ax_amplitude_endEffector[1].set(ylabel = "Amplitude (m)")
+        self.ax_amplitude_endEffector[1].grid()
+        self.ax_amplitude_endEffector[2].set(ylabel = "Amplitude (m)")
+        self.ax_amplitude_endEffector[2].grid()
+
+        self.ax_amplitude_chest[0].set(ylabel = "Amplitude (deg)")
+        self.ax_amplitude_chest[0].grid()
+        self.ax_amplitude_chest[1].set(ylabel = "Amplitude (deg)")
+        self.ax_amplitude_chest[1].grid()
+        self.ax_amplitude_chest[2].set(ylabel = "Amplitude (deg)")
+        self.ax_amplitude_chest[2].grid()
+
+        self.ax_amplitude_shoulder[0].set(ylabel = "Amplitude (m)")
+        self.ax_amplitude_shoulder[0].grid()
+        self.ax_amplitude_shoulder[1].set(ylabel = "Amplitude (m)")
+        self.ax_amplitude_shoulder[1].grid()
+        self.ax_amplitude_shoulder[2].set(ylabel = "Amplitude (m)")
+        self.ax_amplitude_shoulder[2].grid()
+
+        self.ax_amplitude_elbow[0].set(ylabel = "Amplitude (m)")
+        self.ax_amplitude_elbow[0].grid()
+        self.ax_amplitude_elbow[1].set(ylabel = "Amplitude (m)")
+        self.ax_amplitude_elbow[1].grid()
+        self.ax_amplitude_elbow[2].set(ylabel = "Amplitude (m)")
+        self.ax_amplitude_elbow[2].grid()
 
 
 class OptitrackData:
