@@ -1,4 +1,5 @@
 from logClass import *
+import numpy as np
 import matplotlib.pyplot
 
 IDX_INI = range(0,40) # Index from which initial values are computed
@@ -294,6 +295,9 @@ def add_endEffector_velocity(log,logViewer):
 
     logViewer.ax_endEffector_velocity[2].plot(log.time[1:],log.optitrackData.endEffector_velocity[:,2], linewidth=1.5, label = log.label, color = log.color)
     logViewer.ax_endEffector_velocity[2].legend()
+
+    logViewer.ax_endEffector_velocity[3].plot(log.time[1:],[np.linalg.norm(log.optitrackData.endEffector_velocity[i:,]) for i in range(len(log.time) - 1)], linewidth=1.5, label = log.label, color = log.color)
+    logViewer.ax_endEffector_velocity[3].legend()
 
 # ====== Clearing functions ============
 def clear_prothesis_encoder_data(logViewer):

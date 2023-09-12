@@ -328,7 +328,7 @@ class LogViewer:
         self.ax_amplitude_elbow = self.amplitudeElbowFigure.subplots(1,3)
 
         #End effector velocity
-        self.ax_endEffector_velocity = self.endEffectorVelocityFigure.subplots(1,3)
+        self.ax_endEffector_velocity = self.endEffectorVelocityFigure.subplots(1,4)
 
 
     def formatFigures(self):
@@ -558,6 +558,8 @@ class LogViewer:
         self.ax_endEffector_velocity[1].grid()
         self.ax_endEffector_velocity[2].set(ylabel = "Vz (m/s)")
         self.ax_endEffector_velocity[2].grid()
+        self.ax_endEffector_velocity[3].set(ylabel = "|| V || (m/s)")
+        self.ax_endEffector_velocity[3].grid()
 
 
 

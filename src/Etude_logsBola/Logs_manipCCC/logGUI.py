@@ -1,8 +1,6 @@
 import PySimpleGUI as sg
-import PySimpleGUI as sg
 import os.path
 import GUI_functions
-import base64
 from logClass import *
 
 logViewer = LogViewer()
