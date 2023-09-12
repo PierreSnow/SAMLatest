@@ -60,7 +60,7 @@ def add_body_position_data(log,logViewer):
 
     ## Adding contents in subfigures for Optitrack position data
     # Adding x position
-    logViewer.ax_prothesis_pos[0].plot(log.time,log.optitrackData.prothesis_position[:,0],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_prothesis_pos[0].plot(log.time,log.optitrackData.endEffector_position[:,0],linewidth = 1.5, color = log.color, label = log.label)
     logViewer.ax_prothesis_pos[0].legend()
 
     logViewer.ax_shoulder_pos[0].plot(log.time,log.optitrackData.shoulder_position[:,0],linewidth = 1.5, color = log.color, label = log.label)
@@ -73,7 +73,7 @@ def add_body_position_data(log,logViewer):
     logViewer.ax_hip_pos[0].legend()
 
     # Adding y position
-    logViewer.ax_prothesis_pos[1].plot(log.time,log.optitrackData.prothesis_position[:,1],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_prothesis_pos[1].plot(log.time,log.optitrackData.endEffector_position[:,1],linewidth = 1.5, color = log.color, label = log.label)
     logViewer.ax_prothesis_pos[1].legend()
 
     logViewer.ax_shoulder_pos[1].plot(log.time,log.optitrackData.shoulder_position[:,1],linewidth = 1.5, color = log.color, label = log.label)
@@ -86,7 +86,7 @@ def add_body_position_data(log,logViewer):
     logViewer.ax_hip_pos[1].legend()
 
     # Adding z position
-    logViewer.ax_prothesis_pos[2].plot(log.time,log.optitrackData.prothesis_position[:,2],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_prothesis_pos[2].plot(log.time,log.optitrackData.endEffector_position[:,2],linewidth = 1.5, color = log.color, label = log.label)
     logViewer.ax_prothesis_pos[2].legend()
 
     logViewer.ax_shoulder_pos[2].plot(log.time,log.optitrackData.shoulder_position[:,2],linewidth = 1.5, color = log.color, label = log.label)
@@ -102,7 +102,7 @@ def add_body_orientation_data(log,logViewer):
 
     ## Adding contents in subfigures for Optitrack rotation data
     # Adding roll position
-    logViewer.ax_prothesis_rot[0].plot(log.time,log.optitrackData.prothesis_rotation[:,0],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_prothesis_rot[0].plot(log.time,log.optitrackData.endEffector_rotation[:,0],linewidth = 1.5, color = log.color, label = log.label)
     logViewer.ax_prothesis_rot[0].legend()
 
     logViewer.ax_shoulder_rot[0].plot(log.time,log.optitrackData.shoulder_rotation[:,0],linewidth = 1.5, color = log.color, label = log.label)
@@ -115,7 +115,7 @@ def add_body_orientation_data(log,logViewer):
     logViewer.ax_hip_rot[0].legend()
 
     # Adding pitch rotation
-    logViewer.ax_prothesis_rot[1].plot(log.time,log.optitrackData.prothesis_rotation[:,1],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_prothesis_rot[1].plot(log.time,log.optitrackData.endEffector_rotation[:,1],linewidth = 1.5, color = log.color, label = log.label)
     logViewer.ax_prothesis_rot[1].legend()
 
     logViewer.ax_shoulder_rot[1].plot(log.time,log.optitrackData.shoulder_rotation[:,1],linewidth = 1.5, color = log.color, label = log.label)
@@ -128,7 +128,7 @@ def add_body_orientation_data(log,logViewer):
     logViewer.ax_hip_rot[1].legend()
 
     # Adding yaw rotation
-    logViewer.ax_prothesis_rot[2].plot(log.time,log.optitrackData.prothesis_rotation[:,2],linewidth = 1.5, color = log.color, label = log.label)
+    logViewer.ax_prothesis_rot[2].plot(log.time,log.optitrackData.endEffector_rotation[:,2],linewidth = 1.5, color = log.color, label = log.label)
     logViewer.ax_prothesis_rot[2].legend()
 
     logViewer.ax_shoulder_rot[2].plot(log.time,log.optitrackData.shoulder_rotation[:,2],linewidth = 1.5, color = log.color, label = log.label)

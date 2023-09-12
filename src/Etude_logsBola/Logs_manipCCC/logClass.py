@@ -4,7 +4,7 @@ import random
 import math
 
 ID_RIGID_BODIES = [0,1,2,3] # Identifiants of rigidBodies. Data are stored in a log file, in the same order
-NAMES_RIGID_BODIES = ["Prothesis","Shoulder","Elbow", "Hip"] # Accordingly to the IDs
+NAMES_RIGID_BODIES = ["End Effector","Shoulder","Elbow", "Hip"] # Accordingly to the IDs
 INFOS_RIGID_BODIES = dict(zip(ID_RIGID_BODIES, NAMES_RIGID_BODIES))
 COLORS = ["#D6BA73","#8BBF9F","#59344F","#407076","#698996","#E3170A","#2D1E2F","#F7B32B","#BD4089","#32936F","#387D7A"]
 
@@ -147,9 +147,9 @@ class Patient:
         return [amp_flexExt, amp_pronoSup]
 
     def compute_amplitude_endEffector(self,log):
-        amp_endEffector_x = max(log.optitrackData.prothesis_position[:,0]) - min(log.optitrackData.prothesis_position[:,0])
-        amp_endEffector_y = max(log.optitrackData.prothesis_position[:,1]) - min(log.optitrackData.prothesis_position[:,1])
-        amp_endEffector_z = max(log.optitrackData.prothesis_position[:,2]) - min(log.optitrackData.prothesis_position[:,2])
+        amp_endEffector_x = max(log.optitrackData.endEffector_position[:,0]) - min(log.optitrackData.endEffector_position[:,0])
+        amp_endEffector_y = max(log.optitrackData.endEffector_position[:,1]) - min(log.optitrackData.endEffector_position[:,1])
+        amp_endEffector_z = max(log.optitrackData.endEffector_position[:,2]) - min(log.optitrackData.endEffector_position[:,2])
 
         return [amp_endEffector_x, amp_endEffector_y, amp_endEffector_z]
 
@@ -557,15 +557,15 @@ class OptitrackData:
         # Extraction of Data for each Rigid Body.
         # As optitrack data are stored in the order of IDs, we find the ID of the wanted rigid Body by looking for its name
         hipData = optitrackData[IDs[names.index("Hip")]]
-        prothesisData = optitrackData[IDs[names.index("Prothesis")]]
+        endEffectorData = optitrackData[IDs[names.index("End Effector")]]
         elbowData = optitrackData[IDs[names.index("Elbow")]]
         shoulderData = optitrackData[IDs[names.index("Shoulder")]]
 
         # Position data are in x,y,z order and quaternion are qw,qx,qy,qz
         # Rotation data are in roll (around X), pitch (around Y) and yaw (around Z) order
 
-        self.prothesis_position = prothesisData[:,0:3]
-        prothesis_quaternion = prothesisData[:,3:7]
+        self.endEffector_position = endEffectorData[:,0:3]
+        endEffector_quaternion = endEffectorData[:,3:7]
 
         self.shoulder_position = shoulderData[:,0:3]
         shoulder_quaternion = shoulderData[:,3:7]
@@ -577,13 +577,13 @@ class OptitrackData:
         hip_quaternion = hipData[:,3:7]
 
         ## Computing rotation angles
-        self.prothesis_rotation = np.zeros((ndata,3))
+        self.endEffector_rotation = np.zeros((ndata,3))
         self.shoulder_rotation = np.zeros((ndata,3))
         self.elbow_rotation = np.zeros((ndata,3))
         self.hip_rotation = np.zeros((ndata,3))
 
         for idata in range(ndata):
-            self.prothesis_rotation[idata] = euler_from_quaternion(prothesis_quaternion[idata,:])
+            self.endEffector_rotation[idata] = euler_from_quaternion(endEffector_quaternion[idata,:])
             self.shoulder_rotation[idata] = euler_from_quaternion(shoulder_quaternion[idata,:])
             self.elbow_rotation[idata] = euler_from_quaternion(elbow_quaternion[idata,:])
             self.hip_rotation[idata] = euler_from_quaternion(hip_quaternion[idata,:])
