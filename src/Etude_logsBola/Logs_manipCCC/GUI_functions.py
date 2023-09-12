@@ -287,16 +287,16 @@ def add_amplitude_elbow(patient,logViewer):
     logViewer.ax_amplitude_elbow[2].legend()
 
 def add_endEffector_velocity(log,logViewer):
-    logViewer.ax_endEffector_velocity[0].plot(log.time[1:],log.optitrackData.endEffector_velocity[:,0], linewidth=1.5, label = log.label, color = log.color)
+    logViewer.ax_endEffector_velocity[0].plot(log.time[2:],log.optitrackData.endEffector_velocity[:,0], linewidth=1.5, label = log.label, color = log.color)
     logViewer.ax_endEffector_velocity[0].legend()
 
-    logViewer.ax_endEffector_velocity[1].plot(log.time[1:],log.optitrackData.endEffector_velocity[:,1], linewidth=1.5, label = log.label, color = log.color)
+    logViewer.ax_endEffector_velocity[1].plot(log.time[2:],log.optitrackData.endEffector_velocity[:,1], linewidth=1.5, label = log.label, color = log.color)
     logViewer.ax_endEffector_velocity[1].legend()
 
-    logViewer.ax_endEffector_velocity[2].plot(log.time[1:],log.optitrackData.endEffector_velocity[:,2], linewidth=1.5, label = log.label, color = log.color)
+    logViewer.ax_endEffector_velocity[2].plot(log.time[2:],log.optitrackData.endEffector_velocity[:,2], linewidth=1.5, label = log.label, color = log.color)
     logViewer.ax_endEffector_velocity[2].legend()
 
-    logViewer.ax_endEffector_velocity[3].plot(log.time[1:],[np.linalg.norm(log.optitrackData.endEffector_velocity[i:,]) for i in range(len(log.time) - 1)], linewidth=1.5, label = log.label, color = log.color)
+    logViewer.ax_endEffector_velocity[3].plot(log.time[2:],[np.linalg.norm(log.optitrackData.endEffector_velocity[i:,]) for i in range(len(log.time) - 2)], linewidth=1.5, label = log.label, color = log.color)
     logViewer.ax_endEffector_velocity[3].legend()
 
 # ====== Clearing functions ============

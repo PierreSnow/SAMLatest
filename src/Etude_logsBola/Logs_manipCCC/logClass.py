@@ -649,7 +649,7 @@ class OptitrackData:
         for iAxis in range(nAxis):
             velocity_array[:,iAxis] = np.diff(position_array[:,iAxis])/dt
 
-        return velocity_array
+        return velocity_array[1:,] # We remove the first value which aberrant most of the time
 
 # ==== Utilitaries ====
 
