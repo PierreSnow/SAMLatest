@@ -104,9 +104,6 @@ class Patient:
         self.amplitude_elbow_myo = np.zeros((self.nb_myo_trials,3))
         self.amplitude_elbow_none = np.zeros((self.nb_none_trials,3))
 
-        self.myo_durations = np.zeros(self.nb_myo_trials)
-        self.none_durations = np.zeros(self.nb_none_trials)
-
         # The following counters identify how many CCC or myo or NONE logs have been met
         ccc_counter = 0
         myo_counter = 0
