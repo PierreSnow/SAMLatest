@@ -200,11 +200,12 @@ def add_cccButton_data(log:Log,logViewer:LogViewer):
     logViewer.axeCCCActivation.plot(log.time,log.topButton,linewidth=1.5, color = log.color, label = log.label)
     logViewer.axeCCCActivation.legend()
 
-def show_durations_data(patient_num, durations,logViewer:LogViewer):
-    logViewer.ax_durations.plot(durations["none"], linewidth = 1.5, linestyle = '--', label = "None" + " patient " + str(patient_num))
-    logViewer.ax_durations.plot(durations["ccc"],linewidth = 1.5, linestyle = '-.', label = "CCC" + " patient " + str(patient_num))
-    logViewer.ax_durations.plot(durations["myo"],linewidth = 1.5, linestyle = '-.', label = "MYO" + " patient " + str(patient_num))
+def show_durations_data(patient_num, durations,logTypes, logViewer:LogViewer):
+    linestyles = {"ccc": '-', "myo": "-.", "none": ':'}
+    for logType in logTypes:
+        logViewer.ax_durations.plot(durations[logType], linewidth = 1.5, linestyle = linestyles[logType], label = logType + " patient " + str(patient_num))
     logViewer.ax_durations.legend()
+    logViewer.ax_durations.grid()
 
 def add_amplitude_prothesis(patient:Patient,logViewer:LogViewer):
 
@@ -442,6 +443,10 @@ def clear_shoulder_elbow_compensation(logViewer:LogViewer):
 def clear_torso_compensations(logViewer:LogViewer):
     logViewer.ax_torsoComp.cla()
     logViewer.ax_torsoComp.grid()
+
+def clear_durations(logViewer:LogViewer):
+    logViewer.ax_durations.cla()
+    logViewer.ax_durations.grid()
 
 def clear_amplitude_prothesis(logViewer:LogViewer):
     logViewer.ax_amplitude_prothesis[0].cla()

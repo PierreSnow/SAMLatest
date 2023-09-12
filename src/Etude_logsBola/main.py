@@ -86,13 +86,16 @@ layoutMYO = [
 
 layoutStats = [
     [
-        sg.Text("Patient",justification='center', font= font_title), sg.Text(patient_number,justification='center', font= font_title, key="-patientNum-"), sg.Text("durations",justification='center', font= font_title)],
-            [sg.Button("Show evolution", enable_events=True, key="-durationsEvolution-", button_color=standard_button_color, font = font_buttons)
+        sg.Text("Patient",justification='center', font= font_title), sg.Text(patient_number,justification='center', font= font_title, key="-patientNum-"),
+            sg.Text("durations",justification='center', font= font_title)
     ],
 
     [
         sg.Text("Global", font = font_subtitle),
+            sg.Button("Show evolution", enable_events=True, key="-durationsEvolution-", button_color=browse_button_color, font = font_buttons),
+            sg.Button("Clear durations", enable_events=True, key="-clearDurations-", button_color=clear_button_color, font=font_buttons)
     ],
+
     [
         sg.Text("Mean : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_global-"), sg.Text("s", font = font_dispInfos),
             sg.VSeparator(),
@@ -107,6 +110,7 @@ layoutStats = [
     ],
     [
         sg.Text("CCC trials", font = font_subtitle),
+            sg.Button("Show evolution", enable_events=True, key="-cccDurationsEvolution-", button_color = ccc_button_color, font = font_buttons)
     ],
     [
         sg.Text("Mean : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_ccc-"), sg.Text("s", font = font_dispInfos),
@@ -123,6 +127,8 @@ layoutStats = [
     ],
     [
         sg.Text("MYO trials", font = font_subtitle),
+            sg.Button("Show evolution", enable_events=True, key="-myoDurationsEvolution-", button_color = myo_button_color, font = font_buttons)
+
     ],
     [
         sg.Text("Mean : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_myo-"), sg.Text("s", font = font_dispInfos),
@@ -138,6 +144,8 @@ layoutStats = [
     ],
     [
         sg.Text("NONE trials", font = font_subtitle),
+            sg.Button("Show evolution", enable_events=True, key="-noneDurationsEvolution-", button_color = standard_button_color, font = font_buttons)
+
     ],
     [
         sg.Text("Mean : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_none-"), sg.Text("s", font = font_dispInfos),
@@ -334,7 +342,19 @@ while True:
         logViewer.torsoCompFigure.show()
 
     elif event == "-durationsEvolution-":
-        GUI_functions.show_durations_data(patient.number,durations,logViewer)
+        GUI_functions.show_durations_data(patient.number,durations,["ccc","none","myo"],logViewer)
+        logViewer.durationsFigure.show()
+
+    elif event == "-cccDurationsEvolution-":
+        GUI_functions.show_durations_data(patient.number,durations,["ccc"],logViewer)
+        logViewer.durationsFigure.show()
+
+    elif event == "-myoDurationsEvolution-":
+        GUI_functions.show_durations_data(patient.number,durations,["myo"],logViewer)
+        logViewer.durationsFigure.show()
+
+    elif event == "-noneDurationsEvolution-":
+        GUI_functions.show_durations_data(patient.number,durations,["none"],logViewer)
         logViewer.durationsFigure.show()
 
     elif event == "-prothesisAmplitude-":
@@ -398,6 +418,10 @@ while True:
     elif event == "-clearTorsoComp-":
         GUI_functions.clear_torso_compensations(logViewer)
         logViewer.torsoCompFigure.show()
+
+    elif event == "-clearDurations-":
+        GUI_functions.clear_durations(logViewer)
+        logViewer.durationsFigure.show()
 
     elif event == "-clearProthesisAmplitude-":
         GUI_functions.clear_amplitude_prothesis(patient,logViewer)
