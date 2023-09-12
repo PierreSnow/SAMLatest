@@ -5,7 +5,7 @@ import matplotlib.pyplot
 IDX_INI = range(0,40) # Index from which initial values are computed
 
 #==== Fonction to update stats ====
-def update_durations_values(patient, durations):
+def update_durations_values(patient:Patient, durations):
     '''Function that updates the values of the dictionnary "durations" and update values from the patient object'''
 
     durations["global"] = patient.get_global_durations()
@@ -17,7 +17,7 @@ def update_durations_values(patient, durations):
 
 # =========== Adding data functions ===========
 
-def add_prothesis_encoder_data(log,logViewer):
+def add_prothesis_encoder_data(log:Log,logViewer:LogViewer):
     '''This function add new prothesis position and velocity data for a given log'''
 
     ## Adding contents in subfigures for prono-supination and flexion extension axis 
@@ -36,7 +36,7 @@ def add_prothesis_encoder_data(log,logViewer):
     logViewer.ax_flexExt[1].plot(log.time,log.flexExt_velocity,linewidth=1.5, color=log.color, label=log.label)
     logViewer.ax_flexExt[1].legend()
 
-def add_arm_IMU_data(log,logViewer):
+def add_arm_IMU_data(log:Log,logViewer:LogViewer):
     ''' Add arm IMU data. First plot is for Pronosupination movement, second for Flexion extension'''
 
     logViewer.ax_armImu[0].plot(log.time,log.pronoSup_imuArm,linewidth=1.5, color=log.color, label=log.label)
@@ -45,7 +45,7 @@ def add_arm_IMU_data(log,logViewer):
     logViewer.ax_armImu[1].plot(log.time,log.flexExt_imuArm,linewidth=1.5, color=log.color, label=log.label)
     logViewer.ax_armImu[1].legend()
 
-def add_chest_IMU_data(log,logViewer):
+def add_chest_IMU_data(log:Log,logViewer:LogViewer):
     ''' Add chest IMU data. First plot is for around-x rotation, second for around-y and last around z'''
 
     logViewer.ax_chestImu[0].plot(log.time,log.chest_rotation[:,0],linewidth=1.5, color=log.color, label=log.label)
@@ -57,7 +57,7 @@ def add_chest_IMU_data(log,logViewer):
     logViewer.ax_chestImu[2].plot(log.time,log.chest_rotation[:,2],linewidth=1.5, color=log.color, label=log.label)
     logViewer.ax_chestImu[2].legend()
 
-def add_body_position_data(log,logViewer):
+def add_body_position_data(log:Log,logViewer:LogViewer):
 
     ## Adding contents in subfigures for Optitrack position data
     # Adding x position
@@ -99,7 +99,7 @@ def add_body_position_data(log,logViewer):
     logViewer.ax_hip_pos[2].plot(log.time,log.optitrackData.hip_position[:,2],linewidth = 1.5, color = log.color, label = log.label)
     logViewer.ax_hip_pos[2].legend()
 
-def add_body_orientation_data(log,logViewer):
+def add_body_orientation_data(log:Log,logViewer:LogViewer):
 
     ## Adding contents in subfigures for Optitrack rotation data
     # Adding roll position
@@ -141,7 +141,7 @@ def add_body_orientation_data(log,logViewer):
     logViewer.ax_hip_rot[2].plot(log.time,log.optitrackData.hip_rotation[:,2],linewidth = 1.5, color = log.color, label = log.label)
     logViewer.ax_hip_rot[2].legend()
 
-def add_shoulder_and_elbow_compensations(log,logViewer):
+def add_shoulder_and_elbow_compensations(log:Log,logViewer:LogViewer):
 
     # For elbow and shoulder, we only get values from y-z plan. The initial value is considered as the mean of the first value
     initial_elbow_data = np.array([np.mean(log.optitrackData.elbow_position[IDX_INI,1]),np.mean(log.optitrackData.elbow_position[IDX_INI,2])])
@@ -160,7 +160,7 @@ def add_shoulder_and_elbow_compensations(log,logViewer):
     logViewer.ax_shoulderElbowComp[1].plot(log.time, log.optitrackData.elbow_position[:,2], linewidth = 1.5, color = log.color, label = log.label)
     logViewer.ax_shoulderElbowComp[1].legend()
 
-def add_torso_compensations(log,logViewer):
+def add_torso_compensations(log:Log,logViewer:LogViewer):
 
     initial_shoulder_data = np.array([np.mean(log.optitrackData.shoulder_position[IDX_INI,1]),np.mean(log.optitrackData.shoulder_position[IDX_INI,2])])
     initial_hip_data = np.array([np.mean(log.optitrackData.hip_position[IDX_INI,1]),np.mean(log.optitrackData.hip_position[IDX_INI,2])])
@@ -181,7 +181,7 @@ def add_torso_compensations(log,logViewer):
     logViewer.ax_torsoComp.plot(log.time, body_angle, linewidth=1.5, color = log.color, label = log.label)
     logViewer.ax_torsoComp.legend()
 
-def add_myoButtons_data(log, logViewer):
+def add_myoButtons_data(log:Log,logViewer:LogViewer):
 
     # Adding data for button activation
         logViewer.axesbuttonActivation[0,0].plot(log.time,1-log.leftButton,linewidth=1.5, color = log.color, label = log.label)
@@ -196,17 +196,17 @@ def add_myoButtons_data(log, logViewer):
         logViewer.axesbuttonActivation[1,1].plot(log.time,1-log.bottomButton,linewidth=1.5, color = log.color, label = log.label)
         logViewer.axesbuttonActivation[1,1].legend()
 
-def add_cccButton_data(log, logViewer):
+def add_cccButton_data(log:Log,logViewer:LogViewer):
     logViewer.axeCCCActivation.plot(log.time,log.topButton,linewidth=1.5, color = log.color, label = log.label)
     logViewer.axeCCCActivation.legend()
 
-def show_durations_data(patient_num, durations,logViewer):
-    logViewer.ax_durations.plot(durations["none"], label = "None" + " patient " + patient_num)
-    logViewer.ax_durations.plot(durations["ccc"], label = "CCC" + " patient " + patient_num)
-    logViewer.ax_durations.plot(durations["myo"], label = "MYO" + " patient " + patient_num)
+def show_durations_data(patient_num, durations,logViewer:LogViewer):
+    logViewer.ax_durations.plot(durations["none"], linewidth = 1.5, linestyle = '--', label = "None" + " patient " + str(patient_num))
+    logViewer.ax_durations.plot(durations["ccc"],linewidth = 1.5, linestyle = '-.', label = "CCC" + " patient " + str(patient_num))
+    logViewer.ax_durations.plot(durations["myo"],linewidth = 1.5, linestyle = '-.', label = "MYO" + " patient " + str(patient_num))
     logViewer.ax_durations.legend()
 
-def add_amplitude_prothesis(patient,logViewer):
+def add_amplitude_prothesis(patient:Patient,logViewer:LogViewer):
 
     logViewer.ax_amplitude_prothesis[0].plot(patient.amplitude_prothesis_ccc[:,0], label = "CCC" + " patient " + str(patient.number))
     logViewer.ax_amplitude_prothesis[0].plot(patient.amplitude_prothesis_myo[:,0], label = "MYO" + " patient " + str(patient.number))
@@ -218,7 +218,7 @@ def add_amplitude_prothesis(patient,logViewer):
     logViewer.ax_amplitude_prothesis[1].plot(patient.amplitude_prothesis_none[:,1], label = "NONE" + " patient " + str(patient.number))
     logViewer.ax_amplitude_prothesis[1].legend()
 
-def add_amplitude_endEffector(patient,logViewer):
+def add_amplitude_endEffector(patient:Patient,logViewer:LogViewer):
 
     logViewer.ax_amplitude_endEffector[0].plot(patient.amplitude_endEffector_ccc[:,0], label = "CCC" + " patient " + str(patient.number))
     logViewer.ax_amplitude_endEffector[0].plot(patient.amplitude_endEffector_myo[:,0], label = "MYO" + " patient " + str(patient.number))
@@ -235,7 +235,7 @@ def add_amplitude_endEffector(patient,logViewer):
     logViewer.ax_amplitude_endEffector[2].plot(patient.amplitude_endEffector_none[:,2], label = "NONE" + " patient " + str(patient.number))
     logViewer.ax_amplitude_endEffector[2].legend()
 
-def add_amplitude_chest(patient,logViewer):
+def add_amplitude_chest(patient:Patient,logViewer:LogViewer):
 
     logViewer.ax_amplitude_chest[0].plot(patient.amplitude_chest_ccc[:,0], label = "CCC" + " patient " + str(patient.number))
     logViewer.ax_amplitude_chest[0].plot(patient.amplitude_chest_myo[:,0], label = "MYO" + " patient " + str(patient.number))
@@ -252,7 +252,7 @@ def add_amplitude_chest(patient,logViewer):
     logViewer.ax_amplitude_chest[2].plot(patient.amplitude_chest_none[:,2], label = "NONE" + " patient " + str(patient.number))
     logViewer.ax_amplitude_chest[2].legend()
 
-def add_amplitude_shoulder(patient,logViewer):
+def add_amplitude_shoulder(patient:Patient,logViewer:LogViewer):
 
     logViewer.ax_amplitude_shoulder[0].plot(patient.amplitude_shoulder_ccc[:,0], label = "CCC" + " patient " + str(patient.number))
     logViewer.ax_amplitude_shoulder[0].plot(patient.amplitude_shoulder_myo[:,0], label = "MYO" + " patient " + str(patient.number))
@@ -269,7 +269,7 @@ def add_amplitude_shoulder(patient,logViewer):
     logViewer.ax_amplitude_shoulder[2].plot(patient.amplitude_shoulder_none[:,2], label = "NONE" + " patient " + str(patient.number))
     logViewer.ax_amplitude_shoulder[2].legend()
 
-def add_amplitude_elbow(patient,logViewer):
+def add_amplitude_elbow(patient:Patient,logViewer:LogViewer):
 
     logViewer.ax_amplitude_elbow[0].plot(patient.amplitude_elbow_ccc[:,0], label = "CCC" + " patient " + str(patient.number))
     logViewer.ax_amplitude_elbow[0].plot(patient.amplitude_elbow_myo[:,0], label = "MYO" + " patient " + str(patient.number))
@@ -286,7 +286,7 @@ def add_amplitude_elbow(patient,logViewer):
     logViewer.ax_amplitude_elbow[2].plot(patient.amplitude_elbow_none[:,2], label = "NONE" + " patient " + str(patient.number))
     logViewer.ax_amplitude_elbow[2].legend()
 
-def add_endEffector_velocity(log,logViewer):
+def add_endEffector_velocity(log:Log,logViewer:LogViewer):
     logViewer.ax_endEffector_velocity[0].plot(log.time[2:],log.optitrackData.endEffector_velocity[:,0], linewidth=1.5, label = log.label, color = log.color)
     logViewer.ax_endEffector_velocity[0].legend()
 
@@ -300,7 +300,7 @@ def add_endEffector_velocity(log,logViewer):
     logViewer.ax_endEffector_velocity[3].legend()
 
 # ====== Clearing functions ============
-def clear_prothesis_encoder_data(logViewer):
+def clear_prothesis_encoder_data(logViewer:LogViewer):
 
     logViewer.ax_pronosup[0].cla()
     logViewer.ax_pronosup[0].grid()
@@ -316,7 +316,7 @@ def clear_prothesis_encoder_data(logViewer):
     logViewer.ax_flexExt[1].cla()
     logViewer.ax_flexExt[1].grid()
 
-def clear_arm_IMU_data(logViewer):
+def clear_arm_IMU_data(logViewer:LogViewer):
 
     logViewer.ax_armImu[0].cla()
     logViewer.ax_armImu[0].grid()
@@ -324,7 +324,7 @@ def clear_arm_IMU_data(logViewer):
     logViewer.ax_armImu[1].cla()
     logViewer.ax_armImu[1].grid()
 
-def clear_chest_IMU_data(logViewer):
+def clear_chest_IMU_data(logViewer:LogViewer):
 
     logViewer.ax_chestImu[0].cla()
     logViewer.ax_chestImu[0].grid()
@@ -335,7 +335,7 @@ def clear_chest_IMU_data(logViewer):
     logViewer.ax_chestImu[2].cla()
     logViewer.ax_chestImu[2].grid()
 
-def clear_body_position_data(logViewer):
+def clear_body_position_data(logViewer:LogViewer):
     ''' Clear body position data but keeping the windows and subfigures'''
 
     # Removing x position
@@ -379,7 +379,7 @@ def clear_body_position_data(logViewer):
     logViewer.ax_hip_pos[2].cla()
     logViewer.ax_hip_pos[2].grid()
 
-def clear_body_orientation_data(logViewer):
+def clear_body_orientation_data(logViewer:LogViewer):
     ''' Clear body orientation data but keeping the windows and subfigures'''
 
     # Removing roll
@@ -423,34 +423,34 @@ def clear_body_orientation_data(logViewer):
     logViewer.ax_hip_rot[2].cla()
     logViewer.ax_hip_rot[2].grid()
 
-def clear_myoButtons_data(logViewer):
+def clear_myoButtons_data(logViewer:LogViewer):
     logViewer.axesbuttonActivation[0,0].cla()
     logViewer.axesbuttonActivation[0,1].cla()
     logViewer.axesbuttonActivation[1,0].cla()
     logViewer.axesbuttonActivation[1,1].cla()
 
-def clear_cccButton_data(logViewer):
+def clear_cccButton_data(logViewer:LogViewer):
     logViewer.axeCCCActivation.cla()
 
-def clear_shoulder_elbow_compensation(logViewer):
+def clear_shoulder_elbow_compensation(logViewer:LogViewer):
     logViewer.ax_shoulderElbowComp[0].cla()
     logViewer.ax_shoulderElbowComp[0].grid()
 
     logViewer.ax_shoulderElbowComp[1].cla()
     logViewer.ax_shoulderElbowComp[1].grid()
 
-def clear_torso_compensations(logViewer):
+def clear_torso_compensations(logViewer:LogViewer):
     logViewer.ax_torsoComp.cla()
     logViewer.ax_torsoComp.grid()
 
-def clear_amplitude_prothesis(logViewer):
+def clear_amplitude_prothesis(logViewer:LogViewer):
     logViewer.ax_amplitude_prothesis[0].cla()
     logViewer.ax_amplitude_prothesis[0].grid()
 
     logViewer.ax_amplitude_prothesis[1].cla
     logViewer.ax_amplitude_prothesis[1].grid()
 
-def clear_amplitude_endEffector(logViewer):
+def clear_amplitude_endEffector(logViewer:LogViewer):
     logViewer.ax_amplitude_endEffector[0].cla()
     logViewer.ax_amplitude_endEffector[0].grid()
 
@@ -460,7 +460,7 @@ def clear_amplitude_endEffector(logViewer):
     logViewer.ax_amplitude_endEffector[2].cla()
     logViewer.ax_amplitude_endEffector[2].grid()
 
-def clear_amplitude_chest(logViewer):
+def clear_amplitude_chest(logViewer:LogViewer):
     logViewer.ax_amplitude_chest[0].cla()
     logViewer.ax_amplitude_chest[0].grid()
 
@@ -470,7 +470,7 @@ def clear_amplitude_chest(logViewer):
     logViewer.ax_amplitude_chest[2].cla()
     logViewer.ax_amplitude_chest[2].grid()
 
-def clear_amplitude_shoulder(logViewer):
+def clear_amplitude_shoulder(logViewer:LogViewer):
 
     logViewer.ax_amplitude_shoulder[0].cla()
     logViewer.ax_amplitude_shoulder[0].grid()
@@ -481,7 +481,7 @@ def clear_amplitude_shoulder(logViewer):
     logViewer.ax_amplitude_shoulder[2].cla()
     logViewer.ax_amplitude_shoulder[2].grid()
 
-def clear_amplitude_elbow(logViewer):
+def clear_amplitude_elbow(logViewer:LogViewer):
     logViewer.ax_amplitude_elbow[0].cla()
     logViewer.ax_amplitude_elbow[0].grid()
 
@@ -491,7 +491,7 @@ def clear_amplitude_elbow(logViewer):
     logViewer.ax_amplitude_elbow[2].cla()
     logViewer.ax_amplitude_elbow[2].grid()
 
-def clear_endEffector_velocity(logViewer):
+def clear_endEffector_velocity(logViewer:LogViewer):
     logViewer.ax_endEffector_velocity[0].cla()
     logViewer.ax_endEffector_velocity[0].grid()
 
