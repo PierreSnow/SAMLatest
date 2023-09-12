@@ -29,6 +29,7 @@ clear_button_color = "#AAAAAA"
 compensations_button_color = "#D0C5D3"
 ccc_button_color = "#C4ACAB"
 myo_button_color = "#98AEA2"
+amplitude_button_color = "#E2D68D"
 
 # ========= Layouts ===========
 
@@ -144,6 +145,26 @@ layoutStats = [
     ],
 ]
 
+layoutAmplitudes = [
+
+    [sg.Text("Amplitudes data", justification='center', font = font_subtitle)],
+
+    [sg.Button("End effector", enable_events = True, key = "-endEffectorAmplitude-", button_color = amplitude_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearEndEffectorAmplitude-")],
+
+    [sg.Button("Prothesis (encoder)", enable_events = True, key = "-prothesisAmplitude-", button_color = amplitude_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearProthesisAmplitude-")],
+
+    [sg.Button("Chest", enable_events = True, key = "-chestAmplitude-", button_color = amplitude_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearChestAmplitude-")],
+
+    [sg.Button("Shoulder", enable_events = True, key = "-shoulderAmplitude-", button_color = amplitude_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearShoulderAmplitude-")],
+
+    [sg.Button("Elbow", enable_events = True, key = "-elbowAmplitude-", button_color = amplitude_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearElbowAmplitude-")],
+]
+
 logs_list_column = [
     [
         sg.Text("Patient file :", font = font_title)],
@@ -166,7 +187,7 @@ plot_selector_column = [
     [sg.Text("Available plots", justification='center', font= font_title)],
     [sg.Column(layoutNONE, visible=True, key = "-layoutNONE-")],
     [sg.Column(layoutCCC, visible=False, key = "-layoutCCC-"), sg.Column(layoutMYO, visible=False, key = "-layoutMYO-")],
-
+    [sg.Column(layoutAmplitudes, visible = True)],
     [sg.Button("Close all", border_width=10, enable_events=True, font = font_buttons, key="-CLOSING ALL-")],
     ]
 
@@ -207,6 +228,7 @@ while True:
             log_list = []
 
         logsNames = [log for log in log_list if os.path.isfile(os.path.join(folder,log))]
+        patient_number = folder.split('_')[-1]
         patient = Patient(logsNames,folder)
         durations = GUI_functions.update_durations_values(patient,durations)
 
@@ -309,6 +331,26 @@ while True:
         GUI_functions.show_durations_data(durations,logViewer)
         logViewer.durationsFigure.show()
 
+    elif event == "-prothesisAmplitude-":
+        GUI_functions.add_amplitude_prothesis(patient,logViewer)
+        logViewer.amplitudeProthesisFigure.show()
+
+    elif event == "-endEffectorAmplitude-":
+        GUI_functions.add_amplitude_endEffector(patient,logViewer)
+        logViewer.amplitudeEndEffectorFigure.show()
+
+    elif event == "-chestAmplitude-":
+        GUI_functions.add_amplitude_chest(patient,logViewer)
+        logViewer.amplitudeChestFigure.show()
+
+    elif event == "-shoulderAmplitude-":
+        GUI_functions.add_amplitude_shoulder(patient,logViewer)
+        logViewer.amplitudeShoulderFigure.show()
+
+    elif event == "-elbowAmplitude-":
+        GUI_functions.add_amplitude_elbow(patient,logViewer)
+        logViewer.amplitudeElbowFigure.show()
+
 # ====== EVENTS TO REMOVE DATA =======
 
     elif event == "-clearBodyPosition-":
@@ -346,6 +388,26 @@ while True:
     elif event == "-clearTorsoComp-":
         GUI_functions.clear_torso_compensations(logViewer)
         logViewer.torsoCompFigure.show()
+
+    elif event == "-clearProthesisAmplitude-":
+        GUI_functions.clear_amplitude_prothesis(patient,logViewer)
+        logViewer.amplitudeProthesisFigure.show()
+
+    elif event == "-clearEndEffectorAmplitude-":
+        GUI_functions.clear_amplitude_endEffector(patient,logViewer)
+        logViewer.amplitudeEndEffectorFigure.show()
+
+    elif event == "-clearChestAmplitude-":
+        GUI_functions.clear_amplitude_chest(patient,logViewer)
+        logViewer.amplitudeChestFigure.show()
+
+    elif event == "-clearShoulderAmplitude-":
+        GUI_functions.clear_amplitude_shoulder(patient,logViewer)
+        logViewer.amplitudeShoulderFigure.show()
+
+    elif event == "-clearElbowAmplitude-":
+        GUI_functions.clear_amplitude_elbow(patient,logViewer)
+        logViewer.amplitudeElbowFigure.show()
 
 
 window.close()

@@ -23,6 +23,7 @@ class Patient:
             # Call methods
             self.countTrials()
             self.computeDurations()
+            self.computeAmplitudes()
 
     def countTrials(self):
 

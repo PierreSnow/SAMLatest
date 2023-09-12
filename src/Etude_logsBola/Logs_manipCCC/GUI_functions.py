@@ -205,6 +205,87 @@ def show_durations_data(durations,logViewer):
     logViewer.ax_durations.plot(durations["myo"], label = "MYO")
     logViewer.ax_durations.legend()
 
+def add_amplitude_prothesis(patient,logViewer):
+
+    logViewer.ax_amplitude_prothesis[0].plot(patient.amplitude_prothesis_ccc[:,0], label = "CCC" )
+    logViewer.ax_amplitude_prothesis[0].plot(patient.amplitude_prothesis_myo[:,0], label = "MYO")
+    logViewer.ax_amplitude_prothesis[0].plot(patient.amplitude_prothesis_none[:,0], label = "NONE")
+    logViewer.ax_amplitude_prothesis[0].legend()
+
+    logViewer.ax_amplitude_prothesis[1].plot(patient.amplitude_prothesis_ccc[:,1], label = "CCC" )
+    logViewer.ax_amplitude_prothesis[1].plot(patient.amplitude_prothesis_myo[:,1], label = "MYO")
+    logViewer.ax_amplitude_prothesis[1].plot(patient.amplitude_prothesis_none[:,1], label = "NONE")
+    logViewer.ax_amplitude_prothesis[1].legend()
+
+def add_amplitude_endEffector(patient,logViewer):
+
+    logViewer.ax_amplitude_endEffector[0].plot(patient.amplitude_endEffector_ccc[:,0], label = "CCC")
+    logViewer.ax_amplitude_endEffector[0].plot(patient.amplitude_endEffector_myo[:,0], label = "MYO")
+    logViewer.ax_amplitude_endEffector[0].plot(patient.amplitude_endEffector_none[:,0], label = "NONE")
+    logViewer.ax_amplitude_endEffector[0].legend()
+
+    logViewer.ax_amplitude_endEffector[1].plot(patient.amplitude_endEffector_ccc[:,1], label = "CCC")
+    logViewer.ax_amplitude_endEffector[1].plot(patient.amplitude_endEffector_myo[:,1], label = "MYO")
+    logViewer.ax_amplitude_endEffector[1].plot(patient.amplitude_endEffector_none[:,1], label = "NONE")
+    logViewer.ax_amplitude_endEffector[1].legend()
+
+    logViewer.ax_amplitude_endEffector[2].plot(patient.amplitude_endEffector_ccc[:,2], label = "CCC")
+    logViewer.ax_amplitude_endEffector[2].plot(patient.amplitude_endEffector_myo[:,2], label = "MYO")
+    logViewer.ax_amplitude_endEffector[2].plot(patient.amplitude_endEffector_none[:,2], label = "NONE")
+    logViewer.ax_amplitude_endEffector[2].legend()
+
+def add_amplitude_chest(patient,logViewer):
+
+    logViewer.ax_amplitude_chest[0].plot(patient.amplitude_chest_ccc[:,0], label = "CCC")
+    logViewer.ax_amplitude_chest[0].plot(patient.amplitude_chest_myo[:,0], label = "MYO")
+    logViewer.ax_amplitude_chest[0].plot(patient.amplitude_chest_none[:,0], label = "NONE")
+    logViewer.ax_amplitude_chest[0].legend()
+
+    logViewer.ax_amplitude_chest[1].plot(patient.amplitude_chest_ccc[:,1], label = "CCC")
+    logViewer.ax_amplitude_chest[1].plot(patient.amplitude_chest_myo[:,1], label = "MYO")
+    logViewer.ax_amplitude_chest[1].plot(patient.amplitude_chest_none[:,1], label = "NONE")
+    logViewer.ax_amplitude_chest[1].legend()
+
+    logViewer.ax_amplitude_chest[2].plot(patient.amplitude_chest_ccc[:,2], label = "CCC")
+    logViewer.ax_amplitude_chest[2].plot(patient.amplitude_chest_myo[:,2], label = "MYO")
+    logViewer.ax_amplitude_chest[2].plot(patient.amplitude_chest_none[:,2], label = "NONE")
+    logViewer.ax_amplitude_chest[2].legend()
+
+def add_amplitude_shoulder(patient,logViewer):
+
+    logViewer.ax_amplitude_shoulder[0].plot(patient.amplitude_shoulder_ccc[:,0], label = "CCC")
+    logViewer.ax_amplitude_shoulder[0].plot(patient.amplitude_shoulder_myo[:,0], label = "MYO")
+    logViewer.ax_amplitude_shoulder[0].plot(patient.amplitude_shoulder_none[:,0], label = "NONE")
+    logViewer.ax_amplitude_shoulder[0].legend()
+
+    logViewer.ax_amplitude_shoulder[1].plot(patient.amplitude_shoulder_ccc[:,1], label = "CCC")
+    logViewer.ax_amplitude_shoulder[1].plot(patient.amplitude_shoulder_myo[:,1], label = "MYO")
+    logViewer.ax_amplitude_shoulder[1].plot(patient.amplitude_shoulder_none[:,1], label = "NONE")
+    logViewer.ax_amplitude_shoulder[1].legend()
+
+    logViewer.ax_amplitude_shoulder[2].plot(patient.amplitude_shoulder_ccc[:,2], label = "CCC")
+    logViewer.ax_amplitude_shoulder[2].plot(patient.amplitude_shoulder_myo[:,2], label = "MYO")
+    logViewer.ax_amplitude_shoulder[2].plot(patient.amplitude_shoulder_none[:,2], label = "NONE")
+    logViewer.ax_amplitude_shoulder[2].legend()
+
+def add_amplitude_elbow(patient,logViewer):
+
+    logViewer.ax_amplitude_elbow[0].plot(patient.amplitude_elbow_ccc[:,0], label = "CCC")
+    logViewer.ax_amplitude_elbow[0].plot(patient.amplitude_elbow_myo[:,0], label = "MYO")
+    logViewer.ax_amplitude_elbow[0].plot(patient.amplitude_elbow_none[:,0], label = "NONE")
+    logViewer.ax_amplitude_elbow[0].legend()
+
+    logViewer.ax_amplitude_elbow[1].plot(patient.amplitude_elbow_ccc[:,1], label = "CCC")
+    logViewer.ax_amplitude_elbow[1].plot(patient.amplitude_elbow_myo[:,1], label = "MYO")
+    logViewer.ax_amplitude_elbow[1].plot(patient.amplitude_elbow_none[:,1], label = "NONE")
+    logViewer.ax_amplitude_elbow[1].legend()
+
+    logViewer.ax_amplitude_elbow[2].plot(patient.amplitude_elbow_ccc[:,2], label = "CCC")
+    logViewer.ax_amplitude_elbow[2].plot(patient.amplitude_elbow_myo[:,2], label = "MYO")
+    logViewer.ax_amplitude_elbow[2].plot(patient.amplitude_elbow_none[:,2], label = "NONE")
+    logViewer.ax_amplitude_elbow[2].legend()
+
+
 # ====== Clearing functions ============
 def clear_prothesis_encoder_data(logViewer):
 
@@ -348,3 +429,51 @@ def clear_shoulder_elbow_compensation(logViewer):
 def clear_torso_compensations(logViewer):
     logViewer.ax_torsoComp.plot.cla()
     logViewer.ax_torsoComp.grid()
+
+def clear_amplitude_prothesis(logViewer):
+    logViewer.ax_amplitude_prothesis[0].plot.cla()
+    logViewer.ax_amplitude_prothesis[0].grid()
+
+    logViewer.ax_amplitude_prothesis[1].plot.cla
+    logViewer.ax_amplitude_prothesis[1].grid()
+
+def clear_amplitude_endEffector(logViewer):
+    logViewer.ax_amplitude_endEffector[0].plot.cla()
+    logViewer.ax_amplitude_endEffector[0].grid()
+
+    logViewer.ax_amplitude_endEffector[1].plot.cla()
+    logViewer.ax_amplitude_endEffector[1].grid()
+
+    logViewer.ax_amplitude_endEffector[2].plot.cla()
+    logViewer.ax_amplitude_endEffector[2].grid()
+
+def clear_amplitude_chest(logViewer):
+    logViewer.ax_amplitude_chest[0].plot.cla()
+    logViewer.ax_amplitude_chest[0].grid()
+
+    logViewer.ax_amplitude_chest[1].plot.cla()
+    logViewer.ax_amplitude_chest[1].grid()
+
+    logViewer.ax_amplitude_chest[2].plot.cla()
+    logViewer.ax_amplitude_chest[2].grid()
+
+def clear_amplitude_shoulder(logViewer):
+
+    logViewer.ax_amplitude_shoulder[0].plot.cla()
+    logViewer.ax_amplitude_shoulder[0].grid()
+
+    logViewer.ax_amplitude_shoulder[1].plot.cla()
+    logViewer.ax_amplitude_shoulder[1].grid()
+
+    logViewer.ax_amplitude_shoulder[2].plot.cla()
+    logViewer.ax_amplitude_shoulder[2].grid()
+
+def clear_amplitude_elbow(logViewer):
+    logViewer.ax_amplitude_elbow[0].plot.cla()
+    logViewer.ax_amplitude_elbow[0].grid()
+
+    logViewer.ax_amplitude_elbow[1].plot.cla()
+    logViewer.ax_amplitude_elbow[1].grid()
+
+    logViewer.ax_amplitude_elbow[2].plot.cla()
+    logViewer.ax_amplitude_elbow[2].grid()
