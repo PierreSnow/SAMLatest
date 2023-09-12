@@ -54,6 +54,9 @@ layoutNONE = [
     sg.Button("Chest IMU", enable_events=True, key = "-chestImu-", font = font_buttons, border_width=2 , button_color = standard_button_color),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color,  enable_events = True, key = "-clearChestIMU-") ],
 
+    [sg.Button("End effector velocity", enable_events=True, key = "-endEffectorVelocity-", font = font_buttons, border_width=2 , button_color = standard_button_color),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color,  enable_events = True, key = "-clearEndEffectorVelocity-")],
+
     # ======= Compensation plots part=======
     [sg.Text("__________", justification='center')],
     [sg.Text("Compensation plots", justification='center', font = font_subtitle)],
@@ -353,6 +356,10 @@ while True:
         GUI_functions.add_amplitude_elbow(patient,logViewer)
         logViewer.amplitudeElbowFigure.show()
 
+    elif event == "-endEffectorVelocity-":
+        GUI_functions.add_endEffector_velocity(currentLog,logViewer)
+        logViewer.endEffectorVelocityFigure.show()
+
 # ====== EVENTS TO REMOVE DATA =======
 
     elif event == "-clearBodyPosition-":
@@ -410,6 +417,10 @@ while True:
     elif event == "-clearElbowAmplitude-":
         GUI_functions.clear_amplitude_elbow(patient,logViewer)
         logViewer.amplitudeElbowFigure.show()
+
+    elif event == "-clearEndEffectorVelocity-":
+        GUI_functions.clear_endEffector_velocity(logViewer)
+        logViewer.endEffectorVelocityFigure.show()
 
 
 window.close()

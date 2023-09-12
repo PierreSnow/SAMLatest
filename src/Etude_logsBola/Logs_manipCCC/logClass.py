@@ -285,6 +285,9 @@ class LogViewer:
         self.amplitudeElbowFigure = plt.figure()
         self.amplitudeElbowFigure.canvas.manager.set_window_title("Amplitudes of movement of elbow")
 
+        self.endEffectorVelocityFigure = plt.figure()
+        self.endEffectorVelocityFigure.canvas.manager.set_window_title("End effector velocity")
+
         ## Creating subfigures
         self.subFiguresAngularPositions = self.angularDataFigure.subfigures(1,2)
         self.subFiguresOptitrackPositionData = self.optitrackPositionDataFigure.subfigures(1,nb_rigidBodies)
@@ -317,11 +320,15 @@ class LogViewer:
         # For durations
         self.ax_durations = self.durationsFigure.subplots(1,1)
 
+        # For amplitudes data
         self.ax_amplitude_prothesis = self.amplitudeProthesisFigure.subplots(1,2)
         self.ax_amplitude_endEffector = self.amplitudeEndEffectorFigure.subplots(1,3)
         self.ax_amplitude_chest = self.amplitudeChestFigure.subplots(1,3)
         self.ax_amplitude_shoulder = self.amplitudeShoulderFigure.subplots(1,3)
         self.ax_amplitude_elbow = self.amplitudeElbowFigure.subplots(1,3)
+
+        #End effector velocity
+        self.ax_endEffector_velocity = self.endEffectorVelocityFigure.subplots(1,3)
 
 
     def formatFigures(self):
@@ -386,6 +393,9 @@ class LogViewer:
         self.amplitudeShoulderFigure.supxlabel('Trials')
         self.amplitudeElbowFigure.set_facecolor('#CCCCCC')
         self.amplitudeElbowFigure.supxlabel('Trials')
+
+        self.endEffectorVelocityFigure.set_facecolor('#CCCCCC')
+        self.endEffectorVelocityFigure.supxlabel('Time (ms)')
 
 
     def setTitles(self):
@@ -540,6 +550,15 @@ class LogViewer:
         self.ax_amplitude_elbow[1].grid()
         self.ax_amplitude_elbow[2].set(ylabel = "Amplitude (m)")
         self.ax_amplitude_elbow[2].grid()
+
+        # For end effector velocity
+        self.ax_endEffector_velocity[0].set(ylabel = "Vx (m/s)")
+        self.ax_endEffector_velocity[0].grid()
+        self.ax_endEffector_velocity[1].set(ylabel = "Vy (m/s)")
+        self.ax_endEffector_velocity[1].grid()
+        self.ax_endEffector_velocity[2].set(ylabel = "Vz (m/s)")
+        self.ax_endEffector_velocity[2].grid()
+
 
 
 class OptitrackData:
