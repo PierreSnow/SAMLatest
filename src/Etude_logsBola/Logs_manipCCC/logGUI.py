@@ -13,7 +13,8 @@ logViewer.setTitles()
 global patient, durations
 patient = Patient()
 durations = {"global":0, "ccc":0, "myo":0, "none": 0}
-duration_num = 0 # variable used for plotting data in the stats layout
+duration_num = 0 # variable used to display infos in the stats layout
+patient_number = 0 # used for som plots
 
 # ====== Designing interface ======
 sg.theme('SystemDefaultForReal')
@@ -63,18 +64,17 @@ layoutNONE = [
     [sg.Button("Torso", enable_events = True, key = "-torsoComp-", font = font_buttons, border_width=2, button_color = compensations_button_color),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color,  enable_events = True, key = "-clearTorsoComp-")],
 
-    [sg.Text("_________________", justification='center')]
 ]
 
 layoutCCC = [
-
+    [sg.Text("_________________", justification='center')],
     [sg.Text("CCC log", justification='center', font = font_subtitle)],
     [sg.Button("CCC activation", enable_events = True, key = "-CCCbutton-", button_color = ccc_button_color, font = font_buttons),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearCCCbutton-")]
 ]
 
 layoutMYO = [
-
+    [sg.Text("_________________", justification='center')],
     [sg.Text("MYO Log", justification='center', font = font_subtitle)],
     [sg.Button("Buttons activations", enable_events= True, key = "-MYObuttons-", button_color = myo_button_color, font = font_buttons),
         sg.Button("Clear", font = font_buttons, button_color="#AAAAAA", enable_events = True, key = "-clearMYObuttons-")]
@@ -82,7 +82,8 @@ layoutMYO = [
 
 layoutStats = [
     [
-        sg.Text("Durations",justification='center', font= font_title), sg.Button("Show evolution", enable_events=True, key="-durationsEvolution-", button_color=standard_button_color, font = font_buttons)
+        sg.Text("Patient",justification='center', font= font_title), sg.Text(patient_number,justification='center', font= font_title, key="-patientNum-"), sg.Text("durations",justification='center', font= font_title)],
+            [sg.Button("Show evolution", enable_events=True, key="-durationsEvolution-", button_color=standard_button_color, font = font_buttons)
     ],
 
     [
@@ -146,7 +147,7 @@ layoutStats = [
 ]
 
 layoutAmplitudes = [
-
+    [sg.Text("__________", justification='center')],
     [sg.Text("Amplitudes data", justification='center', font = font_subtitle)],
 
     [sg.Button("End effector", enable_events = True, key = "-endEffectorAmplitude-", button_color = amplitude_button_color, font = font_buttons),
@@ -186,8 +187,8 @@ plot_selector_column = [
 
     [sg.Text("Available plots", justification='center', font= font_title)],
     [sg.Column(layoutNONE, visible=True, key = "-layoutNONE-")],
-    [sg.Column(layoutCCC, visible=False, key = "-layoutCCC-"), sg.Column(layoutMYO, visible=False, key = "-layoutMYO-")],
     [sg.Column(layoutAmplitudes, visible = True)],
+    [sg.Column(layoutCCC, visible=False, key = "-layoutCCC-"), sg.Column(layoutMYO, visible=False, key = "-layoutMYO-")],
     [sg.Button("Close all", border_width=10, enable_events=True, font = font_buttons, key="-CLOSING ALL-")],
     ]
 
@@ -228,8 +229,8 @@ while True:
             log_list = []
 
         logsNames = [log for log in log_list if os.path.isfile(os.path.join(folder,log))]
-        patient_number = folder.split('_')[-1]
         patient = Patient(logsNames,folder)
+
         durations = GUI_functions.update_durations_values(patient,durations)
 
         ## Updating values of the layouts
@@ -238,6 +239,7 @@ while True:
         window["-LOG LIST-"].update(logsNames)
 
         ## For patient stats
+        window["-patientNum-"].update(patient.number)
         window["-layoutSTATS-"].update(visible = True)
 
         # Global values
@@ -328,7 +330,7 @@ while True:
         logViewer.torsoCompFigure.show()
 
     elif event == "-durationsEvolution-":
-        GUI_functions.show_durations_data(durations,logViewer)
+        GUI_functions.show_durations_data(patient.number,durations,logViewer)
         logViewer.durationsFigure.show()
 
     elif event == "-prothesisAmplitude-":

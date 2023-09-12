@@ -19,6 +19,7 @@ class Patient:
         if logNames != None and location != None:
             self.logNames = logNames
             self.location = location
+            self.number = int(location.split('_')[-1])
 
             # Call methods
             self.countTrials()
