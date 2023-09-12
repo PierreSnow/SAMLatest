@@ -436,55 +436,55 @@ def clear_shoulder_elbow_compensation(logViewer):
     logViewer.ax_shoulderElbowComp[1].grid()
 
 def clear_torso_compensations(logViewer):
-    logViewer.ax_torsoComp.plot.cla()
+    logViewer.ax_torsoComp.cla()
     logViewer.ax_torsoComp.grid()
 
 def clear_amplitude_prothesis(logViewer):
-    logViewer.ax_amplitude_prothesis[0].plot.cla()
+    logViewer.ax_amplitude_prothesis[0].cla()
     logViewer.ax_amplitude_prothesis[0].grid()
 
-    logViewer.ax_amplitude_prothesis[1].plot.cla
+    logViewer.ax_amplitude_prothesis[1].cla
     logViewer.ax_amplitude_prothesis[1].grid()
 
 def clear_amplitude_endEffector(logViewer):
-    logViewer.ax_amplitude_endEffector[0].plot.cla()
+    logViewer.ax_amplitude_endEffector[0].cla()
     logViewer.ax_amplitude_endEffector[0].grid()
 
-    logViewer.ax_amplitude_endEffector[1].plot.cla()
+    logViewer.ax_amplitude_endEffector[1].cla()
     logViewer.ax_amplitude_endEffector[1].grid()
 
-    logViewer.ax_amplitude_endEffector[2].plot.cla()
+    logViewer.ax_amplitude_endEffector[2].cla()
     logViewer.ax_amplitude_endEffector[2].grid()
 
 def clear_amplitude_chest(logViewer):
-    logViewer.ax_amplitude_chest[0].plot.cla()
+    logViewer.ax_amplitude_chest[0].cla()
     logViewer.ax_amplitude_chest[0].grid()
 
-    logViewer.ax_amplitude_chest[1].plot.cla()
+    logViewer.ax_amplitude_chest[1].cla()
     logViewer.ax_amplitude_chest[1].grid()
 
-    logViewer.ax_amplitude_chest[2].plot.cla()
+    logViewer.ax_amplitude_chest[2].cla()
     logViewer.ax_amplitude_chest[2].grid()
 
 def clear_amplitude_shoulder(logViewer):
 
-    logViewer.ax_amplitude_shoulder[0].plot.cla()
+    logViewer.ax_amplitude_shoulder[0].cla()
     logViewer.ax_amplitude_shoulder[0].grid()
 
-    logViewer.ax_amplitude_shoulder[1].plot.cla()
+    logViewer.ax_amplitude_shoulder[1].cla()
     logViewer.ax_amplitude_shoulder[1].grid()
 
-    logViewer.ax_amplitude_shoulder[2].plot.cla()
+    logViewer.ax_amplitude_shoulder[2].cla()
     logViewer.ax_amplitude_shoulder[2].grid()
 
 def clear_amplitude_elbow(logViewer):
-    logViewer.ax_amplitude_elbow[0].plot.cla()
+    logViewer.ax_amplitude_elbow[0].cla()
     logViewer.ax_amplitude_elbow[0].grid()
 
-    logViewer.ax_amplitude_elbow[1].plot.cla()
+    logViewer.ax_amplitude_elbow[1].cla()
     logViewer.ax_amplitude_elbow[1].grid()
 
-    logViewer.ax_amplitude_elbow[2].plot.cla()
+    logViewer.ax_amplitude_elbow[2].cla()
     logViewer.ax_amplitude_elbow[2].grid()
 
 def clear_endEffector_velocity(logViewer):
