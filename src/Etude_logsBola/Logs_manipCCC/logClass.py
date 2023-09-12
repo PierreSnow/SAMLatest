@@ -565,6 +565,7 @@ class OptitrackData:
         # Rotation data are in roll (around X), pitch (around Y) and yaw (around Z) order
 
         self.endEffector_position = endEffectorData[:,0:3]
+        self.endEffector_velocity = self.computeDerivative(log.time, self.endEffector_position)
         endEffector_quaternion = endEffectorData[:,3:7]
 
         self.shoulder_position = shoulderData[:,0:3]
@@ -612,6 +613,22 @@ class OptitrackData:
             dataExtracted[iRB] = dataToAdd
 
         return dataExtracted
+
+    def computeDerivative(self,time, position_array):
+        '''The function takes as input a time vector and a "position" array.
+        It will compute and return the derivative of the position array with respect to the time vector.
+        If the position array is 2d, the derivative will be the derivative of the columns.'''
+
+        nAxis = position_array.shape[1] # the number of columns
+        nSamples = time.shape[0] # The number of rows
+
+        dt = np.diff(time)/1000 # The time are written in milliseconds
+        velocity_array = np.zeros((nSamples-1,nAxis))
+
+        for iAxis in range(nAxis):
+            velocity_array[:,iAxis] = np.diff(position_array[:,iAxis])/dt
+
+        return velocity_array
 
 # ==== Utilitaries ====
 
