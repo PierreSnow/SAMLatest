@@ -1,7 +1,10 @@
-import PySimpleGUI as sg
+import sys
+sys.path.append("SAM/src/Etude_logsBola/utils")
+
 import os.path
+import PySimpleGUI as sg
 import GUI_functions
-from logClass import *
+from LogStudy import *
 
 logViewer = LogViewer()
 logViewer.formatFigures()

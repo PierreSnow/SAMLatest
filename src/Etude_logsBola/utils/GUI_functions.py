@@ -1,4 +1,4 @@
-from logClass import *
+from LogStudy import *
 import numpy as np
 import matplotlib.pyplot
 
