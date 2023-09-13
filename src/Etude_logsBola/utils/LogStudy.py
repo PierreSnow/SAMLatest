@@ -7,6 +7,8 @@ ID_RIGID_BODIES = [0,1,2,3] # Identifiants of rigidBodies. Data are stored in a 
 NAMES_RIGID_BODIES = ["End Effector","Shoulder","Elbow", "Hip"] # Accordingly to the IDs
 INFOS_RIGID_BODIES = dict(zip(ID_RIGID_BODIES, NAMES_RIGID_BODIES))
 LOGTYPES = ["CCC", "MYO", "NONE"]
+DATATYPES = ["PROTHESIS", "END_EFFECTOR", "CHEST", "SHOULDER", "ELBOW"]
+NDIM = {"PROTHESIS":2, "END_EFFECTOR":3, "CHEST":3, "SHOULDER":3, "ELBOW":3}
 COLORS = ["#D6BA73","#8BBF9F","#59344F","#407076","#698996","#E3170A","#2D1E2F","#F7B32B","#BD4089","#32936F","#387D7A"]
 
 class Patient:
@@ -34,14 +36,13 @@ class Patient:
     def computeDurations(self):
         '''Compute the durations of the different trials '''
 
-        # Initialisations
-        # It has the following form : {"CCC": np.zeros(number_of_ccc_trials), "MYO": np.zeros(number_of_myo_trials), etc}
+        # Initialisation
         self.durations = {logtype:[] for logtype in LOGTYPES}
-
 
         for trial in self.logNames:
             log = Log(self.location + "/", trial) # create a Log object
             duration = log.time[-1]/1000 # The last value of time vector correspond to the duration, we divide it by 1000 to convert it into seconds
+
             self.durations[log.type].append(duration)
 
         self.durations["GLOBAL"] = np.concatenate((self.durations["CCC"], self.durations["MYO"], self.durations["NONE"]))
@@ -50,60 +51,26 @@ class Patient:
         '''Compute the amplitudes of many measurements along different trials '''
 
         #============= Initialisations ==============
-        self.amplitude_prothesis_ccc = np.zeros((self.nb_trials["CCC"],2)) #Amplitudes in flexion extension and prono-supination axis
-        self.amplitude_prothesis_myo = np.zeros((self.nb_trials["MYO"],2))
-        self.amplitude_prothesis_none = np.zeros((self.nb_trials["NONE"],2))
+        self.amplitude = {datatype:{} for datatype in DATATYPES}
 
-        self.amplitude_endEffector_ccc = np.zeros((self.nb_trials["CCC"],3)) # Amplitudes in m along x,y, and z axis
-        self.amplitude_endEffector_myo = np.zeros((self.nb_trials["MYO"],3))
-        self.amplitude_endEffector_none = np.zeros((self.nb_trials["NONE"],3))
-
-        self.amplitude_chest_ccc = np.zeros((self.nb_trials["CCC"],3)) # Amplitudes in deg for rotations around x,y, and z axis
-        self.amplitude_chest_myo = np.zeros((self.nb_trials["MYO"],3))
-        self.amplitude_chest_none = np.zeros((self.nb_trials["NONE"],3))
-
-        self.amplitude_shoulder_ccc = np.zeros((self.nb_trials["CCC"],3)) # Amplitudes in meter along x,y and z axis
-        self.amplitude_shoulder_myo = np.zeros((self.nb_trials["MYO"],3))
-        self.amplitude_shoulder_none = np.zeros((self.nb_trials["NONE"],3))
-
-        self.amplitude_elbow_ccc = np.zeros((self.nb_trials["CCC"],3)) # Amplitudes in meter along x,y and z axis
-        self.amplitude_elbow_myo = np.zeros((self.nb_trials["MYO"],3))
-        self.amplitude_elbow_none = np.zeros((self.nb_trials["NONE"],3))
+        # We encapsulate amplitude data into dictionnaries of dictionnaries.
+        # For example, a way through a certain data can look like this : self.amplitude -> PROTHESIS -> CCC -> "datavalue"
+        # The next initialisation create the "datavalue" as np.zeros with good format taking into account the log type and datatype
+        for datatype in DATATYPES:
+            self.amplitude[datatype] = {logtype:np.zeros((self.nb_trials[logtype], NDIM[datatype])) for logtype in LOGTYPES}
 
         # The following counters identify how many CCC or myo or NONE logs have been met
-        ccc_counter = 0
-        myo_counter = 0
-        none_counter = 0
+        counter = {logtype:0 for logtype in LOGTYPES}
 
         for trial in self.logNames:
             log = Log(self.location + "/", trial) # create a Log object
 
-            if log.type == "CCC":
-                self.amplitude_prothesis_ccc[ccc_counter] = self.compute_amplitude_prothesis(log)
-                self.amplitude_endEffector_ccc[ccc_counter] = self.compute_amplitude_endEffector(log)
-                self.amplitude_chest_ccc[ccc_counter] = self.compute_amplitude_chest(log)
-                self.amplitude_shoulder_ccc[ccc_counter] = self.compute_amplitude_shoulder(log)
-                self.amplitude_elbow_ccc[ccc_counter] = self.compute_amplitude_elbow(log)
-                ccc_counter +=1
-
-            elif log.type == "MYO":
-                self.amplitude_prothesis_myo[myo_counter] = self.compute_amplitude_prothesis(log)
-                self.amplitude_endEffector_myo[myo_counter] = self.compute_amplitude_endEffector(log)
-                self.amplitude_chest_myo[myo_counter] = self.compute_amplitude_chest(log)
-                self.amplitude_shoulder_myo[myo_counter] = self.compute_amplitude_shoulder(log)
-                self.amplitude_elbow_myo[myo_counter] = self.compute_amplitude_elbow(log)
-                myo_counter +=1
-
-            elif log.type == "NONE":
-                self.amplitude_prothesis_none[none_counter] = self.compute_amplitude_prothesis(log)
-                self.amplitude_endEffector_none[none_counter] = self.compute_amplitude_endEffector(log)
-                self.amplitude_chest_none[none_counter] = self.compute_amplitude_chest(log)
-                self.amplitude_shoulder_none[none_counter] = self.compute_amplitude_shoulder(log)
-                self.amplitude_elbow_none[none_counter] = self.compute_amplitude_elbow(log)
-                none_counter +=1
-
-            else:
-                print("Problem with log name") #TODO: temporaire
+            self.amplitude["PROTHESIS"][log.type][counter[log.type]] = self.compute_amplitude_prothesis(log)
+            self.amplitude["END_EFFECTOR"][log.type][counter[log.type]] = self.compute_amplitude_endEffector(log)
+            self.amplitude["CHEST"][log.type][counter[log.type]] = self.compute_amplitude_chest(log)
+            self.amplitude["SHOULDER"][log.type][counter[log.type]] = self.compute_amplitude_shoulder(log)
+            self.amplitude["ELBOW"][log.type][counter[log.type]] = self.compute_amplitude_elbow(log)
+            counter[log.type]+=1
 
     def compute_amplitude_prothesis(self, log):
         amp_flexExt = max(log.flexExt_position) - min(log.flexExt_position)
