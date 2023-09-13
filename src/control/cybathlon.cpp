@@ -35,19 +35,13 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
 
 Cybathlon::~Cybathlon()
 {
-    robot_->joints.elbow_flexion->forward(0);
-    robot_->joints.wrist_pronation->forward(0);
-    if (robot_->joints.wrist_flexion) {
-        robot_->joints.wrist_flexion->forward(0);
-    }
     stop_and_join();
 }
 
 void Cybathlon::cleanup()
 {
-    robot_->joints.wrist_pronation->forward(0);
-    //robot_->joints.wrist_pronation->set_velocity_safe(0);
     robot_->joints.elbow_flexion->forward(0);
+    robot_->joints.wrist_pronation->forward(0);
     if (robot_->joints.wrist_flexion) {
         robot_->joints.wrist_flexion->forward(0);
     }
@@ -64,15 +58,11 @@ bool Cybathlon::setup()
     }
     if (!robot_->joints.elbow_flexion->is_calibrated())
         robot_->joints.elbow_flexion->calibrate();
-    //robot_->joints.wrist_pronation->set_encoder_position(0);
-    //robot_->joints.wrist_pronation->set_calibrated(true);
-    if (!robot_->joints.wrist_pronation->is_calibrated()) {
+    /*if (!robot_->joints.wrist_pronation->is_calibrated()) {
         robot_->joints.wrist_pronation->calibrate();
-    }
-    if (robot_->joints.wrist_flexion) {
-        if (!robot_->joints.wrist_flexion->is_calibrated()) {
-            robot_->joints.wrist_flexion->calibrate();
-        }
+    }*/
+    if (robot_->joints.wrist_flexion && !robot_->joints.wrist_flexion->is_calibrated()) {
+        robot_->joints.wrist_flexion->calibrate();
     }
 
     changeGripPattern(c_gripGlobalSet[0]);
@@ -144,7 +134,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
 
     // ACTUATORS
     // Hand control: EMG0 (biceps) and EMG1 (triceps)
-    int16_t wristButtonsValue = robot_->sensors.adc1->readADC_SingleEnded(0);
+    int16_t wristButtonsValue = robot_->sensors.adc0->readADC_SingleEnded(0);
     processHandMotion(emgValues_[0], emgValues_[1], wristButtonsValue);
 
     // Elbow control: EMG2 and EMG4
@@ -477,7 +467,7 @@ void Cybathlon::initIMU()
     robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
 }
 
-void Cybathlon::readAllADC() // Optimized function to read all 6 electrodes
+void Cybathlon::readAllADC() // Optimized function to read all 8 electrodes
 {
     /* Channel allocation
        E0 = A0C2
@@ -486,28 +476,33 @@ void Cybathlon::readAllADC() // Optimized function to read all 6 electrodes
        E3 = A2C0
        E4 = A3C2
        E5 = A3C0
-       A1C0 handles the button cluster on the left side of the wrist assembly */
+       E6 = A1C2
+       E7 = A1C0
+       A0C0 handles the button cluster on the left side of the wrist assembly */
+
     // Set configuration bits
-    uint16_t config_global = ADS1015_REG_CONFIG_CQUE_NONE | // Disable the comparator (default val)
-        ADS1015_REG_CONFIG_CLAT_NONLAT | // Non-latching (default val)
-        ADS1015_REG_CONFIG_CPOL_ACTVLOW | // Alert/Rdy active low   (default val)
-        ADS1015_REG_CONFIG_CMODE_TRAD | // Traditional comparator (default val)
-        ADS1015_REG_CONFIG_DR_3300SPS | // 3300 samples per second (ie 860sps pour un ADS1115)
-        ADS1015_REG_CONFIG_MODE_SINGLE | // Single-shot mode (default)
-        robot_->sensors.adc0->getGain() | //Set PGA/voltage range
-        ADS1015_REG_CONFIG_OS_SINGLE; // Set 'start single-conversion' bit
+    const uint16_t config_global = ADS1015_REG_CONFIG_CQUE_NONE |     // Disable comparator (default)
+                                   ADS1015_REG_CONFIG_CLAT_NONLAT |   // Non-latching (default)
+                                   ADS1015_REG_CONFIG_CPOL_ACTVLOW |  // Alert/Rdy active low (default)
+                                   ADS1015_REG_CONFIG_CMODE_TRAD |    // Traditional comparator (default)
+                                   ADS1015_REG_CONFIG_DR_3300SPS |    // 3300 samples per second (ie 860sps for ADS1115)
+                                   ADS1015_REG_CONFIG_MODE_SINGLE |   // Single-shot mode (default)
+                                   robot_->sensors.adc0->getGain() |  // Set PGA/voltage range
+                                   ADS1015_REG_CONFIG_OS_SINGLE;      // Set 'start single-conversion' bit
 
-    uint16_t config_c0 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_0; //for channel 0
-    //uint16_t config_c1 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_1; //for channel 1
-    uint16_t config_c2 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_2; //for channel 2
-    uint16_t config_c3 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_3; //for channel 3
+    const uint16_t config_c0 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_0; // Channel 0
+    //const uint16_t config_c1 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_1; // Channel 1
+    const uint16_t config_c2 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_2; // Channel 2
+    const uint16_t config_c3 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_3; // Channel 3
 
-    //Write config register to the ADC
+    // FIRST SALVO
+    // Write config register to ADC
     robot_->sensors.adc0->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
+    robot_->sensors.adc1->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
     robot_->sensors.adc2->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
     robot_->sensors.adc3->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
 
-    // Wait for the conversion to complete
+    // Wait for conversion to complete
     while (!(robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONFIG) >> 15))
         ;
 
@@ -515,21 +510,23 @@ void Cybathlon::readAllADC() // Optimized function to read all 6 electrodes
     emgValues_[0] = robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONVERT);
     emgValues_[2] = robot_->sensors.adc2->readRegister(ADS1015_REG_POINTER_CONVERT);
     emgValues_[4] = robot_->sensors.adc3->readRegister(ADS1015_REG_POINTER_CONVERT);
+    emgValues_[6] = robot_->sensors.adc1->readRegister(ADS1015_REG_POINTER_CONVERT);
 
-    //Write config register to the ADC
+    // SECOND SALVO
     robot_->sensors.adc0->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c3);
+    robot_->sensors.adc1->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c0);
     robot_->sensors.adc2->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c0);
     robot_->sensors.adc3->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c0);
 
-    // Wait for the conversion to complete
     while (!(robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONFIG) >> 15))
         ;
 
-    // Read the conversion results
     emgValues_[1] = robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONVERT);
     emgValues_[3] = robot_->sensors.adc2->readRegister(ADS1015_REG_POINTER_CONVERT);
     emgValues_[5] = robot_->sensors.adc3->readRegister(ADS1015_REG_POINTER_CONVERT);
+    emgValues_[7] = robot_->sensors.adc1->readRegister(ADS1015_REG_POINTER_CONVERT);
 
+    // Apply upper threshold to raw values
     for (int i = 0; i < c_nElectrodes; i++) {
         if (emgValues_[i] > 60000) {
             emgValues_[i] = 0;
