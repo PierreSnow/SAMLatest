@@ -6,15 +6,14 @@ import math
 ID_RIGID_BODIES = [0,1,2,3] # Identifiants of rigidBodies. Data are stored in a log file, in the same order
 NAMES_RIGID_BODIES = ["End Effector","Shoulder","Elbow", "Hip"] # Accordingly to the IDs
 INFOS_RIGID_BODIES = dict(zip(ID_RIGID_BODIES, NAMES_RIGID_BODIES))
+LOGTYPES = ["CCC", "MYO", "NONE"]
 COLORS = ["#D6BA73","#8BBF9F","#59344F","#407076","#698996","#E3170A","#2D1E2F","#F7B32B","#BD4089","#32936F","#387D7A"]
 
 class Patient:
     def __init__(self,logNames=None,location=None) -> None:
         'The class is initialized with a list of all of the logs names'
 
-        self.nb_ccc_trials = 0
-        self.nb_myo_trials = 0
-        self.nb_none_trials = 0
+        self.nb_trials = {logtype: 0 for logtype in LOGTYPES}
 
         if logNames != None and location != None:
             self.logNames = logNames
@@ -30,80 +29,46 @@ class Patient:
 
         for log in self.logNames:
             logType = log.split('_')[0]
-
-            if logType == "CCC":
-                self.nb_ccc_trials +=1
-
-            elif logType == "MYO":
-                self.nb_myo_trials +=1
-
-            elif logType == "NONE":
-                self.nb_none_trials +=1
-
-            else :
-                print("Problem with log name") #TODO: temporaire
+            self.nb_trials[logType]+=1
 
     def computeDurations(self):
         '''Compute the durations of the different trials '''
 
         # Initialisations
-        self.ccc_durations = np.zeros(self.nb_ccc_trials)
-        self.myo_durations = np.zeros(self.nb_myo_trials)
-        self.none_durations = np.zeros(self.nb_none_trials)
+        # It has the following form : {"CCC": np.zeros(number_of_ccc_trials), "MYO": np.zeros(number_of_myo_trials), etc}
+        self.durations = {logtype:[] for logtype in LOGTYPES}
 
-        # The following counters identify how many CCC or myo or NONE logs have been met
-        ccc_counter = 0
-        myo_counter = 0
-        none_counter = 0
 
         for trial in self.logNames:
             log = Log(self.location + "/", trial) # create a Log object
+            duration = log.time[-1]/1000 # The last value of time vector correspond to the duration, we divide it by 1000 to convert it into seconds
+            self.durations[log.type].append(duration)
 
-            if log.type == "CCC":
-                self.ccc_durations[ccc_counter] = log.time[-1]/1000 # To convert it in seconds
-                ccc_counter +=1
-
-            elif log.type == "MYO":
-                self.myo_durations[myo_counter] = log.time[-1]/1000 # To convert it in seconds
-                myo_counter +=1
-
-            elif log.type == "NONE":
-                self.none_durations[none_counter] = log.time[-1]/1000 # To convert it in seconds
-                none_counter +=1
-
-            else:
-                print("Problem with log name") #TODO: temporaire
-
-        # Compute means but only if the data allow it
-        if self.nb_ccc_trials > 0 : self.mean_duration_ccc = np.mean(self.ccc_durations)
-        if self.nb_myo_trials > 0 : self.mean_duration_myo = np.mean(self.myo_durations)
-        if self.nb_none_trials > 0 : self.mean_duration_none = np.mean(self.none_durations)
-
-        self.durations = np.concatenate((self.ccc_durations, self.myo_durations, self.none_durations))
+        self.durations["GLOBAL"] = np.concatenate((self.durations["CCC"], self.durations["MYO"], self.durations["NONE"]))
 
     def computeAmplitudes(self):
         '''Compute the amplitudes of many measurements along different trials '''
 
         #============= Initialisations ==============
-        self.amplitude_prothesis_ccc = np.zeros((self.nb_ccc_trials,2)) #Amplitudes in flexion extension and prono-supination axis
-        self.amplitude_prothesis_myo = np.zeros((self.nb_myo_trials,2))
-        self.amplitude_prothesis_none = np.zeros((self.nb_none_trials,2))
+        self.amplitude_prothesis_ccc = np.zeros((self.nb_trials["CCC"],2)) #Amplitudes in flexion extension and prono-supination axis
+        self.amplitude_prothesis_myo = np.zeros((self.nb_trials["MYO"],2))
+        self.amplitude_prothesis_none = np.zeros((self.nb_trials["NONE"],2))
 
-        self.amplitude_endEffector_ccc = np.zeros((self.nb_ccc_trials,3)) # Amplitudes in m along x,y, and z axis
-        self.amplitude_endEffector_myo = np.zeros((self.nb_myo_trials,3))
-        self.amplitude_endEffector_none = np.zeros((self.nb_none_trials,3))
+        self.amplitude_endEffector_ccc = np.zeros((self.nb_trials["CCC"],3)) # Amplitudes in m along x,y, and z axis
+        self.amplitude_endEffector_myo = np.zeros((self.nb_trials["MYO"],3))
+        self.amplitude_endEffector_none = np.zeros((self.nb_trials["NONE"],3))
 
-        self.amplitude_chest_ccc = np.zeros((self.nb_ccc_trials,3)) # Amplitudes in deg for rotations around x,y, and z axis
-        self.amplitude_chest_myo = np.zeros((self.nb_myo_trials,3))
-        self.amplitude_chest_none = np.zeros((self.nb_none_trials,3))
+        self.amplitude_chest_ccc = np.zeros((self.nb_trials["CCC"],3)) # Amplitudes in deg for rotations around x,y, and z axis
+        self.amplitude_chest_myo = np.zeros((self.nb_trials["MYO"],3))
+        self.amplitude_chest_none = np.zeros((self.nb_trials["NONE"],3))
 
-        self.amplitude_shoulder_ccc = np.zeros((self.nb_ccc_trials,3)) # Amplitudes in meter along x,y and z axis
-        self.amplitude_shoulder_myo = np.zeros((self.nb_myo_trials,3))
-        self.amplitude_shoulder_none = np.zeros((self.nb_none_trials,3))
+        self.amplitude_shoulder_ccc = np.zeros((self.nb_trials["CCC"],3)) # Amplitudes in meter along x,y and z axis
+        self.amplitude_shoulder_myo = np.zeros((self.nb_trials["MYO"],3))
+        self.amplitude_shoulder_none = np.zeros((self.nb_trials["NONE"],3))
 
-        self.amplitude_elbow_ccc = np.zeros((self.nb_ccc_trials,3)) # Amplitudes in meter along x,y and z axis
-        self.amplitude_elbow_myo = np.zeros((self.nb_myo_trials,3))
-        self.amplitude_elbow_none = np.zeros((self.nb_none_trials,3))
+        self.amplitude_elbow_ccc = np.zeros((self.nb_trials["CCC"],3)) # Amplitudes in meter along x,y and z axis
+        self.amplitude_elbow_myo = np.zeros((self.nb_trials["MYO"],3))
+        self.amplitude_elbow_none = np.zeros((self.nb_trials["NONE"],3))
 
         # The following counters identify how many CCC or myo or NONE logs have been met
         ccc_counter = 0
@@ -175,16 +140,16 @@ class Patient:
         return [amp_elbow_x, amp_elbow_y, amp_elbow_z]
 
     def get_global_durations(self):
-        return self.durations
+        return self.durations["GLOBAL"]
 
     def get_ccc_durations(self):
-        return self.ccc_durations
+        return self.durations["CCC"]
 
     def get_myo_durations(self):
-        return self.myo_durations
+        return self.durations["MYO"]
 
     def get_none_durations(self):
-        return self.none_durations
+        return self.durations["NONE"]
 
 
 class Log:
@@ -235,7 +200,8 @@ class LogViewer:
 
     def __init__(self) -> None:
         global INFOS_RIGID_BODIES
-        nb_rigidBodies = len(INFOS_RIGID_BODIES.items()); # Number of rigid bodies tracked
+        self.nb_rigidBodies = len(INFOS_RIGID_BODIES.items()); # Number of rigid bodies tracked
+        self.orderToDisplay = [0,1,2,3] # The order optitrack data they will be displayed in figures. The numbers correspond to the IDs.
 
         ## Creating figures
         self.angularDataFigure = plt.figure()
@@ -290,8 +256,8 @@ class LogViewer:
 
         ## Creating subfigures
         self.subFiguresAngularPositions = self.angularDataFigure.subfigures(1,2)
-        self.subFiguresOptitrackPositionData = self.optitrackPositionDataFigure.subfigures(1,nb_rigidBodies)
-        self.subFiguresOptitrackRotationData = self.optitrackRotationDataFigure.subfigures(1,nb_rigidBodies)
+        self.subFiguresOptitrackPositionData = self.optitrackPositionDataFigure.subfigures(1,self.nb_rigidBodies)
+        self.subFiguresOptitrackRotationData = self.optitrackRotationDataFigure.subfigures(1,self.nb_rigidBodies)
         self.subFiguresShoulderElbowComp = self.shoulderElbowCompFigure.subfigures(1,1)
 
         # For amplitude data
@@ -348,36 +314,7 @@ class LogViewer:
 
 
     def formatFigures(self):
-
-        nb_rigidBodies = len(INFOS_RIGID_BODIES.items()) # Number of rigid bodies tracked
-        orderToDisplay = [0,1,2,3] # The order optitrack data they will be displayed in figures. The number correspond to the IDs.
-
-        ## Set titles for subfigures
-        self.subFiguresAngularPositions[0].suptitle('Prono-supination axis')
-        self.subFiguresAngularPositions[1].suptitle('Flexion-Extension axis')
-
-        self.subFiguresAmplitudeProthesis[0].suptitle('Values')
-        self.subFiguresAmplitudeProthesis[1].suptitle('Mean and Standard deviation')
-
-        self.subFiguresAmplitudeEndEffector[0].suptitle('Values')
-        self.subFiguresAmplitudeEndEffector[1].suptitle('Mean and Standard deviation')
-
-        self.subFiguresAmplitudeChest[0].suptitle('Values')
-        self.subFiguresAmplitudeChest[1].suptitle('Mean and Standard deviation')
-
-        self.subFiguresAmplitudeShoulder[0].suptitle('Values')
-        self.subFiguresAmplitudeShoulder[1].suptitle('Mean and Standard deviation')
-
-        self.subFiguresAmplitudeElbow[0].suptitle('Values')
-        self.subFiguresAmplitudeElbow[1].suptitle('Mean and Standard deviation')
-
-        self.ax_shoulderElbowComp[0].set_title('Shoulder height')
-        self.ax_shoulderElbowComp[1].set_title('Elbow height')
-
-        for idRB, iOrder in zip(orderToDisplay, range(nb_rigidBodies)):
-            self.subFiguresOptitrackPositionData[iOrder].suptitle(INFOS_RIGID_BODIES[idRB])
-            self.subFiguresOptitrackRotationData[iOrder].suptitle(INFOS_RIGID_BODIES[idRB])
-
+        '''Set the background color of figures and global labels for figures '''
         ## Set common characteristics for all subfigures
         # Background color
         self.subFiguresAngularPositions[0].set_facecolor('#CCCCCC')
@@ -407,7 +344,7 @@ class LogViewer:
         self.subFiguresAmplitudeElbow[0].supxlabel('Trials')
 
         # Doing the same for Optitrack data in a single loop
-        for idRB in orderToDisplay:
+        for idRB in range(self.nb_rigidBodies):
             self.subFiguresOptitrackPositionData[idRB].set_facecolor('#CCCCCC')
             self.subFiguresOptitrackPositionData[idRB].supxlabel("Time (ms)")
             self.subFiguresOptitrackRotationData[idRB].set_facecolor('#CCCCCC')
@@ -443,6 +380,32 @@ class LogViewer:
 
 
     def setTitles(self):
+
+        ## Set titles for subfigures
+        self.subFiguresAngularPositions[0].suptitle('Prono-supination axis')
+        self.subFiguresAngularPositions[1].suptitle('Flexion-Extension axis')
+
+        self.subFiguresAmplitudeProthesis[0].suptitle('Values')
+        self.subFiguresAmplitudeProthesis[1].suptitle('Mean and Standard deviation')
+
+        self.subFiguresAmplitudeEndEffector[0].suptitle('Values')
+        self.subFiguresAmplitudeEndEffector[1].suptitle('Mean and Standard deviation')
+
+        self.subFiguresAmplitudeChest[0].suptitle('Values')
+        self.subFiguresAmplitudeChest[1].suptitle('Mean and Standard deviation')
+
+        self.subFiguresAmplitudeShoulder[0].suptitle('Values')
+        self.subFiguresAmplitudeShoulder[1].suptitle('Mean and Standard deviation')
+
+        self.subFiguresAmplitudeElbow[0].suptitle('Values')
+        self.subFiguresAmplitudeElbow[1].suptitle('Mean and Standard deviation')
+
+        self.ax_shoulderElbowComp[0].set_title('Shoulder height')
+        self.ax_shoulderElbowComp[1].set_title('Elbow height')
+
+        for idRB, iOrder in zip(self.orderToDisplay, range(self.nb_rigidBodies)):
+            self.subFiguresOptitrackPositionData[iOrder].suptitle(INFOS_RIGID_BODIES[idRB])
+            self.subFiguresOptitrackRotationData[iOrder].suptitle(INFOS_RIGID_BODIES[idRB])
 
         # For arm IMU
         self.ax_armImu[0].set(ylabel = 'Prono Supination (deg)')
@@ -637,7 +600,6 @@ class LogViewer:
         self.ax_endEffector_velocity[2].grid()
         self.ax_endEffector_velocity[3].set(ylabel = "|| V || (m/s)")
         self.ax_endEffector_velocity[3].grid()
-
 
 
 class OptitrackData:
