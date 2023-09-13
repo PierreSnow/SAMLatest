@@ -25,7 +25,7 @@ class Patient:
             # Call methods
             self.countTrials()
             self.computeDurations()
-            self.computeAmplitudes()
+            self.getAmplitudes()
 
     def countTrials(self):
 
@@ -47,7 +47,7 @@ class Patient:
 
         self.durations["GLOBAL"] = np.concatenate((self.durations["CCC"], self.durations["MYO"], self.durations["NONE"]))
 
-    def computeAmplitudes(self):
+    def getAmplitudes(self):
         '''Compute the amplitudes of many measurements along different trials '''
 
         #============= Initialisations ==============
@@ -59,52 +59,52 @@ class Patient:
         for datatype in DATATYPES:
             self.amplitude[datatype] = {logtype:np.zeros((self.nb_trials[logtype], NDIM[datatype])) for logtype in LOGTYPES}
 
-        # The following counters identify how many CCC or myo or NONE logs have been met
+        # The following counters identify how many CCC or MYO or NONE logs have been met so that we can place data in good place
         counter = {logtype:0 for logtype in LOGTYPES}
 
         for trial in self.logNames:
             log = Log(self.location + "/", trial) # create a Log object
-
-            self.amplitude["PROTHESIS"][log.type][counter[log.type]] = self.compute_amplitude_prothesis(log)
-            self.amplitude["END_EFFECTOR"][log.type][counter[log.type]] = self.compute_amplitude_endEffector(log)
-            self.amplitude["CHEST"][log.type][counter[log.type]] = self.compute_amplitude_chest(log)
-            self.amplitude["SHOULDER"][log.type][counter[log.type]] = self.compute_amplitude_shoulder(log)
-            self.amplitude["ELBOW"][log.type][counter[log.type]] = self.compute_amplitude_elbow(log)
+            for datatype in DATATYPES:
+                self.amplitude[datatype][log.type][counter[log.type]] = self.compute_amplitudes(log,datatype)
             counter[log.type]+=1
 
-    def compute_amplitude_prothesis(self, log):
-        amp_flexExt = max(log.flexExt_position) - min(log.flexExt_position)
-        amp_pronoSup = max(log.pronoSup_position) - min(log.pronoSup_position)
+    def compute_amplitudes(self,log,dataType):
+        if dataType == "END_EFFECTOR":
+            amp_endEffector_x = max(log.optitrackData.endEffector_position[:,0]) - min(log.optitrackData.endEffector_position[:,0])
+            amp_endEffector_y = max(log.optitrackData.endEffector_position[:,1]) - min(log.optitrackData.endEffector_position[:,1])
+            amp_endEffector_z = max(log.optitrackData.endEffector_position[:,2]) - min(log.optitrackData.endEffector_position[:,2])
 
-        return [amp_flexExt, amp_pronoSup]
+            return [amp_endEffector_x, amp_endEffector_y, amp_endEffector_z]
 
-    def compute_amplitude_endEffector(self,log):
-        amp_endEffector_x = max(log.optitrackData.endEffector_position[:,0]) - min(log.optitrackData.endEffector_position[:,0])
-        amp_endEffector_y = max(log.optitrackData.endEffector_position[:,1]) - min(log.optitrackData.endEffector_position[:,1])
-        amp_endEffector_z = max(log.optitrackData.endEffector_position[:,2]) - min(log.optitrackData.endEffector_position[:,2])
+        if dataType == "PROTHESIS":
+            amp_flexExt = max(log.flexExt_position) - min(log.flexExt_position)
+            amp_pronoSup = max(log.pronoSup_position) - min(log.pronoSup_position)
 
-        return [amp_endEffector_x, amp_endEffector_y, amp_endEffector_z]
+            return [amp_flexExt, amp_pronoSup]
 
-    def compute_amplitude_chest(self,log):
-        amp_chest_x = max(log.chest_rotation[:,0]) - min(log.chest_rotation[:,0])
-        amp_chest_y = max(log.chest_rotation[:,1]) - min(log.chest_rotation[:,1])
-        amp_chest_z = max(log.chest_rotation[:,2]) - min(log.chest_rotation[:,2])
+        if dataType == "CHEST":
+            amp_chest_x = max(log.chest_rotation[:,0]) - min(log.chest_rotation[:,0])
+            amp_chest_y = max(log.chest_rotation[:,1]) - min(log.chest_rotation[:,1])
+            amp_chest_z = max(log.chest_rotation[:,2]) - min(log.chest_rotation[:,2])
 
-        return [amp_chest_x, amp_chest_y, amp_chest_z]
+            return [amp_chest_x, amp_chest_y, amp_chest_z]
 
-    def compute_amplitude_shoulder(self,log):
-        amp_shoulder_x = max(log.optitrackData.shoulder_position[:,0]) - min(log.optitrackData.shoulder_position[:,0])
-        amp_shoulder_y = max(log.optitrackData.shoulder_position[:,1]) - min(log.optitrackData.shoulder_position[:,1])
-        amp_shoulder_z = max(log.optitrackData.shoulder_position[:,2]) - min(log.optitrackData.shoulder_position[:,2])
+        if dataType == "SHOULDER":
+            amp_shoulder_x = max(log.optitrackData.shoulder_position[:,0]) - min(log.optitrackData.shoulder_position[:,0])
+            amp_shoulder_y = max(log.optitrackData.shoulder_position[:,1]) - min(log.optitrackData.shoulder_position[:,1])
+            amp_shoulder_z = max(log.optitrackData.shoulder_position[:,2]) - min(log.optitrackData.shoulder_position[:,2])
 
-        return [amp_shoulder_x, amp_shoulder_y, amp_shoulder_z]
+            return [amp_shoulder_x, amp_shoulder_y, amp_shoulder_z]
 
-    def compute_amplitude_elbow(self,log):
-        amp_elbow_x = max(log.optitrackData.elbow_position[:,0]) - min(log.optitrackData.elbow_position[:,0])
-        amp_elbow_y = max(log.optitrackData.elbow_position[:,1]) - min(log.optitrackData.elbow_position[:,1])
-        amp_elbow_z = max(log.optitrackData.elbow_position[:,2]) - min(log.optitrackData.elbow_position[:,2])
+        if dataType == "ELBOW":
+            amp_elbow_x = max(log.optitrackData.elbow_position[:,0]) - min(log.optitrackData.elbow_position[:,0])
+            amp_elbow_y = max(log.optitrackData.elbow_position[:,1]) - min(log.optitrackData.elbow_position[:,1])
+            amp_elbow_z = max(log.optitrackData.elbow_position[:,2]) - min(log.optitrackData.elbow_position[:,2])
 
-        return [amp_elbow_x, amp_elbow_y, amp_elbow_z]
+            return [amp_elbow_x, amp_elbow_y, amp_elbow_z]
+
+        else :
+            raise("Data type unrecognized")
 
     def get_global_durations(self):
         return self.durations["GLOBAL"]
