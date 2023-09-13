@@ -19,7 +19,8 @@ patient_number = 0 # used for som plots
 
 # ====== Designing interface ======
 sg.theme('SystemDefaultForReal')
-font_title = ('SF', 20)
+font_part = ('SF', 20)
+font_title = ('SF', 18)
 font_subtitle = ('SF', 16)
 font_buttons = ('SF', 15)
 font_dispInfos = ("SF", 12)
@@ -29,8 +30,8 @@ browse_button_color = "#BBBBBB"
 standard_button_color = "#A0C7E3"
 clear_button_color = "#AAAAAA"
 compensations_button_color = "#D0C5D3"
-ccc_button_color = "#C4ACAB"
-myo_button_color = "#98AEA2"
+ccc_button_color = "#98AEA2"
+myo_button_color = "#C4ACAB"
 amplitude_button_color = "#E2D68D"
 
 # ========= Layouts ===========
@@ -84,16 +85,9 @@ layoutMYO = [
         sg.Button("Clear", font = font_buttons, button_color="#AAAAAA", enable_events = True, key = "-clearMYObuttons-")]
 ]
 
-layoutStats = [
+layoutDurationsExtended = [
     [
-        sg.Text("Patient",justification='center', font= font_title), sg.Text(patient_number,justification='center', font= font_title, key="-patientNum-"),
-            sg.Text("durations",justification='center', font= font_title)
-    ],
-
-    [
-        sg.Text("Global", font = font_subtitle),
-            sg.Button("Show evolution", enable_events=True, key="-durationsEvolution-", button_color=browse_button_color, font = font_buttons),
-            sg.Button("Clear durations", enable_events=True, key="-clearDurations-", button_color=clear_button_color, font=font_buttons)
+        sg.Text("Global", font = font_subtitle)
     ],
 
     [
@@ -106,11 +100,10 @@ layoutStats = [
         sg.Text("Min : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-min_global-"), sg.Text("s", font = font_dispInfos)
     ],
     [
-        sg.Text("_________"),
+        sg.Text("_________")
     ],
     [
-        sg.Text("CCC trials", font = font_subtitle),
-            sg.Button("Show evolution", enable_events=True, key="-cccDurationsEvolution-", button_color = ccc_button_color, font = font_buttons)
+        sg.Text("CCC trials", font = font_subtitle)
     ],
     [
         sg.Text("Mean : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_ccc-"), sg.Text("s", font = font_dispInfos),
@@ -123,12 +116,10 @@ layoutStats = [
         sg.Text("Min : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-min_ccc-"), sg.Text("s", font = font_dispInfos),
     ],
     [
-        sg.Text("_________"),
+        sg.Text("_________")
     ],
     [
-        sg.Text("MYO trials", font = font_subtitle),
-            sg.Button("Show evolution", enable_events=True, key="-myoDurationsEvolution-", button_color = myo_button_color, font = font_buttons)
-
+        sg.Text("MYO trials", font = font_subtitle)
     ],
     [
         sg.Text("Mean : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-duration_myo-"), sg.Text("s", font = font_dispInfos),
@@ -140,11 +131,10 @@ layoutStats = [
         sg.Text("Min : ", font = font_dispInfos) , sg.Text(duration_num, font = font_dispInfos, key="-min_myo-"), sg.Text("s", font = font_dispInfos),
     ],
     [
-        sg.Text("_________"),
+        sg.Text("_________")
     ],
     [
         sg.Text("NONE trials", font = font_subtitle),
-            sg.Button("Show evolution", enable_events=True, key="-noneDurationsEvolution-", button_color = standard_button_color, font = font_buttons)
 
     ],
     [
@@ -158,58 +148,94 @@ layoutStats = [
     ],
 ]
 
+layoutDurations = [
+    [
+        sg.Text("Durations",justification='center', font= font_title)
+    ],
+    [
+        sg.Button("Global durations", enable_events=True, key="-durationsEvolution-", button_color=browse_button_color, font = font_buttons),
+        sg.Button("CCC durations", enable_events=True, key="-cccDurationsEvolution-", button_color = ccc_button_color, font = font_buttons),
+    ],
+    [
+        sg.Button("MYO durations", enable_events=True, key="-myoDurationsEvolution-", button_color = myo_button_color, font = font_buttons),
+        sg.Button("NONE durations", enable_events=True, key="-noneDurationsEvolution-", button_color = standard_button_color, font = font_buttons)
+    ],
+    [
+        sg.Button("Clear durations", enable_events=True, key="-clearDurations-", button_color = clear_button_color, font=font_buttons, expand_x=True)
+    ],
+    [
+        sg.Text("___", justification='center', font = font_subtitle)
+    ],
+    [
+        sg.Text("Durations statistics ", justification='center', font = font_subtitle),
+        sg.Button("Hide/Display", enable_events=True, key="-dispHideDurationsExtended-", font=font_buttons, button_color="#EEEEEE")
+    ]
+]
+
 layoutAmplitudes = [
     [sg.Text("__________", justification='center')],
     [sg.Text("Amplitudes data", justification='center', font = font_subtitle)],
 
     [sg.Button("End effector", enable_events = True, key = "-endEffectorAmplitude-", button_color = amplitude_button_color, font = font_buttons),
-        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearEndEffectorAmplitude-")],
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearEndEffectorAmplitude-"),
+    sg.Button("Chest", enable_events = True, key = "-chestAmplitude-", button_color = amplitude_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearChestAmplitude-")],
 
     [sg.Button("Prothesis (encoder)", enable_events = True, key = "-prothesisAmplitude-", button_color = amplitude_button_color, font = font_buttons),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearProthesisAmplitude-")],
 
-    [sg.Button("Chest", enable_events = True, key = "-chestAmplitude-", button_color = amplitude_button_color, font = font_buttons),
-        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearChestAmplitude-")],
-
     [sg.Button("Shoulder", enable_events = True, key = "-shoulderAmplitude-", button_color = amplitude_button_color, font = font_buttons),
-        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearShoulderAmplitude-")],
-
-    [sg.Button("Elbow", enable_events = True, key = "-elbowAmplitude-", button_color = amplitude_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearShoulderAmplitude-"),
+    sg.Button("Elbow", enable_events = True, key = "-elbowAmplitude-", button_color = amplitude_button_color, font = font_buttons),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearElbowAmplitude-")],
 ]
 
+
+# =========== Columns ============
 logs_list_column = [
     [
-        sg.Text("Patient file :", font = font_title)],
+        sg.Text("Patient file :", font = font_part)],
         [sg.In(size = (17,1), enable_events = True, key = "-PATIENT-", font=font_dispInfos),
         sg.FolderBrowse(initial_folder = "/home/boladji/Bureau", button_color = browse_button_color, font=font_buttons)
     ],
     [
-        sg.Listbox(
-            values=[], enable_events=True, size=(20,15),visible=False, key="-LOG LIST-", font=font_dispInfos
-        )
+        sg.Text("Logs files", justification='center', font= font_title)
     ],
     [
-        sg.Column(layoutStats, visible=False, key="-layoutSTATS-")
+        sg.Listbox(
+            values=[], enable_events=True, size=(20,30),visible=False, key="-LOG LIST-", font=font_dispInfos
+        )
     ]
 ]
 
+plot_selector_patient_column = [
+    [sg.Text("Patient", justification = "center", font = font_part),
+        sg.Text(patient_number,justification='center', font= font_part, key="-patientNum-"),
+        sg.Text("global data", justification='center', font= font_part)],
+    [sg.Text("___________________", justification='center', font= font_part)],
 
-plot_selector_column = [
-
-    [sg.Text("Available plots", justification='center', font= font_title)],
-    [sg.Column(layoutNONE, visible=True, key = "-layoutNONE-")],
+    [sg.Column(layoutDurations, visible = True, key = "-layoutDurations")],
     [sg.Column(layoutAmplitudes, visible = True)],
+    [sg.Column(layoutDurationsExtended, visible = False, key="-layoutDurationsExtended-")]
+]
+
+plot_selector_log_column = [
+
+    [sg.Text("Chosen log plots", justification='center', font= font_title)],
+    [sg.Column(layoutNONE, visible=True, key = "-layoutNONE-")],
+
     [sg.Column(layoutCCC, visible=False, key = "-layoutCCC-"), sg.Column(layoutMYO, visible=False, key = "-layoutMYO-")],
     [sg.Button("Close all", border_width=10, enable_events=True, font = font_buttons, key="-CLOSING ALL-")],
-    ]
+]
 
-# ====== Layouts ======
+# ====== Final Layout ======
 layout = [
     [
         sg.Column(logs_list_column),
         sg.VSeperator(),
-        sg.Column(plot_selector_column, visible=False, key='-PLOT SELECTOR-'),
+        sg.Column(plot_selector_patient_column, visible = False, key = "-PATIENT_GLOBAL_DATA-"),
+        sg.VSeperator(),
+        sg.Column(plot_selector_log_column, visible=False, key='-PLOT SELECTOR-'),
     ]
 ]
 
@@ -245,14 +271,16 @@ while True:
 
         durations = GUI_functions.update_durations_values(patient,durations)
 
-        ## Updating values of the layouts
+        ## Updating appearance of the layouts
         # For log list
         window["-LOG LIST-"].update(visible = True)
         window["-LOG LIST-"].update(logsNames)
 
-        ## For patient stats
+        # For patient global data columns
+        window["-PATIENT_GLOBAL_DATA-"].update(visible = True)
+
+        ## Updating values displayed in layouts
         window["-patientNum-"].update(patient.number)
-        window["-layoutSTATS-"].update(visible = True)
 
         # Global values
         window["-duration_global-"].update(round(np.mean(durations["global"]),2))
