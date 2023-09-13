@@ -39,7 +39,23 @@ float posX = data.rigidBodies[0].x;
 float quatW = data.rigidBodies[0].qw;
 ```
 
-Concernant l'identification des objets, il a été constaté que les étiquettes (*ID*) lisibles dans un paquet récupéré par l'`OptiListener` ne sont pas toujours conformes à celles définies manuellement dans Motive. Il est donc recommandé de vérifier manuellement la correspondance entre les étiquettes lues par SAM et les objets d'intérêt pour l'application envisagée.
+Dans le cas où un *rigid body* ou marqueur étiqueté n'est plus capturé par Motive, ses coordonnées conservent les valeurs du dernier paquet où il était capturé, tandis que l'état de la capture est renseigné par des attributs booléens :
+
+```cpp
+bool isRBTracked = data.rigidBodies[0].bTrackingValid;
+bool isLMTracked = data.labeledMarkers[0].bOccluded;
+```
+
+Outre son indice dans l'attribut `std::vector` où il est stocké, chaque objet (à l'exception des marqueurs non-étiquetés) se voit associer un identifiant, sous la forme d'un attribut entier ou d'une chaîne de caractères :
+
+```cpp
+int idRB = data.rigidBodies[0].ID;
+int idLM = data.labeledMarkers[0].ID;
+int idSkeleton = data.skeletons[0].skeletonID;
+char* nameMarkerSet = data.markerSets[0].name
+```
+
+Il a cependant été constaté que les ID lisibles dans un paquet récupéré par l'`OptiListener` ne sont pas toujours conformes à celles définies manuellement dans Motive. Il est donc recommandé de vérifier manuellement la correspondance entre les étiquettes lues par SAM et les objets d'intérêt pour l'application envisagée.
 
 ## Dépannage
 

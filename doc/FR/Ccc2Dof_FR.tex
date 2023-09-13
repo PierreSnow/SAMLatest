@@ -1,3 +1,7 @@
+%%%
+%%% To export this document to PDF, a convenient way is to use Overleaf:
+%%% All the dependencies should be available, so the code can be pasted and compiled right away
+%%%
 \documentclass[12pt]{article}
 
 \usepackage{graphicx,amsmath,mathtools,titling}
@@ -16,8 +20,8 @@
     top=25mm }
 
 \usepackage{fancyhdr}
-\fancypagestyle{plain}{%  the preset of fancyhdr 
-    \fancyhf{} % clear all header and footer fields
+\fancypagestyle{plain}{
+    \fancyhf{} % Clear all header and footer fields
     \fancyhead[R]{\thedate}
     \fancyhead[L]{\theauthor}
 }
@@ -46,9 +50,9 @@
 
 \section{Principe}
 
-Le principe du \textit{Compensation Cancellation Control} (CCC) est d'exploiter les mesures de mouvements compensatoires proximaux (épaule ou tronc) comme des signaux de commande pour piloter les degrés de liberté distaux (poignet) d'une prothèse de bras. Il repose sur l'hypothèse suivante~: si le porteur de la prothèse compense avec son épaule et son tronc pour pencher son avant-bras dans une certaine direction, c'est qu'il veut changer l'orientation de l'organe terminal dans cette même direction. On cherche donc à ce que la prothèse elle-même change l'orientation de l'organe terminal dans cette direction, afin que son porteur n'ait pas besoin de le faire par des mouvements compensatoires.
+Le principe du \textit{Compensation Cancellation Control} (CCC) est d'exploiter les mesures de mouvements compensatoires proximaux (épaule ou tronc) comme des signaux de commande pour piloter les degrés de liberté distaux (poignet) d'une prothèse de bras. Il repose sur l'hypothèse suivante~: si le porteur de la prothèse compense avec son épaule et son tronc pour pencher son avant-bras dans une certaine direction, c'est qu'il veut déplacer l'orientation de l'organe terminal dans cette même direction. On cherche donc à ce que la prothèse elle-même déplacer l'orientation de l'organe terminal dans cette direction, afin que son porteur n'ait pas besoin de le faire par des mouvements compensatoires.
 
-La mise en pratique repose sur la mesure des changements d'orientation de l'avant-bras, à partir de laquelle on détermine la direction du mouvement compensatoire, et par conséquent la direction dans laquelle le poignet doit tourner pour annuler cette compensation. Un exemple minimal est fourni par la prothèse Cybathlon, qui intègre un mode CCC à un degré de liberté pilotant le rotateur de poignet en fonction de l'orientation de l'avant-bras. Dans le prolongement de ce prototype, le sous-programme \texttt{lawimu2dof} met en œuvre le principe du CCC sur un poignet à deux degrés de liberté.
+La mise en pratique de ce principe repose sur la mesure des changements d'orientation de l'avant-bras, à partir de laquelle on détermine la direction du mouvement compensatoire, et par conséquent la direction dans laquelle le poignet doit tourner pour annuler cette compensation. Cette mesure est généralement réalisée par un capteur inertiel. Un exemple minimal est fourni par la prothèse Cybathlon, qui intègre un mode CCC à un degré de liberté pilotant le rotateur de poignet en fonction de l'orientation de l'avant-bras. Dans le prolongement de ce prototype, le sous-programme \texttt{lawimu2dof} met en œuvre le principe du CCC sur un poignet à deux degrés de liberté.
 
 \section{Modélisation}
 
@@ -72,7 +76,7 @@ D'après cette convention, la première rotation s'effectue autour de X (\(\thet
 
 \subsection*{Remarque}
 
-Idéalement, cette convention d'orientation du repère de référence s'appliquerait à tous les prototypes incluant un mode CCC dans leur pilotage en faisant en sorte que la carte RPi soit toujours placée dans la même orientation par rapport à l'avant-bras. Cependant, pour des raisons d'agencement des composants, \textbf{ce n'est pas le cas pour le démonstrateur destiné à la Fête de la Science}. En effet, ses axes X et Y sont à l'opposé de ceux de la convention. Or, étant donné que le mode CCC sur ce prototype ne concerne qu'un degré de liberté (rotation autour de X), il suffit d'appliquer un changement de signe à la commande motrice pour que le contrôle fonctionne correctement.
+Idéalement, cette convention d'orientation du repère de référence s'appliquerait à tous les prototypes incluant un mode CCC dans leur pilotage en faisant en sorte que la carte RPi soit toujours placée dans la même orientation par rapport à l'avant-bras. Cependant, pour des raisons d'agencement des composants, \textbf{ce n'est pas le cas pour les démonstrateurs destinés à la Fête de la Science}. En effet, leurs axes X et Y sont à l'opposé de ceux de la convention. Or, étant donné que le mode CCC sur ce prototype ne concerne qu'un degré de liberté (rotation autour de X), il suffit d'appliquer un changement de signe à la commande motrice pour que le contrôle fonctionne correctement.
 
 \section{Notations}
 
@@ -86,16 +90,16 @@ Pour alléger les écritures, on note pour tout angle \(a\)~:
 
 On note également \(\prescript{a}{}{E}_v\) la matrice de rotation élémentaire d'angle \(a\) autour de l'axe \(v \in \{x, y, z\}\).
 
-Par convention, les matrices de rotation décrivant des orientations de repère sont notées avec un \(R\) tandis que celles décrivant des transformations sont notées avec un \(T\). En exposant à gauche est noté le repère dans lequel cette orientation est exprimée, tandis que le repère dont l'orientation est décrite est noté en indice~:
+Par convention, les matrices de rotation décrivant des transformations sont notées avec un \(T\) tandis que celles décrivant des orientations de repère sont notées avec un \(R\). En exposant à gauche est noté le repère dans lequel cette orientation est exprimée, tandis que le repère dont l'orientation est décrite est noté en indice~:
 
 \begin{itemize}
     \item «~\(0\)~» indique le repère d'origine du capteur, généralement lié à l'orientation de celui-ci lors de son allumage. Ici, on considère qu'on ne «~maîtrise~» pas le choix de ce repère d'origine.
     \item «~\(r\)~» indique le repère de référence qu'on choisit en amont de l'exécution du mode CCC, typiquement avec une commande de tare.
     \item «~\(FA\)~» indique le repère lié à l'avant-bras, auquel est fixé le capteur.
-    \item «~\(EE\)~» indique le repère lié à l'orientation \textit{hypothétique} d'organe terminal qui annulerait le mouvement compensatoire.
+    \item «~\(EE\)~» indique le repère lié à l'orientation \textit{hypothétique} de l'organe terminal qui annulerait le mouvement compensatoire.
 \end{itemize}
 
-Enfin, pour mieux correspondre au code source en C++, la numérotation des lignes et colonnes de matrice \textbf{commence à 0} et non 1. 
+Enfin, pour mieux correspondre au code source en C++, la numérotation des lignes et colonnes de matrice \textbf{commence à 0} et non 1.
 
 \section{Approche naïve}
 
@@ -134,7 +138,7 @@ Or, on cherche à déterminer les angles \(\theta\) et \(\phi\) pour lesquels la
 \prescript{r}{}{R_{FA}} = T_{EE}(\theta, \phi)
 \end{equation*}
 
-Ici, le membre de gauche est connu par la mesure, tandis que le membre de droite est connu sous forme symbolique. Cette égalité permet d'alléger les notations~: par la suite, on écrit simplement \(T\) pour désigner cette matrice qui décrit la transformation hypothétique produite par l'articulation du poignet. Par l'identification de coefficients judicieusement choisis dans l'expression symbolique et l'emploi de fonctions trigonométriques inverses, on détermine~:
+Ici, le membre de gauche est connu par la mesure, tandis que le membre de droite est connu sous forme symbolique. Cette égalité permet d'alléger les notations~: par la suite, on écrit simplement \(T\) pour désigner cette matrice qui décrit la transformation hypothétique produite par l'articulation du poignet. Par l'identification de coefficients judicieusement choisis dans l'expression symbolique et l'emploi de fonctions trigonométriques inverses, on établit~:
 
 \begin{align*}
 \theta &= atan \left( \frac{s_{\theta}}{c_{\theta}} \right) & \phi &= atan \left( \frac{s_{\phi}}{c_{\phi}} \right) \\
@@ -147,13 +151,13 @@ Dans le cadre du CCC, ces angles sont interprétés comme indiquant la direction
 
 L'approche naïve souffre toutefois d'un défaut~: le calcul de \(\phi\) ne tient pas compte de l'angle de prono-supination \textbf{actuel} de la prothèse. Par conséquent, le mouvement de flexion-extension commandé par le CCC n'est pas forcément aligné avec le mouvement compensatoire qu'il est censé annuler~! Par exemple, si le poignet est déjà en supination, un mouvement compensatoire en rotation vers la gauche (autour de Z) va provoquer une flexion du poignet, ce qui dans cette posture correspond à une rotation vers le haut (autour de Y) et non la gauche.
 
-Bien qu'il faille revoir le calcul de \(\phi\), ce défaut d'alignement ne concerne pas \(\theta\) car dans la modélisation choisie, la prono-supination est le premier degré de liberté de la séquence. On peut donc conserver la même formule à partir des deux coefficients de la matrice \(T\).
+Bien qu'il faille revoir le calcul de \(\phi\), ce défaut d'alignement ne concerne pas \(\theta\) car dans la modélisation choisie, la prono-supination est le premier degré de liberté de la séquence. On peut donc conserver la formule précédemment établie~:
 
 \begin{equation*}
 \theta = atan \left( \frac{-T_{1, 2}}{T_{2, 2}} \right)
 \end{equation*}
 
-Pour corriger le calcul de \(\phi\), on utilise une mesure supplémentaire~: celle de l'encodeur du rotateur de poignet, qui donne la valeur actuelle de l'angle de prono-supination, noté \(\alpha\). Connaissant cet angle, on connaît aussi la matrice qui transforme le repère lié à l'avant-bras en le repère intermédiaire lié au fléchisseur de poignet~: c'est la matrice élémentaire \(\prescript{\alpha}{}{E}_x\). On peut ainsi exprimer la même transformation que \(T\) dans le repère lié au fléchisseur en réalisant le changement de base suivant~:
+Pour corriger le calcul de \(\phi\), on utilise une mesure supplémentaire~: celle de l'encodeur du rotateur de poignet, qui donne la valeur actuelle de l'angle de prono-supination, noté \(\alpha\). Connaissant cet angle, on connaît aussi la matrice qui transforme le repère lié à l'avant-bras en le repère intermédiaire lié au fléchisseur de poignet~: c'est la matrice de rotation élémentaire \(\prescript{\alpha}{}{E}_x\). On peut ainsi exprimer la même transformation que \(T\) dans le repère lié au fléchisseur en réalisant le changement de base suivant~:
 
 \begin{align*}
 T' &= \prescript{\alpha}{}{E}^{-1}_x \times T \times \prescript{\alpha}{}{E}_x \\
@@ -176,11 +180,11 @@ Ensuite, on applique la formule de calcul de \(\phi\) avec la fonction arc tange
 &= atan \left( -\frac{c_{\alpha}T_{0, 1} + s_{\alpha}T_{0, 2}}{T_{0, 0}} \right) \\
 \end{align*}
 
-De même que pour l'approche naïve, les vitesses de rotation des deux degrés de liberté sont obtenues en multipliant par un facteur constant les angles ainsi calculés, qui donnent la direction et la magnitude des mouvements que le poignet doit réaliser. L'alignement du mouvement du poignet avec le mouvement compensatoire à annuler est assuré par le changement de base. Par exemple, si le poignet est en supination, une rotation de l'avant-bras vers le haut donne lieu à une flexion du poignet vers le haut. De la même façon, si le poignet est en pronation, une rotation de l'avant-bras vers la gauche ne déclenche pas une flexion de poignet vers le bas.
+De même que pour l'approche naïve, les vitesses de rotation des deux degrés de liberté sont ensuite obtenues en multipliant par un facteur constant les angles ainsi calculés, qui donnent la direction et la magnitude des mouvements que le poignet doit réaliser. L'alignement du mouvement du poignet avec le mouvement compensatoire à annuler est assuré par le changement de base. Par exemple, si le poignet est en supination, une rotation de l'avant-bras vers le haut donne lieu à une flexion du poignet vers le haut. De la même façon, si le poignet est en pronation, une rotation de l'avant-bras vers la gauche ne déclenche pas une flexion de poignet vers le bas.
 
 \section{Supplément~: généralisation à 3 degrés de liberté}
 
-Considérons maintenant que le poignet comporte une troisième articulation, qui effectue une rotation d'angle \(psi\) autour de l'axe Y dans la posture de référence (déviation radiale-ulnaire). De même que pour le calcul de \(\phi\), il est nécessaire de tenir compte des valeurs \textbf{actuelles} des angles des deux rotations en amont pour que le déplacement du poignet soit aligné avec le mouvement compensatoire à annuler. La matrice de transformation \(T_{EE}\) devient alors~:
+Considérons maintenant que le poignet comporte une troisième articulation, qui effectue une rotation d'angle \(\psi\) autour de l'axe Y dans la posture de référence (déviation radiale-ulnaire). De même que pour le calcul de \(\phi\), il est nécessaire de tenir compte des valeurs \textbf{actuelles} des angles des deux rotations en amont pour que le déplacement du poignet soit aligné avec le mouvement compensatoire à annuler. La matrice de transformation \(T_{EE}\) devient alors~:
 
 \begin{align*}
 T_{EE}(\theta, \phi, \psi) &=\prescript{\theta}{}{E}_x \times \prescript{\phi}{}{E}_z \times \prescript{\psi}{}{E}_y \\
