@@ -294,6 +294,13 @@ class LogViewer:
         self.subFiguresOptitrackRotationData = self.optitrackRotationDataFigure.subfigures(1,nb_rigidBodies)
         self.subFiguresShoulderElbowComp = self.shoulderElbowCompFigure.subfigures(1,1)
 
+        # For amplitude data
+        self.subFiguresAmplitudeProthesis = self.amplitudeProthesisFigure.subfigures(2,1)
+        self.subFiguresAmplitudeEndEffector = self.amplitudeEndEffectorFigure.subfigures(2,1)
+        self.subFiguresAmplitudeChest = self.amplitudeChestFigure.subfigures(2,1)
+        self.subFiguresAmplitudeShoulder = self.amplitudeShoulderFigure.subfigures(2,1)
+        self.subFiguresAmplitudeElbow = self.amplitudeElbowFigure.subfigures(2,1)
+
         ## Creating axes
         # Angular positions
         self.ax_pronosup = self.subFiguresAngularPositions[0].subplots(2,1,sharex = 'all')
@@ -321,11 +328,20 @@ class LogViewer:
         self.ax_durations = self.durationsFigure.subplots(1,1)
 
         # For amplitudes data
-        self.ax_amplitude_prothesis = self.amplitudeProthesisFigure.subplots(1,2)
-        self.ax_amplitude_endEffector = self.amplitudeEndEffectorFigure.subplots(1,3)
-        self.ax_amplitude_chest = self.amplitudeChestFigure.subplots(1,3)
-        self.ax_amplitude_shoulder = self.amplitudeShoulderFigure.subplots(1,3)
-        self.ax_amplitude_elbow = self.amplitudeElbowFigure.subplots(1,3)
+        self.ax_amplitude_prothesis_values = self.subFiguresAmplitudeProthesis[0].subplots(1,2)
+        self.ax_amplitude_prothesis_mean = self.subFiguresAmplitudeProthesis[1].subplots(1,2)
+
+        self.ax_amplitude_endEffector_values = self.subFiguresAmplitudeEndEffector[0].subplots(1,3)
+        self.ax_amplitude_endEffector_mean = self.subFiguresAmplitudeEndEffector[1].subplots(1,3)
+
+        self.ax_amplitude_chest_values = self.subFiguresAmplitudeChest[0].subplots(1,3)
+        self.ax_amplitude_chest_mean = self.subFiguresAmplitudeChest[1].subplots(1,3)
+
+        self.ax_amplitude_shoulder_values = self.subFiguresAmplitudeShoulder[0].subplots(1,3)
+        self.ax_amplitude_shoulder_mean = self.subFiguresAmplitudeShoulder[1].subplots(1,3)
+
+        self.ax_amplitude_elbow_values = self.subFiguresAmplitudeElbow[0].subplots(1,3)
+        self.ax_amplitude_elbow_mean = self.subFiguresAmplitudeElbow[1].subplots(1,3)
 
         #End effector velocity
         self.ax_endEffector_velocity = self.endEffectorVelocityFigure.subplots(1,4)
@@ -340,6 +356,21 @@ class LogViewer:
         self.subFiguresAngularPositions[0].suptitle('Prono-supination axis')
         self.subFiguresAngularPositions[1].suptitle('Flexion-Extension axis')
 
+        self.subFiguresAmplitudeProthesis[0].suptitle('Values')
+        self.subFiguresAmplitudeProthesis[1].suptitle('Mean and Standard deviation')
+
+        self.subFiguresAmplitudeEndEffector[0].suptitle('Values')
+        self.subFiguresAmplitudeEndEffector[1].suptitle('Mean and Standard deviation')
+
+        self.subFiguresAmplitudeChest[0].suptitle('Values')
+        self.subFiguresAmplitudeChest[1].suptitle('Mean and Standard deviation')
+
+        self.subFiguresAmplitudeShoulder[0].suptitle('Values')
+        self.subFiguresAmplitudeShoulder[1].suptitle('Mean and Standard deviation')
+
+        self.subFiguresAmplitudeElbow[0].suptitle('Values')
+        self.subFiguresAmplitudeElbow[1].suptitle('Mean and Standard deviation')
+
         self.ax_shoulderElbowComp[0].set_title('Shoulder height')
         self.ax_shoulderElbowComp[1].set_title('Elbow height')
 
@@ -353,12 +384,27 @@ class LogViewer:
         self.subFiguresAngularPositions[1].set_facecolor('#CCCCCC')
         self.subFiguresShoulderElbowComp.set_facecolor('#CCCCCC')
         self.subFiguresShoulderElbowComp.set_facecolor('#CCCCCC')
+        self.subFiguresAmplitudeProthesis[0].set_facecolor('#CCCCCC')
+        self.subFiguresAmplitudeProthesis[1].set_facecolor('#CCCCCC')
+        self.subFiguresAmplitudeEndEffector[0].set_facecolor('#CCCCCC')
+        self.subFiguresAmplitudeEndEffector[1].set_facecolor('#CCCCCC')
+        self.subFiguresAmplitudeChest[0].set_facecolor('#CCCCCC')
+        self.subFiguresAmplitudeChest[1].set_facecolor('#CCCCCC')
+        self.subFiguresAmplitudeShoulder[0].set_facecolor('#CCCCCC')
+        self.subFiguresAmplitudeShoulder[1].set_facecolor('#CCCCCC')
+        self.subFiguresAmplitudeElbow[0].set_facecolor('#CCCCCC')
+        self.subFiguresAmplitudeElbow[1].set_facecolor('#CCCCCC')
 
         # Label for x-axis
         self.subFiguresAngularPositions[0].supxlabel('Time (ms)')
         self.subFiguresAngularPositions[1].supxlabel('Time (ms)')
         self.subFiguresShoulderElbowComp.supxlabel('Time (ms)')
         self.subFiguresShoulderElbowComp.supxlabel('Time (ms)')
+        self.subFiguresAmplitudeProthesis[0].supxlabel('Trials')
+        self.subFiguresAmplitudeEndEffector[0].supxlabel('Trials')
+        self.subFiguresAmplitudeChest[0].supxlabel('Trials')
+        self.subFiguresAmplitudeShoulder[0].supxlabel('Trials')
+        self.subFiguresAmplitudeElbow[0].supxlabel('Trials')
 
         # Doing the same for Optitrack data in a single loop
         for idRB in orderToDisplay:
@@ -385,8 +431,6 @@ class LogViewer:
 
         self.amplitudeProthesisFigure.set_facecolor('#CCCCCC')
         self.amplitudeProthesisFigure.supxlabel('Trials')
-        self.amplitudeEndEffectorFigure.set_facecolor('#CCCCCC')
-        self.amplitudeEndEffectorFigure.supxlabel('Trials')
         self.amplitudeChestFigure.set_facecolor('#CCCCCC')
         self.amplitudeChestFigure.supxlabel('Trials')
         self.amplitudeShoulderFigure.set_facecolor('#CCCCCC')
@@ -518,38 +562,71 @@ class LogViewer:
         self.ax_durations.grid()
 
         # For amplitudes infos
-        self.ax_amplitude_prothesis[0].set(ylabel = "Amplitude (deg)")
-        self.ax_amplitude_prothesis[0].grid()
-        self.ax_amplitude_prothesis[1].set(ylabel = "Amplitude (deg)")
-        self.ax_amplitude_prothesis[1].grid()
+        self.ax_amplitude_prothesis_values[0].set(ylabel = "ΔFlexExt (deg)")
+        self.ax_amplitude_prothesis_values[0].grid()
+        self.ax_amplitude_prothesis_values[1].set(ylabel = "ΔPronoSup (deg)")
+        self.ax_amplitude_prothesis_values[1].grid()
 
-        self.ax_amplitude_endEffector[0].set(ylabel = "Amplitude (m)")
-        self.ax_amplitude_endEffector[0].grid()
-        self.ax_amplitude_endEffector[1].set(ylabel = "Amplitude (m)")
-        self.ax_amplitude_endEffector[1].grid()
-        self.ax_amplitude_endEffector[2].set(ylabel = "Amplitude (m)")
-        self.ax_amplitude_endEffector[2].grid()
+        self.ax_amplitude_prothesis_mean[0].set(ylabel = "(deg)")
+        self.ax_amplitude_prothesis_mean[0].grid()
+        self.ax_amplitude_prothesis_mean[1].set(ylabel = "(deg)")
+        self.ax_amplitude_prothesis_mean[1].grid()
 
-        self.ax_amplitude_chest[0].set(ylabel = "Amplitude (deg)")
-        self.ax_amplitude_chest[0].grid()
-        self.ax_amplitude_chest[1].set(ylabel = "Amplitude (deg)")
-        self.ax_amplitude_chest[1].grid()
-        self.ax_amplitude_chest[2].set(ylabel = "Amplitude (deg)")
-        self.ax_amplitude_chest[2].grid()
+        self.ax_amplitude_endEffector_values[0].set(ylabel = "ΔX (m)")
+        self.ax_amplitude_endEffector_values[0].grid()
+        self.ax_amplitude_endEffector_values[1].set(ylabel = "ΔY (m)")
+        self.ax_amplitude_endEffector_values[1].grid()
+        self.ax_amplitude_endEffector_values[2].set(ylabel = "ΔZ (m)")
+        self.ax_amplitude_endEffector_values[2].grid()
 
-        self.ax_amplitude_shoulder[0].set(ylabel = "Amplitude (m)")
-        self.ax_amplitude_shoulder[0].grid()
-        self.ax_amplitude_shoulder[1].set(ylabel = "Amplitude (m)")
-        self.ax_amplitude_shoulder[1].grid()
-        self.ax_amplitude_shoulder[2].set(ylabel = "Amplitude (m)")
-        self.ax_amplitude_shoulder[2].grid()
+        self.ax_amplitude_endEffector_mean[0].set(ylabel = "(m)")
+        self.ax_amplitude_endEffector_mean[0].grid()
+        self.ax_amplitude_endEffector_mean[1].set(ylabel = "(m)")
+        self.ax_amplitude_endEffector_mean[1].grid()
+        self.ax_amplitude_endEffector_mean[2].set(ylabel = "(m)")
+        self.ax_amplitude_endEffector_mean[2].grid()
 
-        self.ax_amplitude_elbow[0].set(ylabel = "Amplitude (m)")
-        self.ax_amplitude_elbow[0].grid()
-        self.ax_amplitude_elbow[1].set(ylabel = "Amplitude (m)")
-        self.ax_amplitude_elbow[1].grid()
-        self.ax_amplitude_elbow[2].set(ylabel = "Amplitude (m)")
-        self.ax_amplitude_elbow[2].grid()
+        self.ax_amplitude_chest_values[0].set(ylabel = "ΔRot(x) (deg)")
+        self.ax_amplitude_chest_values[0].grid()
+        self.ax_amplitude_chest_values[1].set(ylabel = "ΔRot(y) (deg)")
+        self.ax_amplitude_chest_values[1].grid()
+        self.ax_amplitude_chest_values[2].set(ylabel = "ΔRot(z) (deg)")
+        self.ax_amplitude_chest_values[2].grid()
+
+        self.ax_amplitude_chest_mean[0].set(ylabel = "(deg)")
+        self.ax_amplitude_chest_mean[0].grid()
+        self.ax_amplitude_chest_mean[1].set(ylabel = "(deg)")
+        self.ax_amplitude_chest_mean[1].grid()
+        self.ax_amplitude_chest_mean[2].set(ylabel = "(deg)")
+        self.ax_amplitude_chest_mean[2].grid()
+
+        self.ax_amplitude_shoulder_values[0].set(ylabel = "ΔX (m)")
+        self.ax_amplitude_shoulder_values[0].grid()
+        self.ax_amplitude_shoulder_values[1].set(ylabel = "ΔY (m)")
+        self.ax_amplitude_shoulder_values[1].grid()
+        self.ax_amplitude_shoulder_values[2].set(ylabel = "ΔZ (m)")
+        self.ax_amplitude_shoulder_values[2].grid()
+
+        self.ax_amplitude_shoulder_mean[0].set(ylabel = "(m)")
+        self.ax_amplitude_shoulder_mean[0].grid()
+        self.ax_amplitude_shoulder_mean[1].set(ylabel = "(m)")
+        self.ax_amplitude_shoulder_mean[1].grid()
+        self.ax_amplitude_shoulder_mean[2].set(ylabel = "(m)")
+        self.ax_amplitude_shoulder_mean[2].grid()
+
+        self.ax_amplitude_elbow_values[0].set(ylabel = "ΔX (m)")
+        self.ax_amplitude_elbow_values[0].grid()
+        self.ax_amplitude_elbow_values[1].set(ylabel = "ΔY (m)")
+        self.ax_amplitude_elbow_values[1].grid()
+        self.ax_amplitude_elbow_values[2].set(ylabel = "ΔZ (m)")
+        self.ax_amplitude_elbow_values[2].grid()
+
+        self.ax_amplitude_elbow_mean[0].set(ylabel = "(m)")
+        self.ax_amplitude_elbow_mean[0].grid()
+        self.ax_amplitude_elbow_mean[1].set(ylabel = "(m)")
+        self.ax_amplitude_elbow_mean[1].grid()
+        self.ax_amplitude_elbow_mean[2].set(ylabel = "(m)")
+        self.ax_amplitude_elbow_mean[2].grid()
 
         # For end effector velocity
         self.ax_endEffector_velocity[0].set(ylabel = "Vx (m/s)")
