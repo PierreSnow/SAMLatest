@@ -569,6 +569,30 @@ def add_endEffector_velocity(log:Log,logViewer:LogViewer):
     logViewer.ax_endEffector_velocity[3].plot(log.time[2:],[np.linalg.norm(log.optitrackData.endEffector_velocity[i:,]) for i in range(len(log.time) - 2)], linewidth=1.5, label = log.label, color = log.color)
     logViewer.ax_endEffector_velocity[3].legend()
 
+def add_global_body(patient:Patient, logViewer:LogViewer):
+    for iAxis in range(3):
+        for logtype in LOGTYPES:
+            trials = range(patient.nb_trials[logtype])
+
+            mean_shoulder = patient.globalMetrics["SHOULDER"][logtype]["MEAN"][:,iAxis]
+            std_shoulder = patient.globalMetrics["SHOULDER"][logtype]["MEAN"][:,iAxis]
+            mean_elbow = patient.globalMetrics["ELBOW"][logtype]["MEAN"][:,iAxis]
+            std_elbow = patient.globalMetrics["ELBOW"][logtype]["MEAN"][:,iAxis]
+
+            logViewer.ax_global_shoulder[iAxis].plot(mean_shoulder, color = colorsData[logtype], label = logtype )
+            logViewer.ax_global_shoulder[iAxis].fill_between(trials, mean_shoulder-std_shoulder, mean_shoulder+std_shoulder, alpha=0.2, facecolor=colorsData[logtype])
+            logViewer.ax_global_shoulder[iAxis].legend()
+
+            logViewer.ax_global_elbow[iAxis].plot(mean_elbow, color = colorsData[logtype], label = logtype )
+            logViewer.ax_global_elbow[iAxis].fill_between(trials, mean_elbow-std_elbow, mean_elbow+std_elbow, alpha=0.2, facecolor=colorsData[logtype])
+            logViewer.ax_global_elbow[iAxis].legend()
+
+def add_global_endEffector_velocity(patient:Patient, logViwer:LogViewer):
+    pass
+
+def add_global_chestOrientation(patient:Patient, logViewer:LogViewer):
+    pass
+
 # ====== Clearing functions ============
 def clear_prothesis_encoder_data(logViewer:LogViewer):
 
@@ -818,3 +842,10 @@ def clear_endEffector_velocity(logViewer:LogViewer):
 
     logViewer.ax_endEffector_velocity[2].cla()
     logViewer.ax_endEffector_velocity[2].grid()
+
+def clear_global_body(logViewer:LogViewer):
+    for iAxis in range(3):
+        logViewer.ax_global_shoulder[iAxis].cla()
+        logViewer.ax_global_shoulder[iAxis].grid()
+        logViewer.ax_global_elbow[iAxis].cla()
+        logViewer.ax_global_elbow[iAxis].grid()

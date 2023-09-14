@@ -195,18 +195,14 @@ layoutGlobalInfos = [
     [sg.Text("__________", justification='center')],
     [sg.Text("Global metrics", justification='center', font = font_subtitle)],
 
-    [sg.Button("End effector", enable_events = True, key = "-endEffectorGlobal-", button_color = global_button_color, font = font_buttons),
-        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearEndEffectorGlobal-"),
-    sg.Button("Chest", enable_events = True, key = "-chestGlobal-", button_color = global_button_color, font = font_buttons),
+    [sg.Button("End effector Velocity", enable_events = True, key = "-endEffectorGlobal-", button_color = global_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearEndEffectorGlobal-")],
+
+    [sg.Button("Chest", enable_events = True, key = "-chestGlobal-", button_color = global_button_color, font = font_buttons),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearChestGlobal-")],
 
-    [sg.Button("Prothesis (encoder)", enable_events = True, key = "-prothesisGlobal-", button_color = global_button_color, font = font_buttons),
-        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearProthesisGlobal-")],
-
-    [sg.Button("Shoulder", enable_events = True, key = "-shoulderGlobal-", button_color = global_button_color, font = font_buttons),
-        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearShoulderGlobal-"),
-    sg.Button("Elbow", enable_events = True, key = "-elbowGlobal-", button_color = global_button_color, font = font_buttons),
-        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearElbowGlobal-")],
+    [sg.Button("Body ", enable_events = True, key = "-BodyGlobal-", button_color = global_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearBodyGlobal-")],
 ]
 
 
@@ -429,6 +425,10 @@ while True:
         GUI_functions.add_endEffector_velocity(currentLog,logViewer)
         logViewer.endEffectorVelocityFigure.show()
 
+    elif event == "-BodyGlobal-":
+        GUI_functions.add_global_body(patient, logViewer)
+        logViewer.globalBodyPositionFigure.show()
+
 # ====== EVENTS TO REMOVE DATA =======
 
     elif event == "-clearBodyPosition-":
@@ -494,6 +494,10 @@ while True:
     elif event == "-clearEndEffectorVelocity-":
         GUI_functions.clear_endEffector_velocity(logViewer)
         logViewer.endEffectorVelocityFigure.show()
+
+    elif event == "-clearBodyGlobal-":
+        GUI_functions.clear_global_body(logViewer)
+        logViewer.globalBodyPositionFigure.show()
 
 
 window.close()
