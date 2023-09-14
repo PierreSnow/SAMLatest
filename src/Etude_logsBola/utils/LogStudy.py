@@ -293,6 +293,16 @@ class LogViewer:
         self.endEffectorVelocityFigure = plt.figure()
         self.endEffectorVelocityFigure.canvas.manager.set_window_title("End effector velocity")
 
+        # For global data
+        self.globalBodyPositionFigure = plt.figure()
+        self.globalBodyPositionFigure.canvas.manager.set_window_title("Means of body position over trials")
+
+        self.globalChestOrientationFigure = plt.figure()
+        self.globalChestOrientationFigure.canvas.manager.set_window_title("Means of chest orientation over trials")
+
+        self.globalEndEffectorVelocityFigure = plt.figure()
+        self.globalEndEffectorVelocityFigure.canvas.manager.set_window_title("Means of End effector velocities")
+
         ## Creating subfigures
         self.subFiguresAngularPositions = self.angularDataFigure.subfigures(1,2)
         self.subFiguresOptitrackPositionData = self.optitrackPositionDataFigure.subfigures(1,self.nb_rigidBodies)
@@ -305,6 +315,9 @@ class LogViewer:
         self.subFiguresAmplitudeChest = self.amplitudeChestFigure.subfigures(2,1)
         self.subFiguresAmplitudeShoulder = self.amplitudeShoulderFigure.subfigures(2,1)
         self.subFiguresAmplitudeElbow = self.amplitudeElbowFigure.subfigures(2,1)
+
+        # For global data
+        self.subFiguresGlobalBodyPosition = self.globalBodyPositionFigure.subfigures(1,2)
 
         ## Creating axes
         # Angular positions
@@ -351,9 +364,16 @@ class LogViewer:
         #End effector velocity
         self.ax_endEffector_velocity = self.endEffectorVelocityFigure.subplots(1,4)
 
+        # For global data
+        self.ax_global_shoulder= self.subFiguresGlobalBodyPosition[0].subplots(3,1)
+        self.ax_global_elbow = self.subFiguresGlobalBodyPosition[1].subplots(3,1)
+        self.ax_global_chest = self.globalChestOrientationFigure.subplots(1,3)
+        self.ax_global_endEffector = self.globalEndEffectorVelocityFigure.subplots(1,3)
+
 
     def formatFigures(self):
         '''Set the background color of figures and global labels for figures '''
+
         ## Set common characteristics for all subfigures
         # Background color
         self.subFiguresAngularPositions[0].set_facecolor('#CCCCCC')
@@ -370,6 +390,8 @@ class LogViewer:
         self.subFiguresAmplitudeShoulder[1].set_facecolor('#CCCCCC')
         self.subFiguresAmplitudeElbow[0].set_facecolor('#CCCCCC')
         self.subFiguresAmplitudeElbow[1].set_facecolor('#CCCCCC')
+        self.subFiguresGlobalBodyPosition[0].set_face_color('#CCCCCC')
+        self.subFiguresGlobalBodyPosition[1].set_face_color('#CCCCCC')
 
         # Label for x-axis
         self.subFiguresAngularPositions[0].supxlabel('Time (ms)')
@@ -381,6 +403,8 @@ class LogViewer:
         self.subFiguresAmplitudeChest[0].supxlabel('Trials')
         self.subFiguresAmplitudeShoulder[0].supxlabel('Trials')
         self.subFiguresAmplitudeElbow[0].supxlabel('Trials')
+        self.subFiguresGlobalBodyPosition[0].supxlabel('Trials')
+        self.subFiguresGlobalBodyPosition[1].supxlabel('Trials')
 
         # Doing the same for Optitrack data in a single loop
         for idRB in range(self.nb_rigidBodies):
@@ -417,6 +441,10 @@ class LogViewer:
         self.endEffectorVelocityFigure.set_facecolor('#CCCCCC')
         self.endEffectorVelocityFigure.supxlabel('Time (ms)')
 
+        self.globalChestOrientationFigure.set_facecolor('#CCCCCC')
+        self.globalEndEffectorVelocityFigure.set_facecolor('#CCCCCC')
+        self.globalChestOrientationFigure.supxlabel("Trials")
+        self.globalEndEffectorVelocityFigure.supxlabel("Trials")
 
     def setTitles(self):
 
@@ -441,6 +469,9 @@ class LogViewer:
 
         self.ax_shoulderElbowComp[0].set_title('Shoulder height')
         self.ax_shoulderElbowComp[1].set_title('Elbow height')
+
+        self.subFiguresGlobalBodyPosition[0].set_title("Shoulder")
+        self.subFiguresGlobalBodyPosition[1].set_title("Elbow")
 
         for idRB, iOrder in zip(self.orderToDisplay, range(self.nb_rigidBodies)):
             self.subFiguresOptitrackPositionData[iOrder].suptitle(INFOS_RIGID_BODIES[idRB])
@@ -639,6 +670,35 @@ class LogViewer:
         self.ax_endEffector_velocity[2].grid()
         self.ax_endEffector_velocity[3].set(ylabel = "|| V || (m/s)")
         self.ax_endEffector_velocity[3].grid()
+
+        # For global infos
+        self.ax_global_shoulder[0].set(ylabel = 'X (m)')
+        self.ax_global_shoulder[0].grid()
+        self.ax_global_shoulder[1].set(ylabel = 'Y (m)')
+        self.ax_global_shoulder[1].grid()
+        self.ax_global_shoulder[2].set(ylabel = 'Z (m)')
+        self.ax_global_shoulder[2].grid()
+
+        self.ax_global_elbow[0].set(ylabel = 'X (m)')
+        self.ax_global_elbow[0].grid()
+        self.ax_global_elbow[1].set(ylabel = 'Y (m)')
+        self.ax_global_elbow[1].grid()
+        self.ax_global_elbow[2].set(ylabel = 'Z (m)')
+        self.ax_global_elbow[2].grid()
+
+        self.ax_global_chest[0].set(ylabel = 'Rot(X) (deg)')
+        self.ax_global_chest[0].grid()
+        self.ax_global_chest[1].set(ylabel = 'Rot(Y) (deg)')
+        self.ax_global_chest[1].grid()
+        self.ax_global_chest[2].set(ylabel = 'Rot(Z) (deg)')
+        self.ax_global_chest[2].grid()
+
+        self.ax_global_endEffector[0].set(ylabel = 'X (m)')
+        self.ax_global_endEffector[0].grid()
+        self.ax_global_endEffector[1].set(ylabel = 'Y (m)')
+        self.ax_global_endEffector[1].grid()
+        self.ax_global_endEffector[2].set(ylabel = 'Z (m)')
+        self.ax_global_endEffector[2].grid()
 
 
 class OptitrackData:
