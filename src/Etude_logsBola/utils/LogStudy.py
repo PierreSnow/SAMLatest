@@ -26,6 +26,7 @@ class Patient:
             self.countTrials()
             self.computeDurations()
             self.getAmplitudes()
+            self.getGlobalMetrics()
 
     def countTrials(self):
 
@@ -68,7 +69,77 @@ class Patient:
                 self.amplitude[datatype][log.type][counter[log.type]] = self.compute_amplitudes(log,datatype)
             counter[log.type]+=1
 
+    def getGlobalMetrics(self):
+            self.globalMetrics = {datatype:{} for datatype in DATATYPES}
+            for datatype in DATATYPES:
+                self.globalMetrics[datatype] = {logtype:{"MEAN" : np.zeros((self.nb_trials[logtype], NDIM[datatype])),
+                                                          "STD": np.zeros((self.nb_trials[logtype], NDIM[datatype]))}
+                                                          for logtype in LOGTYPES}
+            counter = {logtype:0 for logtype in LOGTYPES}
+
+            for trial in self.logNames:
+                log = Log(self.location + "/", trial) # create a Log object
+                for datatype in DATATYPES:
+                    res = self.compute_means_and_std(log,datatype)
+                    self.globalMetrics[datatype][log.type]["MEAN"][counter[log.type],:] = res["MEAN"]
+                    self.globalMetrics[datatype][log.type]["STD"][counter[log.type],:] = res["STD"]
+
+                counter[log.type]+=1
+
+    def compute_means_and_std(self,log,dataType):
+
+        ''' Compute mean and standard deviation of datatype from log precised in input.
+        It returns a dictionnary with "MEAN" and "STD" keys with the values extracted.
+        '''
+
+        res = {"MEAN": np.zeros((NDIM[dataType])), "STD": np.zeros((NDIM[dataType]))}
+
+        if dataType == "END_EFFECTOR":
+            mean_endEffector_x, std_endEffector_x = np.mean(log.optitrackData.endEffector_position[:,0]), np.std(log.optitrackData.endEffector_position[:,0])
+            mean_endEffector_y, std_endEffector_y = np.mean(log.optitrackData.endEffector_position[:,1]), np.std(log.optitrackData.endEffector_position[:,1])
+            mean_endEffector_z, std_endEffector_z = np.mean(log.optitrackData.endEffector_position[:,2]), np.std(log.optitrackData.endEffector_position[:,2])
+
+            res["MEAN"] = [mean_endEffector_x, mean_endEffector_y, mean_endEffector_z]
+            res["STD"] = [std_endEffector_x, std_endEffector_y, std_endEffector_z]
+
+        if dataType == "PROTHESIS":
+            mean_flexExt, std_flexExt = np.mean(log.flexExt_position), np.std(log.flexExt_position)
+            mean_pronoSup, std_pronoSup = np.mean(log.pronoSup_position), np.std(log.pronoSup_position)
+
+            res["MEAN"] = [mean_flexExt, mean_pronoSup]
+            res["STD"] = [std_flexExt, std_pronoSup]
+
+        if dataType == "CHEST":
+            mean_chest_x, std_chest_x = np.mean(log.chest_rotation[:,0]), np.std(log.chest_rotation[:,0])
+            mean_chest_y, std_chest_y = np.mean(log.chest_rotation[:,1]), np.std(log.chest_rotation[:,1])
+            mean_chest_z, std_chest_z = np.mean(log.chest_rotation[:,2]), np.std(log.chest_rotation[:,2])
+
+            res["MEAN"] = [mean_chest_x, mean_chest_y, mean_chest_z]
+            res["STD"] = [std_chest_x, std_chest_y, std_chest_z]
+
+        if dataType == "SHOULDER":
+            mean_shoulder_x, std_shoulder_x = np.mean(log.optitrackData.shoulder_position[:,0]), np.std(log.optitrackData.shoulder_position[:,0])
+            mean_shoulder_y, std_shoulder_y = np.mean(log.optitrackData.shoulder_position[:,1]), np.std(log.optitrackData.shoulder_position[:,1])
+            mean_shoulder_z, std_shoulder_z = np.mean(log.optitrackData.shoulder_position[:,2]), np.std(log.optitrackData.shoulder_position[:,2])
+
+            res["MEAN"] = [mean_shoulder_x, mean_shoulder_y, mean_shoulder_z]
+            res["STD"] = [std_shoulder_x, std_shoulder_y, std_shoulder_z]
+
+        if dataType == "ELBOW":
+            mean_elbow_x, std_elbow_x = np.mean(log.optitrackData.elbow_position[:,0]), np.std(log.optitrackData.elbow_position[:,0])
+            mean_elbow_y, std_elbow_y = np.mean(log.optitrackData.elbow_position[:,1]), np.std(log.optitrackData.elbow_position[:,1])
+            mean_elbow_z, std_elbow_z = np.mean(log.optitrackData.elbow_position[:,2]), np.std(log.optitrackData.elbow_position[:,2])
+
+            res["MEAN"] = [mean_elbow_x, mean_elbow_y, mean_elbow_z]
+            res["STD"] = [std_elbow_x, std_elbow_y, std_elbow_z]
+
+        else :
+            Warning("dataType unrecognized")
+
+        return res
+
     def compute_amplitudes(self,log,dataType):
+
         if dataType == "END_EFFECTOR":
             amp_endEffector_x = max(log.optitrackData.endEffector_position[:,0]) - min(log.optitrackData.endEffector_position[:,0])
             amp_endEffector_y = max(log.optitrackData.endEffector_position[:,1]) - min(log.optitrackData.endEffector_position[:,1])
@@ -104,7 +175,8 @@ class Patient:
             return [amp_elbow_x, amp_elbow_y, amp_elbow_z]
 
         else :
-            raise("Data type unrecognized")
+            Warning("dataType unrecognized")
+            return []
 
     def get_global_durations(self):
         return self.durations["GLOBAL"]
