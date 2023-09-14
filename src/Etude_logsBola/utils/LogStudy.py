@@ -390,8 +390,8 @@ class LogViewer:
         self.subFiguresAmplitudeShoulder[1].set_facecolor('#CCCCCC')
         self.subFiguresAmplitudeElbow[0].set_facecolor('#CCCCCC')
         self.subFiguresAmplitudeElbow[1].set_facecolor('#CCCCCC')
-        self.subFiguresGlobalBodyPosition[0].set_face_color('#CCCCCC')
-        self.subFiguresGlobalBodyPosition[1].set_face_color('#CCCCCC')
+        self.subFiguresGlobalBodyPosition[0].set_facecolor('#CCCCCC')
+        self.subFiguresGlobalBodyPosition[1].set_facecolor('#CCCCCC')
 
         # Label for x-axis
         self.subFiguresAngularPositions[0].supxlabel('Time (ms)')
@@ -470,8 +470,8 @@ class LogViewer:
         self.ax_shoulderElbowComp[0].set_title('Shoulder height')
         self.ax_shoulderElbowComp[1].set_title('Elbow height')
 
-        self.subFiguresGlobalBodyPosition[0].set_title("Shoulder")
-        self.subFiguresGlobalBodyPosition[1].set_title("Elbow")
+        self.subFiguresGlobalBodyPosition[0].suptitle("Shoulder")
+        self.subFiguresGlobalBodyPosition[1].suptitle("Elbow")
 
         for idRB, iOrder in zip(self.orderToDisplay, range(self.nb_rigidBodies)):
             self.subFiguresOptitrackPositionData[iOrder].suptitle(INFOS_RIGID_BODIES[idRB])
