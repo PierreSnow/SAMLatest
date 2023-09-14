@@ -429,6 +429,14 @@ while True:
         GUI_functions.add_global_body(patient, logViewer)
         logViewer.globalBodyPositionFigure.show()
 
+    elif event == "-chestGlobal-":
+        GUI_functions.add_global_chestOrientation(patient,logViewer)
+        logViewer.globalChestOrientationFigure.show()
+
+    elif event == "-endEffectorGlobal-":
+        GUI_functions.add_global_endEffector_velocity(patient,logViewer)
+        logViewer.globalEndEffectorVelocityFigure.show()
+
 # ====== EVENTS TO REMOVE DATA =======
 
     elif event == "-clearBodyPosition-":
@@ -498,6 +506,14 @@ while True:
     elif event == "-clearBodyGlobal-":
         GUI_functions.clear_global_body(logViewer)
         logViewer.globalBodyPositionFigure.show()
+
+    elif event == "-clearChestGlobal-":
+        GUI_functions.clear_global_chestOrientation(logViewer)
+        logViewer.globalChestOrientationFigure.show()
+
+    elif event == "-clearEndEffectorGlobal-":
+        GUI_functions.clear_global_endEffector_velocity(logViewer)
+        logViewer.globalEndEffectorVelocityFigure.show()
 
 
 window.close()
