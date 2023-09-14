@@ -33,6 +33,7 @@ compensations_button_color = "#D0C5D3"
 ccc_button_color = "#98AEA2"
 myo_button_color = "#C4ACAB"
 amplitude_button_color = "#E2D68D"
+global_button_color = '#F8CFB4'
 
 # ========= Layouts ===========
 
@@ -190,6 +191,24 @@ layoutAmplitudes = [
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearElbowAmplitude-")],
 ]
 
+layoutGlobalInfos = [
+    [sg.Text("__________", justification='center')],
+    [sg.Text("Global metrics", justification='center', font = font_subtitle)],
+
+    [sg.Button("End effector", enable_events = True, key = "-endEffectorGlobal-", button_color = global_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearEndEffectorGlobal-"),
+    sg.Button("Chest", enable_events = True, key = "-chestGlobal-", button_color = global_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearChestGlobal-")],
+
+    [sg.Button("Prothesis (encoder)", enable_events = True, key = "-prothesisGlobal-", button_color = global_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearProthesisGlobal-")],
+
+    [sg.Button("Shoulder", enable_events = True, key = "-shoulderGlobal-", button_color = global_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearShoulderGlobal-"),
+    sg.Button("Elbow", enable_events = True, key = "-elbowGlobal-", button_color = global_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearElbowGlobal-")],
+]
+
 
 # =========== Columns ============
 logs_list_column = [
@@ -214,14 +233,15 @@ plot_selector_patient_column = [
         sg.Text("global data", justification='center', font= font_part)],
     [sg.Text("___________________", justification='center', font= font_part)],
 
-    [sg.Column(layoutDurations, visible = True, key = "-layoutDurations")],
+    [sg.Column(layoutDurations, visible = True)],
+    [sg.Column(layoutGlobalInfos, visible = True)],
     [sg.Column(layoutAmplitudes, visible = True)],
     [sg.Column(layoutDurationsExtended, visible = False, key="-layoutDurationsExtended-")]
 ]
 
 plot_selector_log_column = [
 
-    [sg.Text("Chosen log plots", justification='center', font= font_title)],
+    [sg.Text("Chosen log plots", justification='center', font= font_part)],
     [sg.Column(layoutNONE, visible=True, key = "-layoutNONE-")],
 
     [sg.Column(layoutCCC, visible=False, key = "-layoutCCC-"), sg.Column(layoutMYO, visible=False, key = "-layoutMYO-")],
