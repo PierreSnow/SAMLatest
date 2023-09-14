@@ -370,7 +370,6 @@ class LogViewer:
         self.ax_global_chest = self.globalChestOrientationFigure.subplots(1,3)
         self.ax_global_endEffector = self.globalEndEffectorVelocityFigure.subplots(1,3)
 
-
     def formatFigures(self):
         '''Set the background color of figures and global labels for figures '''
 
@@ -724,7 +723,7 @@ class OptitrackData:
         # Rotation data are in roll (around X), pitch (around Y) and yaw (around Z) order
 
         self.endEffector_position = endEffectorData[:,0:3]
-        self.endEffector_velocity = self.computeDerivative(log.time, self.endEffector_position)
+        self.endEffector_velocity = computeDerivative(log.time, self.endEffector_position)
         endEffector_quaternion = endEffectorData[:,3:7]
 
         self.shoulder_position = shoulderData[:,0:3]
@@ -773,22 +772,6 @@ class OptitrackData:
 
         return dataExtracted
 
-    def computeDerivative(self,time, position_array):
-        '''The function takes as input a time vector and a "position" array.
-        It will compute and return the derivative of the position array with respect to the time vector.
-        If the position array is 2d, the derivative will be the derivative of the columns.'''
-
-        nAxis = position_array.shape[1] # the number of columns
-        nSamples = time.shape[0] # The number of rows
-
-        dt = np.diff(time)/1000 # The time are written in milliseconds
-        velocity_array = np.zeros((nSamples-1,nAxis))
-
-        for iAxis in range(nAxis):
-            velocity_array[:,iAxis] = np.diff(position_array[:,iAxis])/dt
-
-        return velocity_array[1:,] # We remove the first value which aberrant most of the time
-
 # ==== Utilitaries ====
 
 def euler_from_quaternion(quat):
@@ -818,3 +801,19 @@ def euler_from_quaternion(quat):
         yaw_z = math.atan2(t3, t4)
 
         return np.array([math.degrees(roll_x), math.degrees(pitch_y), math.degrees(yaw_z)]) # in radians
+
+def computeDerivative(time, position_array):
+    '''The function takes as input a time vector and a "position" array.
+    It will compute and return the derivative of the position array with respect to the time vector.
+    If the position array is 2d, the derivative will be the derivative of the columns.'''
+
+    nAxis = position_array.shape[1] # the number of columns
+    nSamples = time.shape[0] # The number of rows
+
+    dt = np.diff(time)/1000 # The time are written in milliseconds
+    velocity_array = np.zeros((nSamples-1,nAxis))
+
+    for iAxis in range(nAxis):
+        velocity_array[:,iAxis] = np.diff(position_array[:,iAxis])/dt
+
+    return velocity_array[1:,] # We remove the first value which aberrant most of the time
