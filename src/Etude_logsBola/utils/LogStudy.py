@@ -95,12 +95,14 @@ class Patient:
         res = {"MEAN": np.zeros((NDIM[dataType])), "STD": np.zeros((NDIM[dataType]))}
 
         if dataType == "END_EFFECTOR":
-            mean_endEffector_x, std_endEffector_x = np.mean(log.optitrackData.endEffector_position[:,0]), np.std(log.optitrackData.endEffector_position[:,0])
-            mean_endEffector_y, std_endEffector_y = np.mean(log.optitrackData.endEffector_position[:,1]), np.std(log.optitrackData.endEffector_position[:,1])
-            mean_endEffector_z, std_endEffector_z = np.mean(log.optitrackData.endEffector_position[:,2]), np.std(log.optitrackData.endEffector_position[:,2])
 
-            res["MEAN"] = [mean_endEffector_x, mean_endEffector_y, mean_endEffector_z]
-            res["STD"] = [std_endEffector_x, std_endEffector_y, std_endEffector_z]
+            endEffectorVel = computeDerivative(log.time, log.optitrackData.endEffector_position)
+            mean_endEffectorVel_x, std_endEffectorVel_x = np.mean(endEffectorVel[:,0]), np.std(endEffectorVel[:,0])
+            mean_endEffectorVel_y, std_endEffectorVel_y = np.mean(endEffectorVel[:,1]), np.std(endEffectorVel[:,1])
+            mean_endEffectorVel_z, std_endEffectorVel_z = np.mean(endEffectorVel[:,2]), np.std(endEffectorVel[:,2])
+
+            res["MEAN"] = [mean_endEffectorVel_x, mean_endEffectorVel_y, mean_endEffectorVel_z]
+            res["STD"] = [std_endEffectorVel_x, std_endEffectorVel_y, std_endEffectorVel_z]
 
         if dataType == "PROTHESIS":
             mean_flexExt, std_flexExt = np.mean(log.flexExt_position), np.std(log.flexExt_position)
@@ -692,17 +694,17 @@ class LogViewer:
         self.ax_global_chest[2].set(ylabel = 'Rot(Z) (deg)')
         self.ax_global_chest[2].grid()
 
-        self.ax_global_endEffector[0].set(ylabel = 'X (m)')
+        self.ax_global_endEffector[0].set(ylabel = 'Vx (m/s)')
         self.ax_global_endEffector[0].grid()
-        self.ax_global_endEffector[1].set(ylabel = 'Y (m)')
+        self.ax_global_endEffector[1].set(ylabel = 'Vy (m/s)')
         self.ax_global_endEffector[1].grid()
-        self.ax_global_endEffector[2].set(ylabel = 'Z (m)')
+        self.ax_global_endEffector[2].set(ylabel = 'Vz (m/s)')
         self.ax_global_endEffector[2].grid()
 
 
 class OptitrackData:
 
-    def __init__(self, infos_rigid_bodies, log,) -> None:
+    def __init__(self, infos_rigid_bodies, log:Log) -> None:
 
         # Parameters
         IDs = list(infos_rigid_bodies.keys())
@@ -802,18 +804,23 @@ def euler_from_quaternion(quat):
 
         return np.array([math.degrees(roll_x), math.degrees(pitch_y), math.degrees(yaw_z)]) # in radians
 
-def computeDerivative(time, position_array):
+def computeDerivative(time:np.array, position_array:np.array):
     '''The function takes as input a time vector and a "position" array.
     It will compute and return the derivative of the position array with respect to the time vector.
     If the position array is 2d, the derivative will be the derivative of the columns.'''
 
-    nAxis = position_array.shape[1] # the number of columns
     nSamples = time.shape[0] # The number of rows
-
     dt = np.diff(time)/1000 # The time are written in milliseconds
-    velocity_array = np.zeros((nSamples-1,nAxis))
 
-    for iAxis in range(nAxis):
-        velocity_array[:,iAxis] = np.diff(position_array[:,iAxis])/dt
+    if position_array.ndim == 1:
+        nAxis = 0
+        velocity_array = np.zeros(nSamples-1)
+        velocity_array = np.diff(position_array)/dt
+
+    else:
+        nAxis = position_array.shape[1]
+        velocity_array = np.zeros((nSamples-1,nAxis))
+        for iAxis in range(nAxis):
+            velocity_array[:,iAxis] = np.diff(position_array[:,iAxis])/dt
 
     return velocity_array[1:,] # We remove the first value which aberrant most of the time
