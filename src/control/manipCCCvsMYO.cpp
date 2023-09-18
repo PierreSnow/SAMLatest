@@ -508,12 +508,18 @@ void ManipCCCvsMYO::setExpAndPatientCounters()
     while(std::filesystem::exists(logsDirectory_));
     patientNumber_--; // For keeping the last one
 
+    logsDirectory_ = "patient_" + std::to_string(patientNumber_);
+
+    if(!std::filesystem::exists(logsDirectory_)) // Creating the file if it doesn't exists
+    {
+        std::filesystem::create_directory(logsDirectory_);
+    }
+
     // =========  Looking for the greater exp counter in the most recent patient file =============
     static int maxExpNumber = 0;
     expCounter_ = 0;
 
-    std::string path = "patient_" + std::to_string(patientNumber_);
-    for (const auto & entry : std::filesystem::directory_iterator(path))
+    for (const auto & entry : std::filesystem::directory_iterator(logsDirectory_))
     {
         std::string logName = entry.path().string();
         int expPosition = logName.find("EXP"); // We look for the first occurrence of pattern "EXP"
@@ -547,13 +553,6 @@ void ManipCCCvsMYO::displayTrialInfos()
 void ManipCCCvsMYO::setupLog()
 {
     setExpAndPatientCounters();
-
-    logsDirectory_ = "patient_" + std::to_string(patientNumber_);
-
-    if(!std::filesystem::exists(logsDirectory_)) // Creating the file if it doesn't exists
-    {
-        std::filesystem::create_directory(logsDirectory_);
-    }
 
     // Data for the name of the log to create
     std::string location(logsDirectory_ + "/");
