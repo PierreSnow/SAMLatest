@@ -1,6 +1,6 @@
 from LogStudy import *
 import numpy as np
-import matplotlib.pyplot
+
 
 IDX_INI = range(0,40) # Index from which initial values are computed
 colorsData = {"CCC" :"#4F9226", "MYO" : "#A43D3E", "NONE": "#4D9AA8" }
@@ -557,17 +557,17 @@ def add_amplitude_elbow(patient:Patient,logViewer:LogViewer):
 
 def add_endEffector_velocity(log:Log,logViewer:LogViewer):
 
-    logViewer.ax_endEffector_velocity[0].plot(log.time[2:],log.optitrackData.endEffector_velocity[:,0], linewidth=1.5, label = log.label, color = log.color)
-    logViewer.ax_endEffector_velocity[0].legend()
+    for iAxis in range(3):
+        logViewer.ax_endEffector_velocity[iAxis].plot(log.optitrackData.timeForVel[1:],log.optitrackData.endEffector_velocity[:,iAxis], linewidth=1.5, label = log.label, color = log.color)
+        logViewer.ax_endEffector_velocity[iAxis].legend()
 
-    logViewer.ax_endEffector_velocity[1].plot(log.time[2:],log.optitrackData.endEffector_velocity[:,1], linewidth=1.5, label = log.label, color = log.color)
-    logViewer.ax_endEffector_velocity[1].legend()
 
-    logViewer.ax_endEffector_velocity[2].plot(log.time[2:],log.optitrackData.endEffector_velocity[:,2], linewidth=1.5, label = log.label, color = log.color)
-    logViewer.ax_endEffector_velocity[2].legend()
+    endEffector_velocity = [np.linalg.norm(log.optitrackData.endEffector_velocity[i,:]) for i in range(len(log.optitrackData.timeForVel) - 1)]
+    logViewer.ax_endEffector_velocity[3].plot(log.optitrackData.timeForVel[1:],endEffector_velocity, linewidth=1.5, label = log.label, color = log.color)
+    endEffector_velocity_filtered = filter_signal(endEffector_velocity)
 
-    logViewer.ax_endEffector_velocity[3].plot(log.time[2:],[np.linalg.norm(log.optitrackData.endEffector_velocity[i:,]) for i in range(len(log.time) - 2)], linewidth=1.5, label = log.label, color = log.color)
-    logViewer.ax_endEffector_velocity[3].legend()
+    # logViewer.ax_endEffector_velocity[3].plot(log.time[2:],endEffector_velocity_filtered, linewidth=1.5, label = log.label + " filtered", color = "r")
+    # logViewer.ax_endEffector_velocity[3].legend()
 
 def add_global_body(patient:Patient, logViewer:LogViewer):
     for iAxis in range(3):
@@ -858,6 +858,10 @@ def clear_endEffector_velocity(logViewer:LogViewer):
 
     logViewer.ax_endEffector_velocity[2].cla()
     logViewer.ax_endEffector_velocity[2].grid()
+
+    logViewer.ax_endEffector_velocity[3].cla()
+    logViewer.ax_endEffector_velocity[3].grid()
+
 
 def clear_global_body(logViewer:LogViewer):
     for iAxis in range(3):
