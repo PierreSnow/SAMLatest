@@ -2,6 +2,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 import random
 import math
+import scipy.interpolate
+from scipy import signal
 
 ID_RIGID_BODIES = [0,1,2,3] # Identifiants of rigidBodies. Data are stored in a log file, in the same order
 NAMES_RIGID_BODIES = ["End Effector","Shoulder","Elbow", "Hip"] # Accordingly to the IDs
@@ -10,6 +12,7 @@ LOGTYPES = ["CCC", "MYO", "NONE"]
 DATATYPES = ["PROTHESIS", "END_EFFECTOR", "CHEST", "SHOULDER", "ELBOW"]
 NDIM = {"PROTHESIS":2, "END_EFFECTOR":3, "CHEST":3, "SHOULDER":3, "ELBOW":3}
 COLORS = ["#D6BA73","#8BBF9F","#59344F","#407076","#698996","#E3170A","#2D1E2F","#F7B32B","#BD4089","#32936F","#387D7A"]
+LAST_DATA = 1
 
 class Patient:
     def __init__(self,logNames=None,location=None) -> None:
@@ -97,6 +100,7 @@ class Patient:
         if dataType == "END_EFFECTOR":
 
             endEffectorVel = computeDerivative(log.time, log.optitrackData.endEffector_position)
+            endEffectorVel = cleanDerivative(endEffectorVel)
             mean_endEffectorVel_x, std_endEffectorVel_x = np.mean(endEffectorVel[:,0]), np.std(endEffectorVel[:,0])
             mean_endEffectorVel_y, std_endEffectorVel_y = np.mean(endEffectorVel[:,1]), np.std(endEffectorVel[:,1])
             mean_endEffectorVel_z, std_endEffectorVel_z = np.mean(endEffectorVel[:,2]), np.std(endEffectorVel[:,2])
@@ -112,25 +116,25 @@ class Patient:
             res["STD"] = [std_flexExt, std_pronoSup]
 
         if dataType == "CHEST":
-            mean_chest_x, std_chest_x = np.mean(log.chest_rotation[:,0]), np.std(log.chest_rotation[:,0])
-            mean_chest_y, std_chest_y = np.mean(log.chest_rotation[:,1]), np.std(log.chest_rotation[:,1])
-            mean_chest_z, std_chest_z = np.mean(log.chest_rotation[:,2]), np.std(log.chest_rotation[:,2])
+            mean_chest_x, std_chest_x = np.mean(log.chest_rotation[-LAST_DATA:,0]), np.std(log.chest_rotation[-LAST_DATA:,0])
+            mean_chest_y, std_chest_y = np.mean(log.chest_rotation[-LAST_DATA:,1]), np.std(log.chest_rotation[-LAST_DATA:,1])
+            mean_chest_z, std_chest_z = np.mean(log.chest_rotation[-LAST_DATA:,2]), np.std(log.chest_rotation[-LAST_DATA:,2])
 
             res["MEAN"] = [mean_chest_x, mean_chest_y, mean_chest_z]
             res["STD"] = [std_chest_x, std_chest_y, std_chest_z]
 
         if dataType == "SHOULDER":
-            mean_shoulder_x, std_shoulder_x = np.mean(log.optitrackData.shoulder_position[:,0]), np.std(log.optitrackData.shoulder_position[:,0])
-            mean_shoulder_y, std_shoulder_y = np.mean(log.optitrackData.shoulder_position[:,1]), np.std(log.optitrackData.shoulder_position[:,1])
-            mean_shoulder_z, std_shoulder_z = np.mean(log.optitrackData.shoulder_position[:,2]), np.std(log.optitrackData.shoulder_position[:,2])
+            mean_shoulder_x, std_shoulder_x = np.mean(log.optitrackData.shoulder_position[-LAST_DATA:,0]), np.std(log.optitrackData.shoulder_position[-LAST_DATA:,0])
+            mean_shoulder_y, std_shoulder_y = np.mean(log.optitrackData.shoulder_position[-LAST_DATA:,1]), np.std(log.optitrackData.shoulder_position[-LAST_DATA:,1])
+            mean_shoulder_z, std_shoulder_z = np.mean(log.optitrackData.shoulder_position[-LAST_DATA:,2]), np.std(log.optitrackData.shoulder_position[-LAST_DATA:,2])
 
             res["MEAN"] = [mean_shoulder_x, mean_shoulder_y, mean_shoulder_z]
             res["STD"] = [std_shoulder_x, std_shoulder_y, std_shoulder_z]
 
         if dataType == "ELBOW":
-            mean_elbow_x, std_elbow_x = np.mean(log.optitrackData.elbow_position[:,0]), np.std(log.optitrackData.elbow_position[:,0])
-            mean_elbow_y, std_elbow_y = np.mean(log.optitrackData.elbow_position[:,1]), np.std(log.optitrackData.elbow_position[:,1])
-            mean_elbow_z, std_elbow_z = np.mean(log.optitrackData.elbow_position[:,2]), np.std(log.optitrackData.elbow_position[:,2])
+            mean_elbow_x, std_elbow_x = np.mean(log.optitrackData.elbow_position[-LAST_DATA:,0]), np.std(log.optitrackData.elbow_position[-LAST_DATA:,0])
+            mean_elbow_y, std_elbow_y = np.mean(log.optitrackData.elbow_position[-LAST_DATA:,1]), np.std(log.optitrackData.elbow_position[-LAST_DATA:,1])
+            mean_elbow_z, std_elbow_z = np.mean(log.optitrackData.elbow_position[-LAST_DATA:,2]), np.std(log.optitrackData.elbow_position[-LAST_DATA:,2])
 
             res["MEAN"] = [mean_elbow_x, mean_elbow_y, mean_elbow_z]
             res["STD"] = [std_elbow_x, std_elbow_y, std_elbow_z]
@@ -725,7 +729,8 @@ class OptitrackData:
         # Rotation data are in roll (around X), pitch (around Y) and yaw (around Z) order
 
         self.endEffector_position = endEffectorData[:,0:3]
-        self.endEffector_velocity = computeDerivative(log.time, self.endEffector_position)
+        self.endEffector_velocity = computeVelocity(log.time, self.endEffector_position)
+        self.timeForVel = np.linspace(log.time[1],log.time[-1], len(log.time))
         endEffector_quaternion = endEffectorData[:,3:7]
 
         self.shoulder_position = shoulderData[:,0:3]
@@ -823,4 +828,86 @@ def computeDerivative(time:np.array, position_array:np.array):
         for iAxis in range(nAxis):
             velocity_array[:,iAxis] = np.diff(position_array[:,iAxis])/dt
 
-    return velocity_array[1:,] # We remove the first value which aberrant most of the time
+    return velocity_array # We remove the first value which aberrant most of the time
+
+def computeVelocity(time:np.array, position:np.array):
+    '''Compute the velocity from a position and a time vector.
+    It also computes a new time vector with regularly spaced elements
+    '''
+    duration = time[-1]
+    nb_Points = len(time)*1
+    newTimeVector = np.linspace(time[1],time[-1], nb_Points)
+
+    if position.ndim == 1:
+        cs = scipy.interpolate.CubicSpline(time[1:], position[1:])
+        position_cleaned = cs(newTimeVector) # This allows us to have clean and regularly spaced data
+        position_filtered = filter_signal(position_cleaned) # Filter the signal before differenciating
+        velocity = computeDerivative(newTimeVector, position_filtered)
+    else:
+        velocity = np.zeros((nb_Points-1,position.shape[1])) # We remove a point because the velocity always have one less point than position
+        for iAxis in range(position.shape[1]):
+            velocity[:,iAxis] = computeVelocity(time, position[:,iAxis])
+
+    return velocity
+
+
+
+
+def cleanDerivative(velocity_array:np.array):
+
+    velocity_array_cleaned = np.zeros_like(velocity_array)
+    if velocity_array.ndim == 1:
+        velocity_array_cleaned[0] = velocity_array[0]
+        for i in range(1,len(velocity_array)-1):
+            if velocity_array[i] == 0:
+                if velocity_array[i+1] == 0:
+                    velocity_array_cleaned[i] = velocity_array[i-1]
+                else:
+                    velocity_array_cleaned[i] = np.mean([velocity_array_cleaned[i-1], velocity_array[i+1]])
+            else:
+                velocity_array_cleaned[i] = velocity_array[i]
+        velocity_array_cleaned[-1] = velocity_array[-1]
+    else:
+        for iAxis in range(velocity_array.shape[1]):
+            velocity_array_cleaned[:,iAxis] = cleanDerivative(velocity_array[:,iAxis])
+
+    return velocity_array_cleaned
+
+def cleanDerivative_interp(time:np.array, velocity_array:np.array):
+    duration = time[-1]
+    nb_Points = len(time)*3
+    newTimeVector = np.linspace(time[0],duration, nb_Points)
+
+    if velocity_array.ndim ==1:
+        velocity_array_cleaned = np.zeros((nb_Points, 1))
+        velocity_array_cleaned = np.interp(newTimeVector,time,velocity_array)
+    else:
+        velocity_array_cleaned = np.zeros((nb_Points, 3))
+        for iAxis in range(velocity_array.shape[1]):
+            velocity_array_cleaned[:,iAxis] = np.interp(newTimeVector,time,velocity_array[:,iAxis])
+
+    return velocity_array_cleaned, newTimeVector
+
+def cleanDerivative_spline(time:np.array, velocity_array:np.array):
+    duration = time[-1]
+    nb_Points = len(time)*2
+    newTimeVector = np.linspace(time[0],duration, nb_Points)
+
+    cubic_spline = scipy.interpolate.CubicSpline(time,velocity_array, bc_type='natural')
+    velocity_array_cleaned = cubic_spline(newTimeVector)
+
+    return velocity_array_cleaned, newTimeVector
+
+def filter_signal(sig):
+    # Parameters
+    fe = 50 # Fréquence d'échantillonnage (Hz)
+    f_nyq = fe/2 # Fréquence de Nyquist (Hz)
+    fc = 4 # Doit être inférieur à 5Hz (fréquence du mouvement humain) (Hz
+
+    # Initialisation filtre butterworth passe-bas
+    b, a = signal.butter(4, fc/f_nyq, 'low', analog=False)
+
+    # Application du filtre
+    sig_filtered = signal.filtfilt(b, a, sig)
+
+    return sig_filtered

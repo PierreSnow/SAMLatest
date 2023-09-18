@@ -285,6 +285,7 @@ while True:
         logsNames = [log for log in log_list if os.path.isfile(os.path.join(folder,log))]
         patient = Patient(logsNames,folder)
 
+
         durations = GUI_functions.update_durations_values(patient,durations)
 
         ## Updating appearance of the layouts
