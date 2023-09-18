@@ -80,6 +80,9 @@ bool ManipCCCvsMYO::setup()
         // Set reference frame for IMU
         tareImu();
 
+        // Set counters before setting up log
+        setExpAndPatientCounters();
+
         // Launching setup routine
         standardSetup();
         std::cout<< "Setup done" << std::endl;
@@ -552,8 +555,6 @@ void ManipCCCvsMYO::displayTrialInfos()
 
 void ManipCCCvsMYO::setupLog()
 {
-    setExpAndPatientCounters();
-
     // Data for the name of the log to create
     std::string location(logsDirectory_ + "/");
     std::string expNumber("EXP" + std::to_string(expCounter_));
