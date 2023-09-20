@@ -605,6 +605,7 @@ void ManipCCCvsMYO::writeOptitrackLogs()
 {
     if(useOptiTrack_)
     {
+        static int loopcnt_ = 0;
         robot_->sensors.optitrack->update();
         optitrack_data_t optitrackData = robot_->sensors.optitrack->get_last_data();
 
@@ -639,6 +640,19 @@ void ManipCCCvsMYO::writeOptitrackLogs()
                 logsFile_ << "\t" << optiContainer_[idRB][dataRB];
             }
         }
+
+        if (loopcnt_ == 50)
+        {
+            for(int idRB = 0 ; idRB < c_nbRigidBodies ; idRB++)
+            {
+                std::cout << "ID " << idRB << " :";
+                std::cout << "x :" << 100*optiContainer_[idRB][0] << std::endl;
+            }
+            std::cout << "================" << std::endl;
+            std::cout << "     " << std::endl;
+            loopcnt_ = 0;
+        }
+        loopcnt_++;
     }
 }
 
