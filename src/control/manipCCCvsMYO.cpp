@@ -49,8 +49,8 @@ ManipCCCvsMYO::ManipCCCvsMYO(std::shared_ptr<SAM::Components> robot) : ThreadedL
                       [robot]() { robot->joints.wrist_pronation->forward(30); },   // Turn left (pronation)
                       [robot]() { robot->joints.wrist_pronation->forward(0); } };  // Stop
 
-    wristFlexExt_ = { [robot]() { robot->joints.wrist_flexion->backward(45); },  // Turn down (extension)
-                      [robot]() { robot->joints.wrist_flexion->forward(45); },   // Turn up (flexion)
+    wristFlexExt_ = { [robot]() { robot->joints.wrist_flexion->backward(50); },  // Turn down (extension)
+                      [robot]() { robot->joints.wrist_flexion->forward(50); },   // Turn up (flexion)
                       [robot]() { robot->joints.wrist_flexion->forward(0); } };  // Stop
 }
 
