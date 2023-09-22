@@ -850,54 +850,6 @@ def computeVelocity(time:np.array, position:np.array):
 
     return velocity
 
-
-
-
-def cleanDerivative(velocity_array:np.array):
-
-    velocity_array_cleaned = np.zeros_like(velocity_array)
-    if velocity_array.ndim == 1:
-        velocity_array_cleaned[0] = velocity_array[0]
-        for i in range(1,len(velocity_array)-1):
-            if velocity_array[i] == 0:
-                if velocity_array[i+1] == 0:
-                    velocity_array_cleaned[i] = velocity_array[i-1]
-                else:
-                    velocity_array_cleaned[i] = np.mean([velocity_array_cleaned[i-1], velocity_array[i+1]])
-            else:
-                velocity_array_cleaned[i] = velocity_array[i]
-        velocity_array_cleaned[-1] = velocity_array[-1]
-    else:
-        for iAxis in range(velocity_array.shape[1]):
-            velocity_array_cleaned[:,iAxis] = cleanDerivative(velocity_array[:,iAxis])
-
-    return velocity_array_cleaned
-
-def cleanDerivative_interp(time:np.array, velocity_array:np.array):
-    duration = time[-1]
-    nb_Points = len(time)*3
-    newTimeVector = np.linspace(time[0],duration, nb_Points)
-
-    if velocity_array.ndim ==1:
-        velocity_array_cleaned = np.zeros((nb_Points, 1))
-        velocity_array_cleaned = np.interp(newTimeVector,time,velocity_array)
-    else:
-        velocity_array_cleaned = np.zeros((nb_Points, 3))
-        for iAxis in range(velocity_array.shape[1]):
-            velocity_array_cleaned[:,iAxis] = np.interp(newTimeVector,time,velocity_array[:,iAxis])
-
-    return velocity_array_cleaned, newTimeVector
-
-def cleanDerivative_spline(time:np.array, velocity_array:np.array):
-    duration = time[-1]
-    nb_Points = len(time)*2
-    newTimeVector = np.linspace(time[0],duration, nb_Points)
-
-    cubic_spline = scipy.interpolate.CubicSpline(time,velocity_array, bc_type='natural')
-    velocity_array_cleaned = cubic_spline(newTimeVector)
-
-    return velocity_array_cleaned, newTimeVector
-
 def filter_signal(sig):
     # Parameters
     fe = 50 # Fréquence d'échantillonnage (Hz)
