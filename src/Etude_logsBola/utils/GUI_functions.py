@@ -564,10 +564,7 @@ def add_endEffector_velocity(log:Log,logViewer:LogViewer):
 
     endEffector_velocity = [np.linalg.norm(log.optitrackData.endEffector_velocity[i,:]) for i in range(len(log.optitrackData.timeForVel) - 1)]
     logViewer.ax_endEffector_velocity[3].plot(log.optitrackData.timeForVel[1:],endEffector_velocity, linewidth=1.5, label = log.label, color = log.color)
-    endEffector_velocity_filtered = filter_signal(endEffector_velocity)
-
-    # logViewer.ax_endEffector_velocity[3].plot(log.time[2:],endEffector_velocity_filtered, linewidth=1.5, label = log.label + " filtered", color = "r")
-    # logViewer.ax_endEffector_velocity[3].legend()
+    logViewer.ax_endEffector_velocity[3].legend()
 
 def add_global_body(patient:Patient, logViewer:LogViewer):
     for iAxis in range(3):
