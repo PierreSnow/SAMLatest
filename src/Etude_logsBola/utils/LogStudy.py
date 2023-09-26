@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from mpl_toolkits import mplot3d
 import random
 import math
 import scipy.interpolate
@@ -299,6 +300,9 @@ class LogViewer:
         self.endEffectorVelocityFigure = plt.figure()
         self.endEffectorVelocityFigure.canvas.manager.set_window_title("End effector velocity")
 
+        self.endEffectorTrajectoryFigure = plt.figure()
+        self.endEffectorVelocityFigure.canvas.manager.set_window_title("End effector trajectory effiency")
+
         # For global data
         self.globalBodyPositionFigure = plt.figure()
         self.globalBodyPositionFigure.canvas.manager.set_window_title("Means of body position over trials")
@@ -324,6 +328,9 @@ class LogViewer:
 
         # For global data
         self.subFiguresGlobalBodyPosition = self.globalBodyPositionFigure.subfigures(1,2)
+
+        # For end effector trajectory
+        self.subFiguresEndEffectorTrajectory = self.endEffectorTrajectoryFigure.subfigures(1,3)
 
         ## Creating axes
         # Angular positions
@@ -376,6 +383,11 @@ class LogViewer:
         self.ax_global_chest = self.globalChestOrientationFigure.subplots(1,3)
         self.ax_global_endEffector = self.globalEndEffectorVelocityFigure.subplots(1,3)
 
+        # For end effector effiency
+        self.ax_endEffector_linear_trajectory = self.subFiguresEndEffectorTrajectory[0].add_subplot(projection = '3d')
+        self.ax_endEffector_angular_trajectory = self.subFiguresEndEffectorTrajectory[1].add_subplot(projection = "3d")
+        self.ax_endEffector_trajectory_effiency = self.subFiguresEndEffectorTrajectory[2].subplots()
+
     def formatFigures(self):
         '''Set the background color of figures and global labels for figures '''
 
@@ -417,6 +429,10 @@ class LogViewer:
             self.subFiguresOptitrackPositionData[idRB].supxlabel("Time (ms)")
             self.subFiguresOptitrackRotationData[idRB].set_facecolor('#CCCCCC')
             self.subFiguresOptitrackRotationData[idRB].supxlabel("Time (ms)")
+
+        self.subFiguresEndEffectorTrajectory[0].set_facecolor('#CCCCCC')
+        self.subFiguresEndEffectorTrajectory[1].set_facecolor('#CCCCCC')
+        self.subFiguresEndEffectorTrajectory[2].set_facecolor('#CCCCCC')
 
         # Doing the same for data without subfigures
         self.buttonActivationFigure.set_facecolor('#CCCCCC')
@@ -481,6 +497,10 @@ class LogViewer:
         for idRB, iOrder in zip(self.orderToDisplay, range(self.nb_rigidBodies)):
             self.subFiguresOptitrackPositionData[iOrder].suptitle(INFOS_RIGID_BODIES[idRB])
             self.subFiguresOptitrackRotationData[iOrder].suptitle(INFOS_RIGID_BODIES[idRB])
+
+        self.subFiguresEndEffectorTrajectory[0].suptitle("Linear trajectory")
+        self.subFiguresEndEffectorTrajectory[1].suptitle("Angular trajectory")
+        self.subFiguresEndEffectorTrajectory[2].suptitle("Efficiency")
 
         # For arm IMU
         self.ax_armImu[0].set(ylabel = 'Prono Supination (deg)')
@@ -704,6 +724,9 @@ class LogViewer:
         self.ax_global_endEffector[1].grid()
         self.ax_global_endEffector[2].set(ylabel = 'Vz (m/s)')
         self.ax_global_endEffector[2].grid()
+
+        self.ax_endEffector_linear_trajectory.set(xlabel = 'X (m)', ylabel = 'Y (m)', zlabel = 'Z (m)')
+        self.ax_endEffector_angular_trajectory.set(xlabel = 'Roll (deg)', ylabel = 'Pitch (deg)', zlabel = 'Yaw (deg)')
 
 
 class OptitrackData:
