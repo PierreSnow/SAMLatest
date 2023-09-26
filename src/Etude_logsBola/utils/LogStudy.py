@@ -853,6 +853,26 @@ def computeDerivative(time:np.array, position_array:np.array):
 
     return velocity_array # We remove the first value which aberrant most of the time
 
+def cleanDerivative(velocity_array:np.array):
+
+    velocity_array_cleaned = np.zeros_like(velocity_array)
+    if velocity_array.ndim == 1:
+        velocity_array_cleaned[0] = velocity_array[0]
+        for i in range(1,len(velocity_array)-1):
+            if velocity_array[i] == 0:
+                if velocity_array[i+1] == 0:
+                    velocity_array_cleaned[i] = velocity_array[i-1]
+                else:
+                    velocity_array_cleaned[i] = np.mean([velocity_array_cleaned[i-1], velocity_array[i+1]])
+            else:
+                velocity_array_cleaned[i] = velocity_array[i]
+        velocity_array_cleaned[-1] = velocity_array[-1]
+    else:
+        for iAxis in range(velocity_array.shape[1]):
+            velocity_array_cleaned[:,iAxis] = cleanDerivative(velocity_array[:,iAxis])
+
+    return velocity_array_cleaned
+
 def computeVelocity(time:np.array, position:np.array):
     '''Compute the velocity from a position and a time vector.
     It also computes a new time vector with regularly spaced elements
