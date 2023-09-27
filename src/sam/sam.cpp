@@ -91,7 +91,7 @@ Joints::Joints()
     wrist_flexion = Components::make_component<WristFlexor>("wrist_flexor");
     shoulder_medial_rotation = Components::make_component<ShoulderRotator>("shoulder_medial_rotation");
 
-    moteur_test = Components::make_component<MoteurTest>("moteur_test");
+    // moteur_test = Components::make_component<MoteurTest>("moteur_test");
 
     // Motors for drill prototype
     wormGearPan = Components::make_component<Worm::WormGearPan>("WormGearPan");

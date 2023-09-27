@@ -28,8 +28,8 @@ void Worm::WormGearPan::set_velocity_safe(double degPerSec)
 
 void Worm::WormGearPan::calibrate()
 {
-    Actuator::calibrate(-25., -135., 2., false);
-    move_to(0., 25., true);
+    Actuator::calibrate(-20., -15., 1., false);
+    move_to(0., 20., true);
 }
 
 void Worm::WormGearPan::configLimitSwitches()
@@ -80,8 +80,8 @@ void Worm::WormGearTilt::set_velocity_safe(double degPerSec)
 
 void Worm::WormGearTilt::calibrate()
 {
-    Actuator::calibrate(-25., -135., 2., false);
-    move_to(0., 25., true);
+    Actuator::calibrate(-20., -15., 1., false);
+    move_to(0., 20., true);
 }
 
 }

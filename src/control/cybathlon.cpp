@@ -133,18 +133,19 @@ void Cybathlon::loop(double dt, clock::time_point time)
         processTouch();
 
     // ACTUATORS
-    // Hand control: EMG0 (biceps) and EMG1 (triceps)
+    // Notation: the channel labeled EMGn corresponds to emgValues_[n-1]
+    // Hand control: EMG1 (biceps) and EMG2 (triceps)
     int16_t wristButtonsValue = robot_->sensors.adc0->readADC_SingleEnded(0);
     processHandMotion(emgValues_[0], emgValues_[1], wristButtonsValue);
 
-    // Elbow control: EMG2 and EMG4
-    if (emgValues_[2] > c_emgTh[2] &&  // EMG2 activation
+    // Elbow control: EMG3 and EMG5
+    if (emgValues_[2] > c_emgTh[2] &&  // EMG3 activation
         emgValues_[3] < emgValues_[2] + 500 &&
         emgValues_[4] < emgValues_[2] &&
         emgValues_[5] < emgValues_[2] + 500) {
         robot_->joints.elbow_flexion->set_velocity_safe(32); // Elbow flexion
         b_isElbowMoving = true;
-    } else if (emgValues_[4] > c_emgTh[4] &&  // EMG4 activation
+    } else if (emgValues_[4] > c_emgTh[4] &&  // EMG5 activation
         emgValues_[2] < emgValues_[4] &&
         emgValues_[3] < emgValues_[4] - 500 &&
         emgValues_[5] < emgValues_[4]) {
@@ -158,7 +159,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         b_isElbowMoving = false;
     }
 
-    // Wrist rotator control: IMU or EMG3 and EMG5
+    // Wrist rotator control: IMU or EMG4 and EMG6
     if (robot_->btn2) { // CCC Mode
         if (!b_isWristCccActive) {  // Toggle mode
             cntImu_ = 0;  // Initialize counter for CCC
@@ -200,13 +201,13 @@ void Cybathlon::loop(double dt, clock::time_point time)
             b_isWristCccActive = false;
             updateColorCode(robot_->joints.hand_taska->getGripPattern());  // Restore LED color code
         }
-        if (emgValues_[5] > c_emgTh[5] &&  // EMG5 activation
+        if (emgValues_[5] > c_emgTh[5] &&  // EMG6 activation
             emgValues_[2] < emgValues_[5] &&
             emgValues_[3] < emgValues_[5] + 500 &&
             emgValues_[4] < emgValues_[5] && !b_isElbowMoving) {
             robot_->joints.wrist_pronation->forward(127);  // ~ 100°/s
             b_isWristMoving = true;
-        } else if (emgValues_[3] > c_emgTh[3] &&  // EMG3 activation
+        } else if (emgValues_[3] > c_emgTh[3] &&  // EMG4 activation
             emgValues_[2] < emgValues_[3] &&
             emgValues_[4] < emgValues_[3] &&
             emgValues_[5] < emgValues_[3] - 500 && !b_isElbowMoving) {
@@ -470,14 +471,14 @@ void Cybathlon::initIMU()
 void Cybathlon::readAllADC() // Optimized function to read all 8 electrodes
 {
     /* Channel allocation
-       E0 = A0C2
-       E1 = A0C3
-       E2 = A2C2
-       E3 = A2C0
-       E4 = A3C2
-       E5 = A3C0
-       E6 = A1C2
-       E7 = A1C0
+       EMG1 = A0C2
+       EMG2 = A0C3
+       EMG3 = A2C2
+       EMG4 = A2C0
+       EMG5 = A3C2
+       EMG6 = A3C0
+       EMG7 = A1C2
+       EMG8 = A1C0
        A0C0 handles the button cluster on the left side of the wrist assembly */
 
     // Set configuration bits
@@ -491,7 +492,7 @@ void Cybathlon::readAllADC() // Optimized function to read all 8 electrodes
                                    ADS1015_REG_CONFIG_OS_SINGLE;      // Set 'start single-conversion' bit
 
     const uint16_t config_c0 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_0; // Channel 0
-    //const uint16_t config_c1 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_1; // Channel 1
+    // const uint16_t config_c1 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_1; // Channel 1
     const uint16_t config_c2 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_2; // Channel 2
     const uint16_t config_c3 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_3; // Channel 3
 
