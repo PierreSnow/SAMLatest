@@ -25,7 +25,7 @@ private:
     void resetBeforeToggle();
     void actionLoopImu();
     void actionLoopPb();
-    void driveJoint(int rightValue, int leftValue, std::array<std::function<void(void)>, 3>);
+    void driveJoint(int rightValue, int leftValue, std::array<std::function<void(void)>, 3> jointActions);
 
     bool setup() override;
     void loop(double dt, clock::time_point time) override;

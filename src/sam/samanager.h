@@ -7,6 +7,7 @@
 #include "control/controle_bretelles.h"
 #include "control/demo.h"
 #include "control/demoFds.h"
+#include "control/demoFds2.h"
 #include "control/demo_imu.h"
 #include "control/demo_imu_2dof.h"
 #include "control/drillCCC.h"
@@ -60,6 +61,7 @@ private:
     // Control sub-programs
     std::unique_ptr<Cybathlon> _cyb;
     std::unique_ptr<DemoFDS> _demofds;
+    std::unique_ptr<DemoFDS2> _demofds2;
     std::unique_ptr<TrainingBox> _train;
     std::unique_ptr<ManipCCC> _manipCcc;
     std::unique_ptr<OptiCCC> _optiCcc;

@@ -15,9 +15,6 @@ SAManager::SAManager()
         info() << "No TTY detected, console UI disabled.";
     }
     _menu_mqtt_binding = std::make_unique<MenuMQTT>();
-
-    _sm = std::make_unique<SystemMonitor>();
-    _sm->start();
 }
 
 SAManager::~SAManager()
@@ -68,6 +65,8 @@ void SAManager::run(bool runPostBoot)
 
         _robot->mosfet_gpio = true;
 
+        _sm = std::make_unique<SystemMonitor>(_robot);
+        _sm->start();
         instantiate_controllers();
         fill_menus();
         abort = autostartItem(runPostBoot);
@@ -98,6 +97,12 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
             flashLedStrip(LedStrip::blue);
             std::cout << "Autostart: demofds" << std::endl;
             _main_menu->activate_item("demofds");
+            _demofds->start();
+        } else if (_demofds2) {
+            returnValue_ = 2;
+            flashLedStrip(LedStrip::blue);
+            std::cout << "Autostart: demofds2" << std::endl;
+            _main_menu->activate_item("demofds2");
             _demofds->start();
         } else if (_train) {
             returnValue_ = 2;
@@ -207,6 +212,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_cyb);
     _main_menu->add_submenu_from_user(_train);
     _main_menu->add_submenu_from_user(_demofds);
+    _main_menu->add_submenu_from_user(_demofds2);
     _main_menu->add_submenu_from_user(_manipCcc);
     _main_menu->add_submenu_from_user(_optiCcc);
     _main_menu->add_submenu_from_user(_sr);
@@ -242,6 +248,10 @@ void SAManager::instantiate_controllers()
 {
     try {
         _demofds = std::make_unique<DemoFDS>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _demofds2 = std::make_unique<DemoFDS2>(_robot);
     } catch (std::exception&) {
     }
     try {

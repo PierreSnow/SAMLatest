@@ -62,6 +62,7 @@ sam_src = [
     'src/control/cybathlon.cpp',
     'src/control/demo.cpp',
     'src/control/demoFds.cpp',
+    'src/control/demoFds2.cpp',
     'src/control/demo_imu.cpp',
     'src/control/demo_imu_2dof.cpp',
     'src/control/drillCCC.cpp',

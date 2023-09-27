@@ -29,7 +29,7 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
                       [this]() { robot_->joints.wrist_pronation->forward(0); } };  // Stop
     handActions_ = { [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, handSpeed_); },  // Open
                      [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, handSpeed_); },  // Close
-                     [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::STOP); } };             // Stop
+                     [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::STOP); } };                      // Stop
     actionsArray_ = { wristActions_, handActions_ };
 }
 
@@ -149,7 +149,7 @@ void DemoFDS::actionLoopPb()
                 actionsArray_[activeJoint_][2]();
             } else {
                 driveJoint(rightPbValue, leftPbValue, actionsArray_[activeJoint_]);
-            } 
+            }
         }
     }
 }
