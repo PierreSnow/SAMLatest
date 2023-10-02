@@ -8,3 +8,53 @@ for number in range(1,10):
 
 def computeGlobalData(datatype):
     pass
+
+def formatData(time, values, nSamples=5000):
+
+    '''This function changes any array of data into array of nSamples samples.
+    So that every piece of data have the same size'''
+
+    if values.ndim == 1:
+        timeExtended = np.linspace(time[1],time[-1],nSamples) # Create regularly spaced time vector of nSamples elements
+        cs = scipy.interpolate.CubicSpline(time, values)
+        valuesFormatted = cs(timeExtended)
+
+    else : # We assume 2-dimensional array
+        valuesFormatted = np.zeros((nSamples, values.shape[1]))
+        for iAxis in range(values.shape[1]):
+            valuesFormatted[:,iAxis] = formatData(time,values[:,iAxis])
+
+    return valuesFormatted
+
+
+def computeDataMeans(*dataIn):
+
+    '''This function takes as input a collection of arrays (of the same dimensions/shape). It returns a "mean" array that is the average
+    of arrays passed into arguments. With the same shape as them. It also returns the standard deviation
+    It is assumed that the data will have the same number of samples: 5000 '''
+
+    if dataIn[0].ndim == 1:
+        nSamples = len(dataIn[0]) # Normally equals to 5000
+        res_mean = np.zeros(nSamples)
+        res_std = np.zeros(nSamples)
+
+        # We store every dataIn elements in a container so that we can compute mean and std
+        dataContainer = np.zeros((len(dataIn), nSamples))
+        for idata in range(len(dataIn)):
+            dataContainer[idata] = dataIn[idata]
+
+        # We compute mean and std sample by sample
+        for sample in range(nSamples):
+            res_mean[sample] = np.mean(dataContainer[:,sample])
+            res_std[sample] = np.std(dataContainer[:,sample])
+
+        return res_mean, res_std
+
+    else: # We assume 2-dimensional array
+        nSamples, nAxis = dataIn[0].shape
+        res_mean = np.zeros((nSamples,nAxis))
+        res_std = np.zeros((nSamples,nAxis))
+        for iAxis in range(nAxis):
+            res_mean[:,iAxis], res_std[:,iAxis] = computeDataMeans(*(data[:,iAxis] for data in dataIn))
+
+        return res_mean, res_std
