@@ -16,13 +16,18 @@ COLORS = ["#D6BA73","#8BBF9F","#59344F","#407076","#698996","#E3170A","#2D1E2F",
 LAST_DATA = 1
 
 class Patient:
-    def __init__(self,logNames=None,location=None) -> None:
+    def __init__(self,location=None) -> None:
         'The class is initialized with a list of all of the logs names'
 
         self.nb_trials = {logtype: 0 for logtype in LOGTYPES}
 
-        if logNames != None and location != None:
-            self.logNames = logNames
+        if location != None:
+            log_list = os.listdir(location)
+
+            # Sort the list by experiment first, then logtype and finally trial number
+            log_list = sorted(log_list, key=lambda x: (int(x.split('_')[1][3]), x.split('_')[0], int(x.split('_')[2][0])))
+
+            self.logNames = [log for log in log_list if os.path.isfile(os.path.join(location,log))]
             self.location = location
             self.number = int(location.split('_')[-1])
 

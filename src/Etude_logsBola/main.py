@@ -286,7 +286,7 @@ while True:
             log_list = []
 
         logsNames = [log for log in log_list if os.path.isfile(os.path.join(folder,log))]
-        patient = Patient(logsNames,folder)
+        patient = Patient(folder)
 
 
         durations = GUI_functions.update_durations_values(patient,durations)
