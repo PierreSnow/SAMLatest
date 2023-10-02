@@ -203,6 +203,9 @@ class Log:
     def __init__(self, location, logName) -> None:
 
         self.type = logName.split('_')[0] # Get the type of the log (NONE,CCC,MYO) using its name
+        self.expNumber = int(logName.split('_')[1][3])
+        self.trialNumber = int(logName.split('_')[2].split('.')[0])
+
         self.label = logName.strip(".txt") # Create a label used for plots
         self.color = random.choice(COLORS) # Choose a random color from the predefined for plots
 
