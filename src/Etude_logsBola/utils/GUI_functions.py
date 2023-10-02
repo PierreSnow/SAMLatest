@@ -606,6 +606,27 @@ def add_global_chestOrientation(patient:Patient, logViewer:LogViewer):
             logViewer.ax_global_chest[iAxis].fill_between(trials, mean-std, mean+std, alpha=0.2, facecolor=colorsData[logtype])
             logViewer.ax_global_chest[iAxis].legend()
 
+def add_endEffector_efficiency(log:Log, logViewer:LogViewer):
+
+    endEffector_extremal_values = np.zeros((3,2))
+    deltaEndEffector = np.zeros((log.optitrackData.endEffector_position.shape[0]-1,3))
+
+    for iAxis in range(3):
+        endEffector_extremal_values[iAxis,:] = np.array([log.optitrackData.endEffector_position[0,iAxis],log.optitrackData.endEffector_position[-1,iAxis]])
+        deltaEndEffector[:,iAxis] = np.diff(log.optitrackData.endEffector_position[:,iAxis]) # Used to compute the chord length
+
+    # Compute length of trajectory
+    straightDistance = np.linalg.norm([endEffector_extremal_values[:,1] - endEffector_extremal_values[:,0]]),
+    trueDistance = 0
+    for dX in range(deltaEndEffector.shape[0]):
+        trueDistance += np.linalg.norm(deltaEndEffector[dX,:])
+
+    logViewer.ax_endEffector_linear_trajectory.plot(log.optitrackData.endEffector_position[:,0], log.optitrackData.endEffector_position[:,1], log.optitrackData.endEffector_position[:,2])
+    logViewer.ax_endEffector_linear_trajectory.plot(endEffector_extremal_values[0,:], endEffector_extremal_values[1,:], endEffector_extremal_values[2,:], linestyle = '--', color = 'g')
+    logViewer.ax_endEffector_angular_trajectory.plot(log.optitrackData.endEffector_rotation[:,0], log.optitrackData.endEffector_rotation[:,1], log.optitrackData.endEffector_rotation[:,2])
+    logViewer.ax_endEffector_trajectory_effiency.set_axis_off()
+    logViewer.ax_endEffector_trajectory_effiency.text(0, 0.5, 'Linear effiency : {}'.format(straightDistance/trueDistance))
+
 # ====== Clearing functions ============
 def clear_prothesis_encoder_data(logViewer:LogViewer):
 
@@ -859,7 +880,6 @@ def clear_endEffector_velocity(logViewer:LogViewer):
     logViewer.ax_endEffector_velocity[3].cla()
     logViewer.ax_endEffector_velocity[3].grid()
 
-
 def clear_global_body(logViewer:LogViewer):
     for iAxis in range(3):
         logViewer.ax_global_shoulder[iAxis].cla()
@@ -876,3 +896,9 @@ def clear_global_endEffector_velocity(logViewer:LogViewer):
     for iAxis in range(3):
         logViewer.ax_global_endEffector[iAxis].cla()
         logViewer.ax_global_endEffector[iAxis].grid()
+
+def clear_endEffector_efficiency(logViewer:LogViewer):
+    logViewer.ax_endEffector_angular_trajectory.cla()
+    logViewer.ax_endEffector_linear_trajectory.cla()
+    logViewer.ax_endEffector_trajectory_effiency.cla()
+    logViewer.ax_endEffector_trajectory_effiency.set_axis_off()

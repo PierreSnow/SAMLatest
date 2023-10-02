@@ -189,6 +189,9 @@ layoutAmplitudes = [
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearShoulderAmplitude-"),
     sg.Button("Elbow", enable_events = True, key = "-elbowAmplitude-", button_color = amplitude_button_color, font = font_buttons),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearElbowAmplitude-")],
+
+    [sg.Button("Trajectory effiency", enable_events = True, key = "-trajectoryEfficiency-", button_color = amplitude_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearTrajectoryEfficiency-")],
 ]
 
 layoutGlobalInfos = [
@@ -438,6 +441,10 @@ while True:
         GUI_functions.add_global_endEffector_velocity(patient,logViewer)
         logViewer.globalEndEffectorVelocityFigure.show()
 
+    elif event == "-trajectoryEfficiency-":
+        GUI_functions.add_endEffector_efficiency(currentLog,logViewer)
+        logViewer.endEffectorTrajectoryFigure.show()
+
 # ====== EVENTS TO REMOVE DATA =======
 
     elif event == "-clearBodyPosition-":
@@ -515,6 +522,10 @@ while True:
     elif event == "-clearEndEffectorGlobal-":
         GUI_functions.clear_global_endEffector_velocity(logViewer)
         logViewer.globalEndEffectorVelocityFigure.show()
+
+    elif event == "-clearTrajectoryEfficiency-":
+        GUI_functions.clear_endEffector_efficiency(logViewer)
+        logViewer.endEffectorTrajectoryFigure.show()
 
 
 window.close()
