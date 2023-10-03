@@ -5,11 +5,50 @@ TARGETS_IDX = {}
 for target in range(1,10):
     index = [i+1 for i,e in enumerate(set1) if e==target]
     TARGETS_IDX[target] = index
+NSAMPLES = 5000
 
-def computeGlobalData(datatype):
-    pass
+def computeGlobalData(targetNum:int, patient:Patient, datatype):
 
-def formatData(time, values, nSamples=5000):
+    dataList = {logtype: [] for logtype in LOGTYPES}
+    means = {logtype: [] for logtype in LOGTYPES}
+    std = {logtype: [] for logtype in LOGTYPES}
+
+    for trial in patient.logNames:
+        log = Log(patient.location + "/", trial)
+        if log.trialNumber in TARGETS_IDX[targetNum]:
+            dataExtracted,dataRot = extractData(log,datatype)
+            dataFormatted = formatData(log.time,dataExtracted)
+            dataList[log.type].append(dataFormatted)
+
+    # Computing Means and std
+    for logtype in LOGTYPES:
+        means[logtype], std[logtype] = computeDataMeans(*(data for data in dataList[logtype]))
+
+    return means, std
+
+def extractData(log:Log, datatype):
+    ''' This function extracts type of data from a log given the type researched.
+    The nature of outputs depends on the type of data extracted '''
+
+    if datatype == "PROTHESIS":
+        return log.flexExt_imuArm, log.pronoSup_imuArm
+
+    elif datatype == "END_EFFECTOR":
+        return log.optitrackData.endEffector_position, log.optitrackData.endEffector_rotation
+
+    elif datatype == "CHEST":
+        return log.chest_rotation,[]
+
+    elif datatype == "SHOULDER":
+        return log.optitrackData.shoulder_position, log.optitrackData.shoulder_rotation
+
+    elif datatype == "ELBOW":
+        return log.optitrackData.elbow_position, log.optitrackData.elbow_rotation
+    else:
+        print("Problem with Datatype. Returning none")
+        return None
+
+def formatData(time, values, nSamples=NSAMPLES):
 
     '''This function changes any array of data into an array of nSamples samples.
     So that every piece of data have the same size'''
