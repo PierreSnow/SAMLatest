@@ -5,6 +5,7 @@ import random
 import math
 import scipy.interpolate
 from scipy import signal
+import os.path
 
 ID_RIGID_BODIES = [0,1,2,3] # Identifiants of rigidBodies. Data are stored in a log file, in the same order
 NAMES_RIGID_BODIES = ["End Effector","Shoulder","Elbow", "Hip"] # Accordingly to the IDs

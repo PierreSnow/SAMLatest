@@ -2,16 +2,16 @@ from LogStudy import *
 
 set1 = [2, 5, 6, 9, 1, 7, 4, 3, 8, 4, 2, 8, 1, 7, 6, 9, 5, 3, 8, 5, 2, 3, 7, 4, 1, 6, 9]
 TARGETS_IDX = {}
-for number in range(1,10):
-    index = [i+1 for i,e in enumerate(set1) if e==number]
-    TARGETS_IDX[number] = index
+for target in range(1,10):
+    index = [i+1 for i,e in enumerate(set1) if e==target]
+    TARGETS_IDX[target] = index
 
 def computeGlobalData(datatype):
     pass
 
 def formatData(time, values, nSamples=5000):
 
-    '''This function changes any array of data into array of nSamples samples.
+    '''This function changes any array of data into an array of nSamples samples.
     So that every piece of data have the same size'''
 
     if values.ndim == 1:

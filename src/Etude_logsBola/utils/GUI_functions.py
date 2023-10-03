@@ -1,4 +1,5 @@
 from LogStudy import *
+from formatGlobalData import *
 import numpy as np
 
 
