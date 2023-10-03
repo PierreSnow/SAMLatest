@@ -60,6 +60,8 @@ layoutNONE = [
 
     [sg.Button("End effector velocity", enable_events=True, key = "-endEffectorVelocity-", font = font_buttons, border_width=2 , button_color = standard_button_color),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color,  enable_events = True, key = "-clearEndEffectorVelocity-")],
+    [sg.Button("Trajectory effiency", enable_events = True, key = "-trajectoryEfficiency-", button_color = standard_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearTrajectoryEfficiency-")],
 
     # ======= Compensation plots part=======
     [sg.Text("__________", justification='center')],
@@ -190,9 +192,6 @@ layoutAmplitudes = [
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearShoulderAmplitude-"),
     sg.Button("Elbow", enable_events = True, key = "-elbowAmplitude-", button_color = amplitude_button_color, font = font_buttons),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearElbowAmplitude-")],
-
-    [sg.Button("Trajectory effiency", enable_events = True, key = "-trajectoryEfficiency-", button_color = amplitude_button_color, font = font_buttons),
-        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearTrajectoryEfficiency-")],
 ]
 
 layoutGlobalInfos = [
