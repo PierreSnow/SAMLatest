@@ -22,6 +22,7 @@ sg.theme('SystemDefaultForReal')
 font_part = ('SF', 20)
 font_title = ('SF', 18)
 font_subtitle = ('SF', 16)
+font_subsubtitle = ('SF', 14)
 font_buttons = ('SF', 15)
 font_dispInfos = ("SF", 12)
 
@@ -204,10 +205,45 @@ layoutGlobalInfos = [
     [sg.Button("Chest", enable_events = True, key = "-chestGlobal-", button_color = global_button_color, font = font_buttons),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearChestGlobal-")],
 
-    [sg.Button("Body ", enable_events = True, key = "-BodyGlobal-", button_color = global_button_color, font = font_buttons),
+    [sg.Button("Body", enable_events = True, key = "-BodyGlobal-", button_color = global_button_color, font = font_buttons),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearBodyGlobal-")],
 ]
 
+layoutTargetsNumber = [
+
+    [sg.Text("Target number:", font = font_subsubtitle)],
+    [sg.Button('1', enable_events = True, key = "-TARGET1-", font=font_buttons), sg.Button('2', enable_events = True, key = "-TARGET2-", font=font_buttons),
+                                                                                  sg.Button('3', enable_events = True, key = "-TARGET3-", font=font_buttons)],
+    [sg.Button('4', enable_events = True, key = "-TARGET4-", font=font_buttons), sg.Button('5', enable_events = True, key = "-TARGET5-", font=font_buttons),
+                                                                                  sg.Button('6', enable_events = True, key = "-TARGET6-", font=font_buttons)],
+    [sg.Button('7', enable_events = True, key = "-TARGET7-", font=font_buttons), sg.Button('8', enable_events = True, key = "-TARGET8-", font=font_buttons),
+                                                                                  sg.Button('9', enable_events = True, key = "-TARGET9-", font=font_buttons)],
+]
+
+layoutTargetsPlots = [
+
+    [sg.Button("End effector", enable_events = True, key = "-endEffectorPerTarget-", button_color = global_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearEndEffectorPerTarget-")],
+
+    [sg.Button("Chest", enable_events = True, key = "-chestPerTarget-", button_color = global_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearChestPerTarget-")],
+
+    [sg.Button("Elbow", enable_events = True, key = "-ElbowPerTarget-", button_color = global_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearElbowPerTarget-")],
+
+    [sg.Button("Shoulder", enable_events = True, key = "-ShoulderPerTarget-", button_color = global_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearShoulderPerTarget-")],
+
+]
+
+layoutDataPerTargets = [
+
+    [sg.Text("__________", justification='center')],
+    [sg.Text("Data per target", justification='center', font = font_subtitle)],
+
+    [sg.Column(layoutTargetsNumber), sg.Column(layoutTargetsPlots)]
+
+]
 
 # =========== Columns ============
 logs_list_column = [
@@ -235,7 +271,8 @@ plot_selector_patient_column = [
     [sg.Column(layoutDurations, visible = True)],
     [sg.Column(layoutGlobalInfos, visible = True)],
     [sg.Column(layoutAmplitudes, visible = True)],
-    [sg.Column(layoutDurationsExtended, visible = False, key="-layoutDurationsExtended-")]
+    [sg.Column(layoutDurationsExtended, visible = False, key="-layoutDurationsExtended-")],
+    [sg.Column(layoutDataPerTargets, visible = True)]
 ]
 
 plot_selector_log_column = [
@@ -252,7 +289,7 @@ layout = [
     [
         sg.Column(logs_list_column),
         sg.VSeperator(),
-        sg.Column(plot_selector_patient_column, visible = False, key = "-PATIENT_GLOBAL_DATA-"),
+        sg.Column(plot_selector_patient_column, visible = False, key = "-PATIENT_GLOBAL_DATA-", scrollable=True),
         sg.VSeperator(),
         sg.Column(plot_selector_log_column, visible=False, key='-PLOT SELECTOR-'),
     ]
@@ -266,6 +303,7 @@ window = sg.Window(
     location=(0, 0),
     finalize=True,
     element_justification="center",
+    resizable=True
 )
 
 # ======== EVENTS LOOP =========
