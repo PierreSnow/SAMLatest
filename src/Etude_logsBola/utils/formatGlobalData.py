@@ -45,7 +45,7 @@ def extractData(log:Log, datatype):
     elif datatype == "ELBOW":
         return log.optitrackData.elbow_position, log.optitrackData.elbow_rotation
     else:
-        print("Problem with Datatype. Returning none")
+        Warning("Problem with Datatype. Returning none")
         return None
 
 def formatData(time, values, nSamples=NSAMPLES):
@@ -70,7 +70,7 @@ def computeDataMeans(*dataIn):
 
     '''This function takes as input a collection of arrays (of the same dimensions/shape). It returns a "mean" array that is the average
     of arrays passed into arguments. With the same shape as them. It also returns the standard deviation
-    It is assumed that the data will have the same number of samples: 5000 '''
+    It is assumed that the data will have the same number of samples '''
 
     if dataIn[0].ndim == 1:
         nSamples = len(dataIn[0]) # Normally equals to 5000

@@ -573,17 +573,17 @@ def add_global_body(patient:Patient, logViewer:LogViewer):
             trials = range(patient.nb_trials[logtype])
 
             mean_shoulder = patient.globalMetrics["SHOULDER"][logtype]["MEAN"][:,iAxis]
-            std_shoulder = patient.globalMetrics["SHOULDER"][logtype]["MEAN"][:,iAxis]
+            std_shoulder = patient.globalMetrics["SHOULDER"][logtype]["STD"][:,iAxis]
             mean_elbow = patient.globalMetrics["ELBOW"][logtype]["MEAN"][:,iAxis]
-            std_elbow = patient.globalMetrics["ELBOW"][logtype]["MEAN"][:,iAxis]
+            std_elbow = patient.globalMetrics["ELBOW"][logtype]["STD"][:,iAxis]
 
-            logViewer.ax_global_shoulder[iAxis].plot(mean_shoulder, color = colorsData[logtype], label = logtype )
-            logViewer.ax_global_shoulder[iAxis].fill_between(trials, mean_shoulder-std_shoulder, mean_shoulder+std_shoulder, alpha=0.2, facecolor=colorsData[logtype])
-            logViewer.ax_global_shoulder[iAxis].legend()
+            logViewer.ax_globalOverTrials_shoulder[iAxis].plot(mean_shoulder, color = colorsData[logtype], label = logtype )
+            logViewer.ax_globalOverTrials_shoulder[iAxis].fill_between(trials, mean_shoulder-std_shoulder, mean_shoulder+std_shoulder, alpha=0.2, facecolor=colorsData[logtype])
+            logViewer.ax_globalOverTrials_shoulder[iAxis].legend()
 
-            logViewer.ax_global_elbow[iAxis].plot(mean_elbow, color = colorsData[logtype], label = logtype )
-            logViewer.ax_global_elbow[iAxis].fill_between(trials, mean_elbow-std_elbow, mean_elbow+std_elbow, alpha=0.2, facecolor=colorsData[logtype])
-            logViewer.ax_global_elbow[iAxis].legend()
+            logViewer.ax_globalOverTrials_elbow[iAxis].plot(mean_elbow, color = colorsData[logtype], label = logtype )
+            logViewer.ax_globalOverTrials_elbow[iAxis].fill_between(trials, mean_elbow-std_elbow, mean_elbow+std_elbow, alpha=0.2, facecolor=colorsData[logtype])
+            logViewer.ax_globalOverTrials_elbow[iAxis].legend()
 
 def add_global_endEffector_velocity(patient:Patient, logViewer:LogViewer):
     for iAxis in range(3):
@@ -592,9 +592,9 @@ def add_global_endEffector_velocity(patient:Patient, logViewer:LogViewer):
             mean = patient.globalMetrics["END_EFFECTOR"][logtype]["MEAN"][:,iAxis]
             std = patient.globalMetrics["END_EFFECTOR"][logtype]["STD"][:,iAxis]
 
-            logViewer.ax_global_endEffector[iAxis].plot(mean, color = colorsData[logtype], label = logtype )
-            logViewer.ax_global_endEffector[iAxis].fill_between(trials, mean-std, mean+std, alpha=0.2, facecolor=colorsData[logtype])
-            logViewer.ax_global_endEffector[iAxis].legend()
+            logViewer.ax_globalOverTrials_endEffector[iAxis].plot(mean, color = colorsData[logtype], label = logtype )
+            logViewer.ax_globalOverTrials_endEffector[iAxis].fill_between(trials, mean-std, mean+std, alpha=0.2, facecolor=colorsData[logtype])
+            logViewer.ax_globalOverTrials_endEffector[iAxis].legend()
 
 def add_global_chestOrientation(patient:Patient, logViewer:LogViewer):
     for iAxis in range(3):
@@ -603,9 +603,9 @@ def add_global_chestOrientation(patient:Patient, logViewer:LogViewer):
             mean = patient.globalMetrics["CHEST"][logtype]["MEAN"][:,iAxis]
             std = patient.globalMetrics["CHEST"][logtype]["STD"][:,iAxis]
 
-            logViewer.ax_global_chest[iAxis].plot(mean, color = colorsData[logtype], label = logtype )
-            logViewer.ax_global_chest[iAxis].fill_between(trials, mean-std, mean+std, alpha=0.2, facecolor=colorsData[logtype])
-            logViewer.ax_global_chest[iAxis].legend()
+            logViewer.ax_globalOverTrials_chest[iAxis].plot(mean, color = colorsData[logtype], label = logtype )
+            logViewer.ax_globalOverTrials_chest[iAxis].fill_between(trials, mean-std, mean+std, alpha=0.2, facecolor=colorsData[logtype])
+            logViewer.ax_globalOverTrials_chest[iAxis].legend()
 
 def add_endEffector_efficiency(log:Log, logViewer:LogViewer):
 
@@ -883,20 +883,20 @@ def clear_endEffector_velocity(logViewer:LogViewer):
 
 def clear_global_body(logViewer:LogViewer):
     for iAxis in range(3):
-        logViewer.ax_global_shoulder[iAxis].cla()
-        logViewer.ax_global_shoulder[iAxis].grid()
-        logViewer.ax_global_elbow[iAxis].cla()
-        logViewer.ax_global_elbow[iAxis].grid()
+        logViewer.ax_globalOverTrials_shoulder[iAxis].cla()
+        logViewer.ax_globalOverTrials_shoulder[iAxis].grid()
+        logViewer.ax_globalOverTrials_elbow[iAxis].cla()
+        logViewer.ax_globalOverTrials_elbow[iAxis].grid()
 
 def clear_global_chestOrientation(logViewer:LogViewer):
     for iAxis in range(3):
-        logViewer.ax_global_chest[iAxis].cla()
-        logViewer.ax_global_chest[iAxis].grid()
+        logViewer.ax_globalOverTrials_chest[iAxis].cla()
+        logViewer.ax_globalOverTrials_chest[iAxis].grid()
 
 def clear_global_endEffector_velocity(logViewer:LogViewer):
     for iAxis in range(3):
-        logViewer.ax_global_endEffector[iAxis].cla()
-        logViewer.ax_global_endEffector[iAxis].grid()
+        logViewer.ax_globalOverTrials_endEffector[iAxis].cla()
+        logViewer.ax_globalOverTrials_endEffector[iAxis].grid()
 
 def clear_endEffector_efficiency(logViewer:LogViewer):
     logViewer.ax_endEffector_angular_trajectory.cla()
