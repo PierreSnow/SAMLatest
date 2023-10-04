@@ -227,11 +227,8 @@ layoutTargetsPlots = [
     [sg.Button("Chest", enable_events = True, key = "-chestPerTarget-", button_color = global_button_color, font = font_buttons),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearChestPerTarget-")],
 
-    [sg.Button("Elbow", enable_events = True, key = "-ElbowPerTarget-", button_color = global_button_color, font = font_buttons),
-        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearElbowPerTarget-")],
-
-    [sg.Button("Shoulder", enable_events = True, key = "-ShoulderPerTarget-", button_color = global_button_color, font = font_buttons),
-        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearShoulderPerTarget-")],
+    [sg.Button("Elbow and shoulder", enable_events = True, key = "-bodyPerTarget-", button_color = global_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearBodyPerTarget-")],
 
 ]
 
@@ -482,6 +479,18 @@ while True:
         GUI_functions.add_endEffector_efficiency(currentLog,logViewer)
         logViewer.endEffectorTrajectoryFigure.show()
 
+    elif event == "-endEffectorPerTarget":
+        GUI_functions.add_globalOverTargets_endEffector(targetNum, patient, logViewer)
+        logViewer.globalOverTargetsEndEffectorFigure.show()
+
+    elif event == "-chestPerTarget":
+        GUI_functions.add_globalOverTargets_chest(targetNum, patient, logViewer)
+        logViewer.globalOverTargetsChestOrientationFigure.show()
+
+    elif event == "-bodyPerTarget":
+        GUI_functions.add_globalOverTargets_chest(targetNum, patient, logViewer)
+        logViewer.globalOverTargetsChestOrientationFigure.show()
+
 # ====== EVENTS TO REMOVE DATA =======
 
     elif event == "-clearBodyPosition-":
@@ -563,6 +572,18 @@ while True:
     elif event == "-clearTrajectoryEfficiency-":
         GUI_functions.clear_endEffector_efficiency(logViewer)
         logViewer.endEffectorTrajectoryFigure.show()
+
+    elif event == "-clearendEffectorPerTarget":
+        GUI_functions.clear_globalOverTargets_endEffector(logViewer)
+        logViewer.globalOverTargetsEndEffectorFigure.show()
+
+    elif event == "-clearchestPerTarget":
+        GUI_functions.clear_globalOverTargets_chest(logViewer)
+        logViewer.globalOverTargetsChestOrientationFigure.show()
+
+    elif event == "-clearBodyPerTarget":
+        GUI_functions.clear_globalOverTargets_body(logViewer)
+        logViewer.globalOverTargetsBodyPositionFigure.show()
 
 
 window.close()

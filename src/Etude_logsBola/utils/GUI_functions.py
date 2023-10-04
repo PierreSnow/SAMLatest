@@ -934,3 +934,21 @@ def clear_endEffector_efficiency(logViewer:LogViewer):
     logViewer.ax_endEffector_linear_trajectory.cla()
     logViewer.ax_endEffector_trajectory_effiency.cla()
     logViewer.ax_endEffector_trajectory_effiency.set_axis_off()
+
+def clear_globalOverTargets_endEffector(logViewer:LogViewer):
+    for iAxis in range(3):
+        logViewer.ax_globalOverTargets_endEffector[iAxis].cla()
+        logViewer.ax_globalOverTargets_endEffector[iAxis].grid()
+
+def clear_globalOverTargets_chest(logViewer:LogViewer):
+    for iAxis in range(3):
+        logViewer.ax_globalOverTargets_chest[iAxis].cla()
+        logViewer.ax_globalOverTargets_chest[iAxis].grid()
+
+def clear_globalOverTargets_body(logViewer:LogViewer):
+    for iAxis in range(3):
+        logViewer.ax_globalOverTargets_elbow[iAxis].cla()
+        logViewer.ax_globalOverTargets_elbow[iAxis].grid()
+
+        logViewer.ax_globalOverTargets_shoulder[iAxis].cla()
+        logViewer.ax_globalOverTargets_shoulder[iAxis].grid()
