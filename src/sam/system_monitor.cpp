@@ -44,8 +44,8 @@ void SystemMonitor::loop(double, clock::time_point)
 
     // Check battery voltage if a Roboclaw is available
     if (b_isRCAvailable and !b_isBatteryLow) {
-        float voltage = availableRC_.read_main_battery_voltage();
-        if (voltage < 6.5) {  // @SM TODO: define threshold
+        double voltage = availableRC_.read_main_battery_voltage();
+        if (voltage < c_lowBatteryThreshold) {
             b_isBatteryLow = true;
             // LED strip is changed to alternating red-yellow
             robot_->user_feedback.leds->set(c_lowBatteryColors);
@@ -55,6 +55,7 @@ void SystemMonitor::loop(double, clock::time_point)
     // Buzzing repeats until SAM exits: a five-beep burst every second
     if (b_isBatteryLow) {
         robot_->user_feedback.buzzer->makeNoise(Buzzer::ERROR_BUZZ);
+        std::cout << "LOW BATTERY!" << std::endl;
     }
 }
 

@@ -17,6 +17,7 @@ public:
     ~SystemMonitor() override;
 
 private:
+    static constexpr double c_lowBatteryThreshold = 6.7;  // @SM TODO: refine threshold
     static inline const std::vector<LedStrip::color>
     c_lowBatteryColors = {LedStrip::red, LedStrip::yellow,
                           LedStrip::red, LedStrip::yellow,
