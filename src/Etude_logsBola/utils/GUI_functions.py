@@ -572,10 +572,10 @@ def add_globalOverTrials_body(patient:Patient, logViewer:LogViewer):
         for logtype in LOGTYPES:
             trials = range(patient.nb_trials[logtype])
 
-            mean_shoulder = patient.globalMetrics["SHOULDER"][logtype]["MEAN"][:,iAxis]
-            std_shoulder = patient.globalMetrics["SHOULDER"][logtype]["STD"][:,iAxis]
-            mean_elbow = patient.globalMetrics["ELBOW"][logtype]["MEAN"][:,iAxis]
-            std_elbow = patient.globalMetrics["ELBOW"][logtype]["STD"][:,iAxis]
+            mean_shoulder = patient.globalMetricsTrials["SHOULDER"][logtype]["MEAN"][:,iAxis]
+            std_shoulder = patient.globalMetricsTrials["SHOULDER"][logtype]["STD"][:,iAxis]
+            mean_elbow = patient.globalMetricsTrials["ELBOW"][logtype]["MEAN"][:,iAxis]
+            std_elbow = patient.globalMetricsTrials["ELBOW"][logtype]["STD"][:,iAxis]
 
             logViewer.ax_globalOverTrials_shoulder[iAxis].plot(mean_shoulder, color = colorsData[logtype], label = logtype )
             logViewer.ax_globalOverTrials_shoulder[iAxis].fill_between(trials, mean_shoulder-std_shoulder, mean_shoulder+std_shoulder, alpha=0.2, facecolor=colorsData[logtype])
@@ -589,8 +589,8 @@ def add_globalOverTrials_endEffector_velocity(patient:Patient, logViewer:LogView
     for iAxis in range(3):
         for logtype in LOGTYPES:
             trials = range(patient.nb_trials[logtype])
-            mean = patient.globalMetrics["END_EFFECTOR"][logtype]["MEAN"][:,iAxis]
-            std = patient.globalMetrics["END_EFFECTOR"][logtype]["STD"][:,iAxis]
+            mean = patient.globalMetricsTrials["END_EFFECTOR"][logtype]["MEAN"][:,iAxis]
+            std = patient.globalMetricsTrials["END_EFFECTOR"][logtype]["STD"][:,iAxis]
 
             logViewer.ax_globalOverTrials_endEffector[iAxis].plot(mean, color = colorsData[logtype], label = logtype )
             logViewer.ax_globalOverTrials_endEffector[iAxis].fill_between(trials, mean-std, mean+std, alpha=0.2, facecolor=colorsData[logtype])
@@ -600,8 +600,8 @@ def add_globalOverTrials_chestOrientation(patient:Patient, logViewer:LogViewer):
     for iAxis in range(3):
         for logtype in LOGTYPES:
             trials = range(patient.nb_trials[logtype])
-            mean = patient.globalMetrics["CHEST"][logtype]["MEAN"][:,iAxis]
-            std = patient.globalMetrics["CHEST"][logtype]["STD"][:,iAxis]
+            mean = patient.globalMetricsTrials["CHEST"][logtype]["MEAN"][:,iAxis]
+            std = patient.globalMetricsTrials["CHEST"][logtype]["STD"][:,iAxis]
 
             logViewer.ax_globalOverTrials_chest[iAxis].plot(mean, color = colorsData[logtype], label = logtype )
             logViewer.ax_globalOverTrials_chest[iAxis].fill_between(trials, mean-std, mean+std, alpha=0.2, facecolor=colorsData[logtype])

@@ -6,6 +6,7 @@ import math
 import scipy.interpolate
 from scipy import signal
 import os.path
+#from formatGlobalData import *
 
 ID_RIGID_BODIES = [0,1,2,3] # Identifiants of rigidBodies. Data are stored in a log file, in the same order
 NAMES_RIGID_BODIES = ["End Effector","Shoulder","Elbow", "Hip"] # Accordingly to the IDs
@@ -14,7 +15,15 @@ LOGTYPES = ["CCC", "MYO", "NONE"]
 DATATYPES = ["PROTHESIS", "END_EFFECTOR", "CHEST", "SHOULDER", "ELBOW"]
 NDIM = {"PROTHESIS":2, "END_EFFECTOR":3, "CHEST":3, "SHOULDER":3, "ELBOW":3}
 COLORS = ["#D6BA73","#8BBF9F","#59344F","#407076","#698996","#E3170A","#2D1E2F","#F7B32B","#BD4089","#32936F","#387D7A"]
-LAST_DATA = 1
+LAST_DATA = 40
+
+targetSet = [2, 5, 6, 9, 1, 7, 4, 3, 8, 4, 2, 8, 1, 7, 6, 9, 5, 3, 8, 5, 2, 3, 7, 4, 1, 6, 9]
+TARGETS_IDX = {}
+for target in range(1,10):
+    index = [i+1 for i,e in enumerate(targetSet) if e==target]
+    TARGETS_IDX[target] = index
+NSAMPLES = 5000
+timePercentage = np.linspace(0,100,NSAMPLES)
 
 class Patient:
     def __init__(self,location=None) -> None:
@@ -82,9 +91,9 @@ class Patient:
     def getGlobalMetricsOverTrials(self):
             ''' This function compute means of data with respect to the trials.
             It allows us to see if some behaviour changed from one trial to another '''
-            self.globalMetrics = {datatype:{} for datatype in DATATYPES}
+            self.globalMetricsTrials = {datatype:{} for datatype in DATATYPES}
             for datatype in DATATYPES:
-                self.globalMetrics[datatype] = {logtype:{"MEAN" : np.zeros((self.nb_trials[logtype], NDIM[datatype])),
+                self.globalMetricsTrials[datatype] = {logtype:{"MEAN" : np.zeros((self.nb_trials[logtype], NDIM[datatype])),
                                                           "STD": np.zeros((self.nb_trials[logtype], NDIM[datatype]))}
                                                           for logtype in LOGTYPES}
             counter = {logtype:0 for logtype in LOGTYPES}
@@ -93,8 +102,8 @@ class Patient:
                 log = Log(self.location + "/", trial) # create a Log object
                 for datatype in DATATYPES:
                     res = self.compute_means_and_std_over_trials(log,datatype)
-                    self.globalMetrics[datatype][log.type]["MEAN"][counter[log.type],:] = res["MEAN"]
-                    self.globalMetrics[datatype][log.type]["STD"][counter[log.type],:] = res["STD"]
+                    self.globalMetricsTrials[datatype][log.type]["MEAN"][counter[log.type],:] = res["MEAN"]
+                    self.globalMetricsTrials[datatype][log.type]["STD"][counter[log.type],:] = res["STD"]
 
                 counter[log.type]+=1
 
