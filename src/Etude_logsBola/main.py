@@ -467,15 +467,15 @@ while True:
         logViewer.endEffectorVelocityFigure.show()
 
     elif event == "-BodyGlobal-":
-        GUI_functions.add_global_body(patient, logViewer)
+        GUI_functions.add_globalOverTrials_body(patient, logViewer)
         logViewer.globalOverTrialsBodyPositionFigure.show()
 
     elif event == "-chestGlobal-":
-        GUI_functions.add_global_chestOrientation(patient,logViewer)
+        GUI_functions.add_globalOverTrials_chestOrientation(patient,logViewer)
         logViewer.globalOverTrialsChestOrientationFigure.show()
 
     elif event == "-endEffectorGlobal-":
-        GUI_functions.add_global_endEffector_velocity(patient,logViewer)
+        GUI_functions.add_globalOverTrials_endEffector_velocity(patient,logViewer)
         logViewer.globalOverTrialsEndEffectorVelocityFigure.show()
 
     elif event == "-trajectoryEfficiency-":
@@ -549,15 +549,15 @@ while True:
         logViewer.endEffectorVelocityFigure.show()
 
     elif event == "-clearBodyGlobal-":
-        GUI_functions.clear_global_body(logViewer)
+        GUI_functions.clear_globalOverTrials_body(logViewer)
         logViewer.globalOverTrialsBodyPositionFigure.show()
 
     elif event == "-clearChestGlobal-":
-        GUI_functions.clear_global_chestOrientation(logViewer)
+        GUI_functions.clear_globalOverTrials_chestOrientation(logViewer)
         logViewer.globalOverTrialsChestOrientationFigure.show()
 
     elif event == "-clearEndEffectorGlobal-":
-        GUI_functions.clear_global_endEffector_velocity(logViewer)
+        GUI_functions.clear_globalOverTrials_endEffector_velocity(logViewer)
         logViewer.globalOverTrialsEndEffectorVelocityFigure.show()
 
     elif event == "-clearTrajectoryEfficiency-":

@@ -567,7 +567,7 @@ def add_endEffector_velocity(log:Log,logViewer:LogViewer):
     logViewer.ax_endEffector_velocity[3].plot(log.optitrackData.timeForVel[1:],endEffector_velocity, linewidth=1.5, label = log.label, color = log.color)
     logViewer.ax_endEffector_velocity[3].legend()
 
-def add_global_body(patient:Patient, logViewer:LogViewer):
+def add_globalOverTrials_body(patient:Patient, logViewer:LogViewer):
     for iAxis in range(3):
         for logtype in LOGTYPES:
             trials = range(patient.nb_trials[logtype])
@@ -585,7 +585,7 @@ def add_global_body(patient:Patient, logViewer:LogViewer):
             logViewer.ax_globalOverTrials_elbow[iAxis].fill_between(trials, mean_elbow-std_elbow, mean_elbow+std_elbow, alpha=0.2, facecolor=colorsData[logtype])
             logViewer.ax_globalOverTrials_elbow[iAxis].legend()
 
-def add_global_endEffector_velocity(patient:Patient, logViewer:LogViewer):
+def add_globalOverTrials_endEffector_velocity(patient:Patient, logViewer:LogViewer):
     for iAxis in range(3):
         for logtype in LOGTYPES:
             trials = range(patient.nb_trials[logtype])
@@ -596,7 +596,7 @@ def add_global_endEffector_velocity(patient:Patient, logViewer:LogViewer):
             logViewer.ax_globalOverTrials_endEffector[iAxis].fill_between(trials, mean-std, mean+std, alpha=0.2, facecolor=colorsData[logtype])
             logViewer.ax_globalOverTrials_endEffector[iAxis].legend()
 
-def add_global_chestOrientation(patient:Patient, logViewer:LogViewer):
+def add_globalOverTrials_chestOrientation(patient:Patient, logViewer:LogViewer):
     for iAxis in range(3):
         for logtype in LOGTYPES:
             trials = range(patient.nb_trials[logtype])
@@ -881,19 +881,19 @@ def clear_endEffector_velocity(logViewer:LogViewer):
     logViewer.ax_endEffector_velocity[3].cla()
     logViewer.ax_endEffector_velocity[3].grid()
 
-def clear_global_body(logViewer:LogViewer):
+def clear_globalOverTrials_body(logViewer:LogViewer):
     for iAxis in range(3):
         logViewer.ax_globalOverTrials_shoulder[iAxis].cla()
         logViewer.ax_globalOverTrials_shoulder[iAxis].grid()
         logViewer.ax_globalOverTrials_elbow[iAxis].cla()
         logViewer.ax_globalOverTrials_elbow[iAxis].grid()
 
-def clear_global_chestOrientation(logViewer:LogViewer):
+def clear_globalOverTrials_chestOrientation(logViewer:LogViewer):
     for iAxis in range(3):
         logViewer.ax_globalOverTrials_chest[iAxis].cla()
         logViewer.ax_globalOverTrials_chest[iAxis].grid()
 
-def clear_global_endEffector_velocity(logViewer:LogViewer):
+def clear_globalOverTrials_endEffector_velocity(logViewer:LogViewer):
     for iAxis in range(3):
         logViewer.ax_globalOverTrials_endEffector[iAxis].cla()
         logViewer.ax_globalOverTrials_endEffector[iAxis].grid()
