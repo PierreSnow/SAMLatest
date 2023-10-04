@@ -326,6 +326,17 @@ class LogViewer:
         self.globalOverTrialsEndEffectorVelocityFigure = plt.figure()
         self.globalOverTrialsEndEffectorVelocityFigure.canvas.manager.set_window_title("Means of End effector velocities")
 
+        # For global data over targets
+        self.globalOverTargetsBodyPositionFigure = plt.figure()
+        self.globalOverTargetsBodyPositionFigure.canvas.manager.set_window_title("Means of body position over targets")
+
+        self.globalOverTargetsChestOrientationFigure = plt.figure()
+        self.globalOverTargetsChestOrientationFigure.canvas.manager.set_window_title("Means of chest orientation over targets")
+
+        self.globalOverTargetsEndEffectorFigure = plt.figure()
+        self.globalOverTargetsEndEffectorFigure.canvas.manager.set_window_title("Means of End effector position over targets")
+
+
         ## Creating subfigures
         self.subFiguresAngularPositions = self.angularDataFigure.subfigures(1,2)
         self.subFiguresOptitrackPositionData = self.optitrackPositionDataFigure.subfigures(1,self.nb_rigidBodies)
@@ -341,6 +352,9 @@ class LogViewer:
 
         # For global data over trials
         self.subFiguresGlobalOverTrialsBodyPosition = self.globalOverTrialsBodyPositionFigure.subfigures(1,2)
+
+        # For global data over targets
+        self.subFiguresGlobalOverTargetsBodyPosition = self.globalOverTargetsBodyPositionFigure.subfigures(1,2)
 
         # For end effector trajectory
         self.subFiguresEndEffectorTrajectory = self.endEffectorTrajectoryFigure.subfigures(1,3)
@@ -396,7 +410,13 @@ class LogViewer:
         self.ax_globalOverTrials_chest = self.globalOverTrialsChestOrientationFigure.subplots(1,3)
         self.ax_globalOverTrials_endEffector = self.globalOverTrialsEndEffectorVelocityFigure.subplots(1,3)
 
-        # For end effector effiency
+        # For global data over targets
+        self.ax_globalOverTargets_shoulder= self.subFiguresGlobalOverTargetsBodyPosition[0].subplots(3,1)
+        self.ax_globalOverTargets_elbow = self.subFiguresGlobalOverTargetsBodyPosition[1].subplots(3,1)
+        self.ax_globalOverTargets_chest = self.globalOverTargetsChestOrientationFigure.subplots(1,3)
+        self.ax_globalOverTargets_endEffector = self.globalOverTargetsEndEffectorFigure.subplots(1,3)
+
+        # For end effector efficiency
         self.ax_endEffector_linear_trajectory = self.subFiguresEndEffectorTrajectory[0].add_subplot(projection = '3d')
         self.ax_endEffector_angular_trajectory = self.subFiguresEndEffectorTrajectory[1].add_subplot(projection = "3d")
         self.ax_endEffector_trajectory_effiency = self.subFiguresEndEffectorTrajectory[2].subplots()
@@ -422,6 +442,8 @@ class LogViewer:
         self.subFiguresAmplitudeElbow[1].set_facecolor('#CCCCCC')
         self.subFiguresGlobalOverTrialsBodyPosition[0].set_facecolor('#CCCCCC')
         self.subFiguresGlobalOverTrialsBodyPosition[1].set_facecolor('#CCCCCC')
+        self.subFiguresGlobalOverTargetsBodyPosition[0].set_facecolor('#CCCCCC')
+        self.subFiguresGlobalOverTargetsBodyPosition[1].set_facecolor('#CCCCCC')
 
         # Label for x-axis
         self.subFiguresAngularPositions[0].supxlabel('Time (ms)')
@@ -435,6 +457,9 @@ class LogViewer:
         self.subFiguresAmplitudeElbow[0].supxlabel('Trials')
         self.subFiguresGlobalOverTrialsBodyPosition[0].supxlabel('Trials')
         self.subFiguresGlobalOverTrialsBodyPosition[1].supxlabel('Trials')
+
+        self.subFiguresGlobalOverTargetsBodyPosition[0].supxlabel('Completion of task (%)')
+        self.subFiguresGlobalOverTargetsBodyPosition[1].supxlabel('Completion of task (%)')
 
         # Doing the same for Optitrack data in a single loop
         for idRB in range(self.nb_rigidBodies):
@@ -480,6 +505,11 @@ class LogViewer:
         self.globalOverTrialsChestOrientationFigure.supxlabel("Trials")
         self.globalOverTrialsEndEffectorVelocityFigure.supxlabel("Trials")
 
+        self.globalOverTargetsChestOrientationFigure.set_facecolor('#CCCCCC')
+        self.globalOverTargetsEndEffectorFigure.set_facecolor('#CCCCCC')
+        self.globalOverTargetsChestOrientationFigure.supxlabel("Completion of task (%)")
+        self.globalOverTargetsEndEffectorFigure.supxlabel("Completion of task (%)")
+
     def setTitles(self):
 
         ## Set titles for subfigures
@@ -506,6 +536,9 @@ class LogViewer:
 
         self.subFiguresGlobalOverTrialsBodyPosition[0].suptitle("Shoulder")
         self.subFiguresGlobalOverTrialsBodyPosition[1].suptitle("Elbow")
+
+        self.subFiguresGlobalOverTargetsBodyPosition[0].suptitle("Shoulder")
+        self.subFiguresGlobalOverTargetsBodyPosition[1].suptitle("Elbow")
 
         for idRB, iOrder in zip(self.orderToDisplay, range(self.nb_rigidBodies)):
             self.subFiguresOptitrackPositionData[iOrder].suptitle(INFOS_RIGID_BODIES[idRB])
@@ -737,6 +770,35 @@ class LogViewer:
         self.ax_globalOverTrials_endEffector[1].grid()
         self.ax_globalOverTrials_endEffector[2].set(ylabel = 'Vz (m/s)')
         self.ax_globalOverTrials_endEffector[2].grid()
+
+         # For global over trials infos
+        self.ax_globalOverTargets_shoulder[0].set(ylabel = 'X (m)')
+        self.ax_globalOverTargets_shoulder[0].grid()
+        self.ax_globalOverTargets_shoulder[1].set(ylabel = 'Y (m)')
+        self.ax_globalOverTargets_shoulder[1].grid()
+        self.ax_globalOverTargets_shoulder[2].set(ylabel = 'Z (m)')
+        self.ax_globalOverTargets_shoulder[2].grid()
+
+        self.ax_globalOverTargets_elbow[0].set(ylabel = 'X (m)')
+        self.ax_globalOverTargets_elbow[0].grid()
+        self.ax_globalOverTargets_elbow[1].set(ylabel = 'Y (m)')
+        self.ax_globalOverTargets_elbow[1].grid()
+        self.ax_globalOverTargets_elbow[2].set(ylabel = 'Z (m)')
+        self.ax_globalOverTargets_elbow[2].grid()
+
+        self.ax_globalOverTargets_chest[0].set(ylabel = 'Rot(X) (deg)')
+        self.ax_globalOverTargets_chest[0].grid()
+        self.ax_globalOverTargets_chest[1].set(ylabel = 'Rot(Y) (deg)')
+        self.ax_globalOverTargets_chest[1].grid()
+        self.ax_globalOverTargets_chest[2].set(ylabel = 'Rot(Z) (deg)')
+        self.ax_globalOverTargets_chest[2].grid()
+
+        self.ax_globalOverTargets_endEffector[0].set(ylabel = 'Vx (m/s)')
+        self.ax_globalOverTargets_endEffector[0].grid()
+        self.ax_globalOverTargets_endEffector[1].set(ylabel = 'Vy (m/s)')
+        self.ax_globalOverTargets_endEffector[1].grid()
+        self.ax_globalOverTargets_endEffector[2].set(ylabel = 'Vz (m/s)')
+        self.ax_globalOverTargets_endEffector[2].grid()
 
         self.ax_endEffector_linear_trajectory.set(xlabel = 'X (m)', ylabel = 'Y (m)', zlabel = 'Z (m)')
         self.ax_endEffector_angular_trajectory.set(xlabel = 'Roll (deg)', ylabel = 'Pitch (deg)', zlabel = 'Yaw (deg)')
