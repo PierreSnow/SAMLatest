@@ -6,8 +6,9 @@ for target in range(1,10):
     index = [i+1 for i,e in enumerate(set1) if e==target]
     TARGETS_IDX[target] = index
 NSAMPLES = 5000
+timePercentage = np.linspace(0,100,NSAMPLES)
 
-def computeGlobalData(targetNum:int, patient:Patient, datatype):
+def computeGlobalDataOverTargets(targetNum:int, patient:Patient, datatype):
 
     dataList = {logtype: [] for logtype in LOGTYPES}
     means = {logtype: [] for logtype in LOGTYPES}

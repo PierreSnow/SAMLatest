@@ -628,6 +628,37 @@ def add_endEffector_efficiency(log:Log, logViewer:LogViewer):
     logViewer.ax_endEffector_trajectory_effiency.set_axis_off()
     logViewer.ax_endEffector_trajectory_effiency.text(0, 0.5, 'Linear effiency : {}'.format(straightDistance/trueDistance))
 
+def add_globalOverTargets_body(targetNum, patient:Patient, logViewer:LogViewer):
+    for iAxis in range(3):
+        for logtype in LOGTYPES:
+            meanSHOULDER, stdSHOULDER = computeGlobalDataOverTargets(targetNum, patient, "SHOULDER")
+            logViewer.ax_globalOverTargets_shoulder[iAxis].plot(timePercentage, meanSHOULDER[:,iAxis], linewidth = 1.5, color = colorsData[logtype], label = logtype)
+            logViewer.ax_globalOverTargets_shoulder[iAxis].fill_between(timePercentage, meanSHOULDER[:,iAxis] - stdSHOULDER[:,iAxis], meanSHOULDER[:,iAxis] + stdSHOULDER[:,iAxis],
+                                                                        alpha=0.2, facecolor=colorsData[logtype])
+            logViewer.ax_globalOverTargets_shoulder[iAxis].legend()
+
+            meanELBOW, stdELBOW = computeGlobalDataOverTargets(targetNum, patient, "ELBOW")
+            logViewer.ax_globalOverTargets_elbow[iAxis].plot(timePercentage, meanELBOW[:,iAxis], linewidth = 1.5, color = colorsData[logtype], label = logtype)
+            logViewer.ax_globalOverTargets_elbow[iAxis].fill_between(timePercentage, meanELBOW[:,iAxis] - stdELBOW[:,iAxis], meanELBOW[:,iAxis] + stdSHOULDER[:,iAxis],
+                                                                        alpha=0.2, facecolor=colorsData[logtype])
+            logViewer.ax_globalOverTargets_elbow[iAxis].legend()
+
+def add_globalOverTargets_chest(targetNum,patient:Patient, logViewer:LogViewer):
+    for iAxis in range(3):
+        for logtype in LOGTYPES:
+            mean,std = computeGlobalDataOverTargets(targetNum,patient,"CHEST")
+            logViewer.ax_globalOverTargets_chest[iAxis].plot(timePercentage, mean, linewidth = 1.5, color = colorsData[logtype], label = logtype)
+            logViewer.ax_globalOverTargets_chest[iAxis].fill_between(timePercentage,mean - std, mean+std, alpha = 0.2, facecolor = colorsData[logtype])
+            logViewer.ax_globalOverTargets_chest[iAxis].legend()
+
+def add_globalOverTargets_endEffector(targetNum, patient:Patient, logViewer:LogViewer):
+    for iAxis in range(3):
+        for logtype in LOGTYPES:
+            mean, std = computeGlobalDataOverTargets(targetNum, patient, "END_EFFECTOR")
+            logViewer.ax_globalOverTargets_endEffector[iAxis].plot(timePercentage, mean, linewidth = 1.5, color = colorsData[logtype], label = logtype)
+            logViewer.ax_globalOverTargets_endEffector[iAxis].fill_between(timePercentage,mean - std, mean+std, alpha = 0.2, facecolor = colorsData[logtype])
+            logViewer.ax_globalOverTargets_endEffector[iAxis].legend()
+
 # ====== Clearing functions ============
 def clear_prothesis_encoder_data(logViewer:LogViewer):
 
