@@ -102,9 +102,10 @@ class Patient:
             for trial in self.logNames:
                 log = Log(self.location + "/", trial) # create a Log object
                 for datatype in DATATYPES:
-                    res = self.compute_means_and_std_over_trials(log,datatype)
-                    self.globalMetricsTrials[datatype][log.type]["MEAN"][counter[log.type],:] = res["MEAN"]
-                    self.globalMetricsTrials[datatype][log.type]["STD"][counter[log.type],:] = res["STD"]
+                    print(datatype)
+                    mean,std = self.compute_means_and_std_over_trials(log,datatype)
+                    self.globalMetricsTrials[datatype][log.type]["MEAN"][counter[log.type],:] = mean
+                    self.globalMetricsTrials[datatype][log.type]["STD"][counter[log.type],:] = std
 
                 counter[log.type]+=1
 
@@ -113,8 +114,8 @@ class Patient:
         ''' Compute mean and standard deviation of datatype from log precised in input.
         It returns a dictionnary with "MEAN" and "STD" keys with the values extracted.
         '''
-
-        res = {"MEAN": np.zeros((NDIM[dataType])), "STD": np.zeros((NDIM[dataType]))}
+        mean = np.zeros((NDIM[dataType]))
+        std = np.zeros((NDIM[dataType]))
 
         if dataType == "END_EFFECTOR":
 
@@ -124,44 +125,45 @@ class Patient:
             mean_endEffectorVel_y, std_endEffectorVel_y = np.mean(endEffectorVel[:,1]), np.std(endEffectorVel[:,1])
             mean_endEffectorVel_z, std_endEffectorVel_z = np.mean(endEffectorVel[:,2]), np.std(endEffectorVel[:,2])
 
-            res["MEAN"] = [mean_endEffectorVel_x, mean_endEffectorVel_y, mean_endEffectorVel_z]
-            res["STD"] = [std_endEffectorVel_x, std_endEffectorVel_y, std_endEffectorVel_z]
+            mean = [mean_endEffectorVel_x, mean_endEffectorVel_y, mean_endEffectorVel_z]
+            std = [std_endEffectorVel_x, std_endEffectorVel_y, std_endEffectorVel_z]
 
         if dataType == "PROTHESIS":
             mean_flexExt, std_flexExt = np.mean(log.flexExt_position), np.std(log.flexExt_position)
             mean_pronoSup, std_pronoSup = np.mean(log.pronoSup_position), np.std(log.pronoSup_position)
 
-            res["MEAN"] = [mean_flexExt, mean_pronoSup]
-            res["STD"] = [std_flexExt, std_pronoSup]
+            mean = [mean_flexExt, mean_pronoSup]
+            std = [std_flexExt, std_pronoSup]
 
         if dataType == "CHEST":
             mean_chest_x, std_chest_x = np.mean(log.chest_rotation[-LAST_DATA:,0]), np.std(log.chest_rotation[-LAST_DATA:,0])
             mean_chest_y, std_chest_y = np.mean(log.chest_rotation[-LAST_DATA:,1]), np.std(log.chest_rotation[-LAST_DATA:,1])
             mean_chest_z, std_chest_z = np.mean(log.chest_rotation[-LAST_DATA:,2]), np.std(log.chest_rotation[-LAST_DATA:,2])
 
-            res["MEAN"] = [mean_chest_x, mean_chest_y, mean_chest_z]
-            res["STD"] = [std_chest_x, std_chest_y, std_chest_z]
+            mean = [mean_chest_x, mean_chest_y, mean_chest_z]
+            std = [std_chest_x, std_chest_y, std_chest_z]
 
         if dataType == "SHOULDER":
             mean_shoulder_x, std_shoulder_x = np.mean(log.optitrackData.shoulder_position[-LAST_DATA:,0]), np.std(log.optitrackData.shoulder_position[-LAST_DATA:,0])
             mean_shoulder_y, std_shoulder_y = np.mean(log.optitrackData.shoulder_position[-LAST_DATA:,1]), np.std(log.optitrackData.shoulder_position[-LAST_DATA:,1])
             mean_shoulder_z, std_shoulder_z = np.mean(log.optitrackData.shoulder_position[-LAST_DATA:,2]), np.std(log.optitrackData.shoulder_position[-LAST_DATA:,2])
 
-            res["MEAN"] = [mean_shoulder_x, mean_shoulder_y, mean_shoulder_z]
-            res["STD"] = [std_shoulder_x, std_shoulder_y, std_shoulder_z]
+            mean = [mean_shoulder_x, mean_shoulder_y, mean_shoulder_z]
+            std = [std_shoulder_x, std_shoulder_y, std_shoulder_z]
 
         if dataType == "ELBOW":
             mean_elbow_x, std_elbow_x = np.mean(log.optitrackData.elbow_position[-LAST_DATA:,0]), np.std(log.optitrackData.elbow_position[-LAST_DATA:,0])
             mean_elbow_y, std_elbow_y = np.mean(log.optitrackData.elbow_position[-LAST_DATA:,1]), np.std(log.optitrackData.elbow_position[-LAST_DATA:,1])
             mean_elbow_z, std_elbow_z = np.mean(log.optitrackData.elbow_position[-LAST_DATA:,2]), np.std(log.optitrackData.elbow_position[-LAST_DATA:,2])
 
-            res["MEAN"] = [mean_elbow_x, mean_elbow_y, mean_elbow_z]
-            res["STD"] = [std_elbow_x, std_elbow_y, std_elbow_z]
+            mean = [mean_elbow_x, mean_elbow_y, mean_elbow_z]
+            std = [std_elbow_x, std_elbow_y, std_elbow_z]
 
         else :
             Warning("dataType unrecognized")
 
-        return res
+
+        return mean,std
 
     def compute_amplitudes(self,log,dataType):
 
@@ -242,7 +244,7 @@ class Patient:
 
         return valuesFormatted
 
-    def computeDataMeans(self,*dataIn):
+    def compute_means_and_std_over_targets(self,*dataIn):
 
         '''This function takes as input a collection of arrays (of the same dimensions/shape). It returns a "mean" array that is the average
         of arrays passed into arguments. With the same shape as them. It also returns the standard deviation
@@ -268,7 +270,7 @@ class Patient:
             res_mean = np.zeros((nSamples,nAxis))
             res_std = np.zeros((nSamples,nAxis))
             for iAxis in range(nAxis):
-                res_mean[:,iAxis], res_std[:,iAxis] = self.computeDataMeans(*(data[:,iAxis] for data in dataIn))
+                res_mean[:,iAxis], res_std[:,iAxis] = self.compute_means_and_std_over_targets(*(data[:,iAxis] for data in dataIn))
 
         return res_mean, res_std
 
