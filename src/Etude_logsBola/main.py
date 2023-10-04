@@ -237,7 +237,7 @@ layoutDataPerTargets = [
     [sg.Text("__________", justification='center')],
     [sg.Text("Data per target", justification='center', font = font_subtitle)],
 
-    [sg.Column(layoutTargetsNumber), sg.Column(layoutTargetsPlots)]
+    [sg.Column(layoutTargetsNumber), sg.Column(layoutTargetsPlots, visible = False, key = "-targetsPlots-")]
 
 ]
 
@@ -385,6 +385,16 @@ while True:
         except:
             pass
 
+    elif event == "-TARGET1-" : targetNum = 1 ; window["-targetsPlots-"].update(visible = True)
+    elif event == "-TARGET2-" : targetNum = 2 ; window["-targetsPlots-"].update(visible = True)
+    elif event == "-TARGET3-" : targetNum = 3 ; window["-targetsPlots-"].update(visible = True)
+    elif event == "-TARGET4-" : targetNum = 4 ; window["-targetsPlots-"].update(visible = True)
+    elif event == "-TARGET5-" : targetNum = 5 ; window["-targetsPlots-"].update(visible = True)
+    elif event == "-TARGET6-" : targetNum = 6 ; window["-targetsPlots-"].update(visible = True)
+    elif event == "-TARGET7-" : targetNum = 7 ; window["-targetsPlots-"].update(visible = True)
+    elif event == "-TARGET8-" : targetNum = 8 ; window["-targetsPlots-"].update(visible = True)
+    elif event == "-TARGET9-" : targetNum = 9 ; window["-targetsPlots-"].update(visible = True)
+
     # ====== EVENTS TO ADD DATA =======
 
     elif event == "-bodyPosition-":
@@ -479,17 +489,18 @@ while True:
         GUI_functions.add_endEffector_efficiency(currentLog,logViewer)
         logViewer.endEffectorTrajectoryFigure.show()
 
-    elif event == "-endEffectorPerTarget":
+    elif event == "-endEffectorPerTarget-":
         GUI_functions.add_globalOverTargets_endEffector(targetNum, patient, logViewer)
         logViewer.globalOverTargetsEndEffectorFigure.show()
 
-    elif event == "-chestPerTarget":
+    elif event == "-chestPerTarget-":
         GUI_functions.add_globalOverTargets_chest(targetNum, patient, logViewer)
         logViewer.globalOverTargetsChestOrientationFigure.show()
 
-    elif event == "-bodyPerTarget":
+    elif event == "-bodyPerTarget-":
         GUI_functions.add_globalOverTargets_chest(targetNum, patient, logViewer)
-        logViewer.globalOverTargetsChestOrientationFigure.show()
+        logViewer.globalOverTargetsBodyPositionFigure.supylabel("Target " + str(targetNum))
+        logViewer.globalOverTargetsBodyPositionFigure.show()
 
 # ====== EVENTS TO REMOVE DATA =======
 
