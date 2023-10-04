@@ -7,7 +7,7 @@
 class BNO055 {
 public:
     // Two valid I2C addresses depending on state of pin
-    static constexpr uint8_t c_i2cAddr1 = 0x28, c_i2cAddr2 = 0x29;
+    static const uint8_t c_i2cAddr1 = 0x28, c_i2cAddr2 = 0x29;
     // Max number of attempts to configure axes
     static const int c_maxAttempts = 3;
 

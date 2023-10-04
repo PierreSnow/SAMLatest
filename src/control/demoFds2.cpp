@@ -14,7 +14,7 @@ DemoFDS2::DemoFDS2(std::shared_ptr<SAM::Components> robot)
     _menu->set_code("demofds2");
     _menu->set_description("Demo 2 Fête de la Science");
     _menu->add_item(robot_->joints.hand_taska->menu());
-    _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "1"; handSpeed_ = std::stoi(arg); });
+    _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "4"; handSpeed_ = std::stoi(arg); });
 
     handActions_ = { [this]() { robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, handSpeed_); },  // Open
                      [this]() { robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, handSpeed_); },  // Close
@@ -28,8 +28,10 @@ DemoFDS2::~DemoFDS2()
 
 bool DemoFDS2::setup()
 {
-    // Light LED strip
-    robot_->user_feedback.leds->set(LedStrip::green, 11);
+    // Start in mode A
+    b_isModeA_ = true;
+    robot_->user_feedback.leds->set(c_colorModeA, 11);
+    robot_->joints.hand_taska->setGripPattern(c_gripModeA);
 
     cnt_ = 0;
     startTime_ = clock::now();
@@ -58,15 +60,21 @@ void DemoFDS2::loop(double dt, clock::time_point time)
     prevConsecCopress.push_back(b_isCopress);
     bool b_copressCountReached = (std::accumulate(prevConsecCopress.begin(), prevConsecCopress.end(), 0) >= c_nPrevCopress);
 
-    if (b_copressCountReached && !b_waitForRelease){  // Toggle active joint
-        handActions_[2]();  // Stop previously active joint
-        handSpeed_ = (handSpeed_ == 8 ? 4 : 8);  // Toggle between slow (4) and fast (8) hand speeds
+    if (b_copressCountReached && !b_waitForRelease){  // Toggle mode
+        b_isModeA_ = !b_isModeA_;
+        // Stop previously active joint
+        handActions_[2]();
+        // Indicate copress detection 
+        robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+        // Change LED color
+        robot_->user_feedback.leds->set((b_isModeA_ ? c_colorModeA : c_colorModeB), 11);
+        // Change hand posture
+        robot_->joints.hand_taska->setGripPattern(b_isModeA_ ? c_gripModeA : c_gripModeB);
+        // Wait for posture change to finish
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
         // Reset short-term memory
         std::fill(prevConsecCopress.begin(), prevConsecCopress.end(), 0);
         b_waitForRelease = true;
-        // Indicate copress detection 
-        robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
     } else {
         if (b_waitForRelease) {
             b_waitForRelease = (rightPbValue * leftPbValue != 1);  // Both pins at HIGH means both buttons released
@@ -77,6 +85,11 @@ void DemoFDS2::loop(double dt, clock::time_point time)
                 driveJoint(rightPbValue, leftPbValue);
             }
         }
+    }
+
+    if (cnt_ % 50 == 0) {
+        double timeDelta = (time - startTime_).count() / 1000000.;
+        printf("%.1f\n", timeDelta);
     }
 
     cnt_++;
