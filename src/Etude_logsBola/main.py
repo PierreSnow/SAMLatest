@@ -16,6 +16,7 @@ patient = Patient()
 durations = {"global":0, "ccc":0, "myo":0, "none": 0}
 duration_num = 0 # variable used to display infos in the stats layout
 patient_number = 0 # used for som plots
+durationsVisible = False # To make extend durations infos to appear/disappear
 
 # ====== Designing interface ======
 sg.theme('SystemDefaultForReal')
@@ -227,8 +228,8 @@ layoutTargetsPlots = [
     [sg.Button("Chest", enable_events = True, key = "-chestPerTarget-", button_color = global_button_color, font = font_buttons),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearChestPerTarget-")],
 
-    [sg.Button("Elbow and shoulder", enable_events = True, key = "-bodyPerTarget-", button_color = global_button_color, font = font_buttons),
-        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearBodyPerTarget-")],
+    [sg.Button("Elbow and shoulder", enable_events = True, key = "-bodyPerTarget-", button_color = global_button_color, font = font_buttons)],
+        [sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearBodyPerTarget-")],
 
 ]
 
@@ -267,7 +268,7 @@ plot_selector_patient_column = [
     [sg.Column(layoutDurations, visible = True)],
     [sg.Column(layoutGlobalInfos, visible = True)],
     [sg.Column(layoutAmplitudes, visible = True)],
-    [sg.Column(layoutDurationsExtended, visible = False, key="-layoutDurationsExtended-")],
+    [sg.Column(layoutDurationsExtended, visible = durationsVisible, key="-layoutDurationsExtended-")],
     [sg.Column(layoutDataPerTargets, visible = True)]
 ]
 
@@ -285,7 +286,7 @@ layout = [
     [
         sg.Column(logs_list_column),
         sg.VSeperator(),
-        sg.Column(plot_selector_patient_column, visible = False, key = "-PATIENT_GLOBAL_DATA-", scrollable=True),
+        sg.Column(plot_selector_patient_column, visible = False, key = "-PATIENT_GLOBAL_DATA-", scrollable=True, size=(800,1200), vertical_scroll_only=True),
         sg.VSeperator(),
         sg.Column(plot_selector_log_column, visible=False, key='-PLOT SELECTOR-'),
     ]
@@ -395,6 +396,9 @@ while True:
     elif event == "-TARGET8-" : targetNum = 8 ; window["-targetsPlots-"].update(visible = True)
     elif event == "-TARGET9-" : targetNum = 9 ; window["-targetsPlots-"].update(visible = True)
 
+    elif event == "-dispHideDurationsExtended-":
+        durationsVisible = not durationsVisible
+        window["-layoutDurationsExtended-"].update(visible = durationsVisible )
     # ====== EVENTS TO ADD DATA =======
 
     elif event == "-bodyPosition-":
