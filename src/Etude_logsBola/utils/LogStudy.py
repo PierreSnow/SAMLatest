@@ -47,6 +47,7 @@ class Patient:
             self.computeDurations()
             self.getAmplitudes()
             self.getGlobalMetricsOverTrials()
+            self.getGlobalMetricsOverTargets()
 
     def countTrials(self):
 
@@ -102,7 +103,6 @@ class Patient:
             for trial in self.logNames:
                 log = Log(self.location + "/", trial) # create a Log object
                 for datatype in DATATYPES:
-                    print(datatype)
                     mean,std = self.compute_means_and_std_over_trials(log,datatype)
                     self.globalMetricsTrials[datatype][log.type]["MEAN"][counter[log.type],:] = mean
                     self.globalMetricsTrials[datatype][log.type]["STD"][counter[log.type],:] = std
@@ -210,7 +210,7 @@ class Patient:
         The nature of outputs depends on the type of data extracted '''
 
         if datatype == "PROTHESIS":
-            return log.flexExt_imuArm, log.pronoSup_imuArm
+            return np.array([log.flexExt_imuArm , log.pronoSup_imuArm]).transpose(), []
 
         elif datatype == "END_EFFECTOR":
             return log.optitrackData.endEffector_position, log.optitrackData.endEffector_rotation
@@ -274,6 +274,35 @@ class Patient:
 
         return res_mean, res_std
 
+    def computeGlobalDataOverTargets(self,targetNum:int, datatype):
+
+        dataList = {logtype: [] for logtype in LOGTYPES}
+        means = {logtype: [] for logtype in LOGTYPES}
+        std = {logtype: [] for logtype in LOGTYPES}
+
+        for trial in self.logNames:
+            log = Log(self.location + "/", trial)
+            if log.trialNumber in TARGETS_IDX[targetNum]:
+                dataExtracted,dataRot = self.extractData(log,datatype)
+                dataFormatted = self.formatData(log.time,dataExtracted)
+                dataList[log.type].append(dataFormatted)
+
+        # Computing Means and std
+        for logtype in LOGTYPES:
+            means[logtype], std[logtype] = self.compute_means_and_std_over_targets(*(data for data in dataList[logtype]))
+
+        return means, std
+
+    def getGlobalMetricsOverTargets(self):
+
+        self.globalMetricsTargets = {target:{datatypes:{"mean" : {}, "std" : {}}
+                                            for datatypes in DATATYPES}
+                                            for target in range(1,10)}
+        for target in range(1,10):
+            print("Computing results for target ", target)
+            for datatype in DATATYPES:
+                self.globalMetricsTargets[target][datatype]["mean"],
+                self.globalMetricsTargets[target][datatype]["std"] = self.computeGlobalDataOverTargets(target, datatype)
 
     def get_global_durations(self):
         return self.durations["GLOBAL"]
