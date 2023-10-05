@@ -23,7 +23,7 @@ for target in range(1,10):
     index = [i+1 for i,e in enumerate(targetSet) if e==target]
     TARGETS_IDX[target] = index
 
-NSAMPLES = 5000
+NSAMPLES = 1000
 timePercentage = np.linspace(0,100,NSAMPLES)
 
 class Patient:
@@ -46,8 +46,8 @@ class Patient:
             self.countTrials()
             self.computeDurations()
             self.getAmplitudes()
-            self.getGlobalMetricsOverTrials()
-            self.getGlobalMetricsOverTargets()
+            # self.getGlobalMetricsOverTrials()
+            # self.getGlobalMetricsOverTargets()
 
     def countTrials(self):
 
@@ -301,8 +301,7 @@ class Patient:
         for target in range(1,10):
             print("Computing results for target ", target)
             for datatype in DATATYPES:
-                self.globalMetricsTargets[target][datatype]["mean"],
-                self.globalMetricsTargets[target][datatype]["std"] = self.computeGlobalDataOverTargets(target, datatype)
+                self.globalMetricsTargets[target][datatype]["mean"], self.globalMetricsTargets[target][datatype]["std"] = self.computeGlobalDataOverTargets(target, datatype)
 
     def get_global_durations(self):
         return self.durations["GLOBAL"]

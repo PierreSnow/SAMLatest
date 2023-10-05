@@ -5,7 +5,7 @@ TARGETS_IDX = {}
 for target in range(1,10):
     index = [i+1 for i,e in enumerate(set1) if e==target]
     TARGETS_IDX[target] = index
-NSAMPLES = 5000
+NSAMPLES = 1000
 timePercentage = np.linspace(0,100,NSAMPLES)
 
 def computeGlobalDataOverTargets(targetNum:int, patient:Patient, datatype):
