@@ -46,7 +46,7 @@ class Patient:
             self.countTrials()
             self.computeDurations()
             self.getAmplitudes()
-            # self.getGlobalMetricsOverTrials()
+            self.getGlobalMetricsOverTrials()
             # self.getGlobalMetricsOverTargets()
 
     def countTrials(self):
@@ -91,6 +91,7 @@ class Patient:
             counter[log.type]+=1
 
     def getGlobalMetricsOverTrials(self):
+
             ''' This function compute means of data with respect to the trials.
             It allows us to see if some behaviour changed from one trial to another '''
             self.globalMetricsTrials = {datatype:{} for datatype in DATATYPES}
