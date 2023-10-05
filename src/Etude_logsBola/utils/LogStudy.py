@@ -12,6 +12,7 @@ ID_RIGID_BODIES = [0,1,2,3] # Identifiants of rigidBodies. Data are stored in a 
 NAMES_RIGID_BODIES = ["End Effector","Shoulder","Elbow", "Hip"] # Accordingly to the IDs
 INFOS_RIGID_BODIES = dict(zip(ID_RIGID_BODIES, NAMES_RIGID_BODIES))
 LOGTYPES = ["CCC", "MYO", "NONE"]
+LOGTYPES_EXP = ["CCC", "MYO", "NONE1", "NONE2"]
 DATATYPES = ["PROTHESIS", "END_EFFECTOR", "CHEST", "SHOULDER", "ELBOW"]
 NDIM = {"PROTHESIS":2, "END_EFFECTOR":3, "CHEST":3, "SHOULDER":3, "ELBOW":3}
 COLORS = ["#D6BA73","#8BBF9F","#59344F","#407076","#698996","#E3170A","#2D1E2F","#F7B32B","#BD4089","#32936F","#387D7A"]
@@ -277,19 +278,22 @@ class Patient:
 
     def computeGlobalDataOverTargets(self,targetNum:int, datatype):
 
-        dataList = {logtype: [] for logtype in LOGTYPES}
-        means = {logtype: [] for logtype in LOGTYPES}
-        std = {logtype: [] for logtype in LOGTYPES}
+        dataList = {logtype: [] for logtype in LOGTYPES_EXP}
+        means = {logtype: [] for logtype in LOGTYPES_EXP}
+        std = {logtype: [] for logtype in LOGTYPES_EXP}
 
         for trial in self.logNames:
             log = Log(self.location + "/", trial)
             if log.trialNumber in TARGETS_IDX[targetNum]:
                 dataExtracted,dataRot = self.extractData(log,datatype)
                 dataFormatted = self.formatData(log.time,dataExtracted)
-                dataList[log.type].append(dataFormatted)
+                if log.type == "NONE":
+                    dataList[log.type + str(log.expNumber)].append(dataFormatted)
+                else :
+                    dataList[log.type].append(dataFormatted)
 
         # Computing Means and std
-        for logtype in LOGTYPES:
+        for logtype in LOGTYPES_EXP:
             means[logtype], std[logtype] = self.compute_means_and_std_over_targets(*(data for data in dataList[logtype]))
 
         return means, std
