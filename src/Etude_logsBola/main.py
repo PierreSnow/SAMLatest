@@ -502,8 +502,7 @@ while True:
         logViewer.globalOverTargetsChestOrientationFigure.show()
 
     elif event == "-bodyPerTarget-":
-        GUI_functions.add_globalOverTargets_chest(targetNum, patient, logViewer)
-        logViewer.globalOverTargetsBodyPositionFigure.supylabel("Target " + str(targetNum))
+        GUI_functions.add_globalOverTargets_body(targetNum, patient, logViewer)
         logViewer.globalOverTargetsBodyPositionFigure.show()
 
 # ====== EVENTS TO REMOVE DATA =======
@@ -588,15 +587,15 @@ while True:
         GUI_functions.clear_endEffector_efficiency(logViewer)
         logViewer.endEffectorTrajectoryFigure.show()
 
-    elif event == "-clearendEffectorPerTarget":
+    elif event == "-clearendEffectorPerTarget-":
         GUI_functions.clear_globalOverTargets_endEffector(logViewer)
         logViewer.globalOverTargetsEndEffectorFigure.show()
 
-    elif event == "-clearchestPerTarget":
+    elif event == "-clearchestPerTarget-":
         GUI_functions.clear_globalOverTargets_chest(logViewer)
         logViewer.globalOverTargetsChestOrientationFigure.show()
 
-    elif event == "-clearBodyPerTarget":
+    elif event == "-clearBodyPerTarget-":
         GUI_functions.clear_globalOverTargets_body(logViewer)
         logViewer.globalOverTargetsBodyPositionFigure.show()
 
