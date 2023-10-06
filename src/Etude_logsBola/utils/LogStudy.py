@@ -43,12 +43,12 @@ class Patient:
             self.location = location
             self.number = int(location.split('_')[-1])
 
-            # Call methods
-            self.countTrials()
-            self.computeDurations()
-            self.getAmplitudes()
-            self.getGlobalMetricsOverTrials()
-            # self.getGlobalMetricsOverTargets()
+    def computationsRoutine(self):
+
+        self.countTrials()
+        self.computeDurations()
+        self.getAmplitudes()
+        self.getGlobalMetricsOverTrials()
 
     def countTrials(self):
 
