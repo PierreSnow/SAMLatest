@@ -8,14 +8,12 @@ SystemMonitor::SystemMonitor(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("system_monitor", 1)
     , robot_(robot)
 {
-    // Check for any available RoboClaw among generic joints
-    if (check_ptr(robot_->joints.elbow_flexion)) {
-        availableRC_ = static_cast<RC::RoboClaw>(*robot_->joints.elbow_flexion);
-        b_isRCAvailable = true;
-    } else if (check_ptr(robot_->joints.wrist_pronation)) {
-        availableRC_ = static_cast<RC::RoboClaw>(*robot_->joints.wrist_pronation);
+    // Check for RoboClaw at specific address among generic joints
+    if (check_ptr(robot_->joints.wrist_pronation) && robot_->joints.wrist_pronation->address() == 0x80) {
+        availableRC_ = *robot_->joints.wrist_pronation;
         b_isRCAvailable = true;
     }
+    // The battery level monitor is only enabled for « Fête de la Science » demonstrators
 }
 
 SystemMonitor::~SystemMonitor()
@@ -42,8 +40,8 @@ void SystemMonitor::loop(double, clock::time_point)
     _freq_mon.update();
     _mqtt.publish("system/cpu_freq", _freq_mon.formatted_output());
 
-    // Check battery voltage if a Roboclaw is available
-    if (b_isRCAvailable and !b_isBatteryLow) {
+    // Battery level monitor checks voltage if a Roboclaw is available
+    if (b_isRCAvailable && !b_isBatteryLow) {
         double voltage = availableRC_.read_main_battery_voltage();
         if (voltage < c_lowBatteryThreshold) {
             b_isBatteryLow = true;
@@ -52,7 +50,7 @@ void SystemMonitor::loop(double, clock::time_point)
         }
     }
 
-    // Buzzing repeats until SAM exits: a five-beep burst every second
+    // Buzzing repeats until SAM exits: five-beep burst every second
     if (b_isBatteryLow) {
         robot_->user_feedback.buzzer->makeNoise(Buzzer::ERROR_BUZZ);
         std::cout << "LOW BATTERY!" << std::endl;
