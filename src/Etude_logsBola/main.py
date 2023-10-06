@@ -225,6 +225,9 @@ layoutTargetsPlots = [
     [sg.Button("End effector", enable_events = True, key = "-endEffectorPerTarget-", button_color = global_button_color, font = font_buttons),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearEndEffectorPerTarget-")],
 
+    [sg.Button("Dof Use", enable_events = True, key = "-doFPerTarget-", button_color = global_button_color, font = font_buttons),
+        sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-cleardoFPerTarget-")],
+
     [sg.Button("Chest", enable_events = True, key = "-chestPerTarget-", button_color = global_button_color, font = font_buttons),
         sg.Button("Clear", font = font_buttons, button_color = clear_button_color, enable_events = True, key = "-clearChestPerTarget-")],
 
@@ -504,6 +507,9 @@ while True:
     elif event == "-bodyPerTarget-":
         GUI_functions.add_globalOverTargets_body(targetNum, patient, logViewer)
         logViewer.globalOverTargetsBodyPositionFigure.show()
+
+    elif event == "-doFPerTarget-":
+        GUI_functions.dispProthesisUse(targetNum, patient)
 
 # ====== EVENTS TO REMOVE DATA =======
 

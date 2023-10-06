@@ -668,6 +668,25 @@ def add_globalOverTargets_endEffector(targetNum, patient:Patient, logViewer:LogV
             logViewer.ax_globalOverTargets_endEffector[iAxis].legend()
     logViewer.globalOverTargetsEndEffectorFigure.suptitle("Target " + str(targetNum))
 
+def dispProthesisUse(targetNum,patient:Patient):
+
+    mean, std, = patient.computeGlobalDataOverTargets(targetNum,"PROTHESIS_VEL")
+    fig = plt.figure()
+    fig.canvas.manager.set_window_title('Use of DoF over targets')
+    fig.suptitle("Target :" + str(targetNum))
+    ax = fig.subplots(1,2)
+    ax[0].set_title("Flexion-extension")
+    ax[1].set_title("Prono-Supination")
+    fig.set_facecolor('#CCCCCC')
+
+    for i in range(2):
+        for logtype in LOGTYPES_EXP:
+            ax[i].plot(timePercentage, mean[logtype][:,i], color = colorsData[logtype])
+            ax[i].fill_between(timePercentage, mean[logtype][:,i] - std[logtype][:,i], mean[logtype][:,i]+std[logtype][:,i], color = colorsData[logtype],  alpha = 0.2)
+        ax[i].grid()
+        ax[i].set_ylim(-1,1)
+    fig.show()
+
 # ====== Clearing functions ============
 def clear_prothesis_encoder_data(logViewer:LogViewer):
 

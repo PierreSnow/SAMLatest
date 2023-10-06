@@ -211,8 +211,11 @@ class Patient:
         ''' This function extracts type of data from a log given the type researched.
         The nature of outputs depends on the type of data extracted '''
 
-        if datatype == "PROTHESIS":
+        if datatype == "PROTHESIS_IMU":
             return np.array([log.flexExt_imuArm , log.pronoSup_imuArm]).transpose(), []
+
+        elif datatype == "PROTHESIS_VEL":
+            return np.array([log.flexExt_velocity, log.pronoSup_velocity]).transpose(), []
 
         elif datatype == "END_EFFECTOR":
             return log.optitrackData.endEffector_position, log.optitrackData.endEffector_rotation
