@@ -43,7 +43,7 @@ ManipCCC::~ManipCCC()
 
 bool ManipCCC::setup()
 {
-    // robot_->joints.wrist_pronation->calibrate();  // @SM skip pronation calibration to avoid pulling on wires
+    // robot_->joints.wrist_pronation->calibrate();  // Skip pronation calibration to avoid pulling on wires
     robot_->joints.wrist_pronation->set_encoder_position(0);
     robot_->joints.wrist_pronation->set_calibrated(true);
     if (!robot_->joints.wrist_flexion->is_calibrated())

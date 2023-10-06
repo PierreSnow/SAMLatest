@@ -39,6 +39,8 @@ public:
         purple =     {c_ledValue,         0,          c_ledValue, 1},
         none =       {0,                  0,          0,          0};
 
+    static std::vector<color> getCenteredGauge(unsigned int level, LedStrip::color col);
+
     LedStrip();
     ~LedStrip();
     void set(std::vector<color> colors);

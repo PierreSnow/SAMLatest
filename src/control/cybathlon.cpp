@@ -12,7 +12,8 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     , lambdaW_("lambda wrist", BaseParam::ReadWrite, this, 4) 
     , thresholdW_("threshold wrist", BaseParam::ReadWrite, this, 3.)
 {
-    if (!check_ptr(robot_->joints.elbow_flexion, robot_->joints.wrist_pronation, robot_->joints.hand_taska)) {
+    if (!check_ptr(robot_->joints.elbow_flexion, robot_->joints.wrist_pronation, robot_->joints.hand_taska) ||
+        robot_->joints.elbow_flexion->address() != 0x83) {
         throw std::runtime_error("Cybathlon prototype is missing components");
     }
 
@@ -203,7 +204,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         }
         if (emgValues_[5] > c_emgTh[5] &&  // EMG6 activation
             emgValues_[2] < emgValues_[5] &&
-            emgValues_[3] < emgValues_[5] + 500 &&
+            emgValues_[3] < emgValues_[5] - 500 &&
             emgValues_[4] < emgValues_[5] && !b_isElbowMoving) {
             robot_->joints.wrist_pronation->forward(127);  // ~ 100°/s
             b_isWristMoving = true;
@@ -217,6 +218,19 @@ void Cybathlon::loop(double dt, clock::time_point time)
             robot_->joints.wrist_pronation->forward(0);
             b_isWristMoving = false;
         }
+    }
+
+    // ADDITIONAL EMG
+    if (emgValues_[6] > c_emgTh[6] &&  // EMG7 activation
+        emgValues_[7] < emgValues_[6] - 500) {
+        int level = (emgValues_[6] - c_emgTh[6] + 1000) / 1000;
+        robot_->user_feedback.leds->set(LedStrip::getCenteredGauge(level, LedStrip::yellow));
+    } else if (emgValues_[7] > c_emgTh[7] &&  // EMG8 activation
+               emgValues_[6] < emgValues_[7] - 500) {
+        int level = (emgValues_[7] - c_emgTh[7] + 1000) / 1000;
+        robot_->user_feedback.leds->set(LedStrip::getCenteredGauge(level, LedStrip::purple));
+    } else {
+        robot_->user_feedback.leds->set(LedStrip::none, 11);
     }
 
     // SAVING DATA IN FILE

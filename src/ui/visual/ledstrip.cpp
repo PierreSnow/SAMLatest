@@ -83,3 +83,17 @@ void LedStrip::init()
         bcm2835_spi_chipSelect(BCM2835_SPI_CS0);
     }
 }
+
+std::vector<LedStrip::color> LedStrip::getCenteredGauge(unsigned int level, LedStrip::color col) {
+    std::vector<LedStrip::color> res;
+
+    if (level > 0 && level < 5) {
+        res = std::vector<LedStrip::color>(5 - level, LedStrip::none);
+        res.insert(res.end(), level * 2, col);
+        res.insert(res.end(), 6 - level, LedStrip::none);
+    } else {
+        res = std::vector<LedStrip::color>(11, (level < 1 ? LedStrip::none : col));
+    }
+
+    return res;
+}
