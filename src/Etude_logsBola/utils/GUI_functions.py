@@ -335,77 +335,22 @@ def add_amplitude_endEffector(patient:Patient,logViewer:LogViewer):
 
 def add_amplitude_chest(patient:Patient,logViewer:LogViewer):
 
-    ## ========= Plotting values of amplitudes ==========
+    for iAxis in range(3):
+        for logtype in LOGTYPES:
+            ## ========= Plotting values of amplitudes ==========
+            logViewer.ax_amplitude_chest_values[iAxis].plot(patient.amplitude["CHEST"][logtype][:,iAxis],
+                                                            label = logtype + " patient " + str(patient.number), color = colorsData[logtype])
 
-    # -------------------- X axis
-    logViewer.ax_amplitude_chest_values[0].plot(patient.amplitude["CHEST"]["CCC"][:,0], label = "CCC" + " patient " + str(patient.number), color = colorsData["CCC"])
-    logViewer.ax_amplitude_chest_values[0].plot(patient.amplitude["CHEST"]["MYO"][:,0], label = "MYO" + " patient " + str(patient.number), color = colorsData["MYO"])
-    logViewer.ax_amplitude_chest_values[0].plot(patient.amplitude["CHEST"]["NONE"][:,0], label = "NONE" + " patient " + str(patient.number), color = colorsData["NONE"])
-    logViewer.ax_amplitude_chest_values[0].legend()
+            ## ========= Plotting mean and std of amplitudes ==========
+            logViewer.ax_amplitude_chest_mean[iAxis].plot(np.linspace(0,patient.nb_trials[logtype]),
+                                                          np.mean(patient.amplitude["CHEST"][logtype][:,iAxis])*np.ones_like(np.linspace(0,patient.nb_trials[logtype])),
+                                                          color = colorsData[logtype], label = logtype)
+            logViewer.ax_amplitude_chest_mean[iAxis].fill_between(np.linspace(0,patient.nb_trials[logtype]), np.mean(patient.amplitude["CHEST"][logtype][:,iAxis]) - np.std(patient.amplitude["CHEST"][logtype][:,iAxis]),
+                                                            np.mean(patient.amplitude["CHEST"][logtype][:,iAxis]) + np.std(patient.amplitude["CHEST"][logtype][:,iAxis]),
+                                                            alpha=0.2, facecolor=colorsData[logtype])
 
-    # -------------------- Y axis
-    logViewer.ax_amplitude_chest_values[1].plot(patient.amplitude["CHEST"]["CCC"][:,1], label = "CCC" + " patient " + str(patient.number), color = colorsData["CCC"])
-    logViewer.ax_amplitude_chest_values[1].plot(patient.amplitude["CHEST"]["MYO"][:,1], label = "MYO" + " patient " + str(patient.number), color = colorsData["MYO"])
-    logViewer.ax_amplitude_chest_values[1].plot(patient.amplitude["CHEST"]["NONE"][:,1], label = "NONE" + " patient " + str(patient.number), color = colorsData["NONE"])
-    logViewer.ax_amplitude_chest_values[1].legend()
-
-    # -------------------- Z axis
-    logViewer.ax_amplitude_chest_values[2].plot(patient.amplitude["CHEST"]["CCC"][:,2], label = "CCC" + " patient " + str(patient.number), color = colorsData["CCC"])
-    logViewer.ax_amplitude_chest_values[2].plot(patient.amplitude["CHEST"]["MYO"][:,2], label = "MYO" + " patient " + str(patient.number), color = colorsData["MYO"])
-    logViewer.ax_amplitude_chest_values[2].plot(patient.amplitude["CHEST"]["NONE"][:,2], label = "NONE" + " patient " + str(patient.number), color = colorsData["NONE"])
-    logViewer.ax_amplitude_chest_values[2].legend()
-
-    ## ========= Plotting mean and std of amplitudes ==========
-    # -------------------- X axis
-    logViewer.ax_amplitude_chest_mean[0].plot(np.linspace(0,patient.nb_trials["CCC"]), np.mean(patient.amplitude["CHEST"]["CCC"][:,0])*np.ones_like(np.linspace(0,patient.nb_trials["CCC"])), color = colorsData["CCC"], label = "CCC")
-    logViewer.ax_amplitude_chest_mean[0].fill_between(np.linspace(0,patient.nb_trials["CCC"]), np.mean(patient.amplitude["CHEST"]["CCC"][:,0]) - np.std(patient.amplitude["CHEST"]["CCC"][:,0]),
-                                                       np.mean(patient.amplitude["CHEST"]["CCC"][:,0]) + np.std(patient.amplitude["CHEST"]["CCC"][:,0]),
-                                                       alpha=0.2, facecolor=colorsData["CCC"])
-
-    logViewer.ax_amplitude_chest_mean[0].plot(np.linspace(0,patient.nb_trials["MYO"]), np.mean(patient.amplitude["CHEST"]["MYO"][:,0])*np.ones_like(np.linspace(0,patient.nb_trials["MYO"])), color = colorsData["MYO"], label = "myo")
-    logViewer.ax_amplitude_chest_mean[0].fill_between(np.linspace(0,patient.nb_trials["MYO"]), np.mean(patient.amplitude["CHEST"]["MYO"][:,0]) - np.std(patient.amplitude["CHEST"]["MYO"][:,0]),
-                                                       np.mean(patient.amplitude["CHEST"]["MYO"][:,0]) + np.std(patient.amplitude["CHEST"]["MYO"][:,0]),
-                                                       alpha=0.2, facecolor=colorsData["MYO"])
-
-    logViewer.ax_amplitude_chest_mean[0].plot(np.linspace(0,patient.nb_trials["NONE"]), np.mean(patient.amplitude["CHEST"]["NONE"][:,0])*np.ones_like(np.linspace(0,patient.nb_trials["NONE"])), color = colorsData["NONE"], label = "none")
-    logViewer.ax_amplitude_chest_mean[0].fill_between(np.linspace(0,patient.nb_trials["NONE"]), np.mean(patient.amplitude["CHEST"]["NONE"][:,0]) - np.std(patient.amplitude["CHEST"]["NONE"][:,0]),
-                                                       np.mean(patient.amplitude["CHEST"]["NONE"][:,0]) + np.std(patient.amplitude["CHEST"]["NONE"][:,0]),
-                                                       alpha=0.2, facecolor=colorsData["NONE"])
-    logViewer.ax_amplitude_chest_mean[0].legend()
-
-    # -------------------- Y axis
-    logViewer.ax_amplitude_chest_mean[1].plot(np.linspace(0,patient.nb_trials["CCC"]), np.mean(patient.amplitude["CHEST"]["CCC"][:,1])*np.ones_like(np.linspace(0,patient.nb_trials["CCC"])), color = colorsData["CCC"], label = "CCC")
-    logViewer.ax_amplitude_chest_mean[1].fill_between(np.linspace(0,patient.nb_trials["CCC"]), np.mean(patient.amplitude["CHEST"]["CCC"][:,1]) - np.std(patient.amplitude["CHEST"]["CCC"][:,1]),
-                                                       np.mean(patient.amplitude["CHEST"]["CCC"][:,1]) + np.std(patient.amplitude["CHEST"]["CCC"][:,1]),
-                                                       alpha=0.2, facecolor=colorsData["CCC"])
-
-    logViewer.ax_amplitude_chest_mean[1].plot(np.linspace(0,patient.nb_trials["MYO"]), np.mean(patient.amplitude["CHEST"]["MYO"][:,1])*np.ones_like(np.linspace(0,patient.nb_trials["MYO"])), color = colorsData["MYO"], label = "myo")
-    logViewer.ax_amplitude_chest_mean[1].fill_between(np.linspace(0,patient.nb_trials["MYO"]), np.mean(patient.amplitude["CHEST"]["MYO"][:,1]) - np.std(patient.amplitude["CHEST"]["MYO"][:,1]),
-                                                       np.mean(patient.amplitude["CHEST"]["MYO"][:,1]) + np.std(patient.amplitude["CHEST"]["MYO"][:,1]),
-                                                       alpha=0.2, facecolor=colorsData["MYO"])
-
-    logViewer.ax_amplitude_chest_mean[1].plot(np.linspace(0,patient.nb_trials["NONE"]), np.mean(patient.amplitude["CHEST"]["NONE"][:,1])*np.ones_like(np.linspace(0,patient.nb_trials["NONE"])), color = colorsData["NONE"], label = "none")
-    logViewer.ax_amplitude_chest_mean[1].fill_between(np.linspace(0,patient.nb_trials["NONE"]), np.mean(patient.amplitude["CHEST"]["NONE"][:,1]) - np.std(patient.amplitude["CHEST"]["NONE"][:,1]),
-                                                       np.mean(patient.amplitude["CHEST"]["NONE"][:,1]) + np.std(patient.amplitude["CHEST"]["NONE"][:,1]),
-                                                       alpha=0.2, facecolor=colorsData["NONE"])
-    logViewer.ax_amplitude_chest_mean[1].legend()
-
-    # -------------------- Z axis
-    logViewer.ax_amplitude_chest_mean[2].plot(np.linspace(0,patient.nb_trials["CCC"]), np.mean(patient.amplitude["CHEST"]["CCC"][:,2])*np.ones_like(np.linspace(0,patient.nb_trials["CCC"])), color = colorsData["CCC"], label = "CCC")
-    logViewer.ax_amplitude_chest_mean[2].fill_between(np.linspace(0,patient.nb_trials["CCC"]), np.mean(patient.amplitude["CHEST"]["CCC"][:,2]) - np.std(patient.amplitude["CHEST"]["CCC"][:,2]),
-                                                       np.mean(patient.amplitude["CHEST"]["CCC"][:,2]) + np.std(patient.amplitude["CHEST"]["CCC"][:,2]),
-                                                       alpha=0.2, facecolor=colorsData["CCC"])
-
-    logViewer.ax_amplitude_chest_mean[2].plot(np.linspace(0,patient.nb_trials["MYO"]), np.mean(patient.amplitude["CHEST"]["MYO"][:,2])*np.ones_like(np.linspace(0,patient.nb_trials["MYO"])), color = colorsData["MYO"], label = "myo")
-    logViewer.ax_amplitude_chest_mean[2].fill_between(np.linspace(0,patient.nb_trials["MYO"]), np.mean(patient.amplitude["CHEST"]["MYO"][:,2]) - np.std(patient.amplitude["CHEST"]["MYO"][:,2]),
-                                                       np.mean(patient.amplitude["CHEST"]["MYO"][:,2]) + np.std(patient.amplitude["CHEST"]["MYO"][:,2]),
-                                                       alpha=0.2, facecolor=colorsData["MYO"])
-
-    logViewer.ax_amplitude_chest_mean[2].plot(np.linspace(0,patient.nb_trials["NONE"]), np.mean(patient.amplitude["CHEST"]["NONE"][:,2])*np.ones_like(np.linspace(0,patient.nb_trials["NONE"])), color = colorsData["NONE"], label = "none")
-    logViewer.ax_amplitude_chest_mean[2].fill_between(np.linspace(0,patient.nb_trials["NONE"]), np.mean(patient.amplitude["CHEST"]["NONE"][:,2]) - np.std(patient.amplitude["CHEST"]["NONE"][:,2]),
-                                                       np.mean(patient.amplitude["CHEST"]["NONE"][:,2]) + np.std(patient.amplitude["CHEST"]["NONE"][:,2]),
-                                                       alpha=0.2, facecolor=colorsData["NONE"])
-    logViewer.ax_amplitude_chest_mean[2].legend()
+        logViewer.ax_amplitude_chest_values[iAxis].legend()
+        logViewer.ax_amplitude_chest_mean[iAxis].legend()
 
 def add_amplitude_shoulder(patient:Patient,logViewer:LogViewer):
 
