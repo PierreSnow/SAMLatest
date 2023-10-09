@@ -3,7 +3,6 @@ import numpy as np
 
 
 IDX_INI = range(0,40) # Index from which initial values are computed
-colorsData = {"CCC" :"#4F9226", "MYO" : "#A43D3E", "NONE": "#4D9AA8" , "NONE1" : "#7491BD", "NONE2": "#143642" }
 
 #==== Fonction to update stats ====
 def update_durations_values(patient:Patient, durations):

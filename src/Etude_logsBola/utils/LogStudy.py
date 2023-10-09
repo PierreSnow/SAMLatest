@@ -17,7 +17,7 @@ DATATYPES = ["PROTHESIS_ENC", "PROTHESIS_VEL", "PROTHESIS_IMU", "END_EFFECTOR", 
 NDIM = {"PROTHESIS_ENC":2, "PROTHESIS_VEL":2, "PROTHESIS_IMU":2, "END_EFFECTOR":3, "CHEST":3, "SHOULDER":3, "ELBOW":3}
 COLORS = ["#D6BA73","#8BBF9F","#59344F","#407076","#698996","#E3170A","#2D1E2F","#F7B32B","#BD4089","#32936F","#387D7A"]
 colorsData = {"CCC" :"#4F9226", "MYO" : "#A43D3E", "NONE": "#4D9AA8" , "NONE1" : "#7491BD", "NONE2": "#143642" }
-LAST_DATA = 40
+LAST_DATA = 100
 
 targetSet = [2, 5, 6, 9, 1, 7, 4, 3, 8, 4, 2, 8, 1, 7, 6, 9, 5, 3, 8, 5, 2, 3, 7, 4, 1, 6, 9]
 TARGETS_IDX = {}
@@ -131,7 +131,7 @@ class Patient:
             mean = [mean_endEffectorVel_x, mean_endEffectorVel_y, mean_endEffectorVel_z]
             std = [std_endEffectorVel_x, std_endEffectorVel_y, std_endEffectorVel_z]
 
-        if dataType == "PROTHESIS":
+        if dataType == "PROTHESIS_ENC":
             mean_flexExt, std_flexExt = np.mean(log.flexExt_position), np.std(log.flexExt_position)
             mean_pronoSup, std_pronoSup = np.mean(log.pronoSup_position), np.std(log.pronoSup_position)
 
@@ -177,7 +177,7 @@ class Patient:
 
             return [amp_endEffector_x, amp_endEffector_y, amp_endEffector_z]
 
-        if dataType == "PROTHESIS":
+        if dataType == "PROTHESIS_ENC":
             amp_flexExt = max(log.flexExt_position) - min(log.flexExt_position)
             amp_pronoSup = max(log.pronoSup_position) - min(log.pronoSup_position)
 
@@ -218,6 +218,9 @@ class Patient:
         elif datatype == "PROTHESIS_VEL":
             return np.array([log.flexExt_velocity, log.pronoSup_velocity]).transpose(), []
 
+        elif datatype == "PROTHESIS_ENC":
+            return np.array([log.flexExt_position, log.pronoSup_position]).transpose(), []
+
         elif datatype == "END_EFFECTOR":
             return log.optitrackData.endEffector_position, log.optitrackData.endEffector_rotation
 
@@ -229,6 +232,7 @@ class Patient:
 
         elif datatype == "ELBOW":
             return log.optitrackData.elbow_position, log.optitrackData.elbow_rotation
+
         else:
             Warning("Problem with Datatype. Returning none")
             return None
@@ -301,6 +305,28 @@ class Patient:
             means[logtype], std[logtype] = self.compute_means_and_std_over_targets(*(data for data in dataList[logtype]))
 
         return means, std
+
+    def computeGlobalDurationsOverTargets(self,targetNum):
+        durations = {logtype: [] for logtype in LOGTYPES_EXP}
+        mean = {logtype: [] for logtype in LOGTYPES_EXP}
+        std = {logtype: [] for logtype in LOGTYPES_EXP}
+
+        for trial in self.logNames:
+            log = Log(self.location + "/", trial)
+            if log.trialNumber in TARGETS_IDX[targetNum]:
+                duration = log.time[-1]/1000
+
+                if log.type == "NONE":
+                    durations[log.type + str(log.expNumber)].append(duration)
+                else :
+                    durations[log.type].append(duration)
+
+        # Computing means and stds
+        for logtype in LOGTYPES_EXP:
+            mean[logtype] = np.mean(durations[logtype])
+            std[logtype] = np.std( durations[logtype])
+
+        return mean, std
 
     def getGlobalMetricsOverTargets(self):
 

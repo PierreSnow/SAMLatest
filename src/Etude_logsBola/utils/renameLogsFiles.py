@@ -2,8 +2,8 @@ from LogStudy import *
 import GUI_functions
 import os
 
-location = "/home/boladji/Bureau/Campagne/patient_1/"
-newlocation = "/home/boladji/Bureau/Campagne/patient_1/"
+location = "/home/boladji/Bureau/Campagne/patient_16/"
+newlocation = "/home/boladji/Bureau/Campagne/patient_16/"
 
 log_list = os.listdir(location)
 
