@@ -183,6 +183,18 @@ class Patient:
 
             return [amp_flexExt, amp_pronoSup]
 
+        if dataType == "PROTHESIS_VEL":
+            amp_flexExt_vel = max(log.flexExt_velocity) - min(log.flexExt_velocity)
+            amp_pronoSup_vel = max(log.pronoSup_velocity) - min(log.pronoSup_velocity)
+
+            return [amp_flexExt_vel, amp_pronoSup_vel]
+
+        if dataType == "PROTHESIS_IMU":
+            amp_flexExt_imu = max(log.flexExt_imuArm) - min(log.flexExt_imuArm)
+            amp_pronoSup_imu = max(log.pronoSup_imuArm) - min(log.pronoSup_imuArm)
+
+            return [amp_flexExt_imu, amp_pronoSup_imu]
+
         if dataType == "CHEST":
             amp_chest_x = max(log.chest_rotation[:,0]) - min(log.chest_rotation[:,0])
             amp_chest_y = max(log.chest_rotation[:,1]) - min(log.chest_rotation[:,1])
@@ -284,45 +296,45 @@ class Patient:
 
         return res_mean, res_std
 
-    def computeGlobalDataOverTargets(self,targetNum:int, datatype):
+    def computeGlobalDataOverTargets(self,targetNum:int, datatype, logtypes=LOGTYPES_EXP):
 
-        dataList = {logtype: [] for logtype in LOGTYPES_EXP}
-        means = {logtype: [] for logtype in LOGTYPES_EXP}
-        std = {logtype: [] for logtype in LOGTYPES_EXP}
+        dataList = {logtype: [] for logtype in logtypes}
+        means = {logtype: [] for logtype in logtypes}
+        std = {logtype: [] for logtype in logtypes}
 
         for trial in self.logNames:
             log = Log(self.location + "/", trial)
             if log.trialNumber in TARGETS_IDX[targetNum]:
                 dataExtracted,dataRot = self.extractData(log,datatype)
                 dataFormatted = self.formatData(log.time,dataExtracted)
-                if log.type == "NONE":
+                if logtypes == LOGTYPES_EXP and log.type == "NONE":
                     dataList[log.type + str(log.expNumber)].append(dataFormatted)
                 else :
                     dataList[log.type].append(dataFormatted)
 
         # Computing Means and std
-        for logtype in LOGTYPES_EXP:
+        for logtype in logtypes:
             means[logtype], std[logtype] = self.compute_means_and_std_over_targets(*(data for data in dataList[logtype]))
 
         return means, std
 
-    def computeGlobalDurationsOverTargets(self,targetNum):
-        durations = {logtype: [] for logtype in LOGTYPES_EXP}
-        mean = {logtype: [] for logtype in LOGTYPES_EXP}
-        std = {logtype: [] for logtype in LOGTYPES_EXP}
+    def computeGlobalDurationsOverTargets(self,targetNum,logtypes=LOGTYPES_EXP):
+        durations = {logtype: [] for logtype in logtypes}
+        mean = {logtype: [] for logtype in logtypes}
+        std = {logtype: [] for logtype in logtypes}
 
         for trial in self.logNames:
             log = Log(self.location + "/", trial)
             if log.trialNumber in TARGETS_IDX[targetNum]:
                 duration = log.time[-1]/1000
 
-                if log.type == "NONE":
+                if logtypes == LOGTYPES_EXP and log.type == "NONE":
                     durations[log.type + str(log.expNumber)].append(duration)
                 else :
                     durations[log.type].append(duration)
 
         # Computing means and stds
-        for logtype in LOGTYPES_EXP:
+        for logtype in logtypes:
             mean[logtype] = np.mean(durations[logtype])
             std[logtype] = np.std( durations[logtype])
 
