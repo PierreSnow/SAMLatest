@@ -1,6 +1,7 @@
 from LogStudy import *
 from copy import deepcopy
 import csv
+from scipy import integrate
 
 CAMPAIGN_FOLDER = "/home/boladji/Bureau/Campagne"
 
@@ -64,21 +65,73 @@ def createFinalBodyPositionCSVFile():
 
     with open('BodyFinalPosition.csv', 'w', newline='') as file:
         writer = csv.writer(file)
-        writer.writerow(["Final Elbow height", "Final Shoulder height", "Final Chest Orientation (around X)", "Control strategy" , "Participant Number", "Target number"])
+        writer.writerow(["Participant Number", "Target number",
+                        "Score Flexor use CCC", "Score Flexor use MYO", "Score Flexor use NONE",
+                        "Score Rotator use CCC", "Score Rotator use MYO", "Score Rotator use NONE",
+                        "Durations CCC", "Duration MYO", "Duration NONE",
+
+                        "Final Elbow X CCC", "Final Elbow Y CCC", "Final Elbow Z CCC",
+                        "Final Elbow X MYO", "Final Elbow Y MYO", "Final Elbow Z MYO",
+                        "Final Elbow X NONE", "Final Elbow Y NONE", "Final Elbow Z NONE",
+
+                        "Final Shoulder X CCC", "Final Shoulder Y CCC", "Final Shoulder Z CCC",
+                        "Final Shoulder X MYO", "Final Shoulder Y MYO", "Final Shoulder Z MYO",
+                        "Final Shoulder X NONE", "Final Shoulder Y NONE", "Final Shoulder Z NONE",
+
+                        "Final Chest Orientation (around X) CCC", "Final Chest Orientation (around Y) CCC", "Final Chest Orientation (around Z) CCC",
+                        "Final Chest Orientation (around X) MYO", "Final Chest Orientation (around Y) MYO", "Final Chest Orientation (around Z) MYO",
+                        "Final Chest Orientation (around X) NONE", "Final Chest Orientation (around Y) NONE", "Final Chest Orientation (around Z) NONE"
+                        ])
+
         for patientLocation in patient_list:
             currentPatient = Patient(CAMPAIGN_FOLDER + "/" + patientLocation)
             print("Calculating data for Patient", currentPatient.number)
             for targetNumber in range(1,10):
-                meanELBOW, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"ELBOW")
-                meanSHOULDER, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"SHOULDER")
-                meanCHEST, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"CHEST")
+                print("Target", targetNumber)
+                # body data
+                meanELBOW, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"ELBOW",LOGTYPES)
+                meanSHOULDER, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"SHOULDER",LOGTYPES)
+                meanCHEST, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"CHEST",LOGTYPES)
 
-                for logtype in LOGTYPES_EXP:
+                # Prothesis velocity
+                prothesis_vel_mean, std = currentPatient.computeGlobalDataOverTargets(targetNumber, "PROTHESIS_VEL",LOGTYPES)
+                flexor_use = {logtype:0 for logtype in LOGTYPES}
+                rotator_use = {logtype:0 for logtype in LOGTYPES}
+                duration_mean, std = currentPatient.computeGlobalDurationsOverTargets(targetNumber, LOGTYPES)
+
+                resELBOW = {logtype:np.zeros(3) for logtype in LOGTYPES}
+                resSHOULDER = {logtype:np.zeros(3) for logtype in LOGTYPES}
+                resCHEST = {logtype:np.zeros(3) for logtype in LOGTYPES}
+
+                for logtype in LOGTYPES:
+
+                    # We make the encoder prothesis velocity to binary variable that we integrate to get the score
+                    flexor_use[logtype] = integrate.simps([int(np.abs(value) > VEL_THRESHOLD["FLEXOR"]) for value in prothesis_vel_mean[logtype][:,0]])
+                    rotator_use[logtype] = integrate.simps([int(np.abs(value) > VEL_THRESHOLD["ROTATOR"]) for value in prothesis_vel_mean[logtype][:,1]])
+
                     # We compute the average of height over the last 10% of task
-                    resELBOW = np.mean(meanELBOW[logtype][-LAST_DATA:,2])
-                    resSHOULDER = np.mean(meanSHOULDER[logtype][-LAST_DATA:,2])
-                    resCHEST = np.mean(meanCHEST[logtype][-LAST_DATA:,0]) # We take the rotation around X
+                    for iAxis in range(3):
+                        resELBOW[logtype][iAxis] = np.mean(meanELBOW[logtype][-LAST_DATA:,iAxis]) - np.mean(meanELBOW[logtype][BEGIN_DATA:,iAxis])
+                        resSHOULDER[logtype][iAxis] = np.mean(meanSHOULDER[logtype][-LAST_DATA:,iAxis]) - np.mean(meanSHOULDER[logtype][BEGIN_DATA:,iAxis])
+                        resCHEST[logtype][iAxis] = np.mean(meanCHEST[logtype][-LAST_DATA:,iAxis]) - np.mean(meanCHEST[logtype][:BEGIN_DATA,iAxis]) # We take the rotation around X
 
-                    writer.writerow([resELBOW, resSHOULDER, resCHEST, logtype , currentPatient.number, targetNumber])
+                writer.writerow([currentPatient.number, targetNumber,
+
+                                flexor_use["CCC"], flexor_use["MYO"], flexor_use["NONE"],
+                                rotator_use["CCC"], rotator_use["MYO"], rotator_use["NONE"],
+
+                                duration_mean["CCC"], duration_mean["MYO"], duration_mean["NONE"],
+
+                                resELBOW["CCC"][0],resELBOW["CCC"][1],resELBOW["CCC"][2],
+                                resELBOW["MYO"][0],resELBOW["MYO"][1],resELBOW["MYO"][2],
+                                resELBOW["NONE"][0],resELBOW["NONE"][1],resELBOW["NONE"][2],
+
+                                resSHOULDER["CCC"][0],resSHOULDER["CCC"][1],resSHOULDER["CCC"][2],
+                                resSHOULDER["MYO"][0],resSHOULDER["MYO"][1],resSHOULDER["MYO"][2],
+                                resSHOULDER["NONE"][0],resSHOULDER["NONE"][1],resSHOULDER["NONE"][2],
+
+                                resCHEST["CCC"][0],resCHEST["CCC"][1],resCHEST["CCC"][2],
+                                resCHEST["MYO"][0],resCHEST["MYO"][1],resCHEST["MYO"][2],
+                                resCHEST["NONE"][0],resCHEST["NONE"][1],resCHEST["NONE"][2]])
 
 createFinalBodyPositionCSVFile()
