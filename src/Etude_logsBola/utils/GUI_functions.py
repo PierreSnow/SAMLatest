@@ -212,11 +212,11 @@ def add_amplitude_prothesis(patient:Patient,logViewer:LogViewer):
     for iAxis in range(2):
         for logtype in LOGTYPES:
             ## ========= Plotting values of amplitudes ==========
-            logViewer.ax_amplitude_prothesis_values[iAxis].plot(patient.amplitude["PROTHESIS"][logtype][:,iAxis],
+            logViewer.ax_amplitude_prothesis_values[iAxis].plot(patient.amplitude["PROTHESIS_ENC"][logtype][:,iAxis],
                                                             label = logtype + " patient " + str(patient.number), color = colorsData[logtype])
 
             ## ========= Plotting mean and std of amplitudes ==========
-            logViewer.ax_amplitude_prothesis_mean[iAxis].errorbar([logtype], np.mean(patient.amplitude["PROTHESIS"][logtype][:,iAxis]), np.std(patient.amplitude["PROTHESIS"][logtype][:,iAxis]),
+            logViewer.ax_amplitude_prothesis_mean[iAxis].errorbar([logtype], np.mean(patient.amplitude["PROTHESIS_ENC"][logtype][:,iAxis]), np.std(patient.amplitude["PROTHESIS"][logtype][:,iAxis]),
                                                             marker='o', color = colorsData[logtype], label = logtype)
 
         logViewer.ax_amplitude_prothesis_values[iAxis].legend()
