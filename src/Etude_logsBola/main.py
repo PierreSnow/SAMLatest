@@ -555,23 +555,23 @@ while True:
         logViewer.durationsFigure.show()
 
     elif event == "-clearProthesisAmplitude-":
-        GUI_functions.clear_amplitude_prothesis(patient,logViewer)
+        GUI_functions.clear_amplitude_prothesis(logViewer)
         logViewer.amplitudeProthesisFigure.show()
 
     elif event == "-clearEndEffectorAmplitude-":
-        GUI_functions.clear_amplitude_endEffector(patient,logViewer)
+        GUI_functions.clear_amplitude_endEffector(logViewer)
         logViewer.amplitudeEndEffectorFigure.show()
 
     elif event == "-clearChestAmplitude-":
-        GUI_functions.clear_amplitude_chest(patient,logViewer)
+        GUI_functions.clear_amplitude_chest(logViewer)
         logViewer.amplitudeChestFigure.show()
 
     elif event == "-clearShoulderAmplitude-":
-        GUI_functions.clear_amplitude_shoulder(patient,logViewer)
+        GUI_functions.clear_amplitude_shoulder(logViewer)
         logViewer.amplitudeShoulderFigure.show()
 
     elif event == "-clearElbowAmplitude-":
-        GUI_functions.clear_amplitude_elbow(patient,logViewer)
+        GUI_functions.clear_amplitude_elbow(logViewer)
         logViewer.amplitudeElbowFigure.show()
 
     elif event == "-clearEndEffectorVelocity-":
