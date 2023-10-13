@@ -177,46 +177,46 @@ class Patient:
             amp_endEffector_y = max(log.optitrackData.endEffector_position[:,1]) - min(log.optitrackData.endEffector_position[:,1])
             amp_endEffector_z = max(log.optitrackData.endEffector_position[:,2]) - min(log.optitrackData.endEffector_position[:,2])
 
-            return [amp_endEffector_x, amp_endEffector_y, amp_endEffector_z]
+            return np.array([amp_endEffector_x, amp_endEffector_y, amp_endEffector_z])
 
         if dataType == "PROTHESIS_ENC":
             amp_flexExt = max(log.flexExt_position) - min(log.flexExt_position)
             amp_pronoSup = max(log.pronoSup_position) - min(log.pronoSup_position)
 
-            return [amp_flexExt, amp_pronoSup]
+            return np.array([amp_flexExt, amp_pronoSup])
 
         if dataType == "PROTHESIS_VEL":
             amp_flexExt_vel = max(log.flexExt_velocity) - min(log.flexExt_velocity)
             amp_pronoSup_vel = max(log.pronoSup_velocity) - min(log.pronoSup_velocity)
 
-            return [amp_flexExt_vel, amp_pronoSup_vel]
+            return np.array([amp_flexExt_vel, amp_pronoSup_vel])
 
         if dataType == "PROTHESIS_IMU":
             amp_flexExt_imu = max(log.flexExt_imuArm) - min(log.flexExt_imuArm)
             amp_pronoSup_imu = max(log.pronoSup_imuArm) - min(log.pronoSup_imuArm)
 
-            return [amp_flexExt_imu, amp_pronoSup_imu]
+            return np.array([amp_flexExt_imu, amp_pronoSup_imu])
 
         if dataType == "CHEST":
             amp_chest_x = max(log.chest_rotation[:,0]) - min(log.chest_rotation[:,0])
             amp_chest_y = max(log.chest_rotation[:,1]) - min(log.chest_rotation[:,1])
             amp_chest_z = max(log.chest_rotation[:,2]) - min(log.chest_rotation[:,2])
 
-            return [amp_chest_x, amp_chest_y, amp_chest_z]
+            return np.array([amp_chest_x, amp_chest_y, amp_chest_z])
 
         if dataType == "SHOULDER":
             amp_shoulder_x = max(log.optitrackData.shoulder_position[:,0]) - min(log.optitrackData.shoulder_position[:,0])
             amp_shoulder_y = max(log.optitrackData.shoulder_position[:,1]) - min(log.optitrackData.shoulder_position[:,1])
             amp_shoulder_z = max(log.optitrackData.shoulder_position[:,2]) - min(log.optitrackData.shoulder_position[:,2])
 
-            return [amp_shoulder_x, amp_shoulder_y, amp_shoulder_z]
+            return np.array([amp_shoulder_x, amp_shoulder_y, amp_shoulder_z])
 
         if dataType == "ELBOW":
             amp_elbow_x = max(log.optitrackData.elbow_position[:,0]) - min(log.optitrackData.elbow_position[:,0])
             amp_elbow_y = max(log.optitrackData.elbow_position[:,1]) - min(log.optitrackData.elbow_position[:,1])
             amp_elbow_z = max(log.optitrackData.elbow_position[:,2]) - min(log.optitrackData.elbow_position[:,2])
 
-            return [amp_elbow_x, amp_elbow_y, amp_elbow_z]
+            return np.array([amp_elbow_x, amp_elbow_y, amp_elbow_z])
 
         else :
             Warning("dataType unrecognized")
@@ -341,6 +341,21 @@ class Patient:
             std[logtype] = np.std( durations[logtype])
 
         return mean, std
+
+    def computeGlobalAmplitudeOverTargets(self, targetNum:int, datatype, logtypes = LOGTYPES):
+
+        amplitudes = {logtype:[] for logtype in logtypes}
+        amplitudeMeans = {logtype:[] for logtype in logtypes}
+
+        for trial in self.logNames:
+            log = Log(self.location + "/", trial)
+            if log.trialNumber in TARGETS_IDX[targetNum]:
+                amplitudes[log.type].append(self.compute_amplitudes(log, datatype))
+
+        for logtype in logtypes:
+            amplitudeMeans[logtype], std = self.compute_means_and_std_over_targets(*(data for data in amplitudes[logtype]))
+
+        return amplitudeMeans
 
     def getGlobalMetricsOverTargets(self):
 

@@ -1,5 +1,5 @@
 import sys
-sys.path.append("SAM/src/Etude_logsBola/utils")
+sys.path.append("/home/boladji/code/SAM/src/Etude_logsBola/utils")
 
 import os.path
 import PySimpleGUI as sg

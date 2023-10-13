@@ -67,6 +67,9 @@
         "set": "cpp",
         "unordered_set": "cpp"
     },
+    "python.analysis.extraPaths": [
+        "/home/boladji/code/SAM/src/Etude_logsBola/utils"
+    ],
     "mesonbuild.configureOnOpen": true,
     "C_Cpp.default.compileCommands": "builddir/compile_commands.json",
     "cmake.configureOnOpen": false,
