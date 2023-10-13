@@ -63,9 +63,12 @@ def createCSVFileTypeI():
     patient_list = os.listdir(CAMPAIGN_FOLDER)
     patient_list = sorted(patient_list, key=lambda x: (int(x.split('_')[1])))
 
-    with open('BodyFinalPosition.csv', 'w', newline='') as file:
-        writer = csv.writer(file)
-        writer.writerow(["Participant Number", "Target number",
+    with open('Type1.csv', 'w', newline='') as type1File, open('Type2.csv', 'w', newline='') as type2File:
+        writer1 = csv.writer(type1File)
+        writer2 = csv.writer(type2File)
+
+        # Write the first columns
+        writer1.writerow(["Participant Number", "Target number",
                         "Score Flexor use CCC", "Score Flexor use MYO", "Score Flexor use NONE",
                         "Score Rotator use CCC", "Score Rotator use MYO", "Score Rotator use NONE",
                         "Durations CCC", "Duration MYO", "Duration NONE",
@@ -81,6 +84,17 @@ def createCSVFileTypeI():
                         "Final Chest Orientation (around X) CCC", "Final Chest Orientation (around Y) CCC", "Final Chest Orientation (around Z) CCC",
                         "Final Chest Orientation (around X) MYO", "Final Chest Orientation (around Y) MYO", "Final Chest Orientation (around Z) MYO",
                         "Final Chest Orientation (around X) NONE", "Final Chest Orientation (around Y) NONE", "Final Chest Orientation (around Z) NONE"
+                        ])
+
+        writer2.writerow(["Participant Number", "Target number", "Control Strategy",
+                        "Score Flexor use",
+                        "Score Rotator use",
+                        "Duration",
+
+                        "Final Elbow X", "Final Elbow Y", "Final Elbow Z",
+                        "Final Shoulder X", "Final Shoulder Y", "Final Shoulder Z",
+
+                        "Final Chest Orientation (around X)", "Final Chest Orientation (around Y)", "Final Chest Orientation (around Z)",
                         ])
 
         for patientLocation in patient_list:
@@ -115,7 +129,22 @@ def createCSVFileTypeI():
                         resSHOULDER[logtype][iAxis] = np.mean(meanSHOULDER[logtype][-LAST_DATA:,iAxis]) - np.mean(meanSHOULDER[logtype][BEGIN_DATA:,iAxis])
                         resCHEST[logtype][iAxis] = np.mean(meanCHEST[logtype][-LAST_DATA:,iAxis]) - np.mean(meanCHEST[logtype][:BEGIN_DATA,iAxis]) # We take the rotation around X
 
-                writer.writerow([currentPatient.number, targetNumber,
+                    # Write into Type2 File
+                    writer2.writerow([currentPatient.number, targetNumber, logtype,
+
+                                    flexor_use[logtype],
+                                    rotator_use[logtype],
+
+                                    duration_mean[logtype],
+
+                                    resELBOW[logtype][0],resELBOW[logtype][1],resELBOW[logtype][2],
+
+                                    resSHOULDER[logtype][0],resSHOULDER[logtype][1],resSHOULDER[logtype][2],
+
+                                    resCHEST[logtype][0],resCHEST[logtype][1],resCHEST[logtype][2]])
+
+                # Write into Type1 File
+                writer1.writerow([currentPatient.number, targetNumber,
 
                                 flexor_use["CCC"], flexor_use["MYO"], flexor_use["NONE"],
                                 rotator_use["CCC"], rotator_use["MYO"], rotator_use["NONE"],
@@ -140,8 +169,8 @@ def createCSVFileTypeII():
     patient_list = sorted(patient_list, key=lambda x: (int(x.split('_')[1])))
 
     with open('DataSeparatedByLogtypes.csv', 'w', newline='') as file:
-        writer = csv.writer(file)
-        writer.writerow(["Participant Number", "Target number", "Control Strategy",
+        writer2 = csv.writer(type2File)
+        writer2.writerow(["Participant Number", "Target number", "Control Strategy",
                         "Score Flexor use",
                         "Score Rotator use",
                         "Duration",
