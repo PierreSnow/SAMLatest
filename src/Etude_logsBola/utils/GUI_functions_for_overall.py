@@ -73,6 +73,18 @@ def createCSVFileTypeI():
                         "Score Rotator use CCC", "Score Rotator use MYO", "Score Rotator use NONE",
                         "Durations CCC", "Duration MYO", "Duration NONE",
 
+                        "Amplitude Elbow X CCC", "Amplitude Elbow Y CCC", "Amplitude Elbow Z CCC",
+                        "Amplitude Elbow X MYO", "Amplitude Elbow Y MYO", "Amplitude Elbow Z MYO",
+                        "Amplitude Elbow X NONE", "Amplitude Elbow Y NONE", "Amplitude Elbow Z NONE",
+
+                        "Amplitude Shoulder X CCC", "Amplitude Shoulder Y CCC", "Amplitude Shoulder Z CCC",
+                        "Amplitude Shoulder X MYO", "Amplitude Shoulder Y MYO", "Amplitude Shoulder Z MYO",
+                        "Amplitude Shoulder X NONE", "Amplitude Shoulder Y NONE", "Amplitude Shoulder Z NONE",
+
+                        "Amplitude Chest Orientation (around X) CCC", "Amplitude Chest Orientation (around Y) CCC", "Amplitude Chest Orientation (around Z) CCC",
+                        "Amplitude Chest Orientation (around X) MYO", "Amplitude Chest Orientation (around Y) MYO", "Amplitude Chest Orientation (around Z) MYO",
+                        "Amplitude Chest Orientation (around X) NONE", "Amplitude Chest Orientation (around Y) NONE", "Amplitude Chest Orientation (around Z) NONE",
+
                         "Final Elbow X CCC", "Final Elbow Y CCC", "Final Elbow Z CCC",
                         "Final Elbow X MYO", "Final Elbow Y MYO", "Final Elbow Z MYO",
                         "Final Elbow X NONE", "Final Elbow Y NONE", "Final Elbow Z NONE",
@@ -91,10 +103,14 @@ def createCSVFileTypeI():
                         "Score Rotator use",
                         "Duration",
 
+                        "Amplitude Elbow X", "Amplitude Elbow Y", "Amplitude Elbow Z",
+                        "Amplitude Shoulder X", "Amplitude Shoulder Y", "Amplitude Shoulder Z",
+                        "Amplitude Chest Orientation (around X)", "Amplitude Chest Orientation (around Y)", "Amplitude Chest Orientation (around Z)"
+
                         "Final Elbow X", "Final Elbow Y", "Final Elbow Z",
                         "Final Shoulder X", "Final Shoulder Y", "Final Shoulder Z",
-
                         "Final Chest Orientation (around X)", "Final Chest Orientation (around Y)", "Final Chest Orientation (around Z)",
+
                         ])
 
         for patientLocation in patient_list:
@@ -106,6 +122,10 @@ def createCSVFileTypeI():
                 meanELBOW, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"ELBOW",LOGTYPES)
                 meanSHOULDER, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"SHOULDER",LOGTYPES)
                 meanCHEST, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"CHEST",LOGTYPES)
+
+                ampELBOW = currentPatient.computeGlobalAmplitudeOverTargets(targetNumber, "ELBOW")
+                ampSHOULDER = currentPatient.computeGlobalAmplitudeOverTargets(targetNumber, "SHOULDER")
+                ampCHEST = currentPatient.computeGlobalAmplitudeOverTargets(targetNumber, "CHEST")
 
                 # Prothesis velocity
                 prothesis_vel_mean, std = currentPatient.computeGlobalDataOverTargets(targetNumber, "PROTHESIS_VEL",LOGTYPES)
@@ -137,10 +157,12 @@ def createCSVFileTypeI():
 
                                     duration_mean[logtype],
 
+                                    ampELBOW[logtype][0],ampELBOW[logtype][1],ampELBOW[logtype][2],
+                                    ampSHOULDER[logtype][0],ampSHOULDER[logtype][1],ampSHOULDER[logtype][2],
+                                    ampCHEST[logtype][0],ampCHEST[logtype][1],ampCHEST[logtype][2],
+
                                     resELBOW[logtype][0],resELBOW[logtype][1],resELBOW[logtype][2],
-
                                     resSHOULDER[logtype][0],resSHOULDER[logtype][1],resSHOULDER[logtype][2],
-
                                     resCHEST[logtype][0],resCHEST[logtype][1],resCHEST[logtype][2]])
 
                 # Write into Type1 File
@@ -150,6 +172,18 @@ def createCSVFileTypeI():
                                 rotator_use["CCC"], rotator_use["MYO"], rotator_use["NONE"],
 
                                 duration_mean["CCC"], duration_mean["MYO"], duration_mean["NONE"],
+
+                                ampELBOW["CCC"][0],ampELBOW["CCC"][1],ampELBOW["CCC"][2],
+                                ampELBOW["MYO"][0],ampELBOW["MYO"][1],ampELBOW["MYO"][2],
+                                ampELBOW["NONE"][0],ampELBOW["NONE"][1],ampELBOW["NONE"][2],
+
+                                ampSHOULDER["CCC"][0],ampSHOULDER["CCC"][1],ampSHOULDER["CCC"][2],
+                                ampSHOULDER["MYO"][0],ampSHOULDER["MYO"][1],ampSHOULDER["MYO"][2],
+                                ampSHOULDER["NONE"][0],ampSHOULDER["NONE"][1],ampSHOULDER["NONE"][2],
+
+                                ampCHEST["CCC"][0],ampCHEST["CCC"][1],ampCHEST["CCC"][2],
+                                ampCHEST["MYO"][0],ampCHEST["MYO"][1],ampCHEST["MYO"][2],
+                                ampCHEST["NONE"][0],ampCHEST["NONE"][1],ampCHEST["NONE"][2],
 
                                 resELBOW["CCC"][0],resELBOW["CCC"][1],resELBOW["CCC"][2],
                                 resELBOW["MYO"][0],resELBOW["MYO"][1],resELBOW["MYO"][2],
@@ -163,67 +197,3 @@ def createCSVFileTypeI():
                                 resCHEST["MYO"][0],resCHEST["MYO"][1],resCHEST["MYO"][2],
                                 resCHEST["NONE"][0],resCHEST["NONE"][1],resCHEST["NONE"][2]])
 
-
-def createCSVFileTypeII():
-    patient_list = os.listdir(CAMPAIGN_FOLDER)
-    patient_list = sorted(patient_list, key=lambda x: (int(x.split('_')[1])))
-
-    with open('DataSeparatedByLogtypes.csv', 'w', newline='') as file:
-        writer2 = csv.writer(type2File)
-        writer2.writerow(["Participant Number", "Target number", "Control Strategy",
-                        "Score Flexor use",
-                        "Score Rotator use",
-                        "Duration",
-
-                        "Final Elbow X", "Final Elbow Y", "Final Elbow Z",
-                        "Final Shoulder X", "Final Shoulder Y", "Final Shoulder Z",
-
-                        "Final Chest Orientation (around X)", "Final Chest Orientation (around Y)", "Final Chest Orientation (around Z)",
-                        ])
-
-        for patientLocation in patient_list:
-            currentPatient = Patient(CAMPAIGN_FOLDER + "/" + patientLocation)
-            print("Calculating data for Patient", currentPatient.number)
-            for targetNumber in range(1,10):
-                print("Target", targetNumber)
-                # body data
-                meanELBOW, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"ELBOW",LOGTYPES)
-                meanSHOULDER, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"SHOULDER",LOGTYPES)
-                meanCHEST, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"CHEST",LOGTYPES)
-
-                # Prothesis velocity
-                prothesis_vel_mean, std = currentPatient.computeGlobalDataOverTargets(targetNumber, "PROTHESIS_VEL",LOGTYPES)
-                flexor_use = {logtype:0 for logtype in LOGTYPES}
-                rotator_use = {logtype:0 for logtype in LOGTYPES}
-                duration_mean, std = currentPatient.computeGlobalDurationsOverTargets(targetNumber, LOGTYPES)
-
-                resELBOW = {logtype:np.zeros(3) for logtype in LOGTYPES}
-                resSHOULDER = {logtype:np.zeros(3) for logtype in LOGTYPES}
-                resCHEST = {logtype:np.zeros(3) for logtype in LOGTYPES}
-
-                for logtype in LOGTYPES:
-
-                    # We make the encoder prothesis velocity to binary variable that we integrate to get the score
-                    flexor_use[logtype] = integrate.simps([int(np.abs(value) > VEL_THRESHOLD["FLEXOR"]) for value in prothesis_vel_mean[logtype][:,0]])
-                    rotator_use[logtype] = integrate.simps([int(np.abs(value) > VEL_THRESHOLD["ROTATOR"]) for value in prothesis_vel_mean[logtype][:,1]])
-
-                    # We compute the average of height over the last 10% of task
-                    for iAxis in range(3):
-                        resELBOW[logtype][iAxis] = np.mean(meanELBOW[logtype][-LAST_DATA:,iAxis]) - np.mean(meanELBOW[logtype][BEGIN_DATA:,iAxis])
-                        resSHOULDER[logtype][iAxis] = np.mean(meanSHOULDER[logtype][-LAST_DATA:,iAxis]) - np.mean(meanSHOULDER[logtype][BEGIN_DATA:,iAxis])
-                        resCHEST[logtype][iAxis] = np.mean(meanCHEST[logtype][-LAST_DATA:,iAxis]) - np.mean(meanCHEST[logtype][:BEGIN_DATA,iAxis]) # We take the rotation around X
-
-                    writer.writerow([currentPatient.number, targetNumber, logtype,
-
-                                    flexor_use[logtype],
-                                    rotator_use[logtype],
-
-                                    duration_mean[logtype],
-
-                                    resELBOW[logtype][0],resELBOW[logtype][1],resELBOW[logtype][2],
-
-                                    resSHOULDER[logtype][0],resSHOULDER[logtype][1],resSHOULDER[logtype][2],
-
-                                    resCHEST[logtype][0],resCHEST[logtype][1],resCHEST[logtype][2]])
-
-createFinalBodyPositionCSVFile()
