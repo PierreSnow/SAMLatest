@@ -103,7 +103,7 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
             flashLedStrip(LedStrip::blue);
             std::cout << "Autostart: demofds2" << std::endl;
             _main_menu->activate_item("demofds2");
-            _demofds->start();
+            _demofds2->start();
         } else if (_train) {
             returnValue_ = 2;
             flashLedStrip(LedStrip::blue);

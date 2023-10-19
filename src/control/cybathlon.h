@@ -53,7 +53,7 @@ private:
         c_gripProfileBottleCrate = { c_gripGlobalSet[2], c_gripGlobalSet[1] },             // Red
         c_gripProfileCupStacking = { c_gripGlobalSet[0], c_gripGlobalSet[1] },             // White
         c_gripProfileCleanSweep =  { TaskaHand::GRIP::GRIP_CUSTOM3, c_gripGlobalSet[3] };  // Blue
-
+                                                   // "FilDeFer": Grasp handle of loop tool
     void readAllADC();
     void changeGripPattern(TaskaHand::GRIP grip);
     void updateColorCode(TaskaHand::GRIP grip);

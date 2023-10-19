@@ -15,8 +15,10 @@ public:
 private:
     // Toggling active joint is done by pressing both buttons (copress) for 15 consecutive timesteps
     static const int c_nPrevCopress = 20;  // How many previous timesteps to consider for copress detection
-    static inline const struct LedStrip::color c_colorModeA = LedStrip::green, c_colorModeB = LedStrip::blue;
-    static const TaskaHand::GRIP c_gripModeA = TaskaHand::GRIP::GRIP_CUSTOM1, c_gripModeB = TaskaHand::GRIP::GRIP_CUSTOM4;
+    static inline const struct LedStrip::color c_colorModeA = LedStrip::green,
+                                               c_colorModeB = LedStrip::blue;
+    static const TaskaHand::GRIP c_gripModeA = TaskaHand::GRIP::GRIP_CLOSEPINCER,
+                                 c_gripModeB = TaskaHand::GRIP::GRIP_CUSTOM2;
 
     void driveJoint(int rightValue, int leftValue);
 
