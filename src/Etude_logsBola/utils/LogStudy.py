@@ -218,6 +218,16 @@ class Patient:
 
             return np.array([amp_elbow_x, amp_elbow_y, amp_elbow_z])
 
+        if dataType == "ELBOW_OVERTURE":
+            ampElbowOverture = max(log.optitrackData.elbowOverture) - min(log.optitrackData.elbowOverture)
+
+            return ampElbowOverture
+
+        if dataType == "HIP":
+            ampHipHeight = max(log.optitrackData.hip_position[:,2]) - min(log.optitrackData.hip_position[:,2])
+
+            return ampHipHeight
+
         else :
             Warning("dataType unrecognized")
             return []
@@ -248,19 +258,10 @@ class Patient:
             return log.optitrackData.elbow_position, log.optitrackData.elbow_rotation
 
         elif datatype == "ELBOW_OVERTURE":
-            positionShoulder = log.optitrackData.shoulder_position
-            positionElbow = log.optitrackData.elbow_position
+            return log.optitrackData.elbowOverture,[]
 
-            # Initial value is computed as the mean of the first BEGIN_DATA values
-            positionShoulder_ini = np.zeros(3)
-            for iAxis in range(3):
-                positionShoulder_ini[iAxis] = np.mean(positionShoulder[:BEGIN_DATA,iAxis])
-
-            elbowOverture = np.zeros(len(log.time))
-            for sample in range(len(log.time)):
-                deltaY = positionShoulder_ini[1] - positionElbow[sample,1]
-                deltaZ = positionShoulder_ini[2] - positionElbow[sample,2]
-                elbowOverture[sample] = -np.degrees(np.arctan2(deltaY,deltaZ))
+        elif datatype == "HIP":
+            return log.optitrackPosition.hip_position[:,2],[]
 
         else:
             Warning("Problem with Datatype. Returning none")
@@ -1040,6 +1041,18 @@ class OptitrackData:
             self.shoulder_rotation[idata] = euler_from_quaternion(shoulder_quaternion[idata,:])
             self.elbow_rotation[idata] = euler_from_quaternion(elbow_quaternion[idata,:])
             self.hip_rotation[idata] = euler_from_quaternion(hip_quaternion[idata,:])
+
+        ## Computing elbow overture angle
+        # Initial value is computed as the mean of the first values
+        positionShoulder_ini = np.zeros(3)
+        for iAxis in range(3):
+            positionShoulder_ini[iAxis] = np.mean(self.shoulder_position[:BEGIN_DATA,iAxis])
+
+        self.elbowOverture = np.zeros(len(log.time))
+        for sample in range(len(log.time)):
+            deltaY = positionShoulder_ini[1] - self.elbow_position[sample,1]
+            deltaZ = positionShoulder_ini[2] - self.elbow_position[sample,2]
+            self.elbowOverture[sample] = -np.degrees(np.arctan2(deltaY,deltaZ))
 
 
     def extract_data(self, IDs, logfile, beginIdx):

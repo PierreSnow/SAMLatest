@@ -122,10 +122,14 @@ def createCSVFiles():
                 meanELBOW, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"ELBOW",LOGTYPES)
                 meanSHOULDER, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"SHOULDER",LOGTYPES)
                 meanCHEST, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"CHEST",LOGTYPES)
+                meanElbowOverture, std = currentPatient.computeGlobalDataOverTargets(targetNumber, "ELBOW_OVERTURE", LOGTYPES)
+                meanHip,std = currentPatient.computeGlobalDataOverTargets(targetNumber,"HIP",LOGTYPES)
 
                 ampELBOW = currentPatient.computeGlobalAmplitudeOverTargets(targetNumber, "ELBOW")
                 ampSHOULDER = currentPatient.computeGlobalAmplitudeOverTargets(targetNumber, "SHOULDER")
                 ampCHEST = currentPatient.computeGlobalAmplitudeOverTargets(targetNumber, "CHEST")
+                ampElbowOverture = currentPatient.computeGlobalAmplitudeOverTargets(targetNumber, "ELBOW_OVERTURE")
+                ampHip = currentPatient.computeGlobalAmplitudeOverTargets(targetNumber,"HIP")
 
                 # Prothesis velocity
                 prothesis_vel_mean, std = currentPatient.computeGlobalDataOverTargets(targetNumber, "PROTHESIS_VEL",LOGTYPES)
