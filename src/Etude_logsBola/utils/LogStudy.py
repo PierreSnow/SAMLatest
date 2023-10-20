@@ -247,6 +247,21 @@ class Patient:
         elif datatype == "ELBOW":
             return log.optitrackData.elbow_position, log.optitrackData.elbow_rotation
 
+        elif datatype == "ELBOW_OVERTURE":
+            positionShoulder = log.optitrackData.shoulder_position
+            positionElbow = log.optitrackData.elbow_position
+
+            # Initial value is computed as the mean of the first BEGIN_DATA values
+            positionShoulder_ini = np.zeros(3)
+            for iAxis in range(3):
+                positionShoulder_ini[iAxis] = np.mean(positionShoulder[:BEGIN_DATA,iAxis])
+
+            elbowOverture = np.zeros(len(log.time))
+            for sample in range(len(log.time)):
+                deltaY = positionShoulder_ini[1] - positionElbow[sample,1]
+                deltaZ = positionShoulder_ini[2] - positionElbow[sample,2]
+                elbowOverture[sample] = -np.degrees(np.arctan2(deltaY,deltaZ))
+
         else:
             Warning("Problem with Datatype. Returning none")
             return None

@@ -59,7 +59,7 @@ def show_overall_data_overTargets(targetNum, datatype,ax):
         ax[iAxis].grid()
         ax[iAxis].legend()
 
-def createCSVFileTypeI():
+def createCSVFiles():
     patient_list = os.listdir(CAMPAIGN_FOLDER)
     patient_list = sorted(patient_list, key=lambda x: (int(x.split('_')[1])))
 
@@ -105,7 +105,7 @@ def createCSVFileTypeI():
 
                         "Amplitude Elbow X", "Amplitude Elbow Y", "Amplitude Elbow Z",
                         "Amplitude Shoulder X", "Amplitude Shoulder Y", "Amplitude Shoulder Z",
-                        "Amplitude Chest Orientation (around X)", "Amplitude Chest Orientation (around Y)", "Amplitude Chest Orientation (around Z)"
+                        "Amplitude Chest Orientation (around X)", "Amplitude Chest Orientation (around Y)", "Amplitude Chest Orientation (around Z)",
 
                         "Final Elbow X", "Final Elbow Y", "Final Elbow Z",
                         "Final Shoulder X", "Final Shoulder Y", "Final Shoulder Z",
@@ -197,3 +197,4 @@ def createCSVFileTypeI():
                                 resCHEST["MYO"][0],resCHEST["MYO"][1],resCHEST["MYO"][2],
                                 resCHEST["NONE"][0],resCHEST["NONE"][1],resCHEST["NONE"][2]])
 
+createCSVFiles()
