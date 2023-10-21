@@ -14,6 +14,7 @@ INFOS_RIGID_BODIES = dict(zip(ID_RIGID_BODIES, NAMES_RIGID_BODIES))
 LOGTYPES = ["CCC", "MYO", "NONE"]
 LOGTYPES_EXP = ["CCC", "MYO", "NONE1", "NONE2"]
 DATATYPES = ["PROTHESIS_ENC", "PROTHESIS_VEL", "PROTHESIS_IMU", "END_EFFECTOR", "CHEST", "SHOULDER", "ELBOW"]
+ALREADY_FORMATTED = ["FLEXOR_USE", "ROTATOR_USE", "COORDINATION"]
 NDIM = {"PROTHESIS_ENC":2, "PROTHESIS_VEL":2, "PROTHESIS_IMU":2, "END_EFFECTOR":3, "CHEST":3, "SHOULDER":3, "ELBOW":3}
 COLORS = ["#D6BA73","#8BBF9F","#59344F","#407076","#698996","#E3170A","#2D1E2F","#F7B32B","#BD4089","#32936F","#387D7A"]
 colorsData = {"CCC" :"#4F9226", "MYO" : "#A43D3E", "NONE": "#4D9AA8" , "NONE1" : "#7491BD", "NONE2": "#143642" }
@@ -221,12 +222,12 @@ class Patient:
         if dataType == "ELBOW_OVERTURE":
             ampElbowOverture = max(log.optitrackData.elbowOverture) - min(log.optitrackData.elbowOverture)
 
-            return ampElbowOverture
+            return np.array([ampElbowOverture])
 
         if dataType == "HIP":
             ampHipHeight = max(log.optitrackData.hip_position[:,2]) - min(log.optitrackData.hip_position[:,2])
 
-            return ampHipHeight
+            return np.array([ampHipHeight])
 
         else :
             Warning("dataType unrecognized")
@@ -239,31 +240,31 @@ class Patient:
         if datatype == "PROTHESIS_IMU":
             return np.array([log.flexExt_imuArm , log.pronoSup_imuArm]).transpose(), []
 
-        elif datatype == "PROTHESIS_VEL":
+        if datatype == "PROTHESIS_VEL":
             return np.array([log.flexExt_velocity, log.pronoSup_velocity]).transpose(), []
 
-        elif datatype == "PROTHESIS_ENC":
+        if datatype == "PROTHESIS_ENC":
             return np.array([log.flexExt_position, log.pronoSup_position]).transpose(), []
 
-        elif datatype == "END_EFFECTOR":
+        if datatype == "END_EFFECTOR":
             return log.optitrackData.endEffector_position, log.optitrackData.endEffector_rotation
 
-        elif datatype == "CHEST":
+        if datatype == "CHEST":
             return log.chest_rotation,[]
 
-        elif datatype == "SHOULDER":
+        if datatype == "SHOULDER":
             return log.optitrackData.shoulder_position, log.optitrackData.shoulder_rotation
 
-        elif datatype == "ELBOW":
+        if datatype == "ELBOW":
             return log.optitrackData.elbow_position, log.optitrackData.elbow_rotation
 
-        elif datatype == "ELBOW_OVERTURE":
+        if datatype == "ELBOW_OVERTURE":
             return log.optitrackData.elbowOverture,[]
 
-        elif datatype == "HIP":
-            return log.optitrackPosition.hip_position[:,2],[]
+        if datatype == "HIP":
+            return log.optitrackData.hip_position[:,2],[]
 
-        elif datatype == "END_EFFECTOR_VEL":
+        if datatype == "END_EFFECTOR_VEL":
             return log.optitrackData.endEffector_velNorm,[]
 
         if datatype == "FLEXOR_USE":
@@ -319,7 +320,7 @@ class Patient:
             log = Log(self.location + "/", trial)
             if log.trialNumber in TARGETS_IDX[targetNum]:
                 dataExtracted,dataRot = self.extractData(log,datatype)
-                dataFormatted = formatData(log.time,dataExtracted)
+                dataFormatted = dataExtracted if datatype in ALREADY_FORMATTED else formatData(log.time,dataExtracted)
                 if logtypes == LOGTYPES_EXP and log.type == "NONE":
                     dataList[log.type + str(log.expNumber)].append(dataFormatted)
                 else :
