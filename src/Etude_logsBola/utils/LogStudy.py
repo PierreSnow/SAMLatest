@@ -263,6 +263,9 @@ class Patient:
         elif datatype == "HIP":
             return log.optitrackPosition.hip_position[:,2],[]
 
+        elif datatype == "END_EFFECTOR_VEL":
+            return log.optitrackData.endEffector_velNorm,[]
+
         else:
             Warning("Problem with Datatype. Returning none")
             return None
@@ -1017,8 +1020,8 @@ class OptitrackData:
         # Rotation data are in roll (around X), pitch (around Y) and yaw (around Z) order
 
         self.endEffector_position = endEffectorData[:,0:3]
-        self.endEffector_velocity = computeVelocity(log.time, self.endEffector_position) # Velocity along x,y and z axis
-        self.endEffector_velNorm = np.zeros_like(self.timeForVel)
+        self.endEffector_velocity = computeVelocity(log.time, self.endEffector_position) # Velocity vector along x,y and z axis
+        self.endEffector_velNorm = np.array([np.linalg.norm(self.endEffector_velocity[sample,:]) for sample in range(len(log.time))]) # Velocity norm over time
 
         endEffector_quaternion = endEffectorData[:,3:7]
 
