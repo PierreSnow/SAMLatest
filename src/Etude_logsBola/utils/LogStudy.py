@@ -17,7 +17,7 @@ DATATYPES = ["PROTHESIS_ENC", "PROTHESIS_VEL", "PROTHESIS_IMU", "END_EFFECTOR", 
 NDIM = {"PROTHESIS_ENC":2, "PROTHESIS_VEL":2, "PROTHESIS_IMU":2, "END_EFFECTOR":3, "CHEST":3, "SHOULDER":3, "ELBOW":3}
 COLORS = ["#D6BA73","#8BBF9F","#59344F","#407076","#698996","#E3170A","#2D1E2F","#F7B32B","#BD4089","#32936F","#387D7A"]
 colorsData = {"CCC" :"#4F9226", "MYO" : "#A43D3E", "NONE": "#4D9AA8" , "NONE1" : "#7491BD", "NONE2": "#143642" }
-VEL_THRESHOLD = {"FLEXOR": 0.02, "ROTATOR": 0.1}
+VEL_THRESHOLD = {"FLEXOR": 0.02, "ROTATOR": 0.16, "END_EFFECTOR": 0.03}
 LAST_DATA = 100
 BEGIN_DATA = 10
 
@@ -266,6 +266,15 @@ class Patient:
         elif datatype == "END_EFFECTOR_VEL":
             return log.optitrackData.endEffector_velNorm,[]
 
+        if datatype == "FLEXOR_USE":
+            return log.flexorUse,[]
+
+        if datatype == "ROTATOR_USE":
+            return log.rotatorUse,[]
+
+        if datatype == "COORDINATION":
+            return log.coordination, []
+
         else:
             Warning("Problem with Datatype. Returning none")
             return None
@@ -419,6 +428,7 @@ class Log:
             self.beginIdxForOptitrack = 15
 
         self.optitrackData = OptitrackData(INFOS_RIGID_BODIES,self)
+        self.computeCoordination()
 
     def convertIMUdata(self):
         ''' Convert quaternion data of chest IMU into rotation matrixes'''
@@ -427,6 +437,21 @@ class Log:
         self.chest_rotation = np.zeros((ndata,3)) # Initialization
         for idata in range(ndata):
             self.chest_rotation[idata] = euler_from_quaternion(self.imuChestQuaternion[idata,:])
+
+    def computeCoordination(self):
+        '''This function computes the use of degrees of freedom of the prothesis and their co-use with the arm movement '''
+        ''' We use formatted version of velocity data to avoid filtering issues of binary data'''
+
+        # Computation of formatted versions
+        flexExtVel_formatted = formatData(self.time, self.flexExt_velocity)
+        pronoSupVel_formatted = formatData(self.time, self.pronoSup_velocity)
+        endEffectorVel_formatted = formatData(self.time, self.optitrackData.endEffector_velNorm)
+
+        # Computation of use of DoF
+        self.flexorUse = np.array([int(np.abs(value) > VEL_THRESHOLD["FLEXOR"]) for value in flexExtVel_formatted])
+        self.rotatorUse = np.array([int(np.abs(value) > VEL_THRESHOLD["ROTATOR"]) for value in pronoSupVel_formatted])
+        self.endEffectorMovement = np.array([int(np.abs(value) > VEL_THRESHOLD["END_EFFECTOR"]) for value in endEffectorVel_formatted])
+        self.coordination = np.multiply(self.endEffectorMovement, 0.5*(self.flexorUse +self.rotatorUse))
 
 
 class LogViewer:
