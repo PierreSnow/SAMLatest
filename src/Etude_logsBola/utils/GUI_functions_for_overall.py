@@ -71,7 +71,12 @@ def createCSVFiles():
         writer1.writerow(["Participant Number", "Target number",
                         "Score Flexor use CCC", "Score Flexor use MYO", "Score Flexor use NONE",
                         "Score Rotator use CCC", "Score Rotator use MYO", "Score Rotator use NONE",
+                        "Score Coordination CCC", "Score Coordination MYO", "Score Coordination NONE",
+
                         "Durations CCC", "Duration MYO", "Duration NONE",
+
+                        "Amplitude Elbow Overture CCC", "Amplitude Elbow Overture MYO", "Amplitude Elbow Overture NONE",
+                        "Amplitude Hip height CCC", "Amplitude Hip height MYO", "Amplitude Hip height NONE",
 
                         "Amplitude Elbow X CCC", "Amplitude Elbow Y CCC", "Amplitude Elbow Z CCC",
                         "Amplitude Elbow X MYO", "Amplitude Elbow Y MYO", "Amplitude Elbow Z MYO",
@@ -84,6 +89,9 @@ def createCSVFiles():
                         "Amplitude Chest Orientation (around X) CCC", "Amplitude Chest Orientation (around Y) CCC", "Amplitude Chest Orientation (around Z) CCC",
                         "Amplitude Chest Orientation (around X) MYO", "Amplitude Chest Orientation (around Y) MYO", "Amplitude Chest Orientation (around Z) MYO",
                         "Amplitude Chest Orientation (around X) NONE", "Amplitude Chest Orientation (around Y) NONE", "Amplitude Chest Orientation (around Z) NONE",
+
+                        "Final Elbow Overture CCC", "Final Elbow Overture MYO", "Final Elbow Overture NONE",
+                        "Final Hip height CCC", "Final Hip height MYO", "Final Hip height NONE",
 
                         "Final Elbow X CCC", "Final Elbow Y CCC", "Final Elbow Z CCC",
                         "Final Elbow X MYO", "Final Elbow Y MYO", "Final Elbow Z MYO",
@@ -101,12 +109,18 @@ def createCSVFiles():
         writer2.writerow(["Participant Number", "Target number", "Control Strategy",
                         "Score Flexor use",
                         "Score Rotator use",
+                        "Score coordination",
+
                         "Duration",
 
+                        "Amplitude Elbow Overture",
+                        "Amplitude Hip Overture",
                         "Amplitude Elbow X", "Amplitude Elbow Y", "Amplitude Elbow Z",
                         "Amplitude Shoulder X", "Amplitude Shoulder Y", "Amplitude Shoulder Z",
                         "Amplitude Chest Orientation (around X)", "Amplitude Chest Orientation (around Y)", "Amplitude Chest Orientation (around Z)",
 
+                        "Final Elbow Overture",
+                        "Final Hip Overture",
                         "Final Elbow X", "Final Elbow Y", "Final Elbow Z",
                         "Final Shoulder X", "Final Shoulder Y", "Final Shoulder Z",
                         "Final Chest Orientation (around X)", "Final Chest Orientation (around Y)", "Final Chest Orientation (around Z)",
@@ -118,64 +132,81 @@ def createCSVFiles():
             print("Calculating data for Patient", currentPatient.number)
             for targetNumber in range(1,10):
                 print("Target", targetNumber)
-                # body data
+                # Body and task data
+                duration_mean, std = currentPatient.computeGlobalDurationsOverTargets(targetNumber, LOGTYPES)
                 meanELBOW, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"ELBOW",LOGTYPES)
                 meanSHOULDER, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"SHOULDER",LOGTYPES)
                 meanCHEST, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"CHEST",LOGTYPES)
                 meanElbowOverture, std = currentPatient.computeGlobalDataOverTargets(targetNumber, "ELBOW_OVERTURE", LOGTYPES)
                 meanHip,std = currentPatient.computeGlobalDataOverTargets(targetNumber,"HIP",LOGTYPES)
+                meanFlexorUse, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"FLEXOR_USE",LOGTYPES)
+                meanRotatorUse, std = currentPatient.computeGlobalDataOverTargets(targetNumber, "ROTATOR_USE", LOGTYPES)
+                meanCoordination, std = currentPatient.computeGlobalDataOverTargets(targetNumber, "COORDINATION",LOGTYPES)
 
                 ampELBOW = currentPatient.computeGlobalAmplitudeOverTargets(targetNumber, "ELBOW")
                 ampSHOULDER = currentPatient.computeGlobalAmplitudeOverTargets(targetNumber, "SHOULDER")
                 ampCHEST = currentPatient.computeGlobalAmplitudeOverTargets(targetNumber, "CHEST")
                 ampElbowOverture = currentPatient.computeGlobalAmplitudeOverTargets(targetNumber, "ELBOW_OVERTURE")
-                ampHip = currentPatient.computeGlobalAmplitudeOverTargets(targetNumber,"HIP")
+                ampHIP = currentPatient.computeGlobalAmplitudeOverTargets(targetNumber,"HIP")
 
-                # Prothesis velocity
-                prothesis_vel_mean, std = currentPatient.computeGlobalDataOverTargets(targetNumber, "PROTHESIS_VEL",LOGTYPES)
-                flexor_use = {logtype:0 for logtype in LOGTYPES}
-                rotator_use = {logtype:0 for logtype in LOGTYPES}
-                duration_mean, std = currentPatient.computeGlobalDurationsOverTargets(targetNumber, LOGTYPES)
+                ## Initializations
+                score_flexor_use = {logtype:0 for logtype in LOGTYPES}
+                score_rotator_use = {logtype:0 for logtype in LOGTYPES}
+                score_coordination = {logtype:0 for logtype in LOGTYPES}
 
-                resELBOW = {logtype:np.zeros(3) for logtype in LOGTYPES}
-                resSHOULDER = {logtype:np.zeros(3) for logtype in LOGTYPES}
-                resCHEST = {logtype:np.zeros(3) for logtype in LOGTYPES}
+                finalELBOW = {logtype:np.zeros(3) for logtype in LOGTYPES}
+                finalSHOULDER = {logtype:np.zeros(3) for logtype in LOGTYPES}
+                finalCHEST = {logtype:np.zeros(3) for logtype in LOGTYPES}
+                finalHIP = {logtype:0 for logtype in LOGTYPES}
+                finalElbowOverture = {logtype:0 for logtype in LOGTYPES}
 
                 for logtype in LOGTYPES:
 
-                    # We make the encoder prothesis velocity to binary variable that we integrate to get the score
-                    flexor_use[logtype] = integrate.simps([int(np.abs(value) > VEL_THRESHOLD["FLEXOR"]) for value in prothesis_vel_mean[logtype][:,0]])
-                    rotator_use[logtype] = integrate.simps([int(np.abs(value) > VEL_THRESHOLD["ROTATOR"]) for value in prothesis_vel_mean[logtype][:,1]])
+                    ## Computing score of use and coordination
+                    score_flexor_use[logtype] = integrate.simps(meanFlexorUse[logtype])
+                    score_rotator_use[logtype] = integrate.simps(meanRotatorUse[logtype])
+                    score_coordination[logtype] = integrate.simps(meanCoordination[logtype])
+
+                    ## Computing final values
+                    finalHIP[logtype] = np.mean(meanHip[logtype][-LAST_DATA:]) - np.mean(meanHip[logtype][:BEGIN_DATA])
+                    finalElbowOverture[logtype] = np.mean(meanElbowOverture[logtype][-LAST_DATA:]) - np.mean(meanElbowOverture[logtype][:BEGIN_DATA])
 
                     # We compute the average of height over the last 10% of task
                     for iAxis in range(3):
-                        resELBOW[logtype][iAxis] = np.mean(meanELBOW[logtype][-LAST_DATA:,iAxis]) - np.mean(meanELBOW[logtype][BEGIN_DATA:,iAxis])
-                        resSHOULDER[logtype][iAxis] = np.mean(meanSHOULDER[logtype][-LAST_DATA:,iAxis]) - np.mean(meanSHOULDER[logtype][BEGIN_DATA:,iAxis])
-                        resCHEST[logtype][iAxis] = np.mean(meanCHEST[logtype][-LAST_DATA:,iAxis]) - np.mean(meanCHEST[logtype][:BEGIN_DATA,iAxis]) # We take the rotation around X
+                        finalELBOW[logtype][iAxis] = np.mean(meanELBOW[logtype][-LAST_DATA:,iAxis]) - np.mean(meanELBOW[logtype][:BEGIN_DATA,iAxis])
+                        finalSHOULDER[logtype][iAxis] = np.mean(meanSHOULDER[logtype][-LAST_DATA:,iAxis]) - np.mean(meanSHOULDER[logtype][:BEGIN_DATA,iAxis])
+                        finalCHEST[logtype][iAxis] = np.mean(meanCHEST[logtype][-LAST_DATA:,iAxis]) - np.mean(meanCHEST[logtype][:BEGIN_DATA,iAxis]) # We take the rotation around X
 
                     # Write into Type2 File
                     writer2.writerow([currentPatient.number, targetNumber, logtype,
 
-                                    flexor_use[logtype],
-                                    rotator_use[logtype],
+                                    score_flexor_use[logtype],
+                                    score_rotator_use[logtype],
+                                    score_coordination[logtype],
 
                                     duration_mean[logtype],
 
+                                    ampElbowOverture[logtype],ampHIP[logtype],
                                     ampELBOW[logtype][0],ampELBOW[logtype][1],ampELBOW[logtype][2],
                                     ampSHOULDER[logtype][0],ampSHOULDER[logtype][1],ampSHOULDER[logtype][2],
                                     ampCHEST[logtype][0],ampCHEST[logtype][1],ampCHEST[logtype][2],
 
-                                    resELBOW[logtype][0],resELBOW[logtype][1],resELBOW[logtype][2],
-                                    resSHOULDER[logtype][0],resSHOULDER[logtype][1],resSHOULDER[logtype][2],
-                                    resCHEST[logtype][0],resCHEST[logtype][1],resCHEST[logtype][2]])
+                                    finalElbowOverture[logtype], finalHIP[logtype],
+                                    finalELBOW[logtype][0],finalELBOW[logtype][1],finalELBOW[logtype][2],
+                                    finalSHOULDER[logtype][0],finalSHOULDER[logtype][1],finalSHOULDER[logtype][2],
+                                    finalCHEST[logtype][0],finalCHEST[logtype][1],finalCHEST[logtype][2]])
 
                 # Write into Type1 File
                 writer1.writerow([currentPatient.number, targetNumber,
 
-                                flexor_use["CCC"], flexor_use["MYO"], flexor_use["NONE"],
-                                rotator_use["CCC"], rotator_use["MYO"], rotator_use["NONE"],
+                                score_flexor_use["CCC"], score_flexor_use["MYO"], score_flexor_use["NONE"],
+                                score_rotator_use["CCC"], score_rotator_use["MYO"], score_rotator_use["NONE"],
+                                score_coordination["CCC"], score_coordination["MYO"], score_coordination["NONE"],
 
                                 duration_mean["CCC"], duration_mean["MYO"], duration_mean["NONE"],
+
+                                ampElbowOverture["CCC"],ampElbowOverture["MYO"],ampElbowOverture["NONE"],
+                                ampHIP["CCC"],ampHIP["MYO"],ampHIP["NONE"],
 
                                 ampELBOW["CCC"][0],ampELBOW["CCC"][1],ampELBOW["CCC"][2],
                                 ampELBOW["MYO"][0],ampELBOW["MYO"][1],ampELBOW["MYO"][2],
@@ -189,16 +220,19 @@ def createCSVFiles():
                                 ampCHEST["MYO"][0],ampCHEST["MYO"][1],ampCHEST["MYO"][2],
                                 ampCHEST["NONE"][0],ampCHEST["NONE"][1],ampCHEST["NONE"][2],
 
-                                resELBOW["CCC"][0],resELBOW["CCC"][1],resELBOW["CCC"][2],
-                                resELBOW["MYO"][0],resELBOW["MYO"][1],resELBOW["MYO"][2],
-                                resELBOW["NONE"][0],resELBOW["NONE"][1],resELBOW["NONE"][2],
+                                finalElbowOverture["CCC"],finalElbowOverture["MYO"],finalElbowOverture["NONE"],
+                                finalHIP["CCC"],finalHIP["MYO"],finalHIP["NONE"],
 
-                                resSHOULDER["CCC"][0],resSHOULDER["CCC"][1],resSHOULDER["CCC"][2],
-                                resSHOULDER["MYO"][0],resSHOULDER["MYO"][1],resSHOULDER["MYO"][2],
-                                resSHOULDER["NONE"][0],resSHOULDER["NONE"][1],resSHOULDER["NONE"][2],
+                                finalELBOW["CCC"][0],finalELBOW["CCC"][1],finalELBOW["CCC"][2],
+                                finalELBOW["MYO"][0],finalELBOW["MYO"][1],finalELBOW["MYO"][2],
+                                finalELBOW["NONE"][0],finalELBOW["NONE"][1],finalELBOW["NONE"][2],
 
-                                resCHEST["CCC"][0],resCHEST["CCC"][1],resCHEST["CCC"][2],
-                                resCHEST["MYO"][0],resCHEST["MYO"][1],resCHEST["MYO"][2],
-                                resCHEST["NONE"][0],resCHEST["NONE"][1],resCHEST["NONE"][2]])
+                                finalSHOULDER["CCC"][0],finalSHOULDER["CCC"][1],finalSHOULDER["CCC"][2],
+                                finalSHOULDER["MYO"][0],finalSHOULDER["MYO"][1],finalSHOULDER["MYO"][2],
+                                finalSHOULDER["NONE"][0],finalSHOULDER["NONE"][1],finalSHOULDER["NONE"][2],
+
+                                finalCHEST["CCC"][0],finalCHEST["CCC"][1],finalCHEST["CCC"][2],
+                                finalCHEST["MYO"][0],finalCHEST["MYO"][1],finalCHEST["MYO"][2],
+                                finalCHEST["NONE"][0],finalCHEST["NONE"][1],finalCHEST["NONE"][2]])
 
 createCSVFiles()
