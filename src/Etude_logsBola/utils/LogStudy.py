@@ -270,23 +270,6 @@ class Patient:
             Warning("Problem with Datatype. Returning none")
             return None
 
-    def formatData(self, time, values, nSamples=NSAMPLES):
-
-        '''This function changes any array of data into an array of nSamples samples.
-        So that every piece of data have the same size'''
-
-        if values.ndim == 1:
-            timeExtended = np.linspace(time[1],time[-1],nSamples) # Create regularly spaced time vector of nSamples elements
-            cs = scipy.interpolate.CubicSpline(time, values)
-            valuesFormatted = cs(timeExtended)
-
-        else : # We assume 2-dimensional array
-            valuesFormatted = np.zeros((nSamples, values.shape[1]))
-            for iAxis in range(values.shape[1]):
-                valuesFormatted[:,iAxis] = self.formatData(time,values[:,iAxis])
-
-        return valuesFormatted
-
     def compute_means_and_std_over_targets(self,*dataIn):
 
         '''This function takes as input a collection of arrays (of the same dimensions/shape). It returns a "mean" array that is the average
@@ -327,7 +310,7 @@ class Patient:
             log = Log(self.location + "/", trial)
             if log.trialNumber in TARGETS_IDX[targetNum]:
                 dataExtracted,dataRot = self.extractData(log,datatype)
-                dataFormatted = self.formatData(log.time,dataExtracted)
+                dataFormatted = formatData(log.time,dataExtracted)
                 if logtypes == LOGTYPES_EXP and log.type == "NONE":
                     dataList[log.type + str(log.expNumber)].append(dataFormatted)
                 else :
@@ -1189,3 +1172,20 @@ def filter_signal(sig):
     sig_filtered = signal.filtfilt(b, a, sig)
 
     return sig_filtered
+
+def formatData(time, values, nSamples=NSAMPLES):
+
+        '''This function changes any array of data into an array of nSamples samples.
+        So that every piece of data have the same size'''
+
+        if values.ndim == 1:
+            timeExtended = np.linspace(time[1],time[-1],nSamples) # Create regularly spaced time vector of nSamples elements
+            cs = scipy.interpolate.CubicSpline(time, values)
+            valuesFormatted = cs(timeExtended)
+
+        else : # We assume 2-dimensional array
+            valuesFormatted = np.zeros((nSamples, values.shape[1]))
+            for iAxis in range(values.shape[1]):
+                valuesFormatted[:,iAxis] = formatData(time,values[:,iAxis])
+
+        return valuesFormatted
