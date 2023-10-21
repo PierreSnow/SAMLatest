@@ -1017,8 +1017,9 @@ class OptitrackData:
         # Rotation data are in roll (around X), pitch (around Y) and yaw (around Z) order
 
         self.endEffector_position = endEffectorData[:,0:3]
-        self.endEffector_velocity = computeVelocity(log.time, self.endEffector_position)
-        self.timeForVel = np.linspace(log.time[1],log.time[-1], len(log.time))
+        self.endEffector_velocity = computeVelocity(log.time, self.endEffector_position) # Velocity along x,y and z axis
+        self.endEffector_velNorm = np.zeros_like(self.timeForVel)
+
         endEffector_quaternion = endEffectorData[:,3:7]
 
         self.shoulder_position = shoulderData[:,0:3]
@@ -1119,16 +1120,18 @@ def computeDerivative(time:np.array, position_array:np.array):
 
     if position_array.ndim == 1:
         nAxis = 0
-        velocity_array = np.zeros(nSamples-1)
-        velocity_array = np.diff(position_array)/dt
+        velocity_array = np.zeros(nSamples)
+        velocity_array[1:] = np.diff(position_array)/dt
+        velocity_array[0] = velocity_array[1] # This way alows us to avoid the first point which is always aberrant while keeping the same number of rows for all vectors
 
     else:
         nAxis = position_array.shape[1]
-        velocity_array = np.zeros((nSamples-1,nAxis))
+        velocity_array = np.zeros((nSamples,nAxis))
         for iAxis in range(nAxis):
-            velocity_array[:,iAxis] = np.diff(position_array[:,iAxis])/dt
+            velocity_array[1:,iAxis] = np.diff(position_array[:,iAxis])/dt
+            velocity_array[0,iAxis] = velocity_array[1,iAxis]
 
-    return velocity_array # We remove the first value which aberrant most of the time
+    return velocity_array
 
 def cleanDerivative(velocity_array:np.array):
 
@@ -1164,7 +1167,7 @@ def computeVelocity(time:np.array, position:np.array):
         position_filtered = filter_signal(position_cleaned) # Filter the signal before differenciating
         velocity = computeDerivative(newTimeVector, position_filtered)
     else:
-        velocity = np.zeros((nb_Points-1,position.shape[1])) # We remove a point because the velocity always have one less point than position
+        velocity = np.zeros((nb_Points,position.shape[1]))
         for iAxis in range(position.shape[1]):
             velocity[:,iAxis] = computeVelocity(time, position[:,iAxis])
 
