@@ -49,10 +49,10 @@ public:
         GRIP_ACTIVEINDEX = 17,
         GRIP_ACTIVEINDEX2 = 18,
         GRIP_CUSTOM1 = 19,  // Gobelet
-        GRIP_CUSTOM2 = 20,  // PincAlt: clean sweep
+        GRIP_CUSTOM2 = 20,  // Sweep
         GRIP_CUSTOM3 = 21,  // Wire
-        GRIP_CUSTOM4 = 22,  // TriAlt: bottles
-        GRIP_CUSTOM5 = 23,  // Rock on!
+        GRIP_CUSTOM4 = 22,  // Bottles
+        GRIP_CUSTOM5 = 23,  // Clothes
     };
 
     enum class FINGER : uint8_t {

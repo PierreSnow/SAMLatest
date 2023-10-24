@@ -36,24 +36,24 @@ private:
 
     // Global set of four grips, available with double contractions
     static inline const std::array<TaskaHand::GRIP, 4>
-    c_gripGlobalSet = { TaskaHand::GRIP::GRIP_CUSTOM1,     // "Gobelet": Manipulate cups accurately
-                        TaskaHand::GRIP::GRIP_OPPOSITION,  // Stack cups firmly
-                        TaskaHand::GRIP::GRIP_CUSTOM4,     // "TriAlt": Grab bottle by the neck
-                        TaskaHand::GRIP::GRIP_CUSTOM2};    // "PincAlt": Grasp tiny objects
+    c_gripGlobalSet = { TaskaHand::GRIP::GRIP_OPPOSITION,  // Stack cups, grab door handle, carry pan
+                        TaskaHand::GRIP::GRIP_CUSTOM3,     // Wire: Grab handle of loop tool
+                        TaskaHand::GRIP::GRIP_CUSTOM5,     // Clothes: Grab clothespin
+                        TaskaHand::GRIP::GRIP_CUSTOM2 };   // Sweep: Grasp tiny objects
 
-    // Color map to indicate which grip pattern is active
+    // Color map to indicate which grip pattern is active 
     static inline const std::map<TaskaHand::GRIP, LedStrip::color>
-    c_gripColorMap = { {c_gripGlobalSet[0], LedStrip::yellow},
-                       {c_gripGlobalSet[1], LedStrip::green},
-                       {c_gripGlobalSet[2], LedStrip::red},
+    c_gripColorMap = { {c_gripGlobalSet[0], LedStrip::green},
+                       {c_gripGlobalSet[1], LedStrip::yellow},
+                       {c_gripGlobalSet[2], LedStrip::purple},
                        {c_gripGlobalSet[3], LedStrip::blue} };
 
     // Task-specific grip profiles, available with wrist buttons
     static inline const std::array<TaskaHand::GRIP, 2>
-        c_gripProfileBottleCrate = { c_gripGlobalSet[2], c_gripGlobalSet[1] },             // Red
-        c_gripProfileCupStacking = { c_gripGlobalSet[0], c_gripGlobalSet[1] },             // White
-        c_gripProfileCleanSweep =  { TaskaHand::GRIP::GRIP_CUSTOM3, c_gripGlobalSet[3] };  // Blue
-                                                   // "FilDeFer": Grasp handle of loop tool
+        c_gripProfileBottle = { TaskaHand::GRIP::GRIP_CUSTOM4, c_gripGlobalSet[0] },      // Red
+        c_gripProfileCup =    { TaskaHand::GRIP::GRIP_CUSTOM1, c_gripGlobalSet[0] },      // White
+        c_gripProfileSweep =  { c_gripGlobalSet[3], TaskaHand::GRIP::GRIP_CLOSEPINCER };  // Blue
+
     void readAllADC();
     void changeGripPattern(TaskaHand::GRIP grip);
     void updateColorCode(TaskaHand::GRIP grip);
