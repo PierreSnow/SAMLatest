@@ -8,12 +8,12 @@ SystemMonitor::SystemMonitor(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("system_monitor", 1)
     , robot_(robot)
 {
-    // Check for RoboClaw at specific address among generic joints
+    // Check for RoboClaw at specific address among generic joints, so that the
+    // battery level monitor is only enabled for « Fête de la Science » demonstrators
     if (check_ptr(robot_->joints.wrist_pronation) && robot_->joints.wrist_pronation->address() == 0x80) {
         availableRC_ = *robot_->joints.wrist_pronation;
         b_isRCAvailable = true;
     }
-    // The battery level monitor is only enabled for « Fête de la Science » demonstrators
 }
 
 SystemMonitor::~SystemMonitor()
@@ -50,7 +50,7 @@ void SystemMonitor::loop(double, clock::time_point)
         }
     }
 
-    // Buzzing repeats until SAM exits: five-beep burst every second
+    // Audio cue repeats until SAM exits: five-beep burst every second
     if (b_isBatteryLow) {
         robot_->user_feedback.buzzer->makeNoise(Buzzer::ERROR_BUZZ);
         std::cout << "LOW BATTERY!" << std::endl;

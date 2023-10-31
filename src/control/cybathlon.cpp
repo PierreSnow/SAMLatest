@@ -112,7 +112,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         tmpEmgFilt[i] = 0.;
     }
     for (int i = 0; i < c_nElectrodes; i++) {
-        for (int j = 0; j<c_filterOrder + 1; j++) {
+        for (int j = 0; j < c_filterOrder + 1; j++) {
             tmpEmgFilt[i] = tmpEmgFilt[i] + static_cast<double>(tmpEmg[i][j]) * c_filterCoef[j];
         }
         emgFilt[i] = static_cast<uint16_t>(tmpEmgFilt[i]);
@@ -122,6 +122,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
             emgValues_[i] = emgFilt[i];
         }
     }
+
     // Publish EMG values with MQTT
     for (int i = 0; i < c_nElectrodes; i++) {
         _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
@@ -220,7 +221,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         }
     }
 
-    // ADDITIONAL EMG
+    /*/ ADDITIONAL EMG
     if (emgValues_[6] > c_emgTh[6] &&  // EMG7 activation
         emgValues_[7] < emgValues_[6] - 500 &&
         emgValues_[0] < emgValues_[6] - 500 &&
@@ -235,7 +236,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         robot_->user_feedback.leds->set(LedStrip::getCenteredGauge(level, LedStrip::purple));
     } else {
         robot_->user_feedback.leds->set(LedStrip::none, 11);
-    }
+    }*/
 
     // SAVING DATA IN FILE
     file_ << timeWithDelta;
@@ -352,7 +353,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         // Hand closes more slowly for accuracy-oriented grip patterns
                         if (globalCurrentGrip > 1 || gripProfile == c_gripProfileSweep) {
                             // Medium or low closing speed depending on EMG intensity
-                            uint16_t intensity = 3 + 3 * (emgBiceps > c_emgTh[0] * 2);
+                            uint16_t intensity = 1 + 4 * (emgBiceps > c_emgTh[0] * 2);
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity);
                         } else {
                             // Close as fast as possible
@@ -390,7 +391,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     case 29:  // Held contraction
                         // Hand opens more slowly for accuracy-oriented grip patterns
                         if (globalCurrentGrip > 1 || gripProfile == c_gripProfileSweep) {
-                            uint16_t intensity = 3 + 3 * (emgTriceps > c_emgTh[1] * 2);
+                            uint16_t intensity = 1 + 4 * (emgTriceps > c_emgTh[1] * 2);
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, intensity);
                         } else {
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 9);
@@ -431,7 +432,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     case 02: case 05:  // Second release ongoing
                         if (currStateDuration > releaseMaxDuration) {  // Not followed by third contraction
                             int defaultGrip = (2 * currState - 4) / 3;  // Grip 0 for biceps (02), grip 2 for triceps (05)
-                            globalCurrentGrip = (globalCurrentGrip == defaultGrip ? defaultGrip + 1 : defaultGrip);
+                            globalCurrentGrip = (globalCurrentGrip == defaultGrip) ? (defaultGrip + 1) : defaultGrip;
                             profileCurrentGrip = -1;
                             changeGripPattern(c_gripGlobalSet[globalCurrentGrip]);
                             b_isGripChanging = true;
