@@ -63,7 +63,7 @@ def createCSVFiles():
     patient_list = os.listdir(CAMPAIGN_FOLDER)
     patient_list = sorted(patient_list, key=lambda x: (int(x.split('_')[1])))
 
-    with open('Type1.csv', 'w', newline='') as type1File, open('Type2.csv', 'w', newline='') as type2File:
+    with open('NewType1.csv', 'w', newline='') as type1File, open('NewType2.csv', 'w', newline='') as type2File:
         writer1 = csv.writer(type1File)
         writer2 = csv.writer(type2File)
 
@@ -93,6 +93,9 @@ def createCSVFiles():
                         "Final Elbow Overture CCC", "Final Elbow Overture MYO", "Final Elbow Overture NONE",
                         "Final Hip height CCC", "Final Hip height MYO", "Final Hip height NONE",
 
+                        "Final Flexion CCC", "Final Flexion MYO", "Final Flexion NONE",
+                        "Final Pronation CCC", "Final Pronation MYO", "Final Pronation NONE",
+
                         "Final Elbow X CCC", "Final Elbow Y CCC", "Final Elbow Z CCC",
                         "Final Elbow X MYO", "Final Elbow Y MYO", "Final Elbow Z MYO",
                         "Final Elbow X NONE", "Final Elbow Y NONE", "Final Elbow Z NONE",
@@ -120,7 +123,9 @@ def createCSVFiles():
                         "Amplitude Chest Orientation (around X)", "Amplitude Chest Orientation (around Y)", "Amplitude Chest Orientation (around Z)",
 
                         "Final Elbow Overture",
-                        "Final Hip Overture",
+                        "Final Hip Height",
+                        "Final Flexion",
+                        "Final Pronation",
                         "Final Elbow X", "Final Elbow Y", "Final Elbow Z",
                         "Final Shoulder X", "Final Shoulder Y", "Final Shoulder Z",
                         "Final Chest Orientation (around X)", "Final Chest Orientation (around Y)", "Final Chest Orientation (around Z)",
@@ -142,6 +147,7 @@ def createCSVFiles():
                 meanFlexorUse, std = currentPatient.computeGlobalDataOverTargets(targetNumber,"FLEXOR_USE",LOGTYPES)
                 meanRotatorUse, std = currentPatient.computeGlobalDataOverTargets(targetNumber, "ROTATOR_USE", LOGTYPES)
                 meanCoordination, std = currentPatient.computeGlobalDataOverTargets(targetNumber, "COORDINATION",LOGTYPES)
+                meanProthesisEnc, std = currentPatient.computeGlobalDataOverTargets(targetNumber, "PROTHESIS_ENC", LOGTYPES)
 
                 ampELBOW = currentPatient.computeGlobalAmplitudeOverTargets(targetNumber, "ELBOW")
                 ampSHOULDER = currentPatient.computeGlobalAmplitudeOverTargets(targetNumber, "SHOULDER")
@@ -159,6 +165,8 @@ def createCSVFiles():
                 finalCHEST = {logtype:np.zeros(3) for logtype in LOGTYPES}
                 finalHIP = {logtype:0 for logtype in LOGTYPES}
                 finalElbowOverture = {logtype:0 for logtype in LOGTYPES}
+                finalFlexion = {logtype:0 for logtype in LOGTYPES}
+                finalPronation = {logtype:0 for logtype in LOGTYPES}
 
                 for logtype in LOGTYPES:
 
@@ -170,6 +178,8 @@ def createCSVFiles():
                     ## Computing final values
                     finalHIP[logtype] = np.mean(meanHip[logtype][-LAST_DATA:]) - np.mean(meanHip[logtype][:BEGIN_DATA])
                     finalElbowOverture[logtype] = np.mean(meanElbowOverture[logtype][-LAST_DATA:]) - np.mean(meanElbowOverture[logtype][:BEGIN_DATA])
+                    finalFlexion[logtype] = np.abs(np.mean(meanProthesisEnc[logtype][-LAST_DATA:,0]))
+                    finalPronation[logtype] = np.abs(np.mean(meanProthesisEnc[logtype][-LAST_DATA:,1]))
 
                     # We compute the average of height over the last 10% of task
                     for iAxis in range(3):
@@ -192,6 +202,8 @@ def createCSVFiles():
                                     ampCHEST[logtype][0],ampCHEST[logtype][1],ampCHEST[logtype][2],
 
                                     finalElbowOverture[logtype], finalHIP[logtype],
+                                    finalFlexion[logtype], finalPronation[logtype],
+
                                     finalELBOW[logtype][0],finalELBOW[logtype][1],finalELBOW[logtype][2],
                                     finalSHOULDER[logtype][0],finalSHOULDER[logtype][1],finalSHOULDER[logtype][2],
                                     finalCHEST[logtype][0],finalCHEST[logtype][1],finalCHEST[logtype][2]])
@@ -222,6 +234,9 @@ def createCSVFiles():
 
                                 finalElbowOverture["CCC"],finalElbowOverture["MYO"],finalElbowOverture["NONE"],
                                 finalHIP["CCC"],finalHIP["MYO"],finalHIP["NONE"],
+
+                                finalFlexion["CCC"], finalFlexion["MYO"], finalFlexion["NONE"],
+                                finalPronation["CCC"], finalPronation["MYO"], finalPronation["NONE"],
 
                                 finalELBOW["CCC"][0],finalELBOW["CCC"][1],finalELBOW["CCC"][2],
                                 finalELBOW["MYO"][0],finalELBOW["MYO"][1],finalELBOW["MYO"][2],
