@@ -448,7 +448,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         // 0 becomes 1; -1 and 1 become 0
                         profileCurrentGrip = 1 - profileCurrentGrip * profileCurrentGrip;
                         globalCurrentGrip = -1;
-                        robot_->joints.hand_taska->setGripPattern(gripProfile[profileCurrentGrip]));
+                        robot_->joints.hand_taska->setGripPattern(gripProfile[profileCurrentGrip]);
                         b_isGripChanging = true;
                         robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
                         currState = 0;
