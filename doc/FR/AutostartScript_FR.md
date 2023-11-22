@@ -59,22 +59,22 @@ Il est à noter que cette possibilité de déclencher le démarrage automatique 
 
 ## Cas de figure possibles
 
-| Cas | _Post-boot_        | Interr 3 ou `btn1` | Interr 2 ou `btn1` | _Autostart_ réussi | État du programme | Couleur         | Sortie |
-|:---:|:------------------:|:------------------:|:------------------:|:------------------:|:-----------------:|:---------------:|:------:|
-| *A* | :x:                | Indifférent        | OFF                | N/A                | Menu principal    | :green_square:  | 0      |
-| *B* | :x:                | Indifférent        | ON                 | Non                | Menu principal    | :purpre_square: | 3      |
-| *C* | :x:                | Indifférent        | ON                 | Oui                | Sous-menu lancé   | :blue_square:   | 2      |
-| *D* | :green_check_mark: | OFF                | Indifférent        | N/A                | Arrêt             | :red_circle:    | 1      |
-| *E* | :green_check_mark: | ON                 | OFF                | N/A                | Arrêt             | :large_yellow_circle: | 1      |
-| *F* | :green_check_mark: | ON                 | ON                 | Non                | Arrêt             | :purple_circle: | 3      |
-| *G* | :green_check_mark: | ON                 | ON                 | Oui                | Sous-menu lancé   | :blue_circle:   | 2      |
+| Cas | _Post-boot_         | Interr 3 ou `btn1` | Interr 2 ou `btn1` | _Autostart_ réussi | État du programme | Couleur      | Sortie |
+|:---:|:-------------------:|:------------------:|:------------------:|:------------------:|:-----------------:|:------------:|:------:|
+| *A* | :x:                 | Indifférent        | OFF                | N/A                | Menu principal    | #0F0[Vert]   | 0      |
+| *B* | :x:                 | Indifférent        | ON                 | Non                | Menu principal    | #909[Violet] | 3      |
+| *C* | :x:                 | Indifférent        | ON                 | Oui                | Sous-menu lancé   | #00F[Bleu]   | 2      |
+| *D* | :check_mark_button: | OFF                | Indifférent        | N/A                | Arrêt             | #F00[Rouge]  | 1      |
+| *E* | :check_mark_button: | ON                 | OFF                | N/A                | Arrêt             | #EC1[Jaune]  | 1      |
+| *F* | :check_mark_button: | ON                 | ON                 | Non                | Arrêt             | #909[Violet] | 3      |
+| *G* | :check_mark_button: | ON                 | ON                 | Oui                | Sous-menu lancé   | #00F[Bleu]   | 2      |
 
 La valeur de sortie retournée par SAM lorsqu'il s'arrête suit le code suivant :
 
-  * 0 :green_circle: - Démarrage nominal
-  * 1 :red_circle: ou :yellow_circle: - Démarrage avorté
-  * 2 :blue_circle: - _Autostart_ réussi
-  * 3 :purple_circle: - _Autostart_ attendu mais échoué
+  * 0 - Démarrage nominal
+  * 1 - Démarrage avorté
+  * 2 - _Autostart_ réussi
+  * 3 - _Autostart_ attendu mais échoué
 
 ## Tenter de relancer SAM en cas d'échec de l'_autostart_
 
