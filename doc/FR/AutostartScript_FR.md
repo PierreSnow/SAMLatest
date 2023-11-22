@@ -59,15 +59,15 @@ Il est à noter que cette possibilité de déclencher le démarrage automatique 
 
 ## Cas de figure possibles
 
-| Cas | _Post-boot_         | Interr 3 ou `btn1` | Interr 2 ou `btn1` | _Autostart_ réussi | État du programme | Couleur      | Sortie |
-|:---:|:-------------------:|:------------------:|:------------------:|:------------------:|:-----------------:|:------------:|:------:|
-| *A* | :x:                 | Indifférent        | OFF                | N/A                | Menu principal    | #0F0[Vert]   | 0      |
-| *B* | :x:                 | Indifférent        | ON                 | Non                | Menu principal    | #909[Violet] | 3      |
-| *C* | :x:                 | Indifférent        | ON                 | Oui                | Sous-menu lancé   | #00F[Bleu]   | 2      |
-| *D* | :check_mark_button: | OFF                | Indifférent        | N/A                | Arrêt             | #F00[Rouge]  | 1      |
-| *E* | :check_mark_button: | ON                 | OFF                | N/A                | Arrêt             | #EC1[Jaune]  | 1      |
-| *F* | :check_mark_button: | ON                 | ON                 | Non                | Arrêt             | #909[Violet] | 3      |
-| *G* | :check_mark_button: | ON                 | ON                 | Oui                | Sous-menu lancé   | #00F[Bleu]   | 2      |
+| Cas | _Post-boot_         | Interr 3 ou `btn1` | Interr 2 ou `btn1` | _Autostart_ réussi | État du programme | Couleur | Sortie |
+|:---:|:-------------------:|:------------------:|:------------------:|:------------------:|:-----------------:|:-------:|:------:|
+| *A* | :x:                 | Indifférent        | OFF                | N/A                | Menu principal    | U+1F7E9 | 0      |
+| *B* | :x:                 | Indifférent        | ON                 | Non                | Menu principal    | U+1F7EA | 3      |
+| *C* | :x:                 | Indifférent        | ON                 | Oui                | Sous-menu lancé   | U+1F7E6 | 2      |
+| *D* | :check_mark_button: | OFF                | Indifférent        | N/A                | Arrêt             | U+1F7E5 | 1      |
+| *E* | :check_mark_button: | ON                 | OFF                | N/A                | Arrêt             | U+1F7E8 | 1      |
+| *F* | :check_mark_button: | ON                 | ON                 | Non                | Arrêt             | U+1F7EA | 3      |
+| *G* | :check_mark_button: | ON                 | ON                 | Oui                | Sous-menu lancé   | U+1F7E6 | 2      |
 
 La valeur de sortie retournée par SAM lorsqu'il s'arrête suit le code suivant :
 
