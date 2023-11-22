@@ -1,6 +1,12 @@
 #!/bin/bash
+# Executable script run by a prototype's embedded system to call SAM automatically on startup
+# Should be copied to remote
+# $ scp S99sam root@10.0.0.1:/etc/init.d"
+# and given execution permissions
+# $ chmod a+x /etc/init.d/S99sam
+
 sleep 2s  # Wait for RPi to be done booting, just to be safe
-ret=3     # Return value of SAM, as an int exit code
+ret=3     # Return value of SAM, as an exit code between 0 and 3
 cnt=1     # Counter of attempts at starting SAM
 # Restart SAM only if autostart was expected but failed (max 5 attempts)
 while [ "$ret" == 3 -a "$cnt" -lt 5 ]
@@ -12,6 +18,3 @@ do
     cnt=$(expr $cnt + 1)
 done
 exit 0
-
-# Copy to remote with:
-# scp S99sam root@10.0.0.1:/etc/init.d"

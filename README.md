@@ -26,7 +26,7 @@ The source code of SAM is organized following this architecture:
     * `utils` - Toolboxes, mainly for communication protocols and linear algebra
     * `ux` - Backbone of SAM's interactive features
 
-The files at the project's root include
+The files at the project's root include:
 
   * `README.md` - The file that you are currently reading
   * `meson.build` - Compilation instructions for Meson to build the project
@@ -47,15 +47,14 @@ In order to keep the main menu reasonably tidy, only a small subset of the contr
   * Cybathlon
   * Demo for « Fête de la Science »
   * Compensation Cancellation Control driving 1 or 2 DoF
-  * Socket-based interface with a hand posture classifier (Vaynee's experiment)
   * Training box
   * Read signals from ADC channels
   * Read quaternion outputs from BNO055 sensor
 
-All the other control sub-programs, which are typically deprecated or not maintained anymore, are accessible through the dedicated sub-menu `misc`.
+All the other control sub-programs (most of them being deprecated or not maintained anymore) are accessible through the dedicated sub-menu `misc`.
 
 
 
 ## Setting up the development environment
 
-_See [here](https://gitlab.isir.upmc.fr/team-sam/SAM-Lite/-/tree/main?ref_type=heads#setting-up-the-development-environment)_
+_Follow the guide [here](https://gitlab.isir.upmc.fr/team-sam/SAM-Lite/-/tree/main?ref_type=heads#setting-up-the-development-environment)_
