@@ -61,13 +61,13 @@ Il est à noter que cette possibilité de déclencher le démarrage automatique 
 
 | Cas | _Post-boot_        | Interr 3 ou `btn1` | Interr 2 ou `btn1` | _Autostart_ réussi | État du programme | Couleur         | Sortie |
 |:---:|:------------------:|:------------------:|:------------------:|:------------------:|:-----------------:|:---------------:|:------:|
-| *A* | :x:                | Indifférent        | OFF                | N/A                | Menu principal    | :green_circle:  | 0      |
-| *B* | :x:                | Indifférent        | ON                 | Non                | Menu principal    | :purpre_circle: | 3      |
-| *C* | :x:                | Indifférent        | ON                 | Oui                | Sous-menu lancé   | :blue_circle:   | 2      |
-| *D* | :heavy_check_mark: | OFF                | Indifférent        | N/A                | Arrêt             | :red_circle:    | 1      |
-| *E* | :heavy_check_mark: | ON                 | OFF                | N/A                | Arrêt             | :yellow_circle: | 1      |
-| *F* | :heavy_check_mark: | ON                 | ON                 | Non                | Arrêt             | :purple_circle: | 3      |
-| *G* | :heavy_check_mark: | ON                 | ON                 | Oui                | Sous-menu lancé   | :blue_circle:   | 2      |
+| *A* | :x:                | Indifférent        | OFF                | N/A                | Menu principal    | :green_square:  | 0      |
+| *B* | :x:                | Indifférent        | ON                 | Non                | Menu principal    | :purpre_square: | 3      |
+| *C* | :x:                | Indifférent        | ON                 | Oui                | Sous-menu lancé   | :blue_square:   | 2      |
+| *D* | :green_check_mark: | OFF                | Indifférent        | N/A                | Arrêt             | :red_circle:    | 1      |
+| *E* | :green_check_mark: | ON                 | OFF                | N/A                | Arrêt             | :large_yellow_circle: | 1      |
+| *F* | :green_check_mark: | ON                 | ON                 | Non                | Arrêt             | :purple_circle: | 3      |
+| *G* | :green_check_mark: | ON                 | ON                 | Oui                | Sous-menu lancé   | :blue_circle:   | 2      |
 
 La valeur de sortie retournée par SAM lorsqu'il s'arrête suit le code suivant :
 
