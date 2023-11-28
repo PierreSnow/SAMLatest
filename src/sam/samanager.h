@@ -1,7 +1,7 @@
 #ifndef SAMANAGER_H
 #define SAMANAGER_H
 
-#include "control/CCC_ref_btn.h"
+#include "control/CccRefBtn.h"
 #include "control/compensation_imu.h"
 #include "control/compensation_optitrack.h"
 #include "control/cybathlon.h"
@@ -70,7 +70,7 @@ private:
     std::unique_ptr<TestBNO> _testBno;
     std::unique_ptr<ReadADC> _adc;
     std::unique_ptr<SocketReceiver> _sr;
-    std::unique_ptr<CCC_ref_btn> _CCC_ref_btn;
+    std::unique_ptr<CccRefBtn> _CccRefBtn;
 
     std::unique_ptr<VoluntaryControl> _vc;
     std::unique_ptr<pushButtons> _pb;

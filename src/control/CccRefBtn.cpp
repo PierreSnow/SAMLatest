@@ -1,26 +1,39 @@
-#include "CCC_ref_btn.h"
+#include "CccRefBtn.h"
 #include "utils/check_ptr.h"
 #include <list>
 #include <numeric>
 
-CCC_ref_btn::CCC_ref_btn(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("CCC_ref_btn", 0.01)
+CccRefBtn::CccRefBtn(std::shared_ptr<SAM::Components> robot)
+    : ThreadedLoop("CccRefBtn", 0.01)
     , robot_(robot)
 {
     b_useExternalImu = check_ptr(robot_->sensors.yellow_imu);
     bool checkImu = check_ptr(robot_->sensors.bnoImu) || b_useExternalImu;
 
     if (!(check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl) && checkImu)) {
-        throw std::runtime_error("CCC_ref_btn is missing components");
+        throw std::runtime_error("CccRefBtn is missing components");
     } else if (b_useExternalImu) {
         robot_->sensors.yellow_imu->send_command_algorithm_init_then_tare();
     }
 
-    _menu->set_code("CCC_ref_btn");
-    _menu->set_description("CCC_ref_btn (change reference through button)");
+    _menu->set_code("CccRefBtn");
+    _menu->set_description("CccRefBtn (change reference through button)");
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
     _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "1"; handSpeed_ = std::stoi(arg); });
+    _menu->add_item("CutoffFreq", "Set cutofffreq hand", [this](std::string arg) {
+    try {
+        double temp = std::stod(arg); // Convert string to double
+        if (temp >= minCutoffFreq && temp <= maxCutoffFreq) { // Check if within valid range
+            cutoffFrequency = temp;
+            std::cout << "Setting cutoffFrequency to " << cutoffFrequency << std::endl;
+        } else {
+            std::cout << "Invalid input. Frequency must be between " << minCutoffFreq << " and " << maxCutoffFreq << std::endl;
+        }
+    } catch (const std::exception& e) {
+        std::cout << "Invalid input. Please enter a valid number." << std::endl;
+    }
+});
 
     lawImu_.setParams(2., 5. * M_PI / 180.);
 
@@ -31,14 +44,15 @@ CCC_ref_btn::CCC_ref_btn(std::shared_ptr<SAM::Components> robot)
                      [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, handSpeed_); },  // Close
                      [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::STOP); } };                      // Stop
     actionsArray_ = { wristActions_, handActions_ };
+
 }
 
-CCC_ref_btn::~CCC_ref_btn()
+CccRefBtn::~CccRefBtn()
 {
     stop_and_join();
 }
 
-bool CCC_ref_btn::setup()
+bool CccRefBtn::setup()
 {
     robot_->joints.wrist_pronation->set_encoder_position(0);
     robot_->joints.wrist_pronation->set_calibrated(true);
@@ -50,23 +64,27 @@ bool CCC_ref_btn::setup()
     robot_->user_feedback.leds->set(b_isImuMode_ ? c_imuModeColor : c_pbModeColor, 11);
     // Always start with wrist as active joint
     activeJoint_ = 0;
-
+    StartLog();
+    WriteLogHeader();
     tareImu();
+    if(cutoffFrequency==0)cutoffFrequency = 0.03; //default value
     cnt_ = 0;
+    std::cout<< "Setup done" << std::endl;
     startTime_ = clock::now();
-
+    exec_time=0;
     return true;
 }
 
-void CCC_ref_btn::cleanup()
+void CccRefBtn::cleanup()
 {
     // Stop all actuators
     wristActions_[2]();
     handActions_[2]();
     robot_->user_feedback.leds->set(LedStrip::white, 11);
+    _output_file.close();
 }
 
-void CCC_ref_btn::loop(double dt, clock::time_point time)
+void CccRefBtn::loop(double dt, clock::time_point time)
 {
     static int prevModeValue = b_isImuMode_;
 
@@ -86,6 +104,8 @@ void CCC_ref_btn::loop(double dt, clock::time_point time)
 
     if (b_isImuMode_) {
         actionLoopImu();
+        LogData();
+        exec_time= std::chrono::duration_cast<std::chrono::microseconds>(time-startTime_).count();
     } else {
         actionLoopPb();
     }
@@ -93,7 +113,7 @@ void CCC_ref_btn::loop(double dt, clock::time_point time)
     cnt_++;
 }
 
-void CCC_ref_btn::driveJoint(int rightValue, int leftValue, std::array<std::function<void(void)>, 3> jointActions)
+void CccRefBtn::driveJoint(int rightValue, int leftValue, std::array<std::function<void(void)>, 3> jointActions)
 {
     // Short-term memory
     static int prevRightValue = 1, prevLeftValue = 1;  // HIGH state when button not pressed (default)
@@ -118,7 +138,7 @@ void CCC_ref_btn::driveJoint(int rightValue, int leftValue, std::array<std::func
     prevRightValue = rightValue, prevLeftValue = leftValue;
 }
 
-void CCC_ref_btn::actionLoopPb()
+void CccRefBtn::actionLoopPb()
 {
     // Short-term memory
     static std::list<int> prevConsecCopress(c_nPrevCopress);  // Store multiple previous copress states
@@ -154,7 +174,7 @@ void CCC_ref_btn::actionLoopPb()
     }
 }
 
-void CCC_ref_btn::actionLoopImu()
+void CccRefBtn::actionLoopImu()
 {
     // Read current forearm orientation from IMU
     getQuatFromImu();
@@ -163,6 +183,7 @@ void CCC_ref_btn::actionLoopImu()
     lawImu_.computeJointVelocities();
     double pronoSupVel = lawImu_.getPronoSupVel();
 
+    int leftPbValue = robot_->btn1, rightPbValue = robot_->btn2;
     /* Operate wrist pronation accordingly
        N.B. On this prototype, the shield's orientation differs from that of other prototypes,
        changing the IMU reference frame to:
@@ -171,27 +192,39 @@ void CCC_ref_btn::actionLoopImu()
        * Z pointing upward, vertically
        As a result, a positive wrist rotator velocity indicates pronation (instead of supination) */
     uint8_t absVel = static_cast<uint8_t>(std::min(127., abs(pronoSupVel) * 1.27));
+    if(rightPbValue == 0 && leftPbValue == 0)
+    {
+        absVel=0;
+    }
     if (pronoSupVel < 0) {  // Supination
         robot_->joints.wrist_pronation->backward(absVel);
     } else {                // Pronation
         robot_->joints.wrist_pronation->forward(absVel);
     }
-
+    updateRefLp();
     // In parallel, operate hand with buttons
-    int leftPbValue = robot_->btn1, rightPbValue = robot_->btn2;
-    driveJoint(rightPbValue, leftPbValue, handActions_);
 
-        //change reference posture if any button is pressed
+    //dont move if both buttons are pressed
+    //   if (cnt_ % 50 == 0) {
+    //       printf("Button 1: %i, Button 2: %i",rightPbValue, leftPbValue);
+    //   }
+    //change reference posture if any button is pressed
     if (rightPbValue == 0 && leftPbValue == 0) {  // If any of the buttons is pressed
         tareImu();
+        // actionsArray_[0][2]();  // Stop wrist
+        // actionsArray_[1][2]();  // Stop hand
+        driveJoint(1, 1, handActions_);
     }
-
+    else
+    {
+        driveJoint(rightPbValue, leftPbValue, handActions_);    
+    }
     if (cnt_ % 50 == 0) {
         printf("%.1f°\t%.1f°\t%u\n\n", lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng(), absVel);
     }
 }
 
-void CCC_ref_btn::getQuatFromImu()
+void CccRefBtn::getQuatFromImu()
 {
     double quat[4];
 
@@ -209,7 +242,7 @@ void CCC_ref_btn::getQuatFromImu()
     }
 }
 
-void CCC_ref_btn::tareImu()
+void CccRefBtn::tareImu()
 {
     lawImu_.initialization();
     for (int iBuf = 1; iBuf <= LawImu2Dof::c_bufferSize; iBuf++) {
@@ -218,8 +251,54 @@ void CCC_ref_btn::tareImu()
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
 }
+void CccRefBtn::updateRefLp()
+{
+        // Define your cutoff frequency and sampling period
+        //const double cutoffFrequency = 0.03; // Example value in Hz
+        const double samplingPeriod = 0.01; // Example value in seconds (100 ms)
+        // Calculate alpha
+        const double tau = 1 / (2 * M_PI * cutoffFrequency);
+        const double alpha = samplingPeriod / (tau + samplingPeriod);
 
-void CCC_ref_btn::resetBeforeToggle()
+        // Get the current input from the IMU
+        getQuatFromImu(); // This updates quatRecord_
+
+        // Apply slerp for quaternion filtering
+        Eigen::Quaterniond filteredOutput = prevOutput_.slerp(alpha, quatRecord_);
+
+        // Store the filtered output for the next iteration
+        prevOutput_ = filteredOutput;
+
+        // Now use filteredOutput as your new reference position
+        
+        // TODO: set the correct output!!!!
+        
+        lawImu_.initialPositions(filteredOutput,true);
+}
+void CccRefBtn::StartLog()
+{
+    remove("CccLowpassRef.txt");
+    _output_file.open("CccLowpassRef.txt",std::ios::app);
+    WriteLogHeader();
+}
+void CccRefBtn::WriteLogHeader()
+{
+    _output_file << "Time [ms]\t";
+    _output_file << "ReferenceOrientation [deg]\t" << "DiffOrientation [deg]\t";
+    _output_file << "CutOffFrequency [Hz]\t";
+    //_output_file << "SetWristPosition [rad]\t" << "MeasWristPosition [rad]\t";
+    _output_file << "\n";
+}
+void CccRefBtn::LogData()
+{
+    _output_file << std::setprecision(5) << exec_time << "\t"; //1
+    _output_file << std::setprecision(5) << lawImu_.getPronoSupAngRef() <<"\t"; //2
+    _output_file << std::setprecision(5) << lawImu_.getPronoSupAng() <<"\t"; //3
+    _output_file << std::setprecision(5) << cutoffFrequency <<"\t"; //4
+    _output_file << "\n";
+    //copying logging Data to computer: scp root@10.0.0.1:/opt/CccLowpassRef.txt ~/doc2.txt (works only in real terminal)
+}
+void CccRefBtn::resetBeforeToggle()
 {
     // Stop all actuators for safety
     wristActions_[2]();
@@ -231,4 +310,11 @@ void CCC_ref_btn::resetBeforeToggle()
     robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
     std::this_thread::sleep_for(std::chrono::milliseconds(300));
     startTime_ = clock::now();  // Reset timer
+}
+void CccRefBtn::SetCutOffFreqRef()
+{
+    std::cout << "Choose cut-off frequency [Hz]:" << std::endl;
+    std::cout << "choose value between 0.0001 and 0.1" << std::endl;
+    std::cout << "Recommended: 0.03 Hz with CCC gain of 2";
+    std::cin >> cutoffFrequency;
 }

@@ -29,13 +29,17 @@ public:
 
     double getPronoSupAng() { return angPronoSup_ * 180. / M_PI; }
     double getFlexExtAng() { return angFlexExt_ * 180. / M_PI; }
+    double getPronoSupAngRef() { return angPronoSupRef_ * 180. / M_PI; }
+    double getFlexExtAngRef() { return angFlexExtRef_ * 180. / M_PI; }
     double getPronoSupVel() { return velPronoSup_ * 180. / M_PI; }
     double getFlexExtVel() { return velFlexExt_ * 180. / M_PI; }
+    Eigen::Quaternion<double, Eigen::DontAlign> getRefQuatForearm(){return refQuatForearm_;}
 
 private:
     double lambdaAngToVel_;  // Gain for converting angles to velocities
     double angThreshold_;    // Threshold for joint activation [rad]
     double angPronoSup_, angFlexExt_;  // Two Euler angles of hand frame, expressed as wrist joint angles
+    double angPronoSupRef_, angFlexExtRef_;  // Two Euler angles of hand frame reference, expressed as wrist joint angles
     double velPronoSup_, velFlexExt_;  // Corresponding wrist joint velocities
 
     // Quaternions describing forearm orientation

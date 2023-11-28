@@ -20,8 +20,10 @@ void LawImu2Dof::setParams(double lambdaAngToVel, double angThreshold)
 void LawImu2Dof::initialization()
 {
     angPronoSup_ = 0.;
+    angPronoSupRef_ = 0.;
     velPronoSup_ = 0.;
     angFlexExt_ = 0.;
+    angFlexExtRef_ = 0.;
     velFlexExt_ = 0.;
 
     refQuatForearm_ = Eigen::Quaterniond(0., 0., 0., 0.);
@@ -66,10 +68,17 @@ void LawImu2Dof::computeJointAngles(Eigen::Quaterniond quatForearm)
     * Y pointing left
     * Z pointing upward, vertically
     */
+    //added by Julian
+
     // Prono-supination: rotation around X axis
     angPronoSup_ = atan2(- diffMatForearm_(1, 2), diffMatForearm_(2, 2));
     // Flexion-extension: rotation around Z axis
     angFlexExt_ = atan2(- diffMatForearm_(0, 1), diffMatForearm_(0, 0));
+
+    // Calculate the angle based on the reference quaternion
+    Eigen::Matrix3d refMatForearm = refQuatForearm_.toRotationMatrix();
+    angPronoSupRef_ = atan2(-refMatForearm(1, 2), refMatForearm(2, 2));
+    angFlexExtRef_ = atan2(-refMatForearm(0, 1), refMatForearm(0, 0));
 }
 
 /**

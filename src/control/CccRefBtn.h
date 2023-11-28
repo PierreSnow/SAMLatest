@@ -1,5 +1,5 @@
-#ifndef CCC_REF_BTN_H
-#define CCC_REF_BTN_H
+#ifndef CCCREFBTN_H
+#define CCCREFBTN_H
 
 #include "sam/sam.h"
 #include <components/internal/gpio/gpio.h>
@@ -7,12 +7,13 @@
 #include "control/algo/lawimu2dof.h"
 #include "utils/threaded_loop.h"
 #include <array>
+#include <fstream>
 
 
-class CCC_ref_btn : public ThreadedLoop {
+class CccRefBtn : public ThreadedLoop {
 public:
-    explicit CCC_ref_btn(std::shared_ptr<SAM::Components> robot);
-    ~CCC_ref_btn() override;
+    explicit CccRefBtn(std::shared_ptr<SAM::Components> robot);
+    ~CccRefBtn() override;
 
 private:
     // Toggling active joint is done by pressing both buttons (copress) for 15 consecutive timesteps
@@ -22,6 +23,11 @@ private:
 
     void getQuatFromImu();
     void tareImu();
+    void updateRefLp();
+    void StartLog();
+    void LogData();
+    void WriteLogHeader();
+    void SetCutOffFreqRef();
     void resetBeforeToggle();
     void actionLoopImu();
     void actionLoopPb();
@@ -35,12 +41,20 @@ private:
 
     clock::time_point startTime_;
 
+    //log data
+    std::ofstream _output_file;
+    
     // IMU control
     bool b_useExternalImu;
     Eigen::Quaterniond quatRecord_;
     bool b_isImuMode_;  // Whether IMU mode is running (false means push-button mode)
     int cnt_;           // Initialization counter for reference frame calibration
     LawImu2Dof lawImu_;
+    Eigen::Quaterniond prevOutput_;
+    double exec_time;
+    double cutoffFrequency; 
+    double minCutoffFreq = 0;
+    double maxCutoffFreq = 0.3;
 
     // Which joint to put in motion
     int activeJoint_;  // 0: wrist, 1: hand
@@ -50,6 +64,7 @@ private:
     std::array<std::array<std::function<void(void)>, 3>, 2> actionsArray_;
     // Intensity for hand closing speed
     uint16_t handSpeed_ = 4;
+    //adding flag for input
 };
 
 #endif // DEMOFDS_H
