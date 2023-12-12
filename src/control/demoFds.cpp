@@ -159,7 +159,8 @@ void DemoFDS::actionLoopImu()
     // Read current forearm orientation from IMU
     getQuatFromImu();
     // Compute angular velocities to compensate measured IMU orientation offset
-    lawImu_.computeJointAngles(quatRecord_);
+    lawImu_.computeDiffMat(quatRecord_);
+    lawImu_.computeJointAngles();
     lawImu_.computeJointVelocities();
     double pronoSupVel = lawImu_.getPronoSupVel();
 

@@ -52,28 +52,54 @@ void LawImu2Dof::initialPositions(Eigen::Quaterniond quatForearm, bool normalize
  * @brief Compute joint angles to reproduce current forearm orientation with the two wrist DoFs
  * @param quatForearm Current forearm quaternion recorded by IMU
  */
-void LawImu2Dof::computeJointAngles(Eigen::Quaterniond quatForearm)
+void LawImu2Dof::computeDiffMat(Eigen::Quaterniond quatForearm)
 {
     currQuatForearm_ = quatForearm;
     diffQuatForearm_ = refQuatForearm_.conjugate() * currQuatForearm_;
     diffMatForearm_ = diffQuatForearm_.toRotationMatrix();
-
-    /*
-    When the forearm is horizontal and both wrist joints are at a zero angle
-    the right hand is vertical with the palm facing left and thumb pointing up
-    IMU reference frame used for calculations:
-    * X pointing forward, along forearm's axis
-    * Y pointing left
-    * Z pointing upward, vertically
-    */
-    // Prono-supination: rotation around X axis
-    angPronoSup_ = atan2(- diffMatForearm_(1, 2), diffMatForearm_(2, 2));
-    // Flexion-extension: rotation around Z axis
-    angFlexExt_ = atan2(- diffMatForearm_(0, 1), diffMatForearm_(0, 0));
 }
 
 /**
- * @brief Compute joint velocities to achieve CCC in a naive way: apply a gain to each joint angle independently
+ * @brief Compute joint angles to reproduce current forearm orientation with the two wrist DoFs
+ * @param quatForearm Current forearm quaternion recorded by IMU
+ */
+void LawImu2Dof::computeJointAngles(double currAngPronoSup, std::string seq)
+{
+    /*
+    IMU reference frame used for calculations:
+        * X pointing forward, along forearm's axis
+        * Y pointing left
+        * Z pointing upward, vertically
+    */
+    if (seq.compare("xz") == 0) {  // XZ rotation sequence: regular 2-DoF wrist
+        /*
+        When the forearm is horizontal and both wrist joints are at a zero angle,
+        the right hand is vertical with the palm facing left and thumb pointing up
+        */
+        // Prono-supination: rotation around X axis
+        angPronoSup_ = atan2(- diffMatForearm_(1, 2), diffMatForearm_(2, 2));
+        // Flexion-extension: rotation around Z axis
+        double changeBasis01 = cos(currAngPronoSup) * diffMatForearm_(0, 1) + sin(currAngPronoSup) * diffMatForearm_(0, 2);
+        // For wrist flexion, forearm orientation is not expressed relative to the reference frame.
+        // Instead, a change of basis is applied to express it relative to the frame obtained after
+        // rotating the reference frame around X by the current pronosupination angle
+        angFlexExt_ = atan2(- changeBasis01, diffMatForearm_(0, 0));
+    } else
+    if (seq.compare("zy") == 0) {  // ZY rotation sequence: drill prototype
+        /*
+        When the base of the drill is horizontal and both joints are at a zero angle,
+        the drill bit is horizontal and facing forward
+        */
+        // Pan: rotation around Z axis
+        angPronoSup_ = atan2(- diffMatForearm_(0, 1), diffMatForearm_(1, 1));
+        // Tilt: rotation around Y axis
+        double changeBasis20 = cos(currAngPronoSup) * diffMatForearm_(2, 0) + sin(currAngPronoSup) * diffMatForearm_(2, 1);
+        angFlexExt_ = atan2(- changeBasis20, diffMatForearm_(2, 2));
+    }
+}
+
+/**
+ * @brief Compute joint velocities by applying a gain to each joint angle
  */
 void LawImu2Dof::computeJointVelocities()
 {
@@ -84,42 +110,6 @@ void LawImu2Dof::computeJointVelocities()
 
     double thFlexExt = std::max(0., abs(angFlexExt_) - angThreshold_);
     velFlexExt_ = lambdaAngToVel_ * copysign(thFlexExt, angFlexExt_);
-}
-
-/**
- * @brief Compute joint velocities to achieve CCC, with first DoF's position taken into account when driving second DoF
- */
-void LawImu2Dof::computeJointVelocities(double currAngPronoSup)
-{
-    double thPronoSup = std::max(0., abs(angPronoSup_) - angThreshold_);
-    velPronoSup_ = lambdaAngToVel_ * copysign(thPronoSup, angPronoSup_);
-
-    // For wrist flexion, forearm orientation is not expressed relative to the reference frame.
-    // Instead, a change of basis is applied to express it relative to the frame obtained after
-    // rotating the reference frame around X by the current pronosupination angle
-    angFlexExt_ = atan2(- (cos(currAngPronoSup) * diffMatForearm_(0, 1) + sin(currAngPronoSup) * diffMatForearm_(0, 2)), diffMatForearm_(0, 0));
-    double thFlexExt = std::max(0., abs(angFlexExt_) - angThreshold_);
-    velFlexExt_ = lambdaAngToVel_ * copysign(thFlexExt, angFlexExt_);
-
-    // Alternative process: compute separately possible flexion angles along Z and Y
-    // then "blend" them using cos and sin of current pronosupination angle
-    // double angFlexAlt = atan2(diffMatForearm_(0, 2), diffMatForearm_(0, 0));
-    // double thFlexAlt = std::max(0., abs(angFlexAlt) - angThreshold_);
-    // velFlexExt_ = lambdaAngToVel_ * (copysign(thFlexExt, angFlexExt_) * cos(currAngPronoSup) + copysign(thFlexAlt, angFlexAlt) * sin(currAngPronoSup));
-}
-
-/**
- * @brief Compute joint velocities with proportional control, where the error is the difference between goal and current joint angles
- */
-void LawImu2Dof::computeJointVelocities(double currAngPronoSup, double currAngFlexExt)
-{
-    double diffPronoSup = angPronoSup_ - currAngPronoSup;
-    double thPronoSup = std::max(0., abs(diffPronoSup) - angThreshold_);
-    velPronoSup_ = lambdaAngToVel_ * copysign(thPronoSup, diffPronoSup);
-
-    double diffFlexExt = angFlexExt_ - currAngFlexExt;
-    double thFlexExt = std::max(0., abs(diffFlexExt) - angThreshold_);
-    velFlexExt_ = lambdaAngToVel_ * copysign(thFlexExt, diffFlexExt);
 }
 
 void LawImu2Dof::printDiffQuat()

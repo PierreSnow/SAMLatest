@@ -7,13 +7,13 @@
 #include <numeric>
 
 DrillCCC::DrillCCC(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("Drill CCC", 0.01)
+    : ThreadedLoop("Drill CCC", 0.02)
     , robot_(robot)
 {
     if (!check_ptr(robot_->joints.wormGearPan,
                     robot_->joints.wormGearTilt,
-                    robot_->sensors.yellow_imu))
-        throw std::runtime_error("Demo FdS is missing components");
+                    robot_->sensors.bnoImu))
+        throw std::runtime_error("DrillCCC is missing components");
 
     _menu->set_code("drill");
     _menu->set_description("Drill driven with 2-DoF CCC");
@@ -30,10 +30,10 @@ DrillCCC::~DrillCCC()
 
 bool DrillCCC::setup()
 {
-    if (!robot_->joints.wormGearPan->is_calibrated())
+    /*if (!robot_->joints.wormGearPan->is_calibrated())
         robot_->joints.wormGearPan->calibrate();
     if (!robot_->joints.wormGearTilt->is_calibrated())
-        robot_->joints.wormGearTilt->calibrate();
+        robot_->joints.wormGearTilt->calibrate();*/
 
     // Light LED strip according to mode
     robot_->user_feedback.leds->set(LedStrip::blue, 10);
@@ -62,8 +62,9 @@ void DrillCCC::loop(double dt, clock::time_point time)
 
     // Compute angular velocities to compensate measured IMU orientation offset
     double currPanPos = robot_->joints.wormGearPan->read_encoder_position() / c_encoderPanGain;
-    lawImu_.computeJointAngles(quatRecord_);
-    lawImu_.computeJointVelocities(currPanPos);
+    lawImu_.computeDiffMat(quatRecord_);
+    lawImu_.computeJointAngles(currPanPos, "zy");
+    lawImu_.computeJointVelocities();
     double panVel = lawImu_.getPronoSupVel(), tiltVel = lawImu_.getFlexExtVel();
 
     // Operate pan and tilt actuators accordingly

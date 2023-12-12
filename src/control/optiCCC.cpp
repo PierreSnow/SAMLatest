@@ -77,8 +77,9 @@ void OptiCCC::loop(double dt, clock::time_point time)
 
     // Compute angular velocities to compensate measured orientation offset
     double currPronoSupPos = robot_->joints.wrist_pronation->read_encoder_position() / c_encoderPronoSupGain;
-    lawImu_.computeJointAngles(quatRecord_);
-    lawImu_.computeJointVelocities(currPronoSupPos);
+    lawImu_.computeDiffMat(quatRecord_);
+    lawImu_.computeJointAngles(currPronoSupPos);
+    lawImu_.computeJointVelocities();
     double pronoSupVel = lawImu_.getPronoSupVel(), flexVel = lawImu_.getFlexExtVel();
 
     // Operate wrist pronation accordingly

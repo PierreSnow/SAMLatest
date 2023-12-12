@@ -19,10 +19,9 @@ public:
     void initialization();
     void initialPositions(Eigen::Quaterniond quatForearm, bool normalize);
 
-    void computeJointAngles(Eigen::Quaterniond quatForearm);
+    void computeDiffMat(Eigen::Quaterniond quatForearm);
+    void computeJointAngles(double currAngPronoSup = 0., std::string seq = "xz");
     void computeJointVelocities();
-    void computeJointVelocities(double currAngPronoSup);
-    void computeJointVelocities(double currAngPronoSup, double currAngFlexExt);
 
     void printDiffQuat();
     void printDiffQuat(Eigen::Quaterniond refQuat, Eigen::Quaterniond quat);

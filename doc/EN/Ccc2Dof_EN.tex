@@ -42,7 +42,7 @@
 
 \title{Achieving CCC with \texttt{lawimu2dof}}
 \author{Sébastien Mick}
-\date{April 2023}
+\date{December 2023}
 
 \begin{document}
 
@@ -107,12 +107,12 @@ By design, the inertial measurement unit (IMU) provides all of its orientation m
 
 \begin{align*}
 \prescript{0}{}{R_r} \times \prescript{r}{}{R_{FA}} &= \prescript{0}{}{R_{FA}} \\
-\prescript{r}{}{R_{FA}} &= \prescript{0}{}{R_r}^{-1} \times \prescript{0}{}{R_{FA}}
+\prescript{r}{}{R_{FA}} &= \prescript{0}{}{R_r}^{-1} \times \prescript{0}{}{R_{FA}} \\
 \end{align*}
 
 In other words, this matrix expresses the forearm's instantaneous variation of orientation from its reference orientation.
 
-Additionally, let \(T_{EE}\) be the matrix expressing, with respect to the reference posture, the rotation that the wrist joint should perform in order for the end effector's orientation to cancel the compensatory motion. It can be expressed as a function of the wrist's joint angles, through the following matrix product:
+Additionally, let \(T_{EE}\) be the matrix expressing, with respect to the reference posture, the rotation that the wrist joint should perform in order for the end effector's orientation to cancel the compensatory motion. This matrix can be expressed as a function of the two joint angles of the wrist's degrees of freedom, through the product of two elementary rotation matrices:
 
 \begin{align*}
 T_{EE}(\theta, \phi) &= \prescript{\theta}{}{E}_x \times \prescript{\phi}{}{E}_z \\
@@ -129,7 +129,7 @@ T_{EE}(\theta, \phi) &= \prescript{\theta}{}{E}_x \times \prescript{\phi}{}{E}_z
     c_{\phi} & -s_{\phi} & 0 \\
     c_{\theta} s_{\phi} & c_{\theta} c_{\phi} & -s_{\theta} \\
     s_{\theta} s_{\phi} & s_{\theta} c_{\phi} & c_{\theta} \\
-    \end{pmatrix}
+    \end{pmatrix} \\
 \end{align*}
 
 The goal is to determine the angles \(\theta\) and \(\phi\) for which the end effector's rotation would be equal (and not opposite!) to the current variation of the forearm's orientation, with respect to its reference posture:
@@ -142,19 +142,17 @@ Here, the left side is known through inertial measurements, whereas the right si
 
 \begin{align*}
 \theta &= atan \left( \frac{s_{\theta}}{c_{\theta}} \right) & \phi &= atan \left( \frac{s_{\phi}}{c_{\phi}} \right) \\
-&= atan \left( \frac{-T_{1, 2}}{T_{2, 2}} \right) & &= atan \left( \frac{-T_{0, 1}}{T_{0 , 0}} \right) \\
+&= atan \left( -\frac{T_{1, 2}}{T_{2, 2}} \right) & &= atan \left( -\frac{T_{0, 1}}{T_{0 , 0}} \right) \\
 \end{align*}
 
-With respect to CCC, these angles are interpreted as indicating the direction and magnitude of the movements to perform with the wrist in order to cancel the compensatory motion. For instance, if the forearm pans to the left (about Z) from its reference orientation, the wrist performs a flexion. The higher the deviation angle from the reference orientation is, the faster the flexion is performed. For the sake of simplicity, for each of the two DoFs, the rotation speed is determined by multiplying the deviation angle with a constant positive gain.
+With respect to CCC, these angles are interpreted as indicating the direction and magnitude of the movements to perform with the wrist to cancel the compensatory motion. For instance, if the forearm deviates to the left (about Z) from its reference orientation, the wrist performs a flexion. The higher the deviation angle is, the faster the flexion is performed. For the sake of simplicity, for each DoF, the rotation speed is determined by applying a positive multiplicative gain to the deviation angle.
 
 \section{Refined approach}
 
-However, the naive approach suffers from a major flaw: the calculation of \(\phi\) does not take into account the prosthesis's \textbf{current} prono-supination angle. As a result, the flexion-extension motion driven by the CCC is not necessarily aligned with the compensatory motion that it should cancel! For instance, if the wrist is already supinated, a compensatory motion in the form of a leftward rotation (about Z) will lead to a wrist flexion, which in this posture corresponds to an upward rotation (about Y) instead of leftward.
-
-Although the calculation of \(\phi\) needs to be reworked, this alignment flaw does not affect \(\theta\) because prono-supination is modeled as the first DoF of the rotation sequence. Therefore, the previous formula can be applied as is:
+However, the naive approach suffers from a major flaw: the calculation of \(\phi\) does not take into account the prosthesis's \textbf{current} prono-supination angle. As a result, the CCC's flexion-extension command may be unaligned with the compensatory motion that it should cancel! For instance, if the wrist is already supinated, a compensatory motion in the form of a leftward rotation (about Z) will lead to a wrist flexion, corresponding in this posture to an upward rotation (about Y). Although the calculation of \(\phi\) needs to be reworked, this alignment flaw does not affect \(\theta\) because prono-supination is modeled as the first DoF of the rotation sequence. Therefore, the previous formula stays the same:
 
 \begin{equation*}
-\theta = atan \left( \frac{-T_{1, 2}}{T_{2, 2}} \right)
+\theta = atan \left( -\frac{T_{1, 2}}{T_{2, 2}} \right)
 \end{equation*}
 
 In order to correct the formula for \(\phi\), an additional measurement is used: that of the wrist rotator's encoder, providing the prono-supination angle's current value, noted as \(\alpha\). Knowing this angle, it is possible to write the matrix that transforms the forearm frame in the intermediate frame linked to the wrist flexor: it is the elementary rotation matrix  \(\prescript{\alpha}{}{E}_x\). Then, it is possible to express the same transformation as \(T\) in the frame liken do the flexor, through the following change of basis:
@@ -182,6 +180,57 @@ Then, the formula to compute \(\phi\) is applied to the coefficients from \(T'\)
 
 In the same way as with the naive approach, the two DoFs' rotation speeds are then determined by multiplying with a constant gain the computed angles, which provide the direction and magnitude of the wrist motion to perform. The alignment of the wrist motion with the compensatory motion to cancel is ensured by the change of basis. For instance, if the wrist is supinated, an upward rotation of the forearm results in an upward wrist flexion. Similarly, if the wrist is pronated, a leftward rotation of the forearm does not result in a downward wrist flexion.
 
+\section{Drill Prototype}
+
+Implementing the CCC in the case of this prototype requires some adaptation of the previous formulas to a new rotation sequence. When the drill is held with the handle upright and the case along the forearm's axis, the RPi board is placed in the same orientation as that of the prototype equipped with a 2-DoF wrist. According to the orientation conventions, the corresponding rotation sequence is modeled as a pan motion about Z, followed by a tilt motion about Y:
+
+\begin{align*}
+    T(\theta, \phi) &= \prescript{\theta}{}{E}_z \times \prescript{\phi}{}{E}_y \\
+    &= \begin{pmatrix}
+        c_{\theta} & -s_{\theta} & 0 \\
+        s_{\theta} & c_{\theta} & 0 \\
+        0 & 0 & 1 \\
+        \end{pmatrix} \times \begin{pmatrix}
+        c_{\phi} & 0 & s_{\phi} \\
+        0 & 1 & 0 \\
+        -s_{\phi} & 0 & c_{\phi} \\
+        \end{pmatrix} \\
+    &= \begin{pmatrix}
+        c_{\theta} c_{\phi} & -s_{\theta} & c_{\theta} s_{\phi} \\
+        s_{\theta} c_{\phi} & c_{\theta} & s_{\theta} s_{\phi} \\
+        -s_{\phi} & 0 & c_{\phi} \\
+        \end{pmatrix} \\
+\end{align*}
+
+Then, the same method as previously is applied:
+
+\begin{itemize}
+    \item Determine \(\theta\) from two coefficients of \(T\)
+    \item Apply a change of basis according to the current rotation angle about Z, in order to obtain \(T'\)
+    \item Determine \(\phi\) from two coefficients of \(T'\), which are expressed as functions of three coefficients of \(T\)
+\end{itemize}
+
+\begin{align*}
+    T' &= \prescript{\alpha}{}{E}^{-1}_z \times T \times \prescript{\alpha}{}{E}_z \\
+    &= \prescript{-\alpha}{}{E}_z \times T \times \prescript{\alpha}{}{E}_z \\
+    &= \begin{pmatrix}
+        c_{\alpha} & s_{\alpha} & 0 \\
+        -s_{\alpha} & c_{\alpha} & 0 \\
+        0 & 0 & 1 \\
+        \end{pmatrix} \times T \times \begin{pmatrix}
+        c_{\alpha} & -s_{\alpha} & 0 \\
+        s_{\alpha} & c_{\alpha} & 0 \\
+        0 & 0 & 1 \\
+        \end{pmatrix} \\
+\end{align*}
+
+Once again, it is not required to carry out most of the calculations in this matrix product, as just two coefficients are needed to determine \(\phi\). The formulas to compute the joint angles become:
+
+\begin{align*}
+    \theta &= atan \left( -\frac{T_{0, 1}}{T_{1, 1}} \right) & &= atan \left( -\frac{T'_{2, 0}}{T'_{2 , 2}} \right) \\
+    & & &= atan \left( -\frac{c_{\alpha}T_{2, 0} + s_{\alpha}T_{2, 1}}{T_{2 , 2}} \right) \\
+\end{align*}
+
 \section{Addendum: generalizing to 3 degrees of freedom}
 
 Now let's consider that the wrist includes a third degree of freedom, performing a rotation by an angle \(\psi\) about the Y axis in the reference posture (radial-ulnar deviation). In the same as when computing \(\phi\), it is necessary to take into account the \textbf{current} values of the joint angles corresponding to the two previous rotations, in order for the wrist motion to be aligned with the compensatory motion to cancel. As a result, the transformation matrix \(T_{EE}\) becomes:
@@ -207,14 +256,14 @@ T_{EE}(\theta, \phi, \psi) &=\prescript{\theta}{}{E}_x \times \prescript{\phi}{}
     -c_{\theta} s_{\phi} s_{\psi} - s_{\theta} c_{\psi} \\
     s_{\theta} s_{\phi} c_{\psi} - c_{\theta} s_{\psi} & s_{\theta} c_{\phi} &
     -s_{\theta} s_{\phi} s_{\psi} + c_{\theta} c_{\psi} \\
-    \end{pmatrix}
+    \end{pmatrix} \\
 \end{align*}
 
 The formulas to extract the joint angles become:
 
 \begin{align*}
 \theta &= atan \left( \frac{T_{2, 1}}{T_{1, 1}} \right)
-& \phi &= atan \left( \frac{-T_{0, 1}}{\sqrt{{T_{1, 1}}^2 + \Delta {R_{2, 1}}^2}} \right)
+& \phi &= atan \left( -\frac{T_{0, 1}}{\sqrt{{T_{1, 1}}^2 + \Delta {R_{2, 1}}^2}} \right)
 & \psi &= atan \left( \frac{T_{0, 2}}{T_{0, 0}} \right) \\
 \end{align*}
 

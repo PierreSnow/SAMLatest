@@ -42,7 +42,7 @@
 
 \title{Fonctionnement du CCC avec \texttt{lawimu2dof}}
 \author{Sébastien Mick}
-\date{Avril 2023}
+\date{Décembre 2023}
 
 \begin{document}
 
@@ -107,7 +107,7 @@ Par construction, le capteur inertiel exprime toutes ses mesures d'orientation d
 
 \begin{align*}
 \prescript{0}{}{R_r} \times \prescript{r}{}{R_{FA}} &= \prescript{0}{}{R_{FA}} \\
-\prescript{r}{}{R_{FA}} &= \prescript{0}{}{R_r}^{-1} \times \prescript{0}{}{R_{FA}}
+\prescript{r}{}{R_{FA}} &= \prescript{0}{}{R_r}^{-1} \times \prescript{0}{}{R_{FA}} \\
 \end{align*}
 
 En d'autres termes, cette matrice exprime la variation instantanée d'orientation de l'avant-bras par rapport à son orientation de référence.
@@ -129,7 +129,7 @@ T_{EE}(\theta, \phi) &= \prescript{\theta}{}{E}_x \times \prescript{\phi}{}{E}_z
     c_{\phi} & -s_{\phi} & 0 \\
     c_{\theta} s_{\phi} & c_{\theta} c_{\phi} & -s_{\theta} \\
     s_{\theta} s_{\phi} & s_{\theta} c_{\phi} & c_{\theta} \\
-    \end{pmatrix}
+    \end{pmatrix} \\
 \end{align*}
 
 Or, on cherche à déterminer les angles \(\theta\) et \(\phi\) pour lesquels la rotation de l'organe terminal serait égale (et non opposée~!) à l'actuelle variation d'orientation de l'avant-bras par rapport à sa posture de référence~:
@@ -142,7 +142,7 @@ Ici, le membre de gauche est connu par la mesure, tandis que le membre de droite
 
 \begin{align*}
 \theta &= atan \left( \frac{s_{\theta}}{c_{\theta}} \right) & \phi &= atan \left( \frac{s_{\phi}}{c_{\phi}} \right) \\
-&= atan \left( \frac{-T_{1, 2}}{T_{2, 2}} \right) & &= atan \left( \frac{-T_{0, 1}}{T_{0 , 0}} \right) \\
+&= atan \left( -\frac{T_{1, 2}}{T_{2, 2}} \right) & &= atan \left( -\frac{T_{0, 1}}{T_{0 , 0}} \right) \\
 \end{align*}
 
 Dans le cadre du CCC, ces angles sont interprétés comme indiquant la direction et la magnitude des mouvements à réaliser avec le poignet pour annuler les mouvements compensatoires. Par exemple, si l'avant-bras tourne à gauche (autour de Z) par rapport à son orientation de référence, le poignet réalise une flexion. Plus l'angle par rapport à l'orientation de référence est grand, plus la flexion est réalisée à grande vitesse. Par simplicité, pour chacun des deux degrés de liberté, la vitesse de rotation à appliquer est déterminée en multipliant l'angle calculé avec un facteur positif constant.
@@ -154,7 +154,7 @@ L'approche naïve souffre toutefois d'un défaut~: le calcul de \(\phi\) ne tien
 Bien qu'il faille revoir le calcul de \(\phi\), ce défaut d'alignement ne concerne pas \(\theta\) car dans la modélisation choisie, la prono-supination est le premier degré de liberté de la séquence. On peut donc conserver la formule précédemment établie~:
 
 \begin{equation*}
-\theta = atan \left( \frac{-T_{1, 2}}{T_{2, 2}} \right)
+\theta = atan \left( -\frac{T_{1, 2}}{T_{2, 2}} \right)
 \end{equation*}
 
 Pour corriger le calcul de \(\phi\), on utilise une mesure supplémentaire~: celle de l'encodeur du rotateur de poignet, qui donne la valeur actuelle de l'angle de prono-supination, noté \(\alpha\). Connaissant cet angle, on connaît aussi la matrice qui transforme le repère lié à l'avant-bras en le repère intermédiaire lié au fléchisseur de poignet~: c'est la matrice de rotation élémentaire \(\prescript{\alpha}{}{E}_x\). On peut ainsi exprimer la même transformation que \(T\) dans le repère lié au fléchisseur en réalisant le changement de base suivant~:
@@ -182,6 +182,57 @@ Ensuite, on applique la formule de calcul de \(\phi\) avec la fonction arc tange
 
 De même que pour l'approche naïve, les vitesses de rotation des deux degrés de liberté sont ensuite obtenues en multipliant par un facteur constant les angles ainsi calculés, qui donnent la direction et la magnitude des mouvements que le poignet doit réaliser. L'alignement du mouvement du poignet avec le mouvement compensatoire à annuler est assuré par le changement de base. Par exemple, si le poignet est en supination, une rotation de l'avant-bras vers le haut donne lieu à une flexion du poignet vers le haut. De la même façon, si le poignet est en pronation, une rotation de l'avant-bras vers la gauche ne déclenche pas une flexion de poignet vers le bas.
 
+\section{Prototype de perceuse}
+
+La mise en œuvre du CCC sur ce prototype requiert d'adapter les calculs à une nouvelle séquence de rotations. Lorsqu'il est tenu avec le manche vertical et le boîtier dans l'axe de l'avant-bras, la carte est orientée comme celle du prototype au poignet à deux degrés de liberté. La séquence de rotations est alors~: \textit{pan} autour de Z, puis \textit{tilt} autour de Y.
+
+\begin{align*}
+    T(\theta, \phi) &= \prescript{\theta}{}{E}_z \times \prescript{\phi}{}{E}_y \\
+    &= \begin{pmatrix}
+        c_{\theta} & -s_{\theta} & 0 \\
+        s_{\theta} & c_{\theta} & 0 \\
+        0 & 0 & 1 \\
+        \end{pmatrix} \times \begin{pmatrix}
+        c_{\phi} & 0 & s_{\phi} \\
+        0 & 1 & 0 \\
+        -s_{\phi} & 0 & c_{\phi} \\
+        \end{pmatrix} \\
+    &= \begin{pmatrix}
+        c_{\theta} c_{\phi} & -s_{\theta} & c_{\theta} s_{\phi} \\
+        s_{\theta} c_{\phi} & c_{\theta} & s_{\theta} s_{\phi} \\
+        -s_{\phi} & 0 & c_{\phi} \\
+        \end{pmatrix} \\
+    \end{align*}
+
+Puis on procède suivant la même méthode que plus haut~:
+
+\begin{itemize}
+    \item On détermine \(\theta\) à partir de deux coefficients de \(T\)
+    \item On applique un changement de base en fonction de l'angle actuel de rotation autour de Z pour obtenir \(T'\)
+    \item On détermine \(\phi\) à partir de deux coefficients de \(T'\), qui s'expriment en fonction de trois coefficients de \(T\)
+\end{itemize}
+
+\begin{align*}
+    T' &= \prescript{\alpha}{}{E}^{-1}_z \times T \times \prescript{\alpha}{}{E}_z \\
+    &= \prescript{-\alpha}{}{E}_z \times T \times \prescript{\alpha}{}{E}_z \\
+    &= \begin{pmatrix}
+        c_{\alpha} & s_{\alpha} & 0 \\
+        -s_{\alpha} & c_{\alpha} & 0 \\
+        0 & 0 & 1 \\
+        \end{pmatrix} \times T \times \begin{pmatrix}
+        c_{\alpha} & -s_{\alpha} & 0 \\
+        s_{\alpha} & c_{\alpha} & 0 \\
+        0 & 0 & 1 \\
+        \end{pmatrix} \\
+    \end{align*}
+
+De nouveau, on s'épargne la majeure partie de ce calcul matriciel en ne s'occupant que des deux coefficients qui permettent de déterminer \(\phi\). Les formules pour calculer les angles articulaires deviennent~:
+
+\begin{align*}
+    \theta &= atan \left( -\frac{T_{0, 1}}{T_{1, 1}} \right) & &= atan \left( -\frac{T'_{2, 0}}{T'_{2 , 2}} \right) \\
+    & & &= atan \left( -\frac{c_{\alpha}T_{2, 0} + s_{\alpha}T_{2, 1}}{T_{2 , 2}} \right) \\
+\end{align*}
+
 \section{Supplément~: généralisation à 3 degrés de liberté}
 
 Considérons maintenant que le poignet comporte une troisième articulation, qui effectue une rotation d'angle \(\psi\) autour de l'axe Y dans la posture de référence (déviation radiale-ulnaire). De même que pour le calcul de \(\phi\), il est nécessaire de tenir compte des valeurs \textbf{actuelles} des angles des deux rotations en amont pour que le déplacement du poignet soit aligné avec le mouvement compensatoire à annuler. La matrice de transformation \(T_{EE}\) devient alors~:
@@ -207,14 +258,14 @@ T_{EE}(\theta, \phi, \psi) &=\prescript{\theta}{}{E}_x \times \prescript{\phi}{}
     -c_{\theta} s_{\phi} s_{\psi} - s_{\theta} c_{\psi} \\
     s_{\theta} s_{\phi} c_{\psi} - c_{\theta} s_{\psi} & s_{\theta} c_{\phi} &
     -s_{\theta} s_{\phi} s_{\psi} + c_{\theta} c_{\psi} \\
-    \end{pmatrix}
+    \end{pmatrix} \\
 \end{align*}
 
 Les formules pour l'extraction des angles articulaires deviennent alors~:
 
 \begin{align*}
 \theta &= atan \left( \frac{T_{2, 1}}{T_{1, 1}} \right)
-& \phi &= atan \left( \frac{-T_{0, 1}}{\sqrt{{T_{1, 1}}^2 + \Delta {R_{2, 1}}^2}} \right)
+& \phi &= atan \left( -\frac{T_{0, 1}}{\sqrt{{T_{1, 1}}^2 + \Delta {R_{2, 1}}^2}} \right)
 & \psi &= atan \left( \frac{T_{0, 2}}{T_{0, 0}} \right) \\
 \end{align*}
 
