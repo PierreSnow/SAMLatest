@@ -37,8 +37,8 @@ CccRefBtn::CccRefBtn(std::shared_ptr<SAM::Components> robot)
 
     lawImu_.setParams(2., 5. * M_PI / 180.);
 
-    wristActions_ = { [this]() { robot_->joints.wrist_pronation->backward(80); },  // Turn right (supination)
-                      [this]() { robot_->joints.wrist_pronation->forward(80); },   // Turn left (pronation)
+    wristActions_ = { [this]() { robot_->joints.wrist_pronation->backward(60); },  // Turn right (supination)
+                      [this]() { robot_->joints.wrist_pronation->forward(100); },   // Turn left (pronation)
                       [this]() { robot_->joints.wrist_pronation->forward(0); } };  // Stop
     handActions_ = { [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, handSpeed_); },  // Open
                      [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, handSpeed_); },  // Close
@@ -104,6 +104,7 @@ void CccRefBtn::loop(double dt, clock::time_point time)
 
     if (b_isImuMode_) {
         actionLoopImu();
+        changeColor();
         LogData();
         exec_time= std::chrono::duration_cast<std::chrono::microseconds>(time-startTime_).count();
     } else {
@@ -136,6 +137,35 @@ void CccRefBtn::driveJoint(int rightValue, int leftValue, std::array<std::functi
 
     // Update short-term memory
     prevRightValue = rightValue, prevLeftValue = leftValue;
+}
+
+void CccRefBtn::changeColor()
+{
+    switch(ColorDes_)
+    {
+        case 'y':
+            AngleDes_= 0;
+            tReached_+=0.01;
+            if(tReached_>=5) {std::cout << "RED" << std::endl, tReached_=0, ColorDes_='r', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} 
+            break;
+        case 'r': 
+            AngleDes_= 90;
+            tReached_+=0.01;
+            if(tReached_>=5) {std::cout << "GREEN" << std::endl,tReached_=0, ColorDes_='g', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} 
+            break;
+        case 'g': 
+            AngleDes_= 135;
+            tReached_+=0.01;
+            if(tReached_>=5) {std::cout << "BLUE" << std::endl,tReached_=0, ColorDes_='b', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} 
+            break;
+        case 'b': 
+            AngleDes_= 45;
+            tReached_+=0.01;
+            if(tReached_>=5) {std::cout << "YELLOW" << std::endl,tReached_=0, ColorDes_='y', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} 
+            break;   
+    }
+    
+
 }
 
 void CccRefBtn::actionLoopPb()
@@ -201,6 +231,7 @@ void CccRefBtn::actionLoopImu()
     } else {                // Pronation
         robot_->joints.wrist_pronation->forward(absVel);
     }
+    absVel_=absVel;
     updateRefLp();
     // In parallel, operate hand with buttons
 
@@ -220,7 +251,7 @@ void CccRefBtn::actionLoopImu()
         driveJoint(rightPbValue, leftPbValue, handActions_);    
     }
     if (cnt_ % 50 == 0) {
-        printf("%.1f°\t%.1f°\t%u\n\n", lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng(), absVel);
+        //printf("%.1f°\t%.1f°\t%u\n\n", lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng(), absVel);
     }
 }
 
@@ -270,9 +301,6 @@ void CccRefBtn::updateRefLp()
         prevOutput_ = filteredOutput;
 
         // Now use filteredOutput as your new reference position
-        
-        // TODO: set the correct output!!!!
-        
         lawImu_.initialPositions(filteredOutput,true);
 }
 void CccRefBtn::StartLog()
@@ -284,8 +312,11 @@ void CccRefBtn::StartLog()
 void CccRefBtn::WriteLogHeader()
 {
     _output_file << "Time [ms]\t";
-    _output_file << "ReferenceOrientation [deg]\t" << "DiffOrientation [deg]\t";
+    _output_file << "ReferenceOrientation PronoSup[deg]\t" << "DiffOrientation PronoSup [deg]\t";
+    _output_file << "ReferenceOrientation FlexExt[deg]\t" << "DiffOrientation FlexExt[deg]\t";
+    _output_file << "Velocity FlexExt[deg/s]\t" << "Velocity PronoSup[deg/s]\t";
     _output_file << "CutOffFrequency [Hz]\t";
+    _output_file << "AngleDesWall[deg]\t" << "JointVelocity [deg]\t";
     //_output_file << "SetWristPosition [rad]\t" << "MeasWristPosition [rad]\t";
     _output_file << "\n";
 }
@@ -294,7 +325,13 @@ void CccRefBtn::LogData()
     _output_file << std::setprecision(5) << exec_time << "\t"; //1
     _output_file << std::setprecision(5) << lawImu_.getPronoSupAngRef() <<"\t"; //2
     _output_file << std::setprecision(5) << lawImu_.getPronoSupAng() <<"\t"; //3
-    _output_file << std::setprecision(5) << cutoffFrequency <<"\t"; //4
+    _output_file << std::setprecision(5) << lawImu_.getFlexExtAng()<<"\t"; //4
+    _output_file << std::setprecision(5) << lawImu_.getFlexExtAngRef()<<"\t"; //5
+    _output_file << std::setprecision(5) << lawImu_.getFlexExtVel()<<"\t"; //6
+    _output_file << std::setprecision(5) << lawImu_.getPronoSupVel()<<"\t"; //7
+    _output_file << std::setprecision(5) << cutoffFrequency <<"\t"; //8
+    _output_file << std::setprecision(5) << AngleDes_ <<"\t"; //9
+    _output_file << std::setprecision(5) << (absVel_/1.27) <<"\t"; //10
     _output_file << "\n";
     //copying logging Data to computer: scp root@10.0.0.1:/opt/CccLowpassRef.txt ~/doc2.txt (works only in real terminal)
 }
@@ -314,7 +351,7 @@ void CccRefBtn::resetBeforeToggle()
 void CccRefBtn::SetCutOffFreqRef()
 {
     std::cout << "Choose cut-off frequency [Hz]:" << std::endl;
-    std::cout << "choose value between 0.0001 and 0.1" << std::endl;
-    std::cout << "Recommended: 0.03 Hz with CCC gain of 2";
+    std::cout << "choose value between >0 and 0.1" << std::endl;
+    std::cout << "Recommended: 0.03 Hz with CCC gain of 2" << std::endl;
     std::cin >> cutoffFrequency;
 }

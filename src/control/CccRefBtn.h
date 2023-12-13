@@ -32,7 +32,7 @@ private:
     void actionLoopImu();
     void actionLoopPb();
     void driveJoint(int rightValue, int leftValue, std::array<std::function<void(void)>, 3> jointActions);
-
+    void changeColor();
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
@@ -55,6 +55,10 @@ private:
     double cutoffFrequency; 
     double minCutoffFreq = 0;
     double maxCutoffFreq = 0.3;
+    double tReached_ = 0;
+    double AngleDes_ = 0; 
+    char ColorDes_ = 'y';
+    uint8_t absVel_;
 
     // Which joint to put in motion
     int activeJoint_;  // 0: wrist, 1: hand
