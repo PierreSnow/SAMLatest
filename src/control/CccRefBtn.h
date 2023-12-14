@@ -8,6 +8,10 @@
 #include "utils/threaded_loop.h"
 #include <array>
 #include <fstream>
+#include <cmath>
+#include <iostream>
+#include <vector>
+#include <string>
 
 
 class CccRefBtn : public ThreadedLoop {
@@ -69,6 +73,13 @@ private:
     // Intensity for hand closing speed
     uint16_t handSpeed_ = 4;
     //adding flag for input
+
+    // SFML Window and Shape
+    // sf::RenderWindow window_;
+    // sf::RectangleShape rectangle_;
+    // sf::CircleShape dot_;
+
+    void displayOrientation();
 };
 
 #endif // DEMOFDS_H

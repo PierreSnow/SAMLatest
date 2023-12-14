@@ -16,12 +16,12 @@ CccRefBtn::CccRefBtn(std::shared_ptr<SAM::Components> robot)
         robot_->sensors.yellow_imu->send_command_algorithm_init_then_tare();
     }
 
-    _menu->set_code("CccRefBtn");
+    _menu->set_code("crb");
     _menu->set_description("CccRefBtn (change reference through button)");
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
     _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "1"; handSpeed_ = std::stoi(arg); });
-    _menu->add_item("CutoffFreq", "Set cutofffreq hand", [this](std::string arg) {
+    _menu->add_item("f", "Set cutofffreq hand", [this](std::string arg) {
     try {
         double temp = std::stod(arg); // Convert string to double
         if (temp >= minCutoffFreq && temp <= maxCutoffFreq) { // Check if within valid range
@@ -37,8 +37,8 @@ CccRefBtn::CccRefBtn(std::shared_ptr<SAM::Components> robot)
 
     lawImu_.setParams(2., 5. * M_PI / 180.);
 
-    wristActions_ = { [this]() { robot_->joints.wrist_pronation->backward(60); },  // Turn right (supination)
-                      [this]() { robot_->joints.wrist_pronation->forward(100); },   // Turn left (pronation)
+    wristActions_ = { [this]() { robot_->joints.wrist_pronation->backward(80); },  // Turn right (supination)
+                      [this]() { robot_->joints.wrist_pronation->forward(80); },   // Turn left (pronation)
                       [this]() { robot_->joints.wrist_pronation->forward(0); } };  // Stop
     handActions_ = { [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, handSpeed_); },  // Open
                      [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, handSpeed_); },  // Close
@@ -67,6 +67,7 @@ bool CccRefBtn::setup()
     StartLog();
     WriteLogHeader();
     tareImu();
+    // initGraphics();
     if(cutoffFrequency==0)cutoffFrequency = 0.03; //default value
     cnt_ = 0;
     std::cout<< "Setup done" << std::endl;
@@ -105,6 +106,8 @@ void CccRefBtn::loop(double dt, clock::time_point time)
     if (b_isImuMode_) {
         actionLoopImu();
         changeColor();
+        displayOrientation();
+        // updateGraphics();
         LogData();
         exec_time= std::chrono::duration_cast<std::chrono::microseconds>(time-startTime_).count();
     } else {
@@ -146,28 +149,71 @@ void CccRefBtn::changeColor()
         case 'y':
             AngleDes_= 0;
             tReached_+=0.01;
-            if(tReached_>=5) {std::cout << "RED" << std::endl, tReached_=0, ColorDes_='r', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} 
+            if(tReached_>=5) {tReached_=0, ColorDes_='r', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} //std::cout << "RED" << std::endl, 
             break;
         case 'r': 
             AngleDes_= 90;
             tReached_+=0.01;
-            if(tReached_>=5) {std::cout << "GREEN" << std::endl,tReached_=0, ColorDes_='g', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} 
+            if(tReached_>=5) {tReached_=0, ColorDes_='g', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} //std::cout << "GREEN" << std::endl,
             break;
         case 'g': 
-            AngleDes_= 135;
-            tReached_+=0.01;
-            if(tReached_>=5) {std::cout << "BLUE" << std::endl,tReached_=0, ColorDes_='b', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} 
-            break;
-        case 'b': 
             AngleDes_= 45;
             tReached_+=0.01;
-            if(tReached_>=5) {std::cout << "YELLOW" << std::endl,tReached_=0, ColorDes_='y', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} 
+            if(tReached_>=5) {tReached_=0, ColorDes_='b', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} //std::cout << "BLUE" << std::endl,
+            break;
+        case 'b': 
+            AngleDes_= 135;
+            tReached_+=0.01;
+            if(tReached_>=5) {tReached_=0, ColorDes_='y', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} //std::cout << "YELLOW" << std::endl,
             break;   
     }
-    
-
 }
+void CccRefBtn::displayOrientation() {
+    const int gridSize = 11; // Grid size
+    const double aspectRatioCorrection = 2.0; // Adjust for the aspect ratio
+    char grid[gridSize][gridSize + 1]; // +1 for null character
 
+    // Initialize grid with spaces and null characters
+    for (int i = 0; i < gridSize; ++i) {
+        for (int j = 0; j < gridSize; ++j) {
+            grid[i][j] = ' ';
+        }
+        grid[i][gridSize] = '\0'; // Null-terminate each row for proper printing
+    }
+
+    // Calculate start and end points based on AngleDes_
+    int mid = gridSize / 2;
+    int startX = mid, startY = mid;
+    int endX = mid + static_cast<int>((mid - 1) * cos(AngleDes_ * M_PI / 180.0) * aspectRatioCorrection);
+    int endY = mid + static_cast<int>((mid - 1) * sin(AngleDes_ * M_PI / 180.0));
+
+    // Ensure the end points are within the grid
+    endX = std::max(0, std::min(endX, gridSize - 1));
+    endY = std::max(0, std::min(endY, gridSize - 1));
+
+    // Set the starting point
+    grid[startY][startX] = 'O'; // 'O' for starting point
+
+    // Bresenham's Line Algorithm to draw the line
+    int dx = abs(endX - startX), sx = startX < endX ? 1 : -1;
+    int dy = -abs(endY - startY), sy = startY < endY ? 1 : -1;
+    int err = dx + dy, e2;
+
+    while (true) {
+        if (startX == endX && startY == endY) break;
+        e2 = 2 * err;
+        if (e2 >= dy) { err += dy; startX += sx; }
+        if (e2 <= dx) { err += dx; startY += sy; }
+        if (startX != mid || startY != mid) { // Avoid overwriting the starting point
+            grid[startY][startX] = 'X'; // 'X' for the line
+        }
+    }
+
+    // Display the grid
+    for (int i = 0; i < gridSize; ++i) {
+        std::cout << grid[i] << std::endl;
+    }
+}
 void CccRefBtn::actionLoopPb()
 {
     // Short-term memory
@@ -286,7 +332,7 @@ void CccRefBtn::updateRefLp()
 {
         // Define your cutoff frequency and sampling period
         //const double cutoffFrequency = 0.03; // Example value in Hz
-        const double samplingPeriod = 0.01; // Example value in seconds (100 ms)
+        const double samplingPeriod = 0.01; // value in seconds (10 ms)
         // Calculate alpha
         const double tau = 1 / (2 * M_PI * cutoffFrequency);
         const double alpha = samplingPeriod / (tau + samplingPeriod);
