@@ -41,6 +41,9 @@ private:
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
 
+    void getQuatFromOpti();
+    void tareOpti();
+
     std::shared_ptr<SAM::Components> robot_;
 
     clock::time_point startTime_;
@@ -51,9 +54,13 @@ private:
     // IMU control
     bool b_useExternalImu;
     Eigen::Quaterniond quatRecord_;
+    Eigen::Quaterniond quatRecordOptiTool_;
+    Eigen::Quaterniond quatRecordOptiHand_;
     bool b_isImuMode_;  // Whether IMU mode is running (false means push-button mode)
     int cnt_;           // Initialization counter for reference frame calibration
     LawImu2Dof lawImu_;
+    LawImu2Dof lawOptiHand_;
+    LawImu2Dof lawOptiTool_;
     Eigen::Quaterniond prevOutput_;
     double exec_time;
     double cutoffFrequency; 

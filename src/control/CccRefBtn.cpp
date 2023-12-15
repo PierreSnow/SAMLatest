@@ -8,7 +8,7 @@ CccRefBtn::CccRefBtn(std::shared_ptr<SAM::Components> robot)
     , robot_(robot)
 {
     b_useExternalImu = check_ptr(robot_->sensors.yellow_imu);
-    bool checkImu = check_ptr(robot_->sensors.bnoImu) || b_useExternalImu;
+    bool checkImu = check_ptr(robot_->sensors.bnoImu,robot_->sensors.optitrack) || b_useExternalImu;
 
     if (!(check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl) && checkImu)) {
         throw std::runtime_error("CccRefBtn is missing components");
@@ -67,6 +67,7 @@ bool CccRefBtn::setup()
     StartLog();
     WriteLogHeader();
     tareImu();
+    tareOpti();
     // initGraphics();
     if(cutoffFrequency==0)cutoffFrequency = 0.03; //default value
     cnt_ = 0;
@@ -254,9 +255,15 @@ void CccRefBtn::actionLoopImu()
 {
     // Read current forearm orientation from IMU
     getQuatFromImu();
+    getQuatFromOpti();
+
     // Compute angular velocities to compensate measured IMU orientation offset
     lawImu_.computeJointAngles(quatRecord_);
     lawImu_.computeJointVelocities();
+    lawOptiHand_.computeJointAngles(quatRecordOptiHand_);
+    lawOptiHand_.computeJointVelocities();
+    lawOptiTool_.computeJointAngles(quatRecordOptiTool_);
+    lawOptiTool_.computeJointVelocities();
     double pronoSupVel = lawImu_.getPronoSupVel();
 
     int leftPbValue = robot_->btn1, rightPbValue = robot_->btn2;
@@ -337,9 +344,6 @@ void CccRefBtn::updateRefLp()
         const double tau = 1 / (2 * M_PI * cutoffFrequency);
         const double alpha = samplingPeriod / (tau + samplingPeriod);
 
-        // Get the current input from the IMU
-        getQuatFromImu(); // This updates quatRecord_
-
         // Apply slerp for quaternion filtering
         Eigen::Quaterniond filteredOutput = prevOutput_.slerp(alpha, quatRecord_);
 
@@ -378,6 +382,20 @@ void CccRefBtn::LogData()
     _output_file << std::setprecision(5) << cutoffFrequency <<"\t"; //8
     _output_file << std::setprecision(5) << AngleDes_ <<"\t"; //9
     _output_file << std::setprecision(5) << (absVel_/1.27) <<"\t"; //10
+
+    _output_file << std::setprecision(5) << lawOptiHand_.getPronoSupAngRef() <<"\t"; //11
+    _output_file << std::setprecision(5) << lawOptiHand_.getPronoSupAng() <<"\t"; //12
+    _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtAng()<<"\t"; //13
+    _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtAngRef()<<"\t"; //14
+    _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtVel()<<"\t"; //15
+    _output_file << std::setprecision(5) << lawOptiHand_.getPronoSupVel()<<"\t"; //16
+
+    _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupAngRef() <<"\t"; //17
+    _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupAng() <<"\t"; //18
+    _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtAng()<<"\t"; //19
+    _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtAngRef()<<"\t"; //20
+    _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtVel()<<"\t"; //21
+    _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupVel()<<"\t"; //22
     _output_file << "\n";
     //copying logging Data to computer: scp root@10.0.0.1:/opt/CccLowpassRef.txt ~/doc2.txt (works only in real terminal)
 }
@@ -400,4 +418,28 @@ void CccRefBtn::SetCutOffFreqRef()
     std::cout << "choose value between >0 and 0.1" << std::endl;
     std::cout << "Recommended: 0.03 Hz with CCC gain of 2" << std::endl;
     std::cin >> cutoffFrequency;
+}
+//ALL OPTI functions
+void CccRefBtn::getQuatFromOpti()
+{
+    robot_->sensors.optitrack->update();
+    optitrack_data_t data = robot_->sensors.optitrack->get_last_data();
+    quatRecordOptiHand_ = Eigen::Quaterniond(data.rigidBodies[0].qw,
+                                     data.rigidBodies[0].qx,
+                                     data.rigidBodies[0].qy,
+                                     data.rigidBodies[0].qz).normalized();
+    quatRecordOptiTool_ = Eigen::Quaterniond(data.rigidBodies[1].qw,
+                                     data.rigidBodies[1].qx,
+                                     data.rigidBodies[1].qy,
+                                     data.rigidBodies[1].qz).normalized();
+}
+void CccRefBtn::tareOpti()
+{
+    lawImu_.initialization();
+    for (int iBuf = 1; iBuf <= LawImu2Dof::c_bufferSize; iBuf++) {
+        getQuatFromOpti();
+        lawOptiHand_.initialPositions(quatRecordOptiHand_, iBuf == LawImu2Dof::c_bufferSize);
+        lawOptiTool_.initialPositions(quatRecordOptiTool_, iBuf == LawImu2Dof::c_bufferSize);
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
 }
