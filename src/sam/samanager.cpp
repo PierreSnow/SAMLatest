@@ -215,6 +215,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_train);
     _main_menu->add_submenu_from_user(_adc);
     _main_menu->add_submenu_from_user(_testBno);
+    _main_menu->add_submenu_from_user(_drillCcc);
 
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");

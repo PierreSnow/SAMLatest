@@ -137,7 +137,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
     // ACTUATORS
     // Notation: the channel labeled EMGn corresponds to emgValues_[n-1]
     // Hand control: EMG1 (biceps) and EMG2 (triceps)
-    int16_t wristButtonsValue = robot_->sensors.adc0->readADC_SingleEnded(0);
+    int16_t wristButtonsValue = 0;  // robot_->sensors.adc0->readADC_SingleEnded(0); $SM deactivate push buttons
     processHandMotion(emgValues_[0], emgValues_[1], wristButtonsValue);
 
     // Elbow control: EMG3 and EMG5
@@ -351,7 +351,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         break;
                     case 19:  // Held contraction
                         // Hand closes more slowly for accuracy-oriented grip patterns
-                        if (globalCurrentGrip > 1 || gripProfile == c_gripProfileSweep) {
+                        if (globalCurrentGrip > 1 || profileCurrentGrip > -1) {
                             // Medium or low closing speed depending on EMG intensity
                             uint16_t intensity = 1 + 4 * (emgBiceps > c_emgTh[0] * 2);
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity);
@@ -390,7 +390,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         break;
                     case 29:  // Held contraction
                         // Hand opens more slowly for accuracy-oriented grip patterns
-                        if (globalCurrentGrip > 1 || gripProfile == c_gripProfileSweep) {
+                        if (globalCurrentGrip > 1 || profileCurrentGrip > -1) {
                             uint16_t intensity = 1 + 4 * (emgTriceps > c_emgTh[1] * 2);
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, intensity);
                         } else {
