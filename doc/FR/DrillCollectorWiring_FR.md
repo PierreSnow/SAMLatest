@@ -2,7 +2,7 @@
 
 ## Moteurs
 
-Les moteurs utilisés dans ce prototype sont du modèle JGY-370, avec transmission à renvoi d'angle et encodeur. Ils sont placés de façon à ce que leurs axes de rotation soient perpendiculaires, pour actionner les mouvements de lacet ("pan") et de tangage ("tilt") du bloc perceuse. Pour chaque moteur, une même nappe de 6 fils assure le branchement au moteur et à l'encodeur. Les fonctions de ces fils sont les suivantes :
+Les moteurs utilisés dans ce prototype sont deux moteurs à courant continu (modèle JGY-370), avec transmission à renvoi d'angle et encodeur. Ils sont placés de façon à ce que leurs axes de rotation soient perpendiculaires, pour actionner les mouvements de lacet ("pan") et de tangage ("tilt") du bloc perceuse. Pour chaque moteur, une même nappe de 6 fils assure le branchement au moteur et à l'encodeur. Les fonctions de ces fils sont les suivantes :
 
 * Blanc - Alimentation moteur
 * Bleu - Alimentation encodeur (+)
@@ -11,7 +11,7 @@ Les moteurs utilisés dans ce prototype sont du modèle JGY-370, avec transmissi
 * Noir - Alimentation encodeur (-)
 * Rouge - Alimentation moteur
 
-Contrairement à celle des autres fonctions, la polarité de l'alimentation (fils blanc et rouge) est intervertible. Cependant, il est préférable de choisir cette polarité de façon à ce que le sens de rotation du moteur corresponde au sens de mesure de l'encodeur. Ici, le câble rouge du moteur "pan" est donc relié à la borne M1A tandis que celui du moteur "tilt" est relié à M2B.
+Contrairement à celle des autres fonctions, la polarité de l'alimentation du moteur (fils blanc et rouge) est intervertible. Cependant, il est préférable de choisir cette polarité de façon à ce que le sens de rotation du moteur corresponde au sens de mesure de l'encodeur. Ici, le câble rouge du moteur "pan" est donc relié à la borne M1A tandis que celui du moteur "tilt" est relié à M2B.
 
 ## RoboClaw
 
@@ -19,7 +19,7 @@ Pour ses branchements extérieurs, la carte RoboClaw (modèle V5C) comporte deux
 
 * En bas, 25 broches nues, dont 11 sont occupées sur ce prototype
   * 3 pour la communication avec la carte RPi
-  * 6 pour la communication avec les encodeurs
+  * 6 pour la réception des signaux des encodeurs
   * 2 pour les interrupteurs de fin de course
 * En haut, un bornier à vis à 6 trous
   * 4 pour l'alimentation des deux moteurs
@@ -38,7 +38,7 @@ Au total, il faut donc 6 + 4 + 2 = 12 fils pour les branchements entre la RoboCl
 
 ## Collecteur
 
-Le collecteur est une petite carte à trous qui facilite les connexions entre moteurs et RoboClaw. Il n'embarque aucun composant passif et remplit uniquement une fonction de routage, qui s'appuie sur les pistes parallèles de la carte ainsi que 9 courts fils soudés d'un trou à un autre. Pour ses branchements extérieurs, il se divise en trois groupes de connexions :
+Le collecteur est une petite carte à trous qui facilite les connexions entre moteurs et RoboClaw. Il n'embarque aucun composant passif ou actif, et remplit uniquement une fonction de routage, qui s'appuie sur les pistes parallèles de la carte ainsi que 9 courts fils soudés d'un trou à un autre. Pour ses branchements extérieurs, il se divise en trois groupes de connexions :
 
 * À gauche, vers les moteurs et encodeurs
   * 2 connecteurs Molex mâles horizontaux à 6 broches
