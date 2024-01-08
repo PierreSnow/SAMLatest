@@ -1,4 +1,5 @@
 #include "wormGear.h"
+#include "utils/log/log.h"
 
 namespace Worm {
 //______________________//
@@ -13,7 +14,7 @@ Worm::WormGearPan::WormGearPan()
     _menu->set_code("wormpan");
     _menu->add_item("ris", "Read input settings", [this](std::string arg) { readInputSettings(); });
 
-    set_params_limits(-135., 135.);
+    set_params_limits(-90., 90.);
     set_params_technical(c_incsPerDeg, 100);
     set_params_velocity(c_velKP, c_velKI, c_velKD, c_quadPulsesPerSecond);
     set_params_position(c_posKP, c_posKI, c_posKD, 0, 0, -180, 180);
@@ -28,7 +29,7 @@ void Worm::WormGearPan::set_velocity_safe(double degPerSec)
 
 void Worm::WormGearPan::calibrate()
 {
-    Actuator::calibrate(-20., -15., 1., false);
+    Actuator::calibrate(18., 120., 1., false);
     move_to(0., 20., true);
 }
 
@@ -67,20 +68,15 @@ Worm::WormGearTilt::WormGearTilt()
     _menu->set_description("Worm gear tilt motor - " + read_firmware_version());
     _menu->set_code("wormtilt");
 
-    set_params_limits(-120., 120.);
+    set_params_limits(-30., 15.);
     set_params_technical(c_incsPerDeg, 100);
     set_params_velocity(c_velKP, c_velKI, c_velKD, c_quadPulsesPerSecond);
     set_params_position(c_posKP, c_posKI, c_posKD, 0, 0, -180, 180);
 }
 
-void Worm::WormGearTilt::set_velocity_safe(double degPerSec)
-{
-    set_velocity(degPerSec);
-}
-
 void Worm::WormGearTilt::calibrate()
 {
-    Actuator::calibrate(-20., -15., 1., false);
+    Actuator::calibrate(18., 23., 1., false);
     move_to(0., 20., true);
 }
 

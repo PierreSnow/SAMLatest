@@ -11,8 +11,8 @@ DrillCCC::DrillCCC(std::shared_ptr<SAM::Components> robot)
     , robot_(robot)
 {
     if (!check_ptr(robot_->joints.wormGearPan,
-                    robot_->joints.wormGearTilt,
-                    robot_->sensors.bnoImu))
+                   robot_->joints.wormGearTilt,
+                   robot_->sensors.bnoImu))
         throw std::runtime_error("DrillCCC is missing components");
 
     _menu->set_code("drill");
@@ -65,13 +65,15 @@ void DrillCCC::loop(double dt, clock::time_point time)
     lawImu_.computeDiffMat(quatRecord_);
     lawImu_.computeJointAngles(currPanPos, "zy");
     lawImu_.computeJointVelocities();
-    double panVel = lawImu_.getPronoSupVel(), tiltVel = lawImu_.getFlexExtVel();
+    double panVel = lawImu_.getPronoSupVel();
+    // Change sign to account for motor orientation
+    double tiltVel = - lawImu_.getFlexExtVel();
 
     // Operate pan and tilt actuators accordingly
     robot_->joints.wormGearPan->set_velocity_safe(panVel);
     robot_->joints.wormGearTilt->set_velocity_safe(tiltVel);
 
-    if (cnt_ % 50 == 0) {
+    if (cnt_ % 25 == 0) {
         double timeDelta = (time - startTime_).count() / 1000000.;
         printf("%.1f\t\t%.2f\t%.2f\n", timeDelta, lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng());
     }

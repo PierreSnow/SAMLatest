@@ -29,7 +29,6 @@ class WormGearTilt : public Actuator {
     public:
         WormGearTilt();
         void calibrate();
-        void set_velocity_safe(double degPerSec);
 };
 
 /* Wiring
