@@ -6,6 +6,7 @@
 #include "components/internal/imu/bno055.h"
 #include "control/algo/lawimu2dof.h"
 #include "utils/threaded_loop.h"
+#include "utils/interfaces/mqtt_user.h"
 #include <array>
 #include <fstream>
 #include <cmath>
@@ -14,7 +15,7 @@
 #include <string>
 
 
-class AutoTestLpRef : public ThreadedLoop {
+class AutoTestLpRef : public ThreadedLoop , public MqttUser{
 public:
     explicit AutoTestLpRef(std::shared_ptr<SAM::Components> robot);
     ~AutoTestLpRef() override;
@@ -66,15 +67,17 @@ private:
     double exec_time;
     double cutoffFrequency; 
     double minCutoffFreq = 0;
-    double maxCutoffFreq = 0.3;
+    double maxCutoffFreq = 1e-20;
     double tReached_ = 0;
     double AngleDes_ = 0; 
     char ColorDes_ = 'a';
     int Testseq_ = 1;
     bool firstTime_;
-    double controlGain_;
+    double controlGain_=2;
     bool seqFinished_=false;
     uint8_t absVel_;
+    bool logFlag=true;
+    bool checkOpti = false;
 
     // Which joint to put in motion
     int activeJoint_;  // 0: wrist, 1: hand

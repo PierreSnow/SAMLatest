@@ -8,8 +8,8 @@ AutoTestLpRef::AutoTestLpRef(std::shared_ptr<SAM::Components> robot)
     , robot_(robot)
 {
     b_useExternalImu = check_ptr(robot_->sensors.yellow_imu);
-    bool checkImu = check_ptr(robot_->sensors.bnoImu,robot_->sensors.optitrack) || b_useExternalImu;
-
+    bool checkImu = check_ptr(robot_->sensors.bnoImu) || b_useExternalImu;
+    checkOpti = false; //check_ptr(robot_->sensors.optitrack);
     if (!(check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl) && checkImu)) {
         throw std::runtime_error("AutoTestLpRef is missing components");
     } else if (b_useExternalImu) {
@@ -67,7 +67,7 @@ bool AutoTestLpRef::setup()
     StartLog();
     WriteLogHeader();
     tareImu();
-    tareOpti();
+    if(checkOpti) tareOpti();
     // initGraphics();
     if(cutoffFrequency==0)cutoffFrequency = 0.03; //default value
     cnt_ = 0;
@@ -107,9 +107,10 @@ void AutoTestLpRef::loop(double dt, clock::time_point time)
     if (b_isImuMode_) {
         actionLoopImu();
         AutoTest();
-        displayOrientation();
         // updateGraphics();
-        LogData();
+        if(logFlag) LogData();
+        //ADD
+        _mqtt.publish("sam/angleDes", std::to_string(AngleDes_));
         exec_time= std::chrono::duration_cast<std::chrono::microseconds>(time-startTime_).count();
     } else {
         actionLoopPb();
@@ -150,47 +151,47 @@ void AutoTestLpRef::changeColor()
         case 'a':
             AngleDes_= 0;
             tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='b', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} //std::cout << "RED" << std::endl, 
+            if(tReached_>=3) {tReached_=0, ColorDes_='b', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "RED" << std::endl, 
             break;
         case 'b': 
             AngleDes_= 45;
             tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='c', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} //std::cout << "GREEN" << std::endl,
+            if(tReached_>=3) {tReached_=0, ColorDes_='c', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "GREEN" << std::endl,
             break;
         case 'c': 
             AngleDes_= 0;
             tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='d', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} //std::cout << "BLUE" << std::endl,
+            if(tReached_>=3) {tReached_=0, ColorDes_='d', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "BLUE" << std::endl,
             break;
         case 'd': 
             AngleDes_= 90;
             tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='e', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} //std::cout << "YELLOW" << std::endl,
+            if(tReached_>=3) {tReached_=0, ColorDes_='e', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "YELLOW" << std::endl,
             break;   
         case 'e': 
             AngleDes_= 0;
             tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='f', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} //std::cout << "YELLOW" << std::endl,
+            if(tReached_>=3) {tReached_=0, ColorDes_='f', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "YELLOW" << std::endl,
             break;
         case 'f': 
             AngleDes_= 135;
             tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='g', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} //std::cout << "YELLOW" << std::endl,
+            if(tReached_>=3) {tReached_=0, ColorDes_='g', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "YELLOW" << std::endl,
             break;
         case 'g': 
             AngleDes_= 0;
             tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='h', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} //std::cout << "YELLOW" << std::endl,
+            if(tReached_>=3) {tReached_=0, ColorDes_='h', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "YELLOW" << std::endl,
             break;        
         case 'h': 
             AngleDes_= 180;
             tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='i', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} //std::cout << "YELLOW" << std::endl,
+            if(tReached_>=3) {tReached_=0, ColorDes_='i', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "YELLOW" << std::endl,
             break;   
         case 'i': 
             AngleDes_= 0;
             tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='a',seqFinished_= true, robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);} //std::cout << "YELLOW" << std::endl,
+            if(tReached_>=3) {tReached_=0, ColorDes_='a', seqFinished_= true, robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "YELLOW" << std::endl,
             break;      
     }
 }
@@ -201,10 +202,12 @@ void AutoTestLpRef::AutoTest()
         case 1:
             if(firstTime_)
             {
+                logFlag=true;
                 lawImu_.setParams(2., 5. * M_PI / 180.);
                 controlGain_=2;
-                cutoffFrequency=1e-20;
+                cutoffFrequency=1e-40;
                 firstTime_=false;
+                displayOrientation();
             }
             changeColor();
             if(seqFinished_==true) {seqFinished_=false, firstTime_=true, Testseq_=2;} //std::cout << "RED" << std::endl, 
@@ -216,6 +219,7 @@ void AutoTestLpRef::AutoTest()
                 controlGain_=2;
                 cutoffFrequency=0.03;
                 firstTime_=false;
+                displayOrientation();
             }
             changeColor();
             if(seqFinished_==true) {seqFinished_=false, firstTime_=true, Testseq_=3;} //std::cout << "RED" << std::endl, 
@@ -225,8 +229,9 @@ void AutoTestLpRef::AutoTest()
             {
                 lawImu_.setParams(8., 5. * M_PI / 180.);
                 controlGain_=8;
-                cutoffFrequency=1e-20;
+                cutoffFrequency=1e-40;
                 firstTime_=false;
+                displayOrientation();
             }
             changeColor();
             if(seqFinished_==true) {seqFinished_=false, firstTime_=true, Testseq_=4;} //std::cout << "RED" << std::endl, 
@@ -238,9 +243,10 @@ void AutoTestLpRef::AutoTest()
                 controlGain_=8;
                 cutoffFrequency=0.03;
                 firstTime_=false;
+                displayOrientation();
             }
             changeColor();
-            if(seqFinished_==true) {seqFinished_=false, firstTime_=true, Testseq_=5;} //std::cout << "RED" << std::endl, 
+            if(seqFinished_==true) {logFlag=false,seqFinished_=false, firstTime_=true, Testseq_=5;} //std::cout << "RED" << std::endl, 
             break; 
         case 5: 
             if(firstTime_)
@@ -340,15 +346,18 @@ void AutoTestLpRef::actionLoopImu()
 {
     // Read current forearm orientation from IMU
     getQuatFromImu();
-    getQuatFromOpti();
+    if (checkOpti) getQuatFromOpti();
 
     // Compute angular velocities to compensate measured IMU orientation offset
     lawImu_.computeJointAngles(quatRecord_);
     lawImu_.computeJointVelocities();
-    lawOptiHand_.computeJointAngles(quatRecordOptiHand_);
-    lawOptiHand_.computeJointVelocities();
-    lawOptiTool_.computeJointAngles(quatRecordOptiTool_);
-    lawOptiTool_.computeJointVelocities();
+    if(checkOpti)
+    {
+        lawOptiHand_.computeJointAngles(quatRecordOptiHand_);
+        lawOptiHand_.computeJointVelocities();
+        lawOptiTool_.computeJointAngles(quatRecordOptiTool_);
+        lawOptiTool_.computeJointVelocities();
+    }
     double pronoSupVel = lawImu_.getPronoSupVel();
 
     int leftPbValue = robot_->btn1, rightPbValue = robot_->btn2;
@@ -467,22 +476,23 @@ void AutoTestLpRef::LogData()
     _output_file << std::setprecision(5) << cutoffFrequency <<"\t"; //8
     _output_file << std::setprecision(5) << AngleDes_ <<"\t"; //9
     _output_file << std::setprecision(5) << (absVel_/1.27) <<"\t"; //10
+    if(checkOpti)
+    {
+        _output_file << std::setprecision(5) << lawOptiHand_.getPronoSupAngRef() <<"\t"; //11
+        _output_file << std::setprecision(5) << lawOptiHand_.getPronoSupAng() <<"\t"; //12
+        _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtAng()<<"\t"; //13
+        _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtAngRef()<<"\t"; //14
+        _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtVel()<<"\t"; //15
+        _output_file << std::setprecision(5) << lawOptiHand_.getPronoSupVel()<<"\t"; //16
 
-    _output_file << std::setprecision(5) << lawOptiHand_.getPronoSupAngRef() <<"\t"; //11
-    _output_file << std::setprecision(5) << lawOptiHand_.getPronoSupAng() <<"\t"; //12
-    _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtAng()<<"\t"; //13
-    _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtAngRef()<<"\t"; //14
-    _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtVel()<<"\t"; //15
-    _output_file << std::setprecision(5) << lawOptiHand_.getPronoSupVel()<<"\t"; //16
-
-    _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupAngRef() <<"\t"; //17
-    _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupAng() <<"\t"; //18
-    _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtAng()<<"\t"; //19
-    _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtAngRef()<<"\t"; //20
-    _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtVel()<<"\t"; //21
-    _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupVel()<<"\t"; //22
-
-    _output_file << std::setprecision(5) << controlGain_<<"\t"; //23
+        _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupAngRef() <<"\t"; //17
+        _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupAng() <<"\t"; //18
+        _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtAng()<<"\t"; //19
+        _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtAngRef()<<"\t"; //20
+        _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtVel()<<"\t"; //21
+        _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupVel()<<"\t"; //22
+    }
+    _output_file << std::setprecision(5) << controlGain_<<"\t"; //23 (11)
     
     _output_file << "\n";
     //copying logging Data to computer: scp root@10.0.0.1:/opt/CccLowpassRef.txt ~/doc2.txt (works only in real terminal)
@@ -525,7 +535,7 @@ void AutoTestLpRef::tareOpti()
 {
     lawImu_.initialization();
     for (int iBuf = 1; iBuf <= LawImu2Dof::c_bufferSize; iBuf++) {
-        getQuatFromOpti();
+        if(checkOpti) getQuatFromOpti();
         lawOptiHand_.initialPositions(quatRecordOptiHand_, iBuf == LawImu2Dof::c_bufferSize);
         lawOptiTool_.initialPositions(quatRecordOptiTool_, iBuf == LawImu2Dof::c_bufferSize);
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
