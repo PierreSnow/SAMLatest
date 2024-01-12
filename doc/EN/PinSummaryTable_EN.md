@@ -52,4 +52,4 @@ In the latter case, an additional SPI connection is required in order to interac
 
 *N.B.* The switch number, as readable in white characters on the component's outer shell, is: `INT = 17 - DIP`
 
-![DIP switch picture](/doc/img/PhotoDIPSwitches.png)
+![DIP switch picture](/doc/img/PhotoDIPSwitches.jpg)

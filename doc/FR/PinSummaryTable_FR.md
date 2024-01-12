@@ -52,4 +52,4 @@ Dans ce dernier cas, une connexion SPI supplémentaire est nécessaire pour le d
 
 *N.B.* Le numéro de l'interrupteur, tel qu'écrit en blanc sur le chassis du composant, est : `INT = 17 - DIP`
 
-![Photo des interrupteurs DIP](/doc/img/PhotoDIPSwitches.png)
+![Photo des interrupteurs DIP](/doc/img/PhotoDIPSwitches.jpg)

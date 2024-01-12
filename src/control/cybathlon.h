@@ -17,6 +17,7 @@ public:
     static const int c_filterOrder = 3;
     static inline const std::array<uint16_t, c_nElectrodes>
     c_emgTh = { 4000, 4000, 3000, 2500, 1700, 2500, 2500, 2500 };
+
     static inline const std::array<double, c_filterOrder + 1>
     c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
 
@@ -45,8 +46,8 @@ private:
     static inline const std::map<TaskaHand::GRIP, LedStrip::color>
     c_gripColorMap = { {c_gripGlobalSet[0], LedStrip::green},
                        {c_gripGlobalSet[1], LedStrip::yellow},
-                       {c_gripGlobalSet[2], LedStrip::purple},
-                       {c_gripGlobalSet[3], LedStrip::blue} };
+                       {c_gripGlobalSet[2], LedStrip::blue},
+                       {c_gripGlobalSet[3], LedStrip::purple} };
 
     // Task-specific grip profiles, available with wrist buttons
     static inline const std::array<TaskaHand::GRIP, 2>
