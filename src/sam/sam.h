@@ -8,7 +8,7 @@
 #include "components/internal/actuators/actuator.h"
 #include "components/internal/actuators/custom_elbow.h"
 #include "components/internal/actuators/elbow_cybathlon.h"
-#include "components/internal/actuators/osmer_elbow.h"
+#include "components/internal/actuators/hosmer_elbow.h"
 #include "components/internal/actuators/pronosupination.h"
 #include "components/internal/actuators/shoulder_rotator.h"
 #include "components/internal/actuators/wrist_cybathlon.h"

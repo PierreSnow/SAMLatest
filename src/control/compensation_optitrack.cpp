@@ -430,16 +430,16 @@ void CompensationOptitrack::on_new_data_vol(optitrack_data_t data, double dt, cl
     int pin_up_value = _robot->btn1;
 
     /// ELBOW
-    //    double beta = _osmer.angle() * M_PI / 180.;
+    //    double beta = _hosmer.angle() * M_PI / 180.;
 
     //    if (pin_down_value == 0 && prev_pin_down_value == 1) {
-    //        _osmer.set_velocity(30);
+    //        _hosmer.set_velocity(30);
     //    } else if (pin_up_value == 0 && prev_pin_up_value == 1) {
-    //        _osmer.set_velocity(-30);
+    //        _hosmer.set_velocity(-30);
     //    } else if ((pin_down_value == 1 && pin_up_value == 1) && (prev_pin_down_value == 0 || prev_pin_up_value == 0)) {
-    //        _osmer.set_velocity(0);
+    //        _hosmer.set_velocity(0);
     //        //        sleep(2);
-    //        //        _osmer.set_velocity(0);
+    //        //        _hosmer.set_velocity(0);
     //    }
 
     /// WRIST

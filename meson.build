@@ -34,7 +34,7 @@ sam_src = [
     'src/components/internal/actuators/actuator.cpp',
     'src/components/internal/actuators/custom_elbow.cpp',
     'src/components/internal/actuators/elbow_cybathlon.cpp',
-    'src/components/internal/actuators/osmer_elbow.cpp',
+    'src/components/internal/actuators/hosmer_elbow.cpp',
     'src/components/internal/actuators/pronosupination.cpp',
     'src/components/internal/actuators/shoulder_rotator.cpp',
     'src/components/internal/actuators/wrist_flexor.cpp',

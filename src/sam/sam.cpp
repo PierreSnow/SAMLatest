@@ -59,7 +59,7 @@ Joints::Joints()
 {
     elbow_flexion = Components::make_component<CustomElbow>("elbow_v2");
     if (!elbow_flexion) {
-        elbow_flexion = Components::make_component<OsmerElbow>("elbow_v1");
+        elbow_flexion = Components::make_component<HosmerElbow>("elbow_v1");
         if (!elbow_flexion) {
             elbow_flexion = Components::make_component<ElbowCybathlon>("elbow_cybathlon");
         }
