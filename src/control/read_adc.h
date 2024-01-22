@@ -2,6 +2,7 @@
 #define READADC_H
 
 #include "sam/sam.h"
+#include "cybathlon.h"
 #include "utils/interfaces/mqtt_user.h"
 #include "utils/threaded_loop.h"
 #include <fstream>
@@ -19,9 +20,8 @@ public:
 private:
     void readAllADC();
 
-    std::shared_ptr<SAM::Components> _robot;
-    static const uint16_t _n_electrodes = 8;
-    int16_t _electrodes[_n_electrodes];
+    std::shared_ptr<SAM::Components> robot_;
+    int16_t emgValues_[Cybathlon::c_nElectrodes];
 
     // indicate whether to save data
     bool saveData = true;
