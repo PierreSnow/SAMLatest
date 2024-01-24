@@ -2,6 +2,7 @@
 #include "utils/check_ptr.h"
 #include <list>
 #include <numeric>
+#include <ctime>
 
 AutoTestLpRef::AutoTestLpRef(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("AutoTestLpRef", 0.01)
@@ -106,16 +107,12 @@ void AutoTestLpRef::loop(double dt, clock::time_point time)
 
     if (b_isImuMode_) {
         actionLoopImu();
-        AutoTest();
-        // updateGraphics();
-        if(logFlag) LogData();
-        //ADD
-        _mqtt.publish("sam/angleDes", std::to_string(AngleDes_));
+        if (!AutoTestFinished) AutoTest();
+        LogData();
         exec_time= std::chrono::duration_cast<std::chrono::microseconds>(time-startTime_).count();
     } else {
         actionLoopPb();
     }
-
     cnt_++;
 }
 
@@ -143,121 +140,53 @@ void AutoTestLpRef::driveJoint(int rightValue, int leftValue, std::array<std::fu
     // Update short-term memory
     prevRightValue = rightValue, prevLeftValue = leftValue;
 }
-
-void AutoTestLpRef::changeColor()
-{
-    switch(ColorDes_)
-    {
-        case 'a':
-            AngleDes_= 0;
-            tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='b', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "RED" << std::endl, 
-            break;
-        case 'b': 
-            AngleDes_= 45;
-            tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='c', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "GREEN" << std::endl,
-            break;
-        case 'c': 
-            AngleDes_= 0;
-            tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='d', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "BLUE" << std::endl,
-            break;
-        case 'd': 
-            AngleDes_= 90;
-            tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='e', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "YELLOW" << std::endl,
-            break;   
-        case 'e': 
-            AngleDes_= 0;
-            tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='f', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "YELLOW" << std::endl,
-            break;
-        case 'f': 
-            AngleDes_= 135;
-            tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='g', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "YELLOW" << std::endl,
-            break;
-        case 'g': 
-            AngleDes_= 0;
-            tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='h', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "YELLOW" << std::endl,
-            break;        
-        case 'h': 
-            AngleDes_= 180;
-            tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='i', robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "YELLOW" << std::endl,
-            break;   
-        case 'i': 
-            AngleDes_= 0;
-            tReached_+=0.01;
-            if(tReached_>=3) {tReached_=0, ColorDes_='a', seqFinished_= true, robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ),displayOrientation();} //std::cout << "YELLOW" << std::endl,
-            break;      
-    }
-}
 void AutoTestLpRef::AutoTest()
-{
-    switch(Testseq_)
+{    
+    static const std::vector<int> angles = {0, 45, 90, 135, 180, 0, 45, 0, 90, 0, 135, 0, 180, 0}; // Desired angles
+    static const std::vector<std::pair<int, double>> testConfigs = {
+        {2, 1e-40}, {2, 0.03}, {8, 1e-40}, {8, 0.03}
+    };
+
+    //randomise the sequence of configurations
+    // static bool firstTime_ = true;
+    // if(firstTime_)
+    // {
+    //     std::random_shuffle(testConfigs.begin(), testConfigs.end());
+    //     firstTime_ = false;
+    // }
+
+    tReached_ += 0.01;
+    if (tReached_ >= 6) // Wait 6 seconds before changing the reference
     {
-        case 1:
-            if(firstTime_)
-            {
-                logFlag=true;
-                lawImu_.setParams(2., 5. * M_PI / 180.);
-                controlGain_=2;
-                cutoffFrequency=1e-40;
-                firstTime_=false;
-                displayOrientation();
-            }
-            changeColor();
-            if(seqFinished_==true) {seqFinished_=false, firstTime_=true, Testseq_=2;} //std::cout << "RED" << std::endl, 
-            break;
-        case 2: 
-            if(firstTime_)
-            {
-                lawImu_.setParams(2., 5. * M_PI / 180.);
-                controlGain_=2;
-                cutoffFrequency=0.03;
-                firstTime_=false;
-                displayOrientation();
-            }
-            changeColor();
-            if(seqFinished_==true) {seqFinished_=false, firstTime_=true, Testseq_=3;} //std::cout << "RED" << std::endl, 
-            break;
-        case 3: 
-            if(firstTime_)
-            {
-                lawImu_.setParams(8., 5. * M_PI / 180.);
-                controlGain_=8;
-                cutoffFrequency=1e-40;
-                firstTime_=false;
-                displayOrientation();
-            }
-            changeColor();
-            if(seqFinished_==true) {seqFinished_=false, firstTime_=true, Testseq_=4;} //std::cout << "RED" << std::endl, 
-            break;
-        case 4: 
-            if(firstTime_)
-            {
-                lawImu_.setParams(8., 5. * M_PI / 180.);
-                controlGain_=8;
-                cutoffFrequency=0.03;
-                firstTime_=false;
-                displayOrientation();
-            }
-            changeColor();
-            if(seqFinished_==true) {logFlag=false,seqFinished_=false, firstTime_=true, Testseq_=5;} //std::cout << "RED" << std::endl, 
-            break; 
-        case 5: 
-            if(firstTime_)
-            {
-                lawImu_.setParams(0., 5. * M_PI / 180.);
-                controlGain_=0;
-                cutoffFrequency=0.03;
-                firstTime_=false;
-                std::cout << "FINISHED (type 'exit' to terminate program)" << std::endl;
-            }
-            break;  
+        // Check if all test sequences have been completed
+        if (testIndex >= testConfigs.size()) {
+            std::cout << "FINISHED (type 'exit' to terminate program)" << std::endl;
+            AutoTestFinished = true;
+            _output_file.close();
+            return;
+        }
+
+        // Perform the current test
+        const auto& config = testConfigs[testIndex];
+        lawImu_.setParams(config.first, 5. * M_PI / 180.);
+        controlGain_ = config.first;
+        cutoffFrequency = config.second;
+
+        AngleDes_ = angles[angleIndex]; // Set the desired angle
+        angleIndex = (angleIndex + 1) % angles.size(); // Move to the next angle
+
+        // Check if the current test sequence is finished
+        if (angleIndex == 0) {
+            testIndex++;  // Move to the next test configuration
+            //logFlag = (testIndex < testConfigs.size());  // Disable logging after the last test
+        }
+
+        //displayOrientation();
+        _mqtt.publish("sam/angleDes", std::to_string(AngleDes_));
+        _mqtt.publish("sam/Gain", std::to_string(controlGain_));
+        _mqtt.publish("sam/cutOff", std::to_string(cutoffFrequency));
+
+        tReached_ = 0;
     }
 }
 void AutoTestLpRef::displayOrientation() {
@@ -449,8 +378,19 @@ void AutoTestLpRef::updateRefLp()
 }
 void AutoTestLpRef::StartLog()
 {
-    remove("CccLowpassRef.txt");
-    _output_file.open("CccLowpassRef.txt",std::ios::app);
+    std::string subjectName;
+    // std::cout << "\nEnter the name of the subject: ";
+    // std::cin >> subjectName;
+    subjectName="JulianTest"; //for testing
+    // Construct the filename
+    filename_ = "AutoTestLowpass1DoF_" + subjectName + ".txt";
+
+    // Open the file for appending
+    _output_file.open(filename_, std::ios::app);
+    if (_output_file.fail()) {
+        std::cerr << "Error opening file: " << filename_ << std::endl;
+        return;
+    }
     WriteLogHeader();
 }
 void AutoTestLpRef::WriteLogHeader()
@@ -476,23 +416,26 @@ void AutoTestLpRef::LogData()
     _output_file << std::setprecision(5) << cutoffFrequency <<"\t"; //8
     _output_file << std::setprecision(5) << AngleDes_ <<"\t"; //9
     _output_file << std::setprecision(5) << (absVel_/1.27) <<"\t"; //10
+    _output_file << std::setprecision(5) << controlGain_<<"\t"; // 11
     if(checkOpti)
     {
-        _output_file << std::setprecision(5) << lawOptiHand_.getPronoSupAngRef() <<"\t"; //11
-        _output_file << std::setprecision(5) << lawOptiHand_.getPronoSupAng() <<"\t"; //12
-        _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtAng()<<"\t"; //13
-        _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtAngRef()<<"\t"; //14
-        _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtVel()<<"\t"; //15
-        _output_file << std::setprecision(5) << lawOptiHand_.getPronoSupVel()<<"\t"; //16
+        //hand (input)
+        _output_file << std::setprecision(5) << lawOptiHand_.getPronoSupAngRef() <<"\t"; //12
+        _output_file << std::setprecision(5) << lawOptiHand_.getPronoSupAng() <<"\t"; //13
+        _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtAng()<<"\t"; //14
+        _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtAngRef()<<"\t"; //15
+        _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtVel()<<"\t"; //16
+        _output_file << std::setprecision(5) << lawOptiHand_.getPronoSupVel()<<"\t"; //17
 
-        _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupAngRef() <<"\t"; //17
-        _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupAng() <<"\t"; //18
-        _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtAng()<<"\t"; //19
-        _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtAngRef()<<"\t"; //20
-        _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtVel()<<"\t"; //21
-        _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupVel()<<"\t"; //22
+        //tool (end effector/ output)
+        _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupAngRef() <<"\t"; //18
+        _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupAng() <<"\t"; //19
+        _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtAng()<<"\t"; //20
+        _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtAngRef()<<"\t"; //21  
+        _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtVel()<<"\t"; //22
+        _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupVel()<<"\t"; //23
     }
-    _output_file << std::setprecision(5) << controlGain_<<"\t"; //23 (11)
+    
     
     _output_file << "\n";
     //copying logging Data to computer: scp root@10.0.0.1:/opt/CccLowpassRef.txt ~/doc2.txt (works only in real terminal)

@@ -46,12 +46,15 @@ private:
     void getQuatFromOpti();
     void tareOpti();
 
+    size_t testIndex = 0;  // Index for the current test configuration
+    int angleIndex = 0; // Current index in the angles array
     std::shared_ptr<SAM::Components> robot_;
 
     clock::time_point startTime_;
 
     //log data
     std::ofstream _output_file;
+    std::string filename_;
     
     // IMU control
     bool b_useExternalImu;
@@ -78,6 +81,7 @@ private:
     uint8_t absVel_;
     bool logFlag=true;
     bool checkOpti = false;
+    bool AutoTestFinished = false;
 
     // Which joint to put in motion
     int activeJoint_;  // 0: wrist, 1: hand
