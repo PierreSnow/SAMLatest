@@ -71,14 +71,20 @@ void LawImu2Dof::computeJointAngles(Eigen::Quaterniond quatForearm)
     //added by Julian
 
     // Prono-supination: rotation around X axis
-    angPronoSup_ = atan2(- diffMatForearm_(1, 2), diffMatForearm_(2, 2));
+    angPronoSup_ = atan2(- diffMatForearm_(1, 2), diffMatForearm_(2, 2)); 
     // Flexion-extension: rotation around Z axis
     angFlexExt_ = atan2(- diffMatForearm_(0, 1), diffMatForearm_(0, 0));
+    // Calculate the rotation around the Y axis (optiTrack y-axis up)
+    roty_ = atan2(2 * (diffQuatForearm_.w() * diffQuatForearm_.z() + diffQuatForearm_.x() * diffQuatForearm_.y()), 1 - 2 * (diffQuatForearm_.y() * diffQuatForearm_.y() + diffQuatForearm_.z() * diffQuatForearm_.z()));
+    // roty_ = acos(rotationVectorZ(2) / sqrt(rotationVectorZ(0) * rotationVectorZ(0) + rotationVectorZ(2) * rotationVectorZ(2))); //Guillaume version (works for angles between 0 and 180 degrees)
+    rotz_ = atan2(2 * (diffQuatForearm_.w() * diffQuatForearm_.z() + diffQuatForearm_.x() * diffQuatForearm_.y()), 1 - 2 * (diffQuatForearm_.y() * diffQuatForearm_.y() + diffQuatForearm_.z() * diffQuatForearm_.z()));
+    rotx_ = atan2(2 * (diffQuatForearm_.w() * diffQuatForearm_.x() + diffQuatForearm_.y() * diffQuatForearm_.z()), 1 - 2 * (diffQuatForearm_.x() * diffQuatForearm_.x() + diffQuatForearm_.y() * diffQuatForearm_.y()));
 
     // Calculate the angle based on the reference quaternion
     Eigen::Matrix3d refMatForearm = refQuatForearm_.toRotationMatrix();
     angPronoSupRef_ = atan2(-refMatForearm(1, 2), refMatForearm(2, 2));
     angFlexExtRef_ = atan2(-refMatForearm(0, 1), refMatForearm(0, 0));
+
 }
 
 /**

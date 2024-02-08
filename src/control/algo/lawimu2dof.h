@@ -33,6 +33,10 @@ public:
     double getFlexExtAngRef() { return angFlexExtRef_ * 180. / M_PI; }
     double getPronoSupVel() { return velPronoSup_ * 180. / M_PI; }
     double getFlexExtVel() { return velFlexExt_ * 180. / M_PI; }
+    double getAngRotationX() { return rotx_ * 180. / M_PI; }
+    double getAngRotationY() { return roty_ * 180. / M_PI; }
+    double getAngRotationZ() { return rotz_ * 180. / M_PI; }
+    Eigen::Quaternion<double, Eigen::DontAlign> getDiffQuatForearm(){return diffQuatForearm_;}
     Eigen::Quaternion<double, Eigen::DontAlign> getRefQuatForearm(){return refQuatForearm_;}
 
 private:
@@ -41,6 +45,7 @@ private:
     double angPronoSup_, angFlexExt_;  // Two Euler angles of hand frame, expressed as wrist joint angles
     double angPronoSupRef_, angFlexExtRef_;  // Two Euler angles of hand frame reference, expressed as wrist joint angles
     double velPronoSup_, velFlexExt_;  // Corresponding wrist joint velocities
+    double rotx_, roty_, rotz_;  //  angles of forearm orientation
 
     // Quaternions describing forearm orientation
     Eigen::Quaternion<double, Eigen::DontAlign> currQuatForearm_;   // Current orientation

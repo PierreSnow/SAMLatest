@@ -3,6 +3,7 @@
 #include <list>
 #include <numeric>
 #include <ctime>
+#include <random>
 
 AutoTestLpRef::AutoTestLpRef(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("AutoTestLpRef", 0.01)
@@ -37,15 +38,14 @@ AutoTestLpRef::AutoTestLpRef(std::shared_ptr<SAM::Components> robot)
 });
 
     lawImu_.setParams(2., 5. * M_PI / 180.);
-
-    wristActions_ = { [this]() { robot_->joints.wrist_pronation->backward(80); },  // Turn right (supination)
-                      [this]() { robot_->joints.wrist_pronation->forward(80); },   // Turn left (pronation)
+    // minimal value for wrist pronation/supination is 5 (found out the 08.02.2024)
+    wristActions_ = { [this]() { robot_->joints.wrist_pronation->backward(10); },  // Turn right (supination)
+                      [this]() { robot_->joints.wrist_pronation->forward(5); },   // Turn left (pronation)
                       [this]() { robot_->joints.wrist_pronation->forward(0); } };  // Stop
     handActions_ = { [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, handSpeed_); },  // Open
                      [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, handSpeed_); },  // Close
                      [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::STOP); } };                      // Stop
     actionsArray_ = { wristActions_, handActions_ };
-
 }
 
 AutoTestLpRef::~AutoTestLpRef()
@@ -142,51 +142,84 @@ void AutoTestLpRef::driveJoint(int rightValue, int leftValue, std::array<std::fu
 }
 void AutoTestLpRef::AutoTest()
 {    
-    static const std::vector<int> angles = {0, 45, 90, 135, 180, 0, 45, 0, 90, 0, 135, 0, 180, 0}; // Desired angles
+    // Desired angles
+    static const std::vector<int> angles = 
+    {
+        0, 45, 90, 135, 180, 135, 90, 45, 
+        0, 45, 0, 90, 0, 135, 0, 180, 
+        0, 45, 90, 135, 180, 135, 90, 45,
+        0, 45, 0, 90, 0, 135, 0, 180,
+        0, 45, 90, 135, 180, 135, 90, 45,
+        0, 45, 0, 90, 0, 135, 0, 180, 0
+    }; 
     static const std::vector<std::pair<int, double>> testConfigs = {
-        {2, 1e-40}, {2, 0.03}, {8, 1e-40}, {8, 0.03}
+        //{2, 1e-40}, {2, 0.03}, {8, 1e-40}, {8, 0.03} //1,2,3,4 (Julian full)
+        {2, 0.03},{2, 1e-40}, {8, 1e-40}, {8, 0.03} //2,1,3,4
     };
 
     //randomise the sequence of configurations
     // static bool firstTime_ = true;
-    // if(firstTime_)
-    // {
-    //     std::random_shuffle(testConfigs.begin(), testConfigs.end());
-    //     firstTime_ = false;
-    // }
-
-    tReached_ += 0.01;
-    if (tReached_ >= 6) // Wait 6 seconds before changing the reference
+    if(firstTime_)
     {
-        // Check if all test sequences have been completed
-        if (testIndex >= testConfigs.size()) {
-            std::cout << "FINISHED (type 'exit' to terminate program)" << std::endl;
-            AutoTestFinished = true;
-            _output_file.close();
-            return;
+        //very first frame
+    }
+
+    if(checkOpti) 
+    {
+        //_mqtt.publish("sam/eeGlobaltotx", std::to_string(lawOptiTool_.getAngRotationX()));
+        _mqtt.publish("sam/eeGlobalroty", std::to_string(lawOptiTool_.getAngRotationZ()));
+        //publish diff quaternion
+        _mqtt.publish("sam/diffQuatForearmw", std::to_string(lawOptiTool_.getDiffQuatForearm().w()));
+        _mqtt.publish("sam/diffQuatForearmx", std::to_string(lawOptiTool_.getDiffQuatForearm().x()));
+        _mqtt.publish("sam/diffQuatForearmy", std::to_string(lawOptiTool_.getDiffQuatForearm().y()));
+        _mqtt.publish("sam/diffQuatForearmz", std::to_string(lawOptiTool_.getDiffQuatForearm().z()));
+        //_mqtt.publish("sam/eeGlobalrotz", std::to_string(lawOptiTool_.getAngRotationZ()));
+    }
+    else 
+    {
+        //_mqtt.publish("sam/eeGlobaltotx", std::to_string(0));
+        _mqtt.publish("sam/eeGlobalroty", std::to_string(0));
+        //_mqtt.publish("sam/eeGlobalrotz", std::to_string(0));
+
+    }
+    static double withinToleranceTime = 0.0;
+    double angleTolerance = 2.0;
+    double timeTolerance = 2.0;
+    if (std::abs(fabs(lawOptiTool_.getAngRotationZ()) - AngleDes_) <= angleTolerance) {
+        withinToleranceTime += 0.01;
+        if (withinToleranceTime >= timeTolerance) {
+            // Check if all test sequences have been completed
+            if (testIndex >= testConfigs.size()) {
+                std::cout << "FINISHED (type 'exit' to terminate program)" << std::endl;
+                AutoTestFinished = true;
+                _output_file.close();
+                return;
+            }
+
+            // Perform the current test
+            const auto& config = testConfigs[testIndex];
+            lawImu_.setParams(config.first, 5. * M_PI / 180.);
+            controlGain_ = config.first;
+            cutoffFrequency = config.second;
+
+            AngleDes_ = angles[angleIndex]; // Set the desired angle
+            angleIndex = (angleIndex + 1) % angles.size(); // Move to the next angle
+
+            // Check if the current test sequence is finished
+            if (angleIndex == 0) {
+                testIndex++;  // Move to the next test configuration
+                //logFlag = (testIndex < testConfigs.size());  // Disable logging after the last test
+            }
+
+            //displayOrientation();
+            _mqtt.publish("sam/angleDes", std::to_string(AngleDes_));
+            _mqtt.publish("sam/Gain", std::to_string(controlGain_));
+            _mqtt.publish("sam/cutOff", std::to_string(cutoffFrequency));
+            tReached_ = 0;
+            withinToleranceTime = 0.0;
         }
-
-        // Perform the current test
-        const auto& config = testConfigs[testIndex];
-        lawImu_.setParams(config.first, 5. * M_PI / 180.);
-        controlGain_ = config.first;
-        cutoffFrequency = config.second;
-
-        AngleDes_ = angles[angleIndex]; // Set the desired angle
-        angleIndex = (angleIndex + 1) % angles.size(); // Move to the next angle
-
-        // Check if the current test sequence is finished
-        if (angleIndex == 0) {
-            testIndex++;  // Move to the next test configuration
-            //logFlag = (testIndex < testConfigs.size());  // Disable logging after the last test
-        }
-
-        //displayOrientation();
-        _mqtt.publish("sam/angleDes", std::to_string(AngleDes_));
-        _mqtt.publish("sam/Gain", std::to_string(controlGain_));
-        _mqtt.publish("sam/cutOff", std::to_string(cutoffFrequency));
-
-        tReached_ = 0;
+    } else {
+        withinToleranceTime = 0.0;
     }
 }
 void AutoTestLpRef::displayOrientation() {
@@ -384,7 +417,8 @@ void AutoTestLpRef::StartLog()
     subjectName="JulianTest"; //for testing
     // Construct the filename
     filename_ = "AutoTestLowpass1DoF_" + subjectName + ".txt";
-
+    // Remove file if it already exists
+    std::remove(filename_.c_str());
     // Open the file for appending
     _output_file.open(filename_, std::ios::app);
     if (_output_file.fail()) {
@@ -393,6 +427,7 @@ void AutoTestLpRef::StartLog()
     }
     WriteLogHeader();
 }
+
 void AutoTestLpRef::WriteLogHeader()
 {
     _output_file << "Time [ms]\t";
@@ -426,14 +461,25 @@ void AutoTestLpRef::LogData()
         _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtAngRef()<<"\t"; //15
         _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtVel()<<"\t"; //16
         _output_file << std::setprecision(5) << lawOptiHand_.getPronoSupVel()<<"\t"; //17
+        _output_file << std::setprecision(5) << lawOptiHand_.getRefQuatForearm().w()<<"\t"; //18
+        _output_file << std::setprecision(5) << lawOptiHand_.getRefQuatForearm().x()<<"\t"; //19
+        _output_file << std::setprecision(5) << lawOptiHand_.getRefQuatForearm().y()<<"\t"; //20
+        _output_file << std::setprecision(5) << lawOptiHand_.getRefQuatForearm().z()<<"\t"; //21
 
         //tool (end effector/ output)
-        _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupAngRef() <<"\t"; //18
-        _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupAng() <<"\t"; //19
-        _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtAng()<<"\t"; //20
-        _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtAngRef()<<"\t"; //21  
-        _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtVel()<<"\t"; //22
-        _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupVel()<<"\t"; //23
+        _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupAngRef() <<"\t"; //22
+        _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupAng() <<"\t"; //23
+        _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtAng()<<"\t"; //24
+        _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtAngRef()<<"\t"; //25  
+        _output_file << std::setprecision(5) << lawOptiTool_.getFlexExtVel()<<"\t"; //26
+        _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupVel()<<"\t"; //27
+        _output_file << std::setprecision(5) << lawOptiTool_.getAngRotationX()<<"\t"; //28
+        _output_file << std::setprecision(5) << lawOptiTool_.getAngRotationY()<<"\t"; //29
+        _output_file << std::setprecision(5) << lawOptiTool_.getAngRotationZ()<<"\t"; //30
+        _output_file << std::setprecision(5) << lawOptiTool_.getRefQuatForearm().w()<<"\t"; //31
+        _output_file << std::setprecision(5) << lawOptiTool_.getRefQuatForearm().x()<<"\t"; //32
+        _output_file << std::setprecision(5) << lawOptiTool_.getRefQuatForearm().y()<<"\t"; //33
+        _output_file << std::setprecision(5) << lawOptiTool_.getRefQuatForearm().z()<<"\t"; //34
     }
     
     
