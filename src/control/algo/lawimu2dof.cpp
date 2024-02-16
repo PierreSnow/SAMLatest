@@ -16,7 +16,10 @@ void LawImu2Dof::setParams(double lambdaAngToVel, double angThreshold)
     lambdaAngToVel_ = lambdaAngToVel;
     angThreshold_ = angThreshold;
 }
-
+void LawImu2Dof::SetCutOffFreqRef(double fCut)
+{
+    fCut_ = fCut;
+}
 void LawImu2Dof::initialization()
 {
     angPronoSup_ = 0.;

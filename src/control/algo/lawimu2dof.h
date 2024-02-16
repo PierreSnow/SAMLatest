@@ -16,6 +16,7 @@ public:
     ~LawImu2Dof();
 
     void setParams(double lambdaAngToVel, double angThreshold);
+    void SetCutOffFreqRef(double fCut);
     void initialization();
     void initialPositions(Eigen::Quaterniond quatForearm, bool normalize);
 
@@ -43,6 +44,8 @@ private:
     double lambdaAngToVel_;  // Gain for converting angles to velocities
     double angThreshold_;    // Threshold for joint activation [rad]
     double angPronoSup_, angFlexExt_;  // Two Euler angles of hand frame, expressed as wrist joint angles
+    double angFlexExtFilt_,angPronoSupFilt_; // filtered flex/ext angles and filtered pronosup angles
+    double fCut_;  // Cutoff frequency for low-pass filter 
     double angPronoSupRef_, angFlexExtRef_;  // Two Euler angles of hand frame reference, expressed as wrist joint angles
     double velPronoSup_, velFlexExt_;  // Corresponding wrist joint velocities
     double rotx_, roty_, rotz_;  //  angles of forearm orientation

@@ -11,7 +11,7 @@ AutoTestLpRef::AutoTestLpRef(std::shared_ptr<SAM::Components> robot)
 {
     b_useExternalImu = check_ptr(robot_->sensors.yellow_imu);
     bool checkImu = check_ptr(robot_->sensors.bnoImu) || b_useExternalImu;
-    checkOpti = false; //check_ptr(robot_->sensors.optitrack);
+    checkOpti = true; //check_ptr(robot_->sensors.optitrack);
     if (!(check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl) && checkImu)) {
         throw std::runtime_error("AutoTestLpRef is missing components");
     } else if (b_useExternalImu) {
@@ -145,16 +145,28 @@ void AutoTestLpRef::AutoTest()
     // Desired angles
     static const std::vector<int> angles = 
     {
-        0, 45, 90, 135, 180, 135, 90, 45, 
-        0, 45, 0, 90, 0, 135, 0, 180, 
-        0, 45, 90, 135, 180, 135, 90, 45,
-        0, 45, 0, 90, 0, 135, 0, 180,
-        0, 45, 90, 135, 180, 135, 90, 45,
-        0, 45, 0, 90, 0, 135, 0, 180, 0
+        // 0, 45, 90, 135, 180, 135, 90, 45, 
+        // 0, 45, 0, 90, 0, 135, 0, 180, 
+        // 0, 45, 90, 135, 180, 135, 90, 45,
+        // 90, 45, 0, 180, 135, 90, 135, 0,
+        // 90, 135, 180, 135, 90, 45, 0, 45,
+        // 0, 45, 0, 90, 0, 135, 0, 180, 0,
+        // 90, 135, 180, 135, 90, 45, 0, 45,
+        // 0, 45, 0, 90, 0, 135, 0, 180, 0
+        //ONLY 45 deg steps
+        0, 45, 90, 135, 180, 135, 90, 45, 0,
+        45, 90, 45, 0, 45, 90, 135, 180, 90 ,45,
+        45, 90, 45, 0, 45, 90, 135, 90, 45,
+        45, 0, 45, 0, 45, 90, 135, 90, 45,
+        0, 45, 90, 45, 90, 135, 90, 45, 0,
+        45, 90, 45, 0, 45, 90, 135, 180, 90, 45,
+        45, 90, 45, 0, 45, 90, 135, 90, 45,
+
     }; 
     static const std::vector<std::pair<int, double>> testConfigs = {
-        //{2, 1e-40}, {2, 0.03}, {8, 1e-40}, {8, 0.03} //1,2,3,4 (Julian full)
-        {2, 0.03},{2, 1e-40}, {8, 1e-40}, {8, 0.03} //2,1,3,4
+        //{2, 1e-40}, {2, 0.03}, {8, 1e-40}, {8, 0.03} //1,2,3,4 (Julian1 full)
+        {2, 0.03},{8, 1e-40},{2, 1e-40}, {8, 0.03}, //"more params" 1
+        {2, 0.01},{8, 0.1},{2, 0.1},{8, 0.01}, //"more params" 2
     };
 
     //randomise the sequence of configurations
@@ -461,10 +473,10 @@ void AutoTestLpRef::LogData()
         _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtAngRef()<<"\t"; //15
         _output_file << std::setprecision(5) << lawOptiHand_.getFlexExtVel()<<"\t"; //16
         _output_file << std::setprecision(5) << lawOptiHand_.getPronoSupVel()<<"\t"; //17
-        _output_file << std::setprecision(5) << lawOptiHand_.getRefQuatForearm().w()<<"\t"; //18
-        _output_file << std::setprecision(5) << lawOptiHand_.getRefQuatForearm().x()<<"\t"; //19
-        _output_file << std::setprecision(5) << lawOptiHand_.getRefQuatForearm().y()<<"\t"; //20
-        _output_file << std::setprecision(5) << lawOptiHand_.getRefQuatForearm().z()<<"\t"; //21
+        _output_file << std::setprecision(5) << lawOptiHand_.getDiffQuatForearm().w()<<"\t"; //18
+        _output_file << std::setprecision(5) << lawOptiHand_.getDiffQuatForearm().x()<<"\t"; //19
+        _output_file << std::setprecision(5) << lawOptiHand_.getDiffQuatForearm().y()<<"\t"; //20
+        _output_file << std::setprecision(5) << lawOptiHand_.getDiffQuatForearm().z()<<"\t"; //21
 
         //tool (end effector/ output)
         _output_file << std::setprecision(5) << lawOptiTool_.getPronoSupAngRef() <<"\t"; //22
@@ -476,10 +488,10 @@ void AutoTestLpRef::LogData()
         _output_file << std::setprecision(5) << lawOptiTool_.getAngRotationX()<<"\t"; //28
         _output_file << std::setprecision(5) << lawOptiTool_.getAngRotationY()<<"\t"; //29
         _output_file << std::setprecision(5) << lawOptiTool_.getAngRotationZ()<<"\t"; //30
-        _output_file << std::setprecision(5) << lawOptiTool_.getRefQuatForearm().w()<<"\t"; //31
-        _output_file << std::setprecision(5) << lawOptiTool_.getRefQuatForearm().x()<<"\t"; //32
-        _output_file << std::setprecision(5) << lawOptiTool_.getRefQuatForearm().y()<<"\t"; //33
-        _output_file << std::setprecision(5) << lawOptiTool_.getRefQuatForearm().z()<<"\t"; //34
+        _output_file << std::setprecision(5) << lawOptiTool_.getDiffQuatForearm().w()<<"\t"; //31
+        _output_file << std::setprecision(5) << lawOptiTool_.getDiffQuatForearm().x()<<"\t"; //32
+        _output_file << std::setprecision(5) << lawOptiTool_.getDiffQuatForearm().y()<<"\t"; //33
+        _output_file << std::setprecision(5) << lawOptiTool_.getDiffQuatForearm().z()<<"\t"; //34
     }
     
     
