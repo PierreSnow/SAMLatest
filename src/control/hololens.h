@@ -2,6 +2,7 @@
 #define HOLOLENS_H
 
 #include "sam/sam.h"
+#include "cybathlon.h"
 #include "utils/socket.h"
 #include "utils/threaded_loop.h"
 #include <netinet/in.h>
@@ -27,9 +28,9 @@ private:
 
     void myoControl();
     void readAllADC();
-    void processQuantumHand(int emg1, int emg2, int16_t btn_posture);
+    void processHand(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
 
-    std::shared_ptr<SAM::Components> _robot;
+    std::shared_ptr<SAM::Components> robot_;
     Socket _socket;
     struct sockaddr_in _addrTo;
     OscSlipDecoder _oscSlipDecoder;
@@ -46,12 +47,7 @@ private:
     int _previousWristAngle;
     bool _commandsent = false;
 
-    static const uint16_t _n_electrodes = 6;
-    int _th[_n_electrodes];
-    uint16_t _electrodes[_n_electrodes];
-
-    static const uint16_t _order_filter = 3;
-    double _filter_coef[_order_filter+1];
+    int16_t emgValues_[Cybathlon::c_nElectrodes];
 };
 
 #endif // HOLOLENS_H
