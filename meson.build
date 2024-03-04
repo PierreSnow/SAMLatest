@@ -60,6 +60,7 @@ sam_src = [
     'src/control/compensation_optitrack.cpp',
     'src/control/controle_bretelles.cpp',
     'src/control/cybathlon.cpp',
+    'src/control/cybfeedback.cpp',
     'src/control/demo.cpp',
     'src/control/demoFds.cpp',
     'src/control/demoFds2.cpp',
