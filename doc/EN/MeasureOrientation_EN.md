@@ -32,7 +32,7 @@ During its initialization (handled by the corresponding driver), the sensor is c
 
 Given the way the RPi board is typically mounted on a prototype (USB ports facing toward the elbow), these original axes end up in this orientation:
 
-![Reference frames on a prototype with the sensor](/doc/img/ProtoReferenceBNO_FR.png)
+![Reference frames on a prototype with the sensor](/doc/img/ProtoReferenceBNO_EN.png)
 
 In order to transform this internal frame so that it corresponds to the reference frame, the sensor's configuration provides two parameters. Firstly, the axes layout is set with a sequence of three pairs of bits, each corresponding to one of the internal frame's axes. The pair's position in the sequence corresponds to the original axis in the internal frame: Z - Y - X, from most significant to least significant. The pair's value corresponds to the axis replacing the original one: `00` for X, `01` for Y, `10` for Z. The default value keeps the original axes layout: `0b1000100 = 0x24 = 36`.
 

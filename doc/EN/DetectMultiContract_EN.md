@@ -12,7 +12,7 @@ However, no transition is engaged if both the biceps and triceps are contracted.
 
 ## Transition graph
 
-![Transition graph of the state machine](/doc/img/ContractStateMachine_FR.png)
+![Transition graph of the state machine](/doc/img/ContractStateMachine_EN.png)
 
 *From each state, a transition to 0 is possible but for the sake of readability, some of the corresponding arrows are omitted here.*
 
