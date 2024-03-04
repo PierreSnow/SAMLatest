@@ -66,7 +66,7 @@ bool Cybathlon::setup()
         robot_->joints.wrist_flexion->calibrate();
     }
 
-    changeGripPattern(c_gripGlobalSet[2]);
+    changeGripPattern(c_gripGlobalSet[3]);
 
     cntImu_ = 0.;
 
@@ -97,6 +97,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
     static double tmpEmgFilt[c_nElectrodes] = {0.};
     static uint16_t emgFilt[c_nElectrodes] = {0};
     static bool b_isElbowMoving = false;
+    static bool b_isWristLocked = false;
     static bool b_isWristMoving = false;
     static bool b_isWristCccActive = false;
 
@@ -128,7 +129,6 @@ void Cybathlon::loop(double dt, clock::time_point time)
         _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
         std::cout << emgValues_[i] << "\t";
     }
-    std::cout << std::endl;
 
     // CAPACITIVE SENSORS
     if (useTouchSensor_)
@@ -137,32 +137,39 @@ void Cybathlon::loop(double dt, clock::time_point time)
     // ACTUATORS
     // Notation: the channel labeled EMGn corresponds to emgValues_[n-1]
     // Hand control: EMG1 (biceps) and EMG2 (triceps)
-    int16_t wristButtonsValue = 0;  // robot_->sensors.adc0->readADC_SingleEnded(0); $SM deactivate push buttons
+    int16_t wristButtonsValue = robot_->sensors.adc0->readADC_SingleEnded(0);
     processHandMotion(emgValues_[0], emgValues_[1], wristButtonsValue);
 
     // Elbow control: EMG3 and EMG5
     if (emgValues_[2] > c_emgTh[2] &&  // EMG3 activation
-        emgValues_[3] < emgValues_[2] + 500 &&
-        emgValues_[4] < emgValues_[2] &&
-        emgValues_[5] < emgValues_[2] + 500) {
-        robot_->joints.elbow_flexion->set_velocity_safe(32); // Elbow flexion
+        // emgValues_[3] < emgValues_[2] + 500 &&
+        // emgValues_[5] < emgValues_[2] + 500 &&
+        emgValues_[4] < emgValues_[2]) {
+        robot_->joints.elbow_flexion->set_velocity_safe(32); // Flexion
         b_isElbowMoving = true;
+        if (b_elbowPriority_) {
+            b_isWristLocked = true;
+        }
     } else if (emgValues_[4] > c_emgTh[4] &&  // EMG5 activation
-        emgValues_[2] < emgValues_[4] &&
-        emgValues_[3] < emgValues_[4] - 500 &&
-        emgValues_[5] < emgValues_[4]) {
-        robot_->joints.elbow_flexion->set_velocity_safe(-32); // Elbow extension
+        // emgValues_[3] < emgValues_[4] - 500 &&
+        // emgValues_[5] < emgValues_[4] &&
+        emgValues_[2] < emgValues_[4]) {
+        robot_->joints.elbow_flexion->set_velocity_safe(-32); // Extension
         b_isElbowMoving = true;
+        if (b_elbowPriority_) {
+            b_isWristLocked = true;
+        }
     } else if (b_isElbowMoving) {
         robot_->joints.elbow_flexion->set_velocity_safe(0);
         if (robot_->joints.wrist_flexion) {
             robot_->joints.wrist_flexion->set_velocity_safe(0);
         }
         b_isElbowMoving = false;
+        b_isWristLocked = false;
     }
 
     // Wrist rotator control: IMU or EMG4 and EMG6
-    if (false) { //(robot_->btn2) { // CCC Mode  @SM
+    if (robot_->btn2) { // CCC Mode
         if (!b_isWristCccActive) {  // Toggle mode
             cntImu_ = 0;  // Initialize counter for CCC
             robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
@@ -204,16 +211,16 @@ void Cybathlon::loop(double dt, clock::time_point time)
             updateColorCode(robot_->joints.hand_taska->getGripPattern());  // Restore LED color code
         }
         if (emgValues_[5] > c_emgTh[5] &&  // EMG6 activation
-            emgValues_[2] < emgValues_[5] &&
-            emgValues_[3] < emgValues_[5] - 500 &&
-            emgValues_[4] < emgValues_[5] && !b_isElbowMoving) {
-            robot_->joints.wrist_pronation->forward(127);  // ~ 100°/s
+            // emgValues_[2] < emgValues_[5] &&
+            // emgValues_[4] < emgValues_[5] &&
+            emgValues_[3] < emgValues_[5] - 500 && !b_isWristLocked) {
+            robot_->joints.wrist_pronation->forward(127);  // Supination ~ 100°/s
             b_isWristMoving = true;
         } else if (emgValues_[3] > c_emgTh[3] &&  // EMG4 activation
-            emgValues_[2] < emgValues_[3] &&
-            emgValues_[4] < emgValues_[3] &&
-            emgValues_[5] < emgValues_[3] - 500 && !b_isElbowMoving) {
-            robot_->joints.wrist_pronation->backward(127);
+            // emgValues_[2] < emgValues_[3] &&
+            // emgValues_[4] < emgValues_[3] &&
+            emgValues_[5] < emgValues_[3] - 500 && !b_isWristLocked) {
+            robot_->joints.wrist_pronation->backward(127);  // Pronation
             b_isWristMoving = true;
         } else if (b_isWristMoving) {
             robot_->joints.wrist_pronation->forward(0);
@@ -221,7 +228,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         }
     }
 
-    /*/ ADDITIONAL EMG
+    /*// ADDITIONAL EMG
     if (emgValues_[6] > c_emgTh[6] &&  // EMG7 activation
         emgValues_[7] < emgValues_[6] - 500 &&
         emgValues_[0] < emgValues_[6] - 500 &&
@@ -236,7 +243,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         robot_->user_feedback.leds->set(LedStrip::getCenteredGauge(level, LedStrip::purple));
     } else {
         robot_->user_feedback.leds->set(LedStrip::none, 11);
-    }*/
+    } //*/
 
     // SAVING DATA IN FILE
     file_ << timeWithDelta;
@@ -273,7 +280,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
     static int globalCurrentGrip = 2;    // 0-3: which element in the global set of four grips. -1: current grip is from a profile
     static int profileCurrentGrip = -1;  // 0-1: which element in the grip profile. -1: current grip is from global set
     // Currently active task-specific grip profile, among three available
-    static std::array<TaskaHand::GRIP, 2>  gripProfile = c_gripProfileBottle;
+    static std::array<TaskaHand::GRIP, 2> gripProfile = c_gripProfileBottle;
     // Cybathlon program begins with hand grip pattern set to TriAlt, ready for bottle task
 
     static bool b_isGripChanging = false;  // Is the hand currently moving to change grip pattern
@@ -320,8 +327,10 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     b_isGripChanging = true;
                     robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
                 } else {
-                    std::cout << "Stopped by long button press" << std::endl;
-                    MenuBackend::broker.handle_input("stop");
+                    b_elbowPriority_ = !b_elbowPriority_;  // Toggle DoF priority lock @SM
+                    std::cout << (b_elbowPriority_ ? "Lock" : "Unlock") << std::endl;
+                    // std::cout << "Stopped by long button press" << std::endl;
+                    // MenuBackend::broker.handle_input("stop");
                 }
                 btnPressDuration = 0;
             } else {
@@ -353,7 +362,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         // Hand closes more slowly for accuracy-oriented grip patterns
                         if (globalCurrentGrip > 1 || profileCurrentGrip > -1) {
                             // Medium or low closing speed depending on EMG intensity
-                            uint16_t intensity = 1 + 4 * (emgBiceps > c_emgTh[0] * 2);
+                            uint16_t intensity = 1 + 4 * (emgBiceps > c_emgTh[0] * 1.6);
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity);
                         } else {
                             // Close as fast as possible
@@ -391,7 +400,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     case 29:  // Held contraction
                         // Hand opens more slowly for accuracy-oriented grip patterns
                         if (globalCurrentGrip > 1 || profileCurrentGrip > -1) {
-                            uint16_t intensity = 1 + 4 * (emgTriceps > c_emgTh[1] * 2);
+                            uint16_t intensity = 1 + 4 * (emgTriceps > c_emgTh[1] * 1.6);
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, intensity);
                         } else {
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 9);
