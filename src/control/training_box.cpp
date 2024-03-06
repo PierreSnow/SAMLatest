@@ -13,8 +13,7 @@ TrainingBox::TrainingBox(std::shared_ptr<SAM::Components> robot)
 
     // Prepare random number generation
     std::random_device rngSeed;
-    const uint32_t seed = rngSeed();
-    randNumGen_ = std::mt19937(seed);
+    randNumGen_ = std::mt19937(rngSeed());
     getRandTarget_ = std::uniform_int_distribution<uint32_t>(0, Cybathlon::c_nElectrodes - 1);
 }
 

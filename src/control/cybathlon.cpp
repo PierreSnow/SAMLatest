@@ -452,7 +452,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                             currStateDuration++;
                         }
                         break;
-                    // $SM disabled triple
+                    // $SM Triple disabled
                     /* case 03: case 06:  // Third release ongoing (03 biceps, 06 triceps)
                         // 0 becomes 1; -1 and 1 become 0
                         profileCurrentGrip = 1 - profileCurrentGrip * profileCurrentGrip;

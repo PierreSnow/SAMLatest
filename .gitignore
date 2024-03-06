@@ -1,13 +1,10 @@
-SAM.pro.user
+*.user
 
 *.kdev4
 
-*.user
-
 Makefile
-
 build/
-
 builddir/
-
 **__pycache__/
+
+instructSeq.txt

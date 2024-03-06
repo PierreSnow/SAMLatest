@@ -74,7 +74,6 @@ private:
     uint16_t emgValues_[c_nElectrodes];
     bool b_elbowPriority_ = false;
 
-    std::ifstream paramFile_;
     std::ofstream file_;
 
     bool useTouchSensor_ = false;

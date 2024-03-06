@@ -7,7 +7,6 @@
 #include "utils/threaded_loop.h"
 #include <fstream>
 #include <array>
-#include <map>
 
 class CybFeedback : public ThreadedLoop, public MqttUser {
 public:
@@ -32,8 +31,10 @@ private:
     c_channelSwap = {0, 1, 2, 4, 3, 5};
 
     void readAllADC();
-    std::string fillGauge(int iEmg);
-    void updateLed(LedStrip::color elbowColor, LedStrip::color wristColor);
+    std::string fillGauge(int iEmg);               // Print horizontal 10-level gauge in terminal
+    std::string getInstruction(std::string code);  // Get string expressing single-site or dual-site instruction
+    void updateLed(LedStrip::color elbowColor,     // Color-coded visual feedback of elbow and wrist commands
+                   LedStrip::color wristColor);
 
     clock::time_point startTime_;
 
@@ -41,7 +42,10 @@ private:
 
     uint16_t emgValues_[c_nElectrodes];
 
-    std::ifstream paramFile_;
+    // Sequence of instructions, as a vector of strings
+    // Each instruction is coded as a one- or two-digit number indicating site(s) to contract
+    std::vector<std::string> instructCodeSequence_;
+    // Logfile where EMG values and instructions are recorded
     std::ofstream file_;
 };
 

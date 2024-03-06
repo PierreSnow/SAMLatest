@@ -4,6 +4,7 @@
 #include "utils/log/log.h"
 #include <filesystem>
 #include <iostream>
+#include <random>
 
 CybFeedback::CybFeedback(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("CybFeedback", 0.04)
@@ -34,19 +35,38 @@ void CybFeedback::cleanup()
 
 bool CybFeedback::setup()
 {
-    // Record myo data in txt file
-    std::string filename("myo_cybFeedback");
-    std::string extension(".txt");
+    const std::string logfileBase = "myo_cybFeedback",
+                      extension = ".txt",
+                      sequenceFilePath = "/opt/instructSeq.txt";
+
+    // Load contents of file containing instruction sequence
+    std::ifstream sequenceFile(sequenceFilePath);
+    if (sequenceFile.is_open()) {
+        std::string line;
+        while (std::getline(sequenceFile, line)) {
+            instructCodeSequence_.push_back(line);
+        }
+        sequenceFile.close();
+        // Shuffle instructions
+        std::random_device rngSeed;
+        std::mt19937 randNumGen = std::mt19937(rngSeed());
+        std::shuffle(instructCodeSequence_.begin(), instructCodeSequence_.end(), randNumGen);
+    } else {
+        critical() << "Unable to open sequence file at path " << sequenceFilePath;
+        return false;
+    }
+
+    // Prepare logfile in which to record myo data
     std::string suffix, path;
     int cntfile_ = 0;
     do {
         ++cntfile_;
         suffix = "_" + std::to_string(cntfile_);
-        path = filename + suffix + extension;
+        path = logfileBase + suffix + extension;
     } while (std::filesystem::exists(path));
     file_ = std::ofstream(path);
     if (!file_.good()) {
-        critical() << "Failed to open" << (path);
+        critical() << "Failed to open" << path;
         return false;
     }
 
@@ -60,6 +80,8 @@ void CybFeedback::loop(double dt, clock::time_point time)
     static uint16_t tmpEmg[c_nElectrodes][c_filterOrder + 1] = { {0} };
     static double tmpEmgFilt[c_nElectrodes] = {0.};
     static uint16_t emgFilt[c_nElectrodes] = {0};
+    static int loopCnt = 0;
+    static std::string instructCode = instructCodeSequence_.at(0);
 
     double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count();
     LedStrip::color elbowCol, wristCol;
@@ -124,22 +146,40 @@ void CybFeedback::loop(double dt, clock::time_point time)
         activationStr += "1";
     }
 
-    // Publish EMG values with MQTT and display gauges
+    // Write to logfile, publish EMG values with MQTT and show gauges
+    file_ << timeWithDelta << "\t" << loopCnt;
     for (int i = 0; i < c_nElectrodes; i++) {
         _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
         _mqtt.publish("sam/emg/gauge/" + std::to_string(i), std::to_string((100 * emgValues_[i]) / c_emgTh[i]));
-        std::cout << fillGauge(c_channelSwap[i]);
+        file_ << "\t" << emgValues_[i];
+        std::cout << fillGauge(c_channelSwap[i]);  // Gauge order is different from electrode order
     }
-    std::cout << std::endl;
     _mqtt.publish("sam/emg/act", activationStr);
+
+    // Display instructions
+    if (loopCnt / 250 < static_cast<int>(instructCodeSequence_.size())) {
+        if ((loopCnt / 125) % 2 == 1) {  // Continuous display for 5s
+            file_ << instructCode;  // Execution phase
+            std::cout << "Faire:\t" << getInstruction(instructCode);
+            if (loopCnt % 250 == 249) {
+                instructCode = instructCodeSequence_.at((loopCnt + 1) / 250);  // Move on to next instruction
+            }
+        } else {
+            file_ << -1;  // Preparation phase
+            if ((loopCnt % 25) < 15) {  // Intermittent display: on for 0.6s, off for 0.4s
+                std::cout << "Suivant:\t" << getInstruction(instructCode);
+            }
+        }
+    }  // Lothing is displayed if sub-program has gone through all instructions
+    std::cout << std::endl;
 
     updateLed(elbowCol, wristCol);
 
     // SAVING DATA IN FILE
-    file_ << timeWithDelta;
     for (int iEmg = 0; iEmg < 6; iEmg++)
-        file_ << "\t" << emgValues_[iEmg];
     file_ << std::endl;
+
+    loopCnt++;
 }
 
 std::string CybFeedback::fillGauge(int iEmg)
@@ -147,10 +187,27 @@ std::string CybFeedback::fillGauge(int iEmg)
     std::string res = std::to_string(iEmg + 1);
 
     if (emgValues_[iEmg] >= c_emgTh[iEmg]) {
-        res += "========X\t";
+        res += "========X   ";
     } else {
         int rep = 10 * std::max(0, static_cast<int>(emgValues_[iEmg])) / c_emgTh[iEmg];  // From 0 to 9
-        res += std::string(rep, '=') + std::string(9 - rep, ' ') + '   ';
+        res += std::string(rep, '=') + std::string(9 - rep, ' ') + "   ";
+    }
+    return res;
+}
+
+std::string CybFeedback::getInstruction(std::string code)
+{
+    const std::array<std::string, 6> instructArr = {"Fermer main", "Ouvrir main",
+                                                    "Gauche poignet", "Fléchir coude",
+                                                    "Droite poignet", "Étendre coude"};
+
+    std::string res = "";
+    // Instruction code should contain either one or two digits
+    if (code.size() > 0) {
+        res += instructArr[std::stoi(code.substr(0, 1))];  // Instruction for first digit in code
+        if (code.size() > 1) {  // In case of a second digit (dual-site command)
+            res += " + " + instructArr[std::stoi(code.substr(1, 2))];  // Add instruction for second digit
+        }
     }
     return res;
 }
