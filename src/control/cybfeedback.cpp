@@ -77,6 +77,11 @@ bool CybFeedback::setup()
 
 void CybFeedback::loop(double dt, clock::time_point time)
 {
+    const int instructCyclePeriod = 10 * 25;  // 10s
+    const int execPhaseDuration = 5 * 25;     // 5s
+    const int instructBlinkPeriod = 1 * 25;   // 1s
+    const int instructShowDuration = 15;      // 0.6s
+
     static uint16_t tmpEmg[c_nElectrodes][c_filterOrder + 1] = { {0} };
     static double tmpEmgFilt[c_nElectrodes] = {0.};
     static uint16_t emgFilt[c_nElectrodes] = {0};
@@ -156,29 +161,29 @@ void CybFeedback::loop(double dt, clock::time_point time)
     }
     _mqtt.publish("sam/emg/act", activationStr);
 
-    // Display instructions
-    if (loopCnt / 250 < static_cast<int>(instructCodeSequence_.size())) {
-        if ((loopCnt / 125) % 2 == 1) {  // Continuous display for 5s
-            file_ << instructCode;  // Execution phase
-            std::cout << "Faire:\t" << getInstruction(instructCode);
-            if (loopCnt % 250 == 249) {
-                instructCode = instructCodeSequence_.at((loopCnt + 1) / 250);  // Move on to next instruction
+    // Show instructions
+    if (loopCnt / instructCyclePeriod < static_cast<int>(instructCodeSequence_.size())) {
+        std::string fullInstruction = "";
+        if ((loopCnt / execPhaseDuration) % 2 == 1) {  // Execution phase: continuous display
+            file_ << instructCode;
+            fullInstruction = "Faire:\t" + getInstruction(instructCode);
+            std::cout << fullInstruction;
+            // Move on to next instruction right before next cycle
+            if (loopCnt % instructCyclePeriod == instructCyclePeriod - 1) {
+                instructCode = instructCodeSequence_.at((loopCnt + 1) / 250);
             }
-        } else {
-            file_ << -1;  // Preparation phase
-            if ((loopCnt % 25) < 15) {  // Intermittent display: on for 0.6s, off for 0.4s
-                std::cout << "Suivant:\t" << getInstruction(instructCode);
+        } else {  // Preparation phase: intermittent display
+            file_ << -1;
+            if ((loopCnt % instructBlinkPeriod) < instructShowDuration) {
+                fullInstruction = "Suivant:\t" + getInstruction(instructCode);
+                std::cout << fullInstruction;
             }
         }
-    }  // Lothing is displayed if sub-program has gone through all instructions
+        _mqtt.publish("sam/emg/instruct", fullInstruction);
+    }  // Nothing is displayed if sub-program has gone through all instructions
     std::cout << std::endl;
 
     updateLed(elbowCol, wristCol);
-
-    // SAVING DATA IN FILE
-    for (int iEmg = 0; iEmg < 6; iEmg++)
-    file_ << std::endl;
-
     loopCnt++;
 }
 
