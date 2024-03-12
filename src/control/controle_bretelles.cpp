@@ -372,5 +372,5 @@ void ControleBretelles::cleanup()
     _robot->joints.elbow_flexion->forward(0);
     _robot->joints.hand_quantum->makeContraction(QuantumHand::STOP);
 
-    _robot->user_feedback.leds->set(LedStrip::white, 11);
+    _robot->user_feedback.leds->set(LedStrip::white, 10);
 }

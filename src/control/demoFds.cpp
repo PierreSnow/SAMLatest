@@ -47,7 +47,7 @@ bool DemoFDS::setup()
     int modeValue = robot_->btn3;
     b_isImuMode_ = (modeValue == 1);  // CCC mode ON when switch is OPEN
     // Light LED strip accordingly
-    robot_->user_feedback.leds->set(b_isImuMode_ ? c_imuModeColor : c_pbModeColor, 11);
+    robot_->user_feedback.leds->set(b_isImuMode_ ? c_imuModeColor : c_pbModeColor, 10);
     // Always start with wrist as active joint
     activeJoint_ = 0;
 
@@ -63,7 +63,7 @@ void DemoFDS::cleanup()
     // Stop all actuators
     wristActions_[2]();
     handActions_[2]();
-    robot_->user_feedback.leds->set(LedStrip::white, 11);
+    robot_->user_feedback.leds->set(LedStrip::white, 10);
 }
 
 void DemoFDS::loop(double dt, clock::time_point time)

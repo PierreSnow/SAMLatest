@@ -20,7 +20,7 @@ ReadADC::~ReadADC()
 
 bool ReadADC::setup()
 {
-    robot_->user_feedback.leds->set(LedStrip::white, 11);
+    robot_->user_feedback.leds->set(LedStrip::white, 10);
 
     for (uint16_t i = 0; i < Cybathlon::c_nElectrodes; i++) {
         emgValues_[i] = 0;

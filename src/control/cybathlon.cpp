@@ -17,6 +17,8 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
         throw std::runtime_error("Cybathlon prototype is missing components");
     }
 
+    // robot_->user_feedback.leds->setLedCount(32 + 10 + 1); @SM LED matrix
+
     _menu->set_description("Cybathlon");
     _menu->set_code("cyb");
     _menu->add_item("init", "Initialize NG IMU", [this](std::string) { this->initIMU(); });
@@ -242,7 +244,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         int level = (emgValues_[7] - c_emgTh[7] + 1000) / 1500;
         robot_->user_feedback.leds->set(LedStrip::getCenteredGauge(level, LedStrip::purple));
     } else {
-        robot_->user_feedback.leds->set(LedStrip::none, 11);
+        robot_->user_feedback.leds->set(LedStrip::none, 10);
     } //*/
 
     // SAVING DATA IN FILE
