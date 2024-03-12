@@ -16,10 +16,10 @@ public:
     static const bool c_applyEmgFilter = true;
     static const int c_filterOrder = 3;
     static inline const std::array<uint16_t, c_nElectrodes>
-    c_emgTh = { 5000, 5000, 3000, 2500, 1700, 2500, 2500, 2500 };
+        c_emgTh = { 5000, 5000, 3000, 2500, 1700, 2500, 2500, 2500 };
 
     static inline const std::array<double, c_filterOrder + 1>
-    c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
+        c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
 
     explicit Cybathlon(std::shared_ptr<SAM::Components> robot);
     ~Cybathlon() override;
@@ -37,17 +37,17 @@ private:
 
     // Global set of four grips, available with double contractions
     static inline const std::array<TaskaHand::GRIP, 4>
-    c_gripGlobalSet = { TaskaHand::GRIP::GRIP_OPPOSITION,     // Stack cups, grab door handle, carry pan
-                        TaskaHand::GRIP::GRIP_CUSTOM1,        // Gobelelet: grab cups
-                        TaskaHand::GRIP::GRIP_CUSTOM5,        // Clothes: grab clothespin
-                        TaskaHand::GRIP::GRIP_CLOSEPINCER };  // Place clothespin in box
+        c_gripGlobalSet = { TaskaHand::GRIP::GRIP_OPPOSITION,     // Stack cups, grab door handle, carry pan
+                            TaskaHand::GRIP::GRIP_CUSTOM1,        // Gobelelet: grab cups
+                            TaskaHand::GRIP::GRIP_CUSTOM5,        // Clothes: grab clothespin
+                            TaskaHand::GRIP::GRIP_CLOSEPINCER };  // Place clothespin in box
 
     // Color map to indicate which grip pattern is active 
     static inline const std::map<TaskaHand::GRIP, LedStrip::color>
-    c_gripColorMap = { {c_gripGlobalSet[0], LedStrip::green},
-                       {c_gripGlobalSet[1], LedStrip::yellow},
-                       {c_gripGlobalSet[2], LedStrip::purple},
-                       {c_gripGlobalSet[3], LedStrip::blue} };
+        c_gripColorMap = { {c_gripGlobalSet[0], LedStrip::green},
+                           {c_gripGlobalSet[1], LedStrip::yellow},
+                           {c_gripGlobalSet[2], LedStrip::purple},
+                           {c_gripGlobalSet[3], LedStrip::blue} };
 
     // Task-specific grip profiles, available with wrist buttons
     static inline const std::array<TaskaHand::GRIP, 2>

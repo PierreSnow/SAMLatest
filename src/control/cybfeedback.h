@@ -18,17 +18,19 @@ public:
     void cleanup() override;
 
 private:
-    static inline const struct LedStrip::color c_FlexPronatColor = LedStrip::blue, c_ExtSupinColor = LedStrip::red;
+    static inline const struct LedStrip::color
+        c_FlexPronatColor = LedStrip::blue,
+        c_ExtSupinColor = LedStrip::red;
 
     // Parameters for EMG acquisition
     static const int c_nElectrodes = 6;
     static const int c_filterOrder = 3;
     static inline const std::array<uint16_t, c_nElectrodes>
-    c_emgTh = { 5000, 5000, 3000, 1700, 2500, 2500 };
+        c_emgTh = { 5000, 5000, 3000, 1700, 2500, 2500 };
     static inline const std::array<double, c_filterOrder + 1>
-    c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
+        c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
     static inline const std::array<int, c_nElectrodes>
-    c_channelSwap = {0, 1, 2, 4, 3, 5};
+        c_channelSwap = {0, 1, 2, 4, 3, 5};
 
     void readAllADC();
     std::string fillGauge(int iEmg);               // Print horizontal 10-level gauge in terminal

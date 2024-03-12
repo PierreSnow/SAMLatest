@@ -25,26 +25,25 @@ public:
     ~SocketReceiver() override;
 
 private:
-    //static inline const std::map<int, string>
     static inline const std::set<TaskaHand::FINGER>
-    c_fistGrip = {TaskaHand::FINGER::INDEX_FINGER,
-                 TaskaHand::FINGER::MIDDLE_FINGER,
-                 TaskaHand::FINGER::RING_FINGER,
-                 TaskaHand::FINGER::LITTLE_FINGER,
-                 TaskaHand::FINGER::THUMB};
+        c_fistGrip = {TaskaHand::FINGER::INDEX_FINGER,
+                      TaskaHand::FINGER::MIDDLE_FINGER,
+                      TaskaHand::FINGER::RING_FINGER,
+                      TaskaHand::FINGER::LITTLE_FINGER,
+                      TaskaHand::FINGER::THUMB};
     static inline const std::set<TaskaHand::FINGER>
-    c_pincerGrip = {TaskaHand::FINGER::INDEX_FINGER,
-                    TaskaHand::FINGER::THUMB};
+        c_pincerGrip = {TaskaHand::FINGER::INDEX_FINGER,
+                        TaskaHand::FINGER::THUMB};
     static inline const std::set<TaskaHand::FINGER>
-    c_pointerGrip = {TaskaHand::FINGER::INDEX_FINGER};
+        c_pointerGrip = {TaskaHand::FINGER::INDEX_FINGER};
     static inline const std::set<TaskaHand::FINGER>
-    c_oppositePointerGrip = {TaskaHand::FINGER::MIDDLE_FINGER,
-                             TaskaHand::FINGER::RING_FINGER,
-                             TaskaHand::FINGER::LITTLE_FINGER,
-                             TaskaHand::FINGER::THUMB};
+        c_oppositePointerGrip = {TaskaHand::FINGER::MIDDLE_FINGER,
+                                TaskaHand::FINGER::RING_FINGER,
+                                TaskaHand::FINGER::LITTLE_FINGER,
+                                TaskaHand::FINGER::THUMB};
 
     static inline const std::array<std::set<TaskaHand::FINGER>, 3>
-    c_grips = { c_fistGrip, c_pincerGrip, c_pointerGrip };
+        c_grips = { c_fistGrip, c_pincerGrip, c_pointerGrip };
 
     bool setup() override;
     void loop(double dt, clock::time_point time) override;

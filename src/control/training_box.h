@@ -22,19 +22,19 @@ private:
 
     // Filenames of audio clips for task instructions
     static inline const std::array<std::string, Cybathlon::c_nElectrodes>
-    c_instructionAudioFiles = { "fermer_main",
-                                "ouvrir_main",
-                                "poignet_droite",
-                                "poignet_gauche",
-                                "etendre_coude",
-                                "plier_coude" };
+        c_instructionAudioFiles = { "fermer_main",
+                                    "ouvrir_main",
+                                    "poignet_droite",
+                                    "poignet_gauche",
+                                    "etendre_coude",
+                                    "plier_coude" };
 
     // Color code for global set of grips
     static inline const std::array<LedStrip::color, 4>
-    c_gripColors = { LedStrip::red,
-                     LedStrip::blue,
-                     LedStrip::yellow,
-                     LedStrip::green };
+        c_gripColors = { LedStrip::red,
+                        LedStrip::blue,
+                        LedStrip::yellow,
+                        LedStrip::green };
 
     void readAllADC();
     void handStateMachine(uint16_t emgBiceps, uint16_t emgTriceps);

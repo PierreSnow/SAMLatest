@@ -20,12 +20,12 @@ private:
     static constexpr double c_lowBatteryThreshold = 7.3;  // [V]
     // Alternating pattern of colors to warn user
     static inline const std::vector<LedStrip::color>
-    c_lowBatteryColors = {LedStrip::red, LedStrip::yellow,
-                          LedStrip::red, LedStrip::yellow,
-                          LedStrip::red, LedStrip::yellow,
-                          LedStrip::red, LedStrip::yellow,
-                          LedStrip::red, LedStrip::yellow,
-                          LedStrip::none};
+        c_lowBatteryColors = {LedStrip::red, LedStrip::yellow,
+                              LedStrip::red, LedStrip::yellow,
+                              LedStrip::red, LedStrip::yellow,
+                              LedStrip::red, LedStrip::yellow,
+                              LedStrip::red, LedStrip::yellow,
+                              LedStrip::none};
 
     bool setup() override;
     void loop(double dt, clock::time_point time) override;

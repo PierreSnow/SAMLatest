@@ -18,7 +18,9 @@ private:
     // Toggling active joint is done by pressing both buttons (copress) for 15 consecutive timesteps
     static const int c_nPrevCopress = 20;  // How many previous timesteps to consider for copress detection
     // Colors for indicating current mode with LED strip
-    static inline const struct LedStrip::color c_imuModeColor = LedStrip::blue, c_pbModeColor = LedStrip::green;
+    static inline const struct LedStrip::color
+        c_imuModeColor = LedStrip::blue,
+        c_pbModeColor = LedStrip::green;
 
     void getQuatFromImu();
     void tareImu();

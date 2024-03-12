@@ -77,10 +77,10 @@ bool CybFeedback::setup()
 
 void CybFeedback::loop(double dt, clock::time_point time)
 {
-    const int instructCyclePeriod = 10 * 25;  // 10s
-    const int execPhaseDuration = 5 * 25;     // 5s
-    const int instructBlinkPeriod = 1 * 25;   // 1s
-    const int instructShowDuration = 15;      // 0.6s
+    const int instructCyclePeriod = 25 * 10;    // 10s
+    const int execPhaseDuration = 25 * 5;       // 5s
+    const int instructBlinkPeriod = 25 * 1;     // 1s
+    const int instructShowDuration = 25 * 0.6;  // 0.6s
 
     static uint16_t tmpEmg[c_nElectrodes][c_filterOrder + 1] = { {0} };
     static double tmpEmgFilt[c_nElectrodes] = {0.};
