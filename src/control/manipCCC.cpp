@@ -50,7 +50,7 @@ bool ManipCCC::setup()
         robot_->joints.wrist_flexion->calibrate();
 
     // Light LED strip according to mode
-    robot_->user_feedback.leds->set(b_is2DoFMode_ ? c_2DoFColor : c_1DoFColor, 10);
+    robot_->user_feedback.leds->setBracelet(b_is2DoFMode_ ? c_2DoFColor : c_1DoFColor);
 
     // Set reference frame for IMU
     tareImu();
@@ -66,7 +66,7 @@ void ManipCCC::cleanup()
     // Stop all actuators
     robot_->joints.wrist_pronation->forward(0);
     robot_->joints.wrist_flexion->forward(0);
-    robot_->user_feedback.leds->set(LedStrip::white, 10);
+    robot_->user_feedback.leds->setBracelet(LedStrip::white);
 }
 
 void ManipCCC::loop(double dt, clock::time_point time)
@@ -100,7 +100,7 @@ void ManipCCC::toggleSecondDoF()
 {
     // Toggle mode and LED color
     b_is2DoFMode_ = !b_is2DoFMode_;
-    robot_->user_feedback.leds->set(b_is2DoFMode_ ? c_2DoFColor : c_1DoFColor, 10);
+    robot_->user_feedback.leds->setBracelet(b_is2DoFMode_ ? c_2DoFColor : c_1DoFColor);
     // Stop all actuators for safety
     robot_->joints.wrist_pronation->forward(0);
     robot_->joints.wrist_flexion->forward(0);

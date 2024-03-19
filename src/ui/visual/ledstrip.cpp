@@ -15,9 +15,9 @@ LedStrip::~LedStrip()
     }
 }
 
-void LedStrip::set(std::vector<color> colors, unsigned int start)
+void LedStrip::set(std::vector<color> colors, uint32_t start)
 {
-    for (unsigned int i = start; i < std::min(start + colors.size(), ledCount_); i++) {
+    for (uint32_t i = start; i < std::min(start + colors.size(), ledCount_); i++) {
         currColors_[i] = colors[i - start];
     }
 
@@ -25,9 +25,9 @@ void LedStrip::set(std::vector<color> colors, unsigned int start)
 }
 
 
-void LedStrip::setRange(color c, unsigned int start, unsigned int n)
+void LedStrip::setRange(color c, uint32_t start, uint32_t n)
 {
-    for (unsigned int i = start; i < std::min(start + n, ledCount_); i++) {
+    for (uint32_t i = start; i < std::min(start + n, ledCount_); i++) {
         currColors_[i] = c;
     }
 
@@ -94,8 +94,10 @@ void LedStrip::init()
     }
 }
 
-// Static methods
-std::vector<LedStrip::color> LedStrip::getCenteredGauge(unsigned int level, color col)
+
+/*/ Static methods /*/
+// 5-level gauge displayed symmetrically on bracelet
+std::vector<LedStrip::color> LedStrip::getCenteredGauge(uint32_t level, color col)
 {
     std::vector<color> res;
 
@@ -110,15 +112,16 @@ std::vector<LedStrip::color> LedStrip::getCenteredGauge(unsigned int level, colo
     return res;
 }
 
-std::vector<LedStrip::color> LedStrip::getMatrixGauges(std::vector<unsigned int> levels, color col)
+// 8-dimensional set of 4-level vertical gauges
+std::vector<LedStrip::color> LedStrip::getMatrixGauges(std::vector<uint32_t> levels)
 {
     std::vector<color> res(32, none);
 
-    if (levels.size() == 8) {
-        for (unsigned int i = 0; i < 8; i++) {
-            for (unsigned int l = 0; l < 4; l++) {
+    if (levels.size() == 8) {  // Argument should have 8 elements
+        for (uint32_t i = 0; i < 8; i++) {      // Iterate over columns (EMG sites)
+            for (uint32_t l = 0; l < 4; l++) {  // Iterate over rows (levels)
                 if (levels[i] > l) {
-                    res[c_matrixSwapArray[i][l]] = col;
+                    res[c_matrixSwapArray[i][l]] = c_matrixColors[i];
                 }
             }
         }

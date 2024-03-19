@@ -173,7 +173,7 @@ void Demo::loop(double, clock::time_point)
     default:
         break;
     }
-    _robot->user_feedback.leds->set(colors);
+    _robot->user_feedback.leds->setBracelet(colors);
 
     // Elbow control if not full myo
     if (counter_auto_control > 0) {
@@ -205,7 +205,7 @@ void Demo::cleanup()
     }
     _robot->joints.elbow_flexion->move_to(0, 10);
 
-    _robot->user_feedback.leds->set(LedStrip::white, 10);
+    _robot->user_feedback.leds->setBracelet(LedStrip::white);
 
     if (_robot->joints.hand) { //si robolimb
         _robot->joints.hand->release_ownership();

@@ -30,7 +30,7 @@ bool DemoFDS2::setup()
 {
     // Start in mode A
     b_isModeA_ = true;
-    robot_->user_feedback.leds->set(c_colorModeA, 10);
+    robot_->user_feedback.leds->setBracelet(c_colorModeA);
     robot_->joints.hand_taska->setGripPattern(c_gripModeA);
 
     cnt_ = 0;
@@ -43,7 +43,7 @@ void DemoFDS2::cleanup()
 {
     // Stop hand
     handActions_[2]();
-    robot_->user_feedback.leds->set(LedStrip::white, 10);
+    robot_->user_feedback.leds->setBracelet(LedStrip::white);
 }
 
 void DemoFDS2::loop(double dt, clock::time_point time)
@@ -67,7 +67,7 @@ void DemoFDS2::loop(double dt, clock::time_point time)
         // Indicate copress detection 
         robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
         // Change LED color
-        robot_->user_feedback.leds->set((b_isModeA_ ? c_colorModeA : c_colorModeB), 10);
+        robot_->user_feedback.leds->setBracelet((b_isModeA_ ? c_colorModeA : c_colorModeB));
         // Change hand posture
         robot_->joints.hand_taska->setGripPattern(b_isModeA_ ? c_gripModeA : c_gripModeB);
         // Wait for posture change to finish

@@ -30,13 +30,10 @@ DrillCCC::~DrillCCC()
 
 bool DrillCCC::setup()
 {
-    /*if (!robot_->joints.wormGearPan->is_calibrated())
+    if (!robot_->joints.wormGearPan->is_calibrated())
         robot_->joints.wormGearPan->calibrate();
     if (!robot_->joints.wormGearTilt->is_calibrated())
-        robot_->joints.wormGearTilt->calibrate();*/
-
-    // Light LED strip according to mode
-    robot_->user_feedback.leds->set(LedStrip::blue, 10);
+        robot_->joints.wormGearTilt->calibrate();
 
     // Set reference frame for IMU
     tareImu();
@@ -52,7 +49,6 @@ void DrillCCC::cleanup()
     // Stop all actuators
     robot_->joints.wormGearPan->forward(0);
     robot_->joints.wormGearTilt->forward(0);
-    robot_->user_feedback.leds->set(LedStrip::white, 10);
 }
 
 void DrillCCC::loop(double dt, clock::time_point time)

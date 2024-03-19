@@ -57,7 +57,8 @@ private:
 
     void readAllADC();
     void changeGripPattern(TaskaHand::GRIP grip);
-    void updateColorCode(TaskaHand::GRIP grip);
+    void updateGripColor(TaskaHand::GRIP grip);
+    void updateLeds(std::vector<uint32_t> levels = {});
     void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
     void processTouch();
     void changeTouch();
@@ -65,6 +66,7 @@ private:
     clock::time_point startTime_;
 
     std::shared_ptr<SAM::Components> robot_;
+    LedStrip::color braceletColor_;
 
     LawIMU_wrist lawImu_;
     int cntImu_;

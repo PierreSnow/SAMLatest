@@ -53,7 +53,7 @@ bool Hololens::setup()
     if (!robot_->joints.elbow_flexion->is_calibrated())
         robot_->joints.elbow_flexion->calibrate();
 
-    robot_->user_feedback.leds->set(LedStrip::white, 10);
+    robot_->user_feedback.leds->setBracelet(LedStrip::white);
     robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
     return true;
 }
@@ -62,7 +62,7 @@ void Hololens::cleanup()
 {
     robot_->joints.elbow_flexion->forward(0);
     robot_->joints.wrist_pronation->forward(0);
-    robot_->user_feedback.leds->set(LedStrip::white, 10);
+    robot_->user_feedback.leds->setBracelet(LedStrip::white);
 }
 
 void Hololens::loop(double, clock::time_point)
@@ -417,13 +417,13 @@ void Hololens::processHand(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wris
             if (btnPressDuration == 1) {  // Button press just starting
                 if (wristButtonsLevel > wristButtonsTh3) {
                     nextGrip = TaskaHand::GRIP::GRIP_CUSTOM1;
-                    robot_->user_feedback.leds->set(LedStrip::red, 10);
+                    robot_->user_feedback.leds->setBracelet(LedStrip::red);
                 } else if (wristButtonsLevel > wristButtonsTh2) {
                     nextGrip = TaskaHand::GRIP::GRIP_CUSTOM2;
-                    robot_->user_feedback.leds->set(LedStrip::white, 10);
+                    robot_->user_feedback.leds->setBracelet(LedStrip::white);
                 } else {
                     nextGrip = TaskaHand::GRIP::GRIP_CUSTOM3;
-                    robot_->user_feedback.leds->set(LedStrip::blue, 10);
+                    robot_->user_feedback.leds->setBracelet(LedStrip::blue);
                 }
                 // Grip profile is updated but grip will not change until button release
             } else if (btnPressDuration == loopStopTh) {

@@ -239,7 +239,7 @@ void ControleBretelles::demo_mode() {
     default:
         break;
     }
-    _robot->user_feedback.leds->set(colors);
+    _robot->user_feedback.leds->setBracelet(colors);
 }
 
 void ControleBretelles::controle_vitesse_p() {
@@ -372,5 +372,5 @@ void ControleBretelles::cleanup()
     _robot->joints.elbow_flexion->forward(0);
     _robot->joints.hand_quantum->makeContraction(QuantumHand::STOP);
 
-    _robot->user_feedback.leds->set(LedStrip::white, 10);
+    _robot->user_feedback.leds->setBracelet(LedStrip::white);
 }

@@ -46,7 +46,7 @@ void SystemMonitor::loop(double, clock::time_point)
         if (voltage < c_lowBatteryThreshold) {
             b_isBatteryLow = true;
             // LED strip is changed to alternating red-yellow
-            robot_->user_feedback.leds->set(c_lowBatteryColors);
+            robot_->user_feedback.leds->setBracelet(c_lowBatteryColors);
         }
     }
 

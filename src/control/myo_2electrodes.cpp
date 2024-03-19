@@ -471,7 +471,7 @@ void myo_2electrodes::loop(double, clock::time_point time)
         default:
             break;
         }
-        _robot->user_feedback.leds->set(colors);
+        _robot->user_feedback.leds->setBracelet(colors);
 
         int btnStart = 0;
         if (saveData) {
@@ -508,5 +508,5 @@ void myo_2electrodes::cleanup()
     //_robot->joints.elbow_flexion->move_to(0, 20);
     //    _robot->joints.elbow_flexion->move_to(0, 10);
 
-    _robot->user_feedback.leds->set(LedStrip::white, 10);
+    _robot->user_feedback.leds->setBracelet(LedStrip::white);
 }
