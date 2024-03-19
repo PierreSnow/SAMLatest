@@ -4,7 +4,7 @@
 #include "utils/log/log.h"
 #include <filesystem>
 #include <iostream>
-#include <random>
+#include <algorithm>
 
 CybFeedback::CybFeedback(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("CybFeedback", 0.04)
@@ -16,6 +16,10 @@ CybFeedback::CybFeedback(std::shared_ptr<SAM::Components> robot)
 
     _menu->set_description("CybFeedback");
     _menu->set_code("cybf");
+
+    // Prepare RNG
+    std::random_device rngSeed;
+    randNumGen_ = std::mt19937(rngSeed());
 
     for (int i = 0; i < c_nElectrodes; i++) {
         emgValues_[i] = 0;
@@ -29,7 +33,7 @@ CybFeedback::~CybFeedback()
 
 void CybFeedback::cleanup()
 {
-    robot_->user_feedback.leds->set(LedStrip::white, 10);
+    robot_->user_feedback.leds->setBracelet(LedStrip::white);
     file_.close();
 }
 
@@ -44,13 +48,10 @@ bool CybFeedback::setup()
     if (sequenceFile.is_open()) {
         std::string line;
         while (std::getline(sequenceFile, line)) {
-            instructCodeSequence_.push_back(line);
+            instructSequence_.push_back(line);
         }
         sequenceFile.close();
-        // Shuffle instructions
-        std::random_device rngSeed;
-        std::mt19937 randNumGen = std::mt19937(rngSeed());
-        std::shuffle(instructCodeSequence_.begin(), instructCodeSequence_.end(), randNumGen);
+        instructSequence_ = shuffleSequence();
     } else {
         critical() << "Unable to open sequence file at path " << sequenceFilePath;
         return false;
@@ -77,16 +78,16 @@ bool CybFeedback::setup()
 
 void CybFeedback::loop(double dt, clock::time_point time)
 {
-    const int instructCyclePeriod = 25 * 10;    // 10s
-    const int execPhaseDuration = 25 * 5;       // 5s
-    const int instructBlinkPeriod = 25 * 1;     // 1s
-    const int instructShowDuration = 25 * 0.6;  // 0.6s
+    const int
+        prepBlinkPeriod = 25 * 1,                    // 1s
+        prepShowDuration = 25 * 0.6,                 // 0.6s
+        instructCyclePeriod = prepBlinkPeriod * 12,  // 12s  These two values should be
+        prepPhaseDuration = prepBlinkPeriod * 7;     // 7s   multiples of prepBlinkPeriod
 
     static uint16_t tmpEmg[c_nElectrodes][c_filterOrder + 1] = { {0} };
     static double tmpEmgFilt[c_nElectrodes] = {0.};
     static uint16_t emgFilt[c_nElectrodes] = {0};
     static int loopCnt = 0;
-    static std::string instructCode = instructCodeSequence_.at(0);
 
     double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count();
     LedStrip::color elbowCol, wristCol;
@@ -109,6 +110,12 @@ void CybFeedback::loop(double dt, clock::time_point time)
     }
     for (int i = 0; i < c_nElectrodes; i++) {
         emgValues_[i] = emgFilt[i];
+    }
+
+    if (emgValues_[0] > c_emgTh[0] && emgValues_[0] > emgValues_[1]) {
+        activationStr += "0";
+    } else if (emgValues_[1] > c_emgTh[1] && emgValues_[1] > emgValues_[0]) {
+        activationStr += "1";
     }
 
     // Elbow control: EMG3 and EMG5
@@ -145,12 +152,6 @@ void CybFeedback::loop(double dt, clock::time_point time)
         wristCol = LedStrip::none;
     }
 
-    if (emgValues_[0] > c_emgTh[0] && emgValues_[0] > emgValues_[1]) {
-        activationStr += "0";
-    } else if (emgValues_[1] > c_emgTh[1] && emgValues_[1] > emgValues_[0]) {
-        activationStr += "1";
-    }
-
     // Write to logfile, publish EMG values with MQTT and show gauges
     file_ << timeWithDelta << "\t" << loopCnt;
     for (int i = 0; i < c_nElectrodes; i++) {
@@ -162,42 +163,83 @@ void CybFeedback::loop(double dt, clock::time_point time)
     _mqtt.publish("sam/emg/act", activationStr);
 
     // Show instructions
-    if (loopCnt / instructCyclePeriod < static_cast<int>(instructCodeSequence_.size())) {
+    if (instructSequence_.size() > 0) {
+        std::string instructCode = instructSequence_.back();
         std::string fullInstruction = "";
-        if ((loopCnt / execPhaseDuration) % 2 == 1) {  // Execution phase: continuous display
+        if ((loopCnt % instructCyclePeriod) > prepPhaseDuration) {  // Execution phase: continuous display
             file_ << instructCode;
             fullInstruction = "Faire:\t" + getInstruction(instructCode);
             std::cout << fullInstruction;
             // Move on to next instruction right before next cycle
             if (loopCnt % instructCyclePeriod == instructCyclePeriod - 1) {
-                instructCode = instructCodeSequence_.at((loopCnt + 1) / 250);
+                instructSequence_.pop_back();
             }
         } else {  // Preparation phase: intermittent display
-            file_ << -1;
-            if ((loopCnt % instructBlinkPeriod) < instructShowDuration) {
+            file_ << -1;  // Indicate that no action is expected
+            if ((loopCnt % prepBlinkPeriod) < prepShowDuration) {
                 fullInstruction = "Suivant:\t" + getInstruction(instructCode);
                 std::cout << fullInstruction;
             }
         }
         _mqtt.publish("sam/emg/instruct", fullInstruction);
-    }  // Nothing is displayed if sub-program has gone through all instructions
+    }
     std::cout << std::endl;
 
     updateLed(elbowCol, wristCol);
     loopCnt++;
 }
 
-std::string CybFeedback::fillGauge(int iEmg)
+std::vector<std::string> CybFeedback::shuffleSequence()
 {
-    std::string res = std::to_string(iEmg + 1);
+    uint32_t seqSize = instructSequence_.size();
+    std::vector<std::string>
+        baseSequence,  // Shrinking sequence: items that have yet to be drawn
+        newSequence;   // Expanding sequence: items that have been drawn so far
 
-    if (emgValues_[iEmg] >= c_emgTh[iEmg]) {
-        res += "========X   ";
-    } else {
-        int rep = 10 * std::max(0, static_cast<int>(emgValues_[iEmg])) / c_emgTh[iEmg];  // From 0 to 9
-        res += std::string(rep, '=') + std::string(9 - rep, ' ') + "   ";
+    bool isSequenceValid = false;
+    while (!isSequenceValid) {
+        // Reset sequences to non-shuffled vector and empty vector, respectively
+        baseSequence = std::vector<std::string>(seqSize, "");
+        std::copy(instructSequence_.begin(), instructSequence_.end(), baseSequence.begin());
+        newSequence.clear();
+        // Draw first item
+        std::shuffle(baseSequence.begin(), baseSequence.end(), randNumGen_);
+        newSequence.push_back(baseSequence.back());
+        baseSequence.pop_back();
+        // Draw next items until no longer possible
+        bool isDrawStuck = false;  // If instruction drawing process is stuck
+        while (baseSequence.size() > 0 && !isDrawStuck) {
+            uint32_t nShifts = 0;
+            while (!checkSuccessiveCodes(newSequence.back(), baseSequence.back()) && nShifts < seqSize) {
+                // Go through shrinking sequence by cycling items
+                baseSequence.insert(baseSequence.begin(), baseSequence.back());
+                baseSequence.pop_back();
+                nShifts++;
+            }
+            // If a suitable item was found, pass it from shrinking sequence to expanding sequence
+            if (nShifts < seqSize) {
+                newSequence.push_back(baseSequence.back());
+                baseSequence.pop_back();
+            } else {
+                isDrawStuck = true;
+            }  // Otherwise, no suitable item is left in shrinking sequence
+        }      // and the draw must be redone from start
+        isSequenceValid = !isDrawStuck;
     }
-    return res;
+
+    return newSequence;
+}
+
+bool CybFeedback::checkSuccessiveCodes(std::string code1, std::string code2)
+{
+    // Check if no character is present in both codes
+    std::vector<char> inter;
+    std::set_intersection(code1.begin(), code1.end(),
+                          code2.begin(), code2.end(),
+                          std::back_inserter(inter));
+
+    // Successive codes are valid if intersection is empty
+    return (inter.size() == 0);
 }
 
 std::string CybFeedback::getInstruction(std::string code)
@@ -217,6 +259,19 @@ std::string CybFeedback::getInstruction(std::string code)
     return res;
 }
 
+std::string CybFeedback::fillGauge(int iEmg)
+{
+    std::string res = std::to_string(iEmg + 1);
+
+    if (emgValues_[iEmg] >= c_emgTh[iEmg]) {
+        res += "========X   ";
+    } else {
+        int rep = 10 * std::max(0, static_cast<int>(emgValues_[iEmg])) / c_emgTh[iEmg];  // From 0 to 9
+        res += std::string(rep, '=') + std::string(9 - rep, ' ') + "   ";
+    }
+    return res;
+}
+
 void CybFeedback::updateLed(LedStrip::color elbowColor, LedStrip::color wristColor)
 {
     // 10-LED strip is split in half
@@ -225,7 +280,7 @@ void CybFeedback::updateLed(LedStrip::color elbowColor, LedStrip::color wristCol
     // Add 11th element to avoid edge effects on 10th LED
     colVec.push_back(LedStrip::none);
 
-    robot_->user_feedback.leds->set(colVec);
+    robot_->user_feedback.leds->setBracelet(colVec);
 }
 
 void CybFeedback::readAllADC() // Optimized function to read 6 electrodes

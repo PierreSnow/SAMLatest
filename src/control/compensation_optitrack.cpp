@@ -278,7 +278,7 @@ void CompensationOptitrack::on_new_data_compensation(optitrack_data_t data, doub
 
     double debugData[35];
 
-    int index_acromion = -1, index_FA = -1, index_EE = -1, index_elbow = -1, index_hip = -1;
+    int index_acromion = -1, index_EE = -1, index_elbow = -1, index_FA = -1, index_hip = -1;
 
     for (unsigned int i = 0; i < data.nRigidBodies; i++) {
         if (data.rigidBodies[i].ID == 3) {

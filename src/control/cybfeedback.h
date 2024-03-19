@@ -7,6 +7,7 @@
 #include "utils/threaded_loop.h"
 #include <fstream>
 #include <array>
+#include <random>
 
 class CybFeedback : public ThreadedLoop, public MqttUser {
 public:
@@ -37,6 +38,9 @@ private:
     std::string getInstruction(std::string code);  // Get string expressing single-site or dual-site instruction
     void updateLed(LedStrip::color elbowColor,     // Color-coded visual feedback of elbow and wrist commands
                    LedStrip::color wristColor);
+    std::vector<std::string> shuffleSequence();    // Get random sequence where EMG sites are not repeated
+                                                   // between successive instructions
+    bool checkSuccessiveCodes(std::string code1, std::string code2);
 
     clock::time_point startTime_;
 
@@ -46,7 +50,9 @@ private:
 
     // Sequence of instructions, as a vector of strings
     // Each instruction is coded as a one- or two-digit number indicating site(s) to contract
-    std::vector<std::string> instructCodeSequence_;
+    std::vector<std::string> instructSequence_;
+    // Random number generator
+    std::mt19937 randNumGen_;
     // Logfile where EMG values and instructions are recorded
     std::ofstream file_;
 };
