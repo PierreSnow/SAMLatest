@@ -167,7 +167,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
         std::string instructCode = instructSequence_.back();
         std::string fullInstruction = "";
         if ((loopCnt % instructCyclePeriod) > prepPhaseDuration) {  // Execution phase: continuous display
-            file_ << instructCode;
+            file_ << "\t" << instructCode;
             fullInstruction = "Faire:\t" + getInstruction(instructCode);
             std::cout << fullInstruction;
             // Move on to next instruction right before next cycle
@@ -175,7 +175,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
                 instructSequence_.pop_back();
             }
         } else {  // Preparation phase: intermittent display
-            file_ << -1;  // Indicate that no action is expected
+            file_ << "\t" << -1;  // Indicate that no action is expected
             if ((loopCnt % prepBlinkPeriod) < prepShowDuration) {
                 fullInstruction = "Suivant:\t" + getInstruction(instructCode);
                 std::cout << fullInstruction;
@@ -196,6 +196,7 @@ std::vector<std::string> CybFeedback::shuffleSequence()
         baseSequence,  // Shrinking sequence: items that have yet to be drawn
         newSequence;   // Expanding sequence: items that have been drawn so far
 
+    // Shuffle while ensuring that successive instructions have no muscle site in common
     bool isSequenceValid = false;
     while (!isSequenceValid) {
         // Reset sequences to non-shuffled vector and empty vector, respectively
@@ -277,8 +278,6 @@ void CybFeedback::updateLed(LedStrip::color elbowColor, LedStrip::color wristCol
     // 10-LED strip is split in half
     std::vector<LedStrip::color> colVec(5, elbowColor);
     colVec.insert(colVec.end(), 5, wristColor);
-    // Add 11th element to avoid edge effects on 10th LED
-    colVec.push_back(LedStrip::none);
 
     robot_->user_feedback.leds->setBracelet(colVec);
 }

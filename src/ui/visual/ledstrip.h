@@ -35,37 +35,41 @@ public:
     // Definitions of standard colors as RGB + intensity
     static const uint8_t c_ledValue = 50;
     static inline const color
-        white =     {c_ledValue,     c_ledValue,     c_ledValue, 1},
-        red =       {c_ledValue,     0,              0,          1},
-        green =     {0,              c_ledValue,     0,          1},
-        blue =      {0,              0,              c_ledValue, 1},
-        yellow =    {2 * c_ledValue, c_ledValue,     0,          1},
-        purple =    {c_ledValue,     0,              c_ledValue, 1},
-        cyan =      {0,              c_ledValue / 2, c_ledValue, 1},
-        orange =    {2 * c_ledValue, c_ledValue / 2, 0,          1},
-        none =      {0,              0,              0,          0};
+        white     = {c_ledValue,     c_ledValue,     c_ledValue, 1},
+        red       = {c_ledValue,     0,              0,          1},
+        green     = {0,              c_ledValue,     0,          1},
+        blue      = {0,              0,              c_ledValue, 1},
+        yellow    = {2 * c_ledValue, c_ledValue,     0,          1},
+        purple    = {c_ledValue,     0,              c_ledValue, 1},
+        cyan      = {0,              c_ledValue / 2, c_ledValue, 1},
+        orange    = {2 * c_ledValue, c_ledValue / 2, 0,          1},
+        none      = {0,              0,              0,          0};
 
     // LED indices when arranged as a 8x4 matrix
+    // Strip starts from top right corner [7][3]
+    // and ends in bottom right corner [7][0]
     static inline const std::array<std::array<uint32_t, 4>, 8>
-        c_matrixSwapArray = { 24, 23, 8, 7,
-                              25, 22, 9, 6,
+        c_matrixSwapArray = { 24, 23, 8,  7,
+                              25, 22, 9,  6,
                               26, 21, 10, 5,
                               27, 20, 11, 4,
                               28, 19, 12, 3,
                               29, 18, 13, 2,
                               30, 17, 14, 1,
                               31, 16, 15, 0 };
+    // Color code for matrix columns
     static inline const std::array<color, 8>
         c_matrixColors = {red, green, blue, yellow, purple, cyan, white, white};
 
     LedStrip();
     ~LedStrip();
-    // Functions that update memory vector
-    void setRange(color c, uint32_t start, uint32_t n);
-    void set(std::vector<color> colors, uint32_t start = 0);
-    void set(color c, uint32_t n) {setRange(c, 0, n);}
-    void setBracelet(std::vector<color> colors) {set(colors, ledCount_ - 11);}
+    // Functions that update memory vector across specific range (defined by start index and length)
+    void setRange(color c, uint32_t start, uint32_t n);       // Same color across given range
+    void set(color c) {setRange(c, 0, ledCount_ - 1);}        // Same color everywhere
+    void set(std::vector<color> colors, uint32_t start = 0);  // Specific color sequence across given range
+    // Same color or specific color sequence across range corresponding to wrist bracelet
     void setBracelet(color c) {setRange(c, ledCount_ - 11, 10);}
+    void setBracelet(std::vector<color> colors) {set(colors, ledCount_ - 11);}
 
     void init();
     void setEpos(bool useEpos) {useEpos_ = useEpos;}

@@ -58,7 +58,7 @@ bool TrainingBox::setup()
 
 void TrainingBox::cleanup()
 {
-    robot_->user_feedback.leds->set(LedStrip::white, Cybathlon::c_nElectrodes);
+    robot_->user_feedback.leds->set(LedStrip::white);
     start_ = 1;
 }
 

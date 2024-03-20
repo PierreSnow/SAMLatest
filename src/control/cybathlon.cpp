@@ -127,7 +127,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         for (int i = 0; i < c_nElectrodes; i++) {
             emgValues_[i] = emgFilt[i];
             // 4-level scale relative to corresponding threshold
-            emgLevels[i] = std::max(4, 4 * emgValues_[i] / c_emgTh[i]);
+            emgLevels[i] = std::max(4, (4 * emgValues_[i]) / c_emgTh[i]);
         }
     }
 
