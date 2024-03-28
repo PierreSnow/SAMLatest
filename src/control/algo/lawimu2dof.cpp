@@ -72,8 +72,7 @@ void LawImu2Dof::computeJointAngles(double currAngPronoSup, std::string seq)
     */
     if (seq.compare("xz") == 0) {  // XZ rotation sequence: regular 2-DoF wrist
         /* When the forearm is horizontal and both wrist joints are at a zero angle,
-           the right hand is vertical with the palm facing left and thumb pointing up
-        */
+           the right hand is vertical with the palm facing left and thumb pointing up */
         // Prono-supination: rotation around X axis
         angPronoSup_ = atan2(- diffMatForearm_(1, 2), diffMatForearm_(2, 2));
         // Flexion-extension: rotation around Z axis
@@ -82,11 +81,10 @@ void LawImu2Dof::computeJointAngles(double currAngPronoSup, std::string seq)
         // Instead, a change of basis is applied to express it relative to the frame obtained after
         // rotating the reference frame around X by the current pronosupination angle
         angFlexExt_ = atan2(- changeBasis01, diffMatForearm_(0, 0));
-    } else
-    if (seq.compare("zy") == 0) {  // ZY rotation sequence: drill prototype
+    }
+    else if (seq.compare("zy") == 0) {  // ZY rotation sequence: drill prototype
         /* When the base of the drill is horizontal and both joints are at a zero angle,
-           the drill bit is horizontal and facing forward
-        */
+           the drill bit is horizontal and facing forward */
         // Pan: rotation around Z axis
         angPronoSup_ = atan2(- diffMatForearm_(0, 1), diffMatForearm_(1, 1));
         // Tilt: rotation around Y axis

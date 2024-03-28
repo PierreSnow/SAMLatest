@@ -1,4 +1,4 @@
-#include "cybfeedback.h"
+#include "cybFeedback.h"
 #include "ui/visual/ledstrip.h"
 #include "utils/check_ptr.h"
 #include "utils/log/log.h"
@@ -7,7 +7,7 @@
 #include <algorithm>
 
 CybFeedback::CybFeedback(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("CybFeedback", 0.04)
+    : ThreadedLoop("CybFeedback", c_period / 1000.)
     , robot_(robot)
 {
     if (!check_ptr(robot_->joints.elbow_flexion) || robot_->joints.elbow_flexion->address() != 0x83) {
@@ -78,23 +78,24 @@ bool CybFeedback::setup()
 
 void CybFeedback::loop(double dt, clock::time_point time)
 {
+    // N.B.: All durations are given in number of timesteps (ms divided by loop period)
     const int
-        prepBlinkPeriod = 25 * 1,                    // 1s
-        prepShowDuration = 25 * 0.6,                 // 0.6s
-        instructCyclePeriod = prepBlinkPeriod * 12,  // 12s  These two values should be
-        prepPhaseDuration = prepBlinkPeriod * 7;     // 7s   multiples of prepBlinkPeriod
+        prepBlinkPeriod = 1000 / c_period,           // 1s
+        prepShowDuration = 600 / c_period,           // 0.6s
+        prepPhaseDuration = prepBlinkPeriod * 10,    // 10s   These two values should be
+        instructCyclePeriod = prepBlinkPeriod * 15;  // 15s  multiples of prepBlinkPeriod
 
     static uint16_t tmpEmg[c_nElectrodes][c_filterOrder + 1] = { {0} };
     static double tmpEmgFilt[c_nElectrodes] = {0.};
     static uint16_t emgFilt[c_nElectrodes] = {0};
     static int loopCnt = 0;
 
-    double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count();
+    double timeWithDelta = std::chrono::duration_cast<std::chrono::milliseconds>(time - startTime_).count();
     LedStrip::color elbowCol, wristCol;
     std::string activationStr = "";
 
     // Read and filter EMG signal
-    readAllADC();
+    readSixEmg();
     for (int i = 0; i < c_nElectrodes; i++) {
         for (int j = c_filterOrder; j > 0; j--) {
             tmpEmg[i][j] = tmpEmg[i][j - 1];
@@ -161,13 +162,14 @@ void CybFeedback::loop(double dt, clock::time_point time)
         std::cout << fillGauge(c_channelSwap[i]);  // Gauge order is different from electrode order
     }
     _mqtt.publish("sam/emg/act", activationStr);
+    file_ << "\t" << (activationStr.size() > 0 ? activationStr : "-1");
 
     // Show instructions
     if (instructSequence_.size() > 0) {
         std::string instructCode = instructSequence_.back();
         std::string fullInstruction = "";
         if ((loopCnt % instructCyclePeriod) > prepPhaseDuration) {  // Execution phase: continuous display
-            file_ << "\t" << instructCode;
+            file_ << "\t" << instructCode << std::endl;
             fullInstruction = "Faire:\t" + getInstruction(instructCode);
             std::cout << fullInstruction;
             // Move on to next instruction right before next cycle
@@ -175,7 +177,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
                 instructSequence_.pop_back();
             }
         } else {  // Preparation phase: intermittent display
-            file_ << "\t" << -1;  // Indicate that no action is expected
+            file_ << "\t" << -1 << std::endl;  // Indicate that no action is expected
             if ((loopCnt % prepBlinkPeriod) < prepShowDuration) {
                 fullInstruction = "Suivant:\t" + getInstruction(instructCode);
                 std::cout << fullInstruction;
@@ -239,15 +241,15 @@ bool CybFeedback::checkSuccessiveCodes(std::string code1, std::string code2)
                           code2.begin(), code2.end(),
                           std::back_inserter(inter));
 
-    // Successive codes are valid if intersection is empty
+    // Successive codes are valid only if intersection is empty
     return (inter.size() == 0);
 }
 
 std::string CybFeedback::getInstruction(std::string code)
 {
     const std::array<std::string, 6> instructArr = {"Fermer main", "Ouvrir main",
-                                                    "Gauche poignet", "Fléchir coude",
-                                                    "Droite poignet", "Étendre coude"};
+                                                    "Fléchir coude", "Gauche poignet",
+                                                    "Étendre coude", "Droite poignet"};
 
     std::string res = "";
     // Instruction code should contain either one or two digits
@@ -282,7 +284,7 @@ void CybFeedback::updateLed(LedStrip::color elbowColor, LedStrip::color wristCol
     robot_->user_feedback.leds->setBracelet(colVec);
 }
 
-void CybFeedback::readAllADC() // Optimized function to read 6 electrodes
+void CybFeedback::readSixEmg() // Optimized function to read 6 electrodes
 {
     /* Channel allocation
        EMG1 = A0C2

@@ -237,7 +237,7 @@ void BNO055::getQuat(double* quat)
     const int quatRegStart = 0x20;
     // Scale factor to convert values into coordinates of a unitary quaternion
     const double unitFactor = 1. / 16384.;  // 2^-14
-    // Coordinates are stored as double for inter-operability with other IMU devices
+    // Coordinates are stored as double* for inter-operability with other IMU devices
 
     uint8_t quatReg;
     uint16_t quatValUnsigned;

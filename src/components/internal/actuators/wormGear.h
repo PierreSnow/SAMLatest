@@ -36,8 +36,7 @@ class WormGearTilt : public Actuator {
   - Black: encoder GND
   - Blue: encoder VCC
   - Yellow: encoder signal A
-  - Green: encoder signal B
-*/
+  - Green: encoder signal B */
 
 }
 
