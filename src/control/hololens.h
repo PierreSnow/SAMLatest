@@ -27,7 +27,6 @@ private:
     OscError processElbowMessage(char* addressPattern);
 
     void myoControl();
-    void readAllADC();
     void processHand(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
 
     std::shared_ptr<SAM::Components> robot_;
@@ -47,7 +46,7 @@ private:
     int _previousWristAngle;
     bool _commandsent = false;
 
-    int16_t emgValues_[Cybathlon::c_nElectrodes];
+    uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
 };
 
 #endif // HOLOLENS_H

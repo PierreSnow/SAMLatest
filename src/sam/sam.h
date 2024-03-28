@@ -53,7 +53,10 @@ std::unique_ptr<U> make_generic(std::string type, std::string name, Ts... args)
 
 class Sensors {
 public:
+    static const int c_nElectrodes = 8;
+
     Sensors();
+    void readEmgChannels(uint16_t* values);
 
     std::unique_ptr<Myoband> myoband;
     std::unique_ptr<XIMU> white_imu;
@@ -68,6 +71,7 @@ public:
     std::unique_ptr<Adafruit_ADS1115> adc3;
     std::unique_ptr<OptiListener> optitrack;
     std::unique_ptr<AT42QT1070> touchsensor;
+
 };
 
 class UserFeedback {

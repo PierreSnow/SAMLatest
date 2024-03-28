@@ -7,7 +7,7 @@
 #include <iostream>
 
 Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("Cybathlon", 0.04)
+    : ThreadedLoop("Cybathlon", c_period / 1000.)
     , robot_(robot)
     , lambdaW_("lambda wrist", BaseParam::ReadWrite, this, 4) 
     , thresholdW_("threshold wrist", BaseParam::ReadWrite, this, 3.)
@@ -32,7 +32,7 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
         _menu->add_item(robot_->joints.wrist_flexion->menu());
     }
 
-    for (int i = 0; i < c_nElectrodes; i++) {
+    for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
         emgValues_[i] = 0;
     }
 }
@@ -97,9 +97,9 @@ bool Cybathlon::setup()
 
 void Cybathlon::loop(double dt, clock::time_point time)
 {
-    static uint16_t tmpEmg[c_nElectrodes][c_filterOrder + 1] = { {0} };
-    static double tmpEmgFilt[c_nElectrodes] = {0.};
-    static uint16_t emgFilt[c_nElectrodes] = {0};
+    static uint16_t tmpEmg[SAM::Sensors::c_nElectrodes][c_filterOrder + 1] = { {0} };
+    static double tmpEmgFilt[SAM::Sensors::c_nElectrodes] = {0.};
+    static uint16_t emgFilt[SAM::Sensors::c_nElectrodes] = {0};
     static bool b_isElbowMoving = false;
     static bool b_isWristLocked = false;
     static bool b_isWristMoving = false;
@@ -108,23 +108,23 @@ void Cybathlon::loop(double dt, clock::time_point time)
     double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count();
 
     // Read and filter EMG signal
-    std::vector<uint32_t> emgLevels(c_nElectrodes, 0);
-    readAllADC();
-    for (int i = 0; i < c_nElectrodes; i++) {
+    std::vector<uint32_t> emgLevels(SAM::Sensors::c_nElectrodes, 0);
+    robot_->sensors.readEmgChannels(emgValues_);
+    for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
         for (int j = c_filterOrder; j > 0; j--) {
             tmpEmg[i][j] = tmpEmg[i][j - 1];
         }
         tmpEmg[i][0] = emgValues_[i];
         tmpEmgFilt[i] = 0.;
     }
-    for (int i = 0; i < c_nElectrodes; i++) {
+    for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
         for (int j = 0; j < c_filterOrder + 1; j++) {
             tmpEmgFilt[i] = tmpEmgFilt[i] + static_cast<double>(tmpEmg[i][j]) * c_filterCoef[j];
         }
         emgFilt[i] = static_cast<uint16_t>(tmpEmgFilt[i]);
     }
     if (c_applyEmgFilter) {
-        for (int i = 0; i < c_nElectrodes; i++) {
+        for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
             emgValues_[i] = emgFilt[i];
             // 4-level scale relative to corresponding threshold
             emgLevels[i] = std::max(4, (4 * emgValues_[i]) / c_emgTh[i]);
@@ -132,7 +132,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
     }
 
     // Publish EMG values with MQTT
-    for (int i = 0; i < c_nElectrodes; i++) {
+    for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
         _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
         std::cout << emgValues_[i] << "\t";
     }
@@ -262,15 +262,15 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
     const int16_t wristButtonsTh3 = 25000;  // Red
     // N.B.: All durations are given in number of timesteps (ms divided by loop period)
     // Required duration of grip change phase
-    const int gripChangeTh = 600 / 40;
+    const int gripChangeTh = 600 / c_period;
     // Required duration of button press to stop loop
-    const int loopStopTh = 800 / 40;
+    const int loopStopTh = 800 / c_period;
 
     // Valid duration ranges for contraction and release phases
-    const int contractMinDuration = 80 / 40;
-    const int contractMaxDuration = 240 / 40;
-    const int releaseMinDuration = 80 / 40;
-    const int releaseMaxDuration = 320 / 40;
+    const int contractMinDuration = 80 / c_period;
+    const int contractMaxDuration = 240 / c_period;
+    const int releaseMinDuration = 80 / c_period;
+    const int releaseMaxDuration = 320 / c_period;
     // Current state in state machine detecting multiple contractions
     static int currState = 0;
     static int currStateDuration = 0;  // Duration of current state
@@ -322,7 +322,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     // Change grip pattern to current profile's first item
                     profileCurrentGrip = 0;
                     globalCurrentGrip = -1;
-                    robot_->joints.hand_taska->setGripPattern(gripProfile[0]);
+                    // robot_->joints.hand_taska->setGripPattern(gripProfile[0]);
                     b_isGripChanging = true;
                     robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
                 } else {
@@ -507,73 +507,6 @@ void Cybathlon::initIMU()
 
     std::this_thread::sleep_for(std::chrono::seconds(6));
     robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
-}
-
-void Cybathlon::readAllADC() // Optimized function to read all 8 electrodes
-{
-    /* Channel allocation
-       EMG1 = A0C2
-       EMG2 = A0C3
-       EMG3 = A2C2
-       EMG4 = A2C0
-       EMG5 = A3C2
-       EMG6 = A3C0
-       EMG7 = A1C2
-       EMG8 = A1C0
-       A0C0 handles the button cluster on the left side of the wrist assembly */
-
-    // Configuration bits
-    const uint16_t config_global = ADS1015_REG_CONFIG_CQUE_NONE |     // Disable comparator (default)
-                                   ADS1015_REG_CONFIG_CLAT_NONLAT |   // Non-latching (default)
-                                   ADS1015_REG_CONFIG_CPOL_ACTVLOW |  // Alert/Rdy active low (default)
-                                   ADS1015_REG_CONFIG_CMODE_TRAD |    // Traditional comparator (default)
-                                   ADS1015_REG_CONFIG_DR_3300SPS |    // 3300 samples per second (ie 860sps for ADS1115)
-                                   ADS1015_REG_CONFIG_MODE_SINGLE |   // Single-shot mode (default)
-                                   robot_->sensors.adc0->getGain() |  // Set PGA/voltage range
-                                   ADS1015_REG_CONFIG_OS_SINGLE;      // Set 'start single-conversion' bit
-
-    const uint16_t config_c0 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_0; // Channel 0
-    // const uint16_t config_c1 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_1; // Channel 1
-    const uint16_t config_c2 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_2; // Channel 2
-    const uint16_t config_c3 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_3; // Channel 3
-
-    // FIRST SALVO
-    // Write config register to ADC
-    robot_->sensors.adc0->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
-    robot_->sensors.adc1->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
-    robot_->sensors.adc2->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
-    robot_->sensors.adc3->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
-
-    // Wait for conversion to complete
-    while (!(robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONFIG) >> 15))
-        ;
-
-    // Read the conversion results
-    emgValues_[0] = robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONVERT);
-    emgValues_[2] = robot_->sensors.adc2->readRegister(ADS1015_REG_POINTER_CONVERT);
-    emgValues_[4] = robot_->sensors.adc3->readRegister(ADS1015_REG_POINTER_CONVERT);
-    emgValues_[6] = robot_->sensors.adc1->readRegister(ADS1015_REG_POINTER_CONVERT);
-
-    // SECOND SALVO
-    robot_->sensors.adc0->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c3);
-    robot_->sensors.adc1->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c0);
-    robot_->sensors.adc2->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c0);
-    robot_->sensors.adc3->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c0);
-
-    while (!(robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONFIG) >> 15))
-        ;
-
-    emgValues_[1] = robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONVERT);
-    emgValues_[3] = robot_->sensors.adc2->readRegister(ADS1015_REG_POINTER_CONVERT);
-    emgValues_[5] = robot_->sensors.adc3->readRegister(ADS1015_REG_POINTER_CONVERT);
-    emgValues_[7] = robot_->sensors.adc1->readRegister(ADS1015_REG_POINTER_CONVERT);
-
-    // Apply upper threshold to raw values
-    for (int i = 0; i < c_nElectrodes; i++) {
-        if (emgValues_[i] > 60000) {
-            emgValues_[i] = 0;
-        }
-    }
 }
 
 void Cybathlon::processTouch() // Try to use capacitive sensors to trigger actions

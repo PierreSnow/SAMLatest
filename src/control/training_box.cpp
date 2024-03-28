@@ -14,7 +14,7 @@ TrainingBox::TrainingBox(std::shared_ptr<SAM::Components> robot)
     // Prepare random number generation
     std::random_device rngSeed;
     randNumGen_ = std::mt19937(rngSeed());
-    getRandTarget_ = std::uniform_int_distribution<uint32_t>(0, Cybathlon::c_nElectrodes - 1);
+    getRandTarget_ = std::uniform_int_distribution<uint32_t>(0, SAM::Sensors::c_nElectrodes - 1);
 }
 
 TrainingBox::~TrainingBox()
@@ -43,11 +43,11 @@ bool TrainingBox::setup()
     // Index of current grip pattern, from 0 to 3
     globalCurrentGrip_ = 0;  // First grip is default
 
-    ledColors_ = std::vector<LedStrip::color>(Cybathlon::c_nElectrodes, LedStrip::none);
+    ledColors_ = std::vector<LedStrip::color>(SAM::Sensors::c_nElectrodes, LedStrip::none);
     ledColors_[0] = c_gripColors[0];  // Training box starts in state machine mode
     robot_->user_feedback.leds->set(ledColors_);
 
-    for (int i = 0; i < Cybathlon::c_nElectrodes; i++) {
+    for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
         emgValues_[i] = 0;
     }
 
@@ -70,44 +70,36 @@ void TrainingBox::loop(double, clock::time_point time)
 
     // EMG acquisition parameters (coefficients and thresholds) are directly taken from Cybathlon class
     // (may cause issues after a change in number of electrodes!)
-    static uint16_t tmpEmg[Cybathlon::c_nElectrodes][Cybathlon::c_filterOrder + 1] = { {0} };
-    static double tmpEmgFilt[Cybathlon::c_nElectrodes] = {0.};
-    static uint16_t emgFilt[Cybathlon::c_nElectrodes] = {0};
-
-    static bool publishEmg = true;
+    static uint16_t tmpEmg[SAM::Sensors::c_nElectrodes][Cybathlon::c_filterOrder + 1] = { {0} };
+    static double tmpEmgFilt[SAM::Sensors::c_nElectrodes] = {0.};
+    static uint16_t emgFilt[SAM::Sensors::c_nElectrodes] = {0};
 
     double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count();
 
     // Read and filter EMG signal
-    readAllADC();
-    for (int i = 0; i < Cybathlon::c_nElectrodes; i++) {
+    robot_->sensors.readEmgChannels(emgValues_);
+    for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
         for (int j = Cybathlon::c_filterOrder; j > 0; j--) {
             tmpEmg[i][j] = tmpEmg[i][j - 1];
         }
         tmpEmg[i][0] = emgValues_[i];
         tmpEmgFilt[i] = 0.;
     }
-    for (int i = 0; i < Cybathlon::c_nElectrodes; i++) {
+    for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
         for (int j = 0; j < Cybathlon::c_filterOrder + 1; j++) {
             tmpEmgFilt[i] = tmpEmgFilt[i] + static_cast<double>(tmpEmg[i][j]) * Cybathlon::c_filterCoef[j];
         }
         emgFilt[i] = static_cast<uint16_t>(tmpEmgFilt[i]);
     }
     if (Cybathlon::c_applyEmgFilter) {
-        for (int i = 0; i < Cybathlon::c_nElectrodes; i++) {
+        for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
             emgValues_[i] = emgFilt[i];
         }
     }
 
-    // Publish EMG values every other loop cycle
-    if (publishEmg) {
-        for (int iEmg = 0; iEmg < Cybathlon::c_nElectrodes; iEmg++) {
-            _mqtt.publish("sam/emg/time/" + std::to_string(iEmg), std::to_string(emgValues_[iEmg]));
-            //std::cout << emgValues_[i] << "\t";
-        }
-        //std::cout << std::endl;
+    for (int iEmg = 0; iEmg < SAM::Sensors::c_nElectrodes; iEmg++) {
+        _mqtt.publish("sam/emg/time/" + std::to_string(iEmg), std::to_string(emgValues_[iEmg]));
     }
-    publishEmg = !publishEmg;
 
     if (start_) {
         start_ = false;
@@ -147,7 +139,7 @@ void TrainingBox::loop(double, clock::time_point time)
 
     // Record data
     file_ << timeWithDelta;
-    for (int iEmg = 0; iEmg < Cybathlon::c_nElectrodes; iEmg++) {
+    for (int iEmg = 0; iEmg < SAM::Sensors::c_nElectrodes; iEmg++) {
         file_ << "\t" << emgFilt[iEmg];
     }
     file_ << mode << std::endl;
@@ -481,71 +473,4 @@ int TrainingBox::detectContractedSite()
     }
 
     return ret;
-}
-
-void TrainingBox::readAllADC() // Optimized function to read all 8 electrodes
-{
-    /* Channel allocation
-       EMG1 = A0C2
-       EMG2 = A0C3
-       EMG3 = A2C2
-       EMG4 = A2C0
-       EMG5 = A3C2
-       EMG6 = A3C0
-       EMG7 = A1C2
-       EMG8 = A1C0
-       A0C0 handles the button cluster on the left side of the wrist assembly */
-
-    // Configuration bits
-    const uint16_t config_global = ADS1015_REG_CONFIG_CQUE_NONE |     // Disable comparator (default)
-                                   ADS1015_REG_CONFIG_CLAT_NONLAT |   // Non-latching (default)
-                                   ADS1015_REG_CONFIG_CPOL_ACTVLOW |  // Alert/Rdy active low (default)
-                                   ADS1015_REG_CONFIG_CMODE_TRAD |    // Traditional comparator (default)
-                                   ADS1015_REG_CONFIG_DR_3300SPS |    // 3300 samples per second (ie 860sps for ADS1115)
-                                   ADS1015_REG_CONFIG_MODE_SINGLE |   // Single-shot mode (default)
-                                   robot_->sensors.adc0->getGain() |  // Set PGA/voltage range
-                                   ADS1015_REG_CONFIG_OS_SINGLE;      // Set 'start single-conversion' bit
-
-    const uint16_t config_c0 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_0; // Channel 0
-    // const uint16_t config_c1 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_1; // Channel 1
-    const uint16_t config_c2 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_2; // Channel 2
-    const uint16_t config_c3 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_3; // Channel 3
-
-    // FIRST SALVO
-    // Write config register to ADC
-    robot_->sensors.adc0->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
-    robot_->sensors.adc1->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
-    robot_->sensors.adc2->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
-    robot_->sensors.adc3->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
-
-    // Wait for conversion to complete
-    while (!(robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONFIG) >> 15))
-        ;
-
-    // Read the conversion results
-    emgValues_[0] = robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONVERT);
-    emgValues_[2] = robot_->sensors.adc2->readRegister(ADS1015_REG_POINTER_CONVERT);
-    emgValues_[4] = robot_->sensors.adc3->readRegister(ADS1015_REG_POINTER_CONVERT);
-    emgValues_[6] = robot_->sensors.adc1->readRegister(ADS1015_REG_POINTER_CONVERT);
-
-    // SECOND SALVO
-    robot_->sensors.adc0->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c3);
-    robot_->sensors.adc1->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c0);
-    robot_->sensors.adc2->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c0);
-    robot_->sensors.adc3->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c0);
-
-    while (!(robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONFIG) >> 15))
-        ;
-
-    emgValues_[1] = robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONVERT);
-    emgValues_[3] = robot_->sensors.adc2->readRegister(ADS1015_REG_POINTER_CONVERT);
-    emgValues_[5] = robot_->sensors.adc3->readRegister(ADS1015_REG_POINTER_CONVERT);
-    emgValues_[7] = robot_->sensors.adc1->readRegister(ADS1015_REG_POINTER_CONVERT);
-
-    // Apply upper threshold to raw values
-    for (int i = 0; i < Cybathlon::c_nElectrodes; i++) {
-        if (emgValues_[i] > 60000) {
-            emgValues_[i] = 0;
-        }
-    }
 }

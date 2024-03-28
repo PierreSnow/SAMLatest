@@ -21,7 +21,7 @@ private:
     static const int c_contractMinDuration = 80 / 40;
 
     // Filenames of audio clips for task instructions
-    static inline const std::array<std::string, Cybathlon::c_nElectrodes>
+    static inline const std::array<std::string, SAM::Sensors::c_nElectrodes>
         c_instructionAudioFiles = { "fermer_main",
                                     "ouvrir_main",
                                     "poignet_droite",
@@ -36,7 +36,6 @@ private:
                         LedStrip::yellow,
                         LedStrip::green };
 
-    void readAllADC();
     void handStateMachine(uint16_t emgBiceps, uint16_t emgTriceps);
     void promptRandomElectrode();
     void promptRandomSequence();
@@ -47,7 +46,7 @@ private:
     std::shared_ptr<SAM::Components> robot_;
     std::vector<LedStrip::color> ledColors_;
 
-    uint16_t emgValues_[Cybathlon::c_nElectrodes];
+    uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
 
     int currStateDuration_;
     // For hand state machine mode

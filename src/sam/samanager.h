@@ -4,7 +4,8 @@
 #include "control/compensation_imu.h"
 #include "control/compensation_optitrack.h"
 #include "control/cybathlon.h"
-#include "control/cybfeedback.h"
+#include "control/cybFeedback.h"
+#include "control/cybBench.h"
 #include "control/controle_bretelles.h"
 #include "control/demo.h"
 #include "control/demoFds.h"
@@ -21,7 +22,7 @@
 #include "control/socketReceiver.h"
 #include "control/myo_2electrodes.h"
 #include "control/pushbuttons.h"
-#include "control/read_adc.h"
+#include "control/readAdc.h"
 #include "control/recorddata.h"
 #include "control/remote_computer_control.h"
 #include "control/test.h"
@@ -62,6 +63,7 @@ private:
     // Control sub-programs
     std::unique_ptr<Cybathlon> _cyb;
     std::unique_ptr<CybFeedback> _cybf;
+    std::unique_ptr<CybBench> _cybb;
     std::unique_ptr<DemoFDS> _demofds;
     std::unique_ptr<DemoFDS2> _demofds2;
     std::unique_ptr<TrainingBox> _train;

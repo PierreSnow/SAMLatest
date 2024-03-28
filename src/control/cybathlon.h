@@ -12,10 +12,9 @@
 class Cybathlon : public ThreadedLoop, public MqttUser {
 public:
     // Parameters for EMG acquisition
-    static const int c_nElectrodes = 8;
     static const bool c_applyEmgFilter = true;
     static const int c_filterOrder = 3;
-    static inline const std::array<uint16_t, c_nElectrodes>
+    static inline const std::array<uint16_t, SAM::Sensors::c_nElectrodes>
         c_emgTh = { 5000, 5000, 3000, 2500, 1700, 2500, 2500, 2500 };
 
     static inline const std::array<double, c_filterOrder + 1>
@@ -31,6 +30,7 @@ public:
     void initIMU();
 
 private:
+    static const int c_period = 40;  // [ms]
     // With 6V motor, fastest feed-forward command (127) results in rotation speed
     // of about 100°/s, so conversion factor is roughly 127 / 100 = 1.27
     static constexpr double c_velPronoSupGain = 1.27;
@@ -51,11 +51,10 @@ private:
 
     // Task-specific grip profiles, available with wrist buttons
     static inline const std::array<TaskaHand::GRIP, 2>
-        c_gripProfileBottle = { TaskaHand::GRIP::GRIP_CUSTOM4, c_gripGlobalSet[0] },  // Red
-        c_gripProfileCup =    { TaskaHand::GRIP::GRIP_CUSTOM1, c_gripGlobalSet[0] },  // White
+        c_gripProfileBottle = { TaskaHand::GRIP::GRIP_CUSTOM4, c_gripGlobalSet[0] },             // Red
+        c_gripProfileCup =    { TaskaHand::GRIP::GRIP_CUSTOM1, c_gripGlobalSet[0] },             // White
         c_gripProfileSweep =  { TaskaHand::GRIP::GRIP_CUSTOM2, TaskaHand::GRIP::GRIP_CUSTOM3 };  // Blue
 
-    void readAllADC();
     void changeGripPattern(TaskaHand::GRIP grip);
     void updateGripColor(TaskaHand::GRIP grip);
     void updateLeds(std::vector<uint32_t> levels = {});
@@ -73,7 +72,7 @@ private:
     Param<int> lambdaW_;
     Param<double> thresholdW_;
 
-    uint16_t emgValues_[c_nElectrodes];
+    uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
     bool b_elbowPriority_ = false;
 
     std::ofstream file_;

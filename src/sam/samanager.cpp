@@ -210,6 +210,7 @@ void SAManager::fill_menus()
     // Main controls
     _main_menu->add_submenu_from_user(_cyb);
     _main_menu->add_submenu_from_user(_cybf);
+    _main_menu->add_submenu_from_user(_cybb);
     _main_menu->add_submenu_from_user(_demofds);
     _main_menu->add_submenu_from_user(_demofds2);
     _main_menu->add_submenu_from_user(_manipCcc);
@@ -282,6 +283,10 @@ void SAManager::instantiate_controllers()
     }
     try {
         _cybf = std::make_unique<CybFeedback>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _cybb = std::make_unique<CybBench>(_robot);
     } catch (std::exception&) {
     }
     try {
