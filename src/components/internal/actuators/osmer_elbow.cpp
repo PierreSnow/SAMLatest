@@ -17,5 +17,5 @@ OsmerElbow::OsmerElbow()
 void OsmerElbow::calibrate()
 {
     Actuator::calibrate(15, 2, 0.5, false);
-    move_to(0, 30, true);
+    move_to(-90, 30, true);
 }

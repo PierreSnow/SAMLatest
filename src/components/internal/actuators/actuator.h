@@ -13,6 +13,7 @@ public:
     virtual void calibrate() {}
 
     double pos();
+    double vel();
     using RC::RoboClaw::move_to;
     virtual void move_to(double deg, double speed, bool block = false);
     void set_velocity(double deg_s);

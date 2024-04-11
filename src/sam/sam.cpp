@@ -16,7 +16,7 @@ Sensors::Sensors()
     int cnt = 0;
     do {
         //auto ng_imu = Components::make_component<NGIMU>("ng_imu", "/dev/ngimu"+std::to_string(cnt), B115200);
-        ng_imu = Components::make_component<NGIMU>("ng_imu", "/dev/ngimu"+std::to_string(cnt), B115200);
+        ng_imu = Components::make_component<NGIMU>("é", "/dev/ngimu"+std::to_string(cnt), B115200);
         if (ng_imu) {
             while(!ng_imu->is_serialnumber_available())
                 ng_imu->send_command_serial_number();

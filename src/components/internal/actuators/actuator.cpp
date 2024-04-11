@@ -30,7 +30,10 @@ double Actuator::pos()
 {
     return static_cast<double>(read_encoder_position()) / _incs_per_deg;
 }
-
+double Actuator::vel()
+{
+    return static_cast<double>(read_encoder_speed()) / _incs_per_deg;
+}
 void Actuator::move_to(double deg, double speed, bool block)
 {
     if (!_calibrated) {
@@ -92,6 +95,7 @@ void Actuator::calibrate(double velocity_deg_s, double final_pos, double velocit
 
     set_encoder_position(static_cast<int32_t>(std::round(final_pos * _incs_per_deg)));
     forward(0);
+    std::cout << "Calibration done" << std::endl;
     _calibrated = true;
 
     RC::position_pid_params_t p_params = read_position_pid();

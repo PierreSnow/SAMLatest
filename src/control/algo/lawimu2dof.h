@@ -39,6 +39,7 @@ public:
     double getAngRotationZ() { return rotz_ * 180. / M_PI; }
     Eigen::Quaternion<double, Eigen::DontAlign> getDiffQuatForearm(){return diffQuatForearm_;}
     Eigen::Quaternion<double, Eigen::DontAlign> getRefQuatForearm(){return refQuatForearm_;}
+    Eigen::Quaternion<double, Eigen::DontAlign> getCurrQuatForearm(){return currQuatForearm_;}
 
 private:
     double lambdaAngToVel_;  // Gain for converting angles to velocities
