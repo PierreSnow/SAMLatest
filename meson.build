@@ -1,8 +1,8 @@
 project(
-  'sam',
-  ['c','cpp'],
-  version : '1.0.0',
-  default_options : ['cpp_std=c++17']
+    'sam',
+    ['c','cpp'],
+    version : '1.0.0',
+    default_options : ['cpp_std=c++17']
 )
 
 sam_public_headers = include_directories(['src'])
@@ -40,6 +40,7 @@ sam_src = [
     'src/components/internal/actuators/wrist_flexor.cpp',
     'src/components/internal/actuators/wrist_rotator.cpp',
     'src/components/internal/actuators/wrist_cybathlon.cpp',
+    'src/components/internal/actuators/twoDofWrist.cpp',
     'src/components/internal/actuators/wormGear.cpp',
     'src/components/internal/adc/adafruit_ads1115.cpp',
     'src/components/internal/dac/mcp4728.cpp',
@@ -137,8 +138,8 @@ add_project_arguments('-DMOSQUITTO_SERVER_PORT=1883', language : 'cpp')
 add_project_arguments('-DDEFAULT_CPU_CORE=2', language : 'cpp')
 add_project_arguments('-DDEFAULT_THREAD_PRIO=20', language : 'cpp')
 
-sam_target = executable('sam', 
-    sam_src, 
-    include_directories : sam_public_headers, 
+executable('sam',
+    sam_src,
+    include_directories : sam_public_headers,
     dependencies : [bcm2835_dep, cppfs_dep, eposcmd_dep, i2c_dep, mosquitto_dep, thread_dep, vc_dep],
 )

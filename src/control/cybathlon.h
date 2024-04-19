@@ -73,7 +73,7 @@ private:
     Param<double> thresholdW_;
 
     uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
-    bool b_elbowPriority_ = false;
+    bool b_elbowPriority_ = true;
 
     std::ofstream file_;
 

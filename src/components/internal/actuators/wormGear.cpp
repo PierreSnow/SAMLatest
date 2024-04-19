@@ -2,10 +2,11 @@
 #include "utils/log/log.h"
 
 namespace Worm {
-//______________________//
-//  //  // PAN  //  //  //
 
-Worm::WormGearPan::WormGearPan()
+//
+// CONTROLLER SETTINGS
+//
+WormGearPan::WormGearPan()
     : Actuator("Worm Gear Pan")
 {
     init("/dev/ttyAMA0", B230400, c_address, RoboClaw::M1);
@@ -22,45 +23,7 @@ Worm::WormGearPan::WormGearPan()
     configLimitSwitches();
 }
 
-void Worm::WormGearPan::set_velocity_safe(double degPerSec)
-{
-    set_velocity(degPerSec);
-}
-
-void Worm::WormGearPan::calibrate()
-{
-    Actuator::calibrate(18., 120., 1., false);
-    move_to(0., 20., true);
-}
-
-void Worm::WormGearPan::configLimitSwitches()
-{
-    // N.B. Even though the WormGearPan class is linked to channel M1,
-    // this configuration step affects BOTH MOTORS in terms of behavior!
-    uint8_t inputSettings[3];
-    getControlInputs(inputSettings);
-    // Configure limit switches on both ends of both motors' ranges of
-    // motion (S4 and S5) but preserve previous setting for S3
-    if (inputSettings[1] != 0x02 && inputSettings[2] != 0x02) {
-        setControlInputs(inputSettings[0], 0x02, 0x02);
-        // According to RC user manual, 0x32 sets inputs as limits on both ends
-        // However, configuring this behavior with Motion Studio writes 0x02 instead
-        // Maybe this discrepancy is related to a change of firmware?
-    }
-}
-
-void Worm::WormGearPan::readInputSettings()
-{
-    uint8_t inputSettings[3];
-    getControlInputs(inputSettings);
-    printf("%u\t%u\t%u\n", inputSettings[0], inputSettings[1], inputSettings[2]);
-}
-
-
-//______________________//
-//  //  // TILT //  //  //
-
-Worm::WormGearTilt::WormGearTilt()
+WormGearTilt::WormGearTilt()
     : Actuator("Worm Gear Tilt")
 {
     init("/dev/ttyAMA0", B230400, c_address, RoboClaw::M2);
@@ -74,10 +37,55 @@ Worm::WormGearTilt::WormGearTilt()
     set_params_position(c_posKP, c_posKI, c_posKD, 0, 0, -180, 180);
 }
 
-void Worm::WormGearTilt::calibrate()
+//
+// CALIBRATION SETTINGS
+//
+void WormGearPan::calibrate()
+{
+    Actuator::calibrate(18., 120., 1., false);
+    move_to(0., 20., true);
+}
+
+void WormGearTilt::calibrate()
 {
     Actuator::calibrate(18., 23., 1., false);
     move_to(0., 20., true);
+}
+
+
+//
+// MISC
+//
+void WormGearPan::set_velocity_safe(double degPerSec)  // @SM move even if not calibrated
+{
+    set_velocity(degPerSec);
+}
+
+//
+// UTILITY FUNCTIONS
+// N.B. Even though these functions are members of the WormGearPan
+// class, their features are related to BOTH MOTORS (pan & tilt)
+//
+void WormGearPan::configLimitSwitches()
+{
+    // 
+    uint8_t inputSettings[3];
+    getControlInputs(inputSettings);
+    // Configure limit switches on both ends of both motors' ranges of
+    // motion (S4 and S5) but preserve previous setting for S3
+    if (inputSettings[1] != 0x02 && inputSettings[2] != 0x02) {
+        setControlInputs(inputSettings[0], 0x02, 0x02);
+        // According to RC user manual, 0x32 sets inputs as limits on both ends
+        // However, configuring this behavior with Motion Studio writes 0x02 instead
+        // Maybe this discrepancy is related to a change of firmware?
+    }
+}
+
+void WormGearPan::readInputSettings()
+{
+    uint8_t inputSettings[3];
+    getControlInputs(inputSettings);
+    printf("%u\t%u\t%u\n", inputSettings[0], inputSettings[1], inputSettings[2]);
 }
 
 }

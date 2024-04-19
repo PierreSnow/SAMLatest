@@ -37,7 +37,6 @@ class WormGearTilt : public Actuator {
   - Blue: encoder VCC
   - Yellow: encoder signal A
   - Green: encoder signal B */
-
 }
 
 #endif // WORMGEAR_H
