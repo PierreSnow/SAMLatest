@@ -1,4 +1,4 @@
-# Ajouter un sous-programme de contrôle à SAM
+# Add a control sub-program
 
 Whether it be for an experiment, a prototype or a demonstration, expanding SAM's features can be done by creating an additional control sub-program implementing a new control scheme.
 

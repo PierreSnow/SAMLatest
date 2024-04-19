@@ -48,7 +48,7 @@ Dans ce dernier cas, une connexion SPI supplémentaire est nécessaire pour le d
 
 **DIP** : numéro de broche du bloc d'interrupteurs DIP, suivant la convention du schéma électronique du *shield*. Ce numéro est compris entre 9 et 16 (étiquettes commençant par D).
 
-![Numérotation des interrupteurs DIP](/doc/img/SchematicsDIPSwitches.png)
+![Numérotation des interrupteurs DIP](/doc/img/SchematicsDIPSwitches.png){width=60%}
 
 *N.B.* Le numéro de l'interrupteur, tel qu'écrit en blanc sur le chassis du composant, est : `INT = 17 - DIP`
 

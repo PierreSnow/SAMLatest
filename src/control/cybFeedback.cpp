@@ -73,6 +73,8 @@ bool CybFeedback::setup()
 
     robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
     startTime_ = clock::now();
+    loopCnt_ = 0;
+
     return true;
 }
 
@@ -88,7 +90,6 @@ void CybFeedback::loop(double dt, clock::time_point time)
     static uint16_t tmpEmg[c_nElectrodes][c_filterOrder + 1] = { {0} };
     static double tmpEmgFilt[c_nElectrodes] = {0.};
     static uint16_t emgFilt[c_nElectrodes] = {0};
-    static int loopCnt = 0;
 
     double timeWithDelta = std::chrono::duration_cast<std::chrono::milliseconds>(time - startTime_).count();
     LedStrip::color elbowCol, wristCol;
@@ -154,7 +155,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
     }
 
     // Write to logfile, publish EMG values with MQTT and show gauges
-    file_ << timeWithDelta << "\t" << loopCnt;
+    file_ << timeWithDelta << "\t" << loopCnt_;
     for (int i = 0; i < c_nElectrodes; i++) {
         _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
         _mqtt.publish("sam/emg/gauge/" + std::to_string(i), std::to_string((100 * emgValues_[i]) / c_emgTh[i]));
@@ -168,17 +169,17 @@ void CybFeedback::loop(double dt, clock::time_point time)
     if (instructSequence_.size() > 0) {
         std::string instructCode = instructSequence_.back();
         std::string fullInstruction = "";
-        if ((loopCnt % instructCyclePeriod) > prepPhaseDuration) {  // Execution phase: continuous display
+        if ((loopCnt_ % instructCyclePeriod) > prepPhaseDuration) {  // Execution phase: continuous display
             file_ << "\t" << instructCode << std::endl;
             fullInstruction = "Faire:\t" + getInstruction(instructCode);
             std::cout << fullInstruction;
             // Move on to next instruction right before next cycle
-            if (loopCnt % instructCyclePeriod == instructCyclePeriod - 1) {
+            if (loopCnt_ % instructCyclePeriod == instructCyclePeriod - 1) {
                 instructSequence_.pop_back();
             }
         } else {  // Preparation phase: intermittent display
-            file_ << "\t" << -1 << std::endl;  // Indicate that no action is expected
-            if ((loopCnt % prepBlinkPeriod) < prepShowDuration) {
+            file_ << "\t" << "-" << instructCode << std::endl;  // Indicate that no action is expected
+            if ((loopCnt_ % prepBlinkPeriod) < prepShowDuration) {
                 fullInstruction = "Suivant:\t" + getInstruction(instructCode);
                 std::cout << fullInstruction;
             }
@@ -188,7 +189,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
     std::cout << std::endl;
 
     updateLed(elbowCol, wristCol);
-    loopCnt++;
+    loopCnt_++;
 }
 
 std::vector<std::string> CybFeedback::shuffleSequence()

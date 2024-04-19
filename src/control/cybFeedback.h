@@ -44,6 +44,7 @@ private:
     bool checkSuccessiveCodes(std::string code1, std::string code2);
 
     clock::time_point startTime_;
+    int loopCnt_;
 
     std::shared_ptr<SAM::Components> robot_;
 
