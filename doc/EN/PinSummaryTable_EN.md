@@ -48,7 +48,7 @@ In the latter case, an additional SPI connection is required in order to interac
 
 **DIP** : pin number on the DIP switch block, following the numbering convention in the shield's schematics. This number is in the 9-16 range (labels starting with a D).
 
-![DIP switch numbering](/doc/img/SchematicsDIPSwitches.png){width=60%}
+![DIP switch numbering](/doc/img/SchematicsDIPSwitches.png){height=30%}
 
 *N.B.* The switch number, as readable in white characters on the component's outer shell, is: `INT = 17 - DIP`
 
