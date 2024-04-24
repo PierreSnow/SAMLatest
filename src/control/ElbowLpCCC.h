@@ -38,6 +38,7 @@ private:
     void SendDataMqtt();
     void RotxJul(double angle);
     void RotyJul(double angle);
+    void RotzJul(double angle);
 
 
     size_t testIndex = 0;  // Index for the current test configuration
@@ -73,6 +74,7 @@ private:
     Eigen::Matrix3d base_R_init;
     Eigen::Matrix3d hip_Ry_ref;
     Eigen::Matrix3d ref_Rx_hip;
+    Eigen::Matrix3d ref_Rz_hip;
     Eigen::Quaterniond HipQuat;
     Eigen::Vector3d base_sternumPosition_;
     Eigen::Vector3d hip_sternumPosition_;
@@ -108,8 +110,6 @@ private:
     double deadzoneWrist_=5;
     double offset_y;
     double UpperBodySideBend_offset;
-    bool extra_calib=false;
-
 
     // Which joint to put in motion
     int activeJoint_;  // 0: wrist, 1: hand
