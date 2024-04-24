@@ -140,20 +140,30 @@ void SAManager::flashLedStrip(LedStrip::color col)
 
 void SAManager::changeLedColorCli(std::string args)
 {
-    // Parse line arguments to find three integers
-    bool keepParsing = true;
-    int ledIndex = 0;
-    uint8_t ledValues[4] = "222";  // Equivalent to {50, 50, 50, 0}
+    // Parse line arguments to find three to five integers
+    uint8_t ledValues[3] = {50, 50, 50};  // Short-term memory arrays are
+    int rangeValues[2] = {-1, 0};        // initialized with default values
     std::string substring = args;
+    int argIndex = 0, parsedVal;
+
+    bool keepParsing = true;
     while (keepParsing) {
         uint32_t nextPos = substring.find_first_of(' ');  // Arguments are separated by spaces
         try {
-            ledValues[ledIndex] = stoi(substring.substr(0, nextPos));
+            parsedVal = stoi(substring.substr(0, nextPos));
         } catch (std::invalid_argument&) {
             nextPos = std::string::npos;
         }
-        // Keep parsing until the third argument or an invalid argument is found
-        if ((++ledIndex < 3) && (nextPos < substring.size())) {
+
+        // Store parsed argument value in appropriate array
+        if (argIndex < 3) {
+            ledValues[argIndex] = parsedVal;
+        } else {
+            rangeValues[argIndex - 3] = parsedVal;
+        }
+
+        // Keep parsing until fifth argument or invalid argument is found
+        if ((++argIndex < 5) && (nextPos < substring.size())) {
             substring = substring.substr(nextPos + 1, std::string::npos);
         } else {
             keepParsing = false;
@@ -162,12 +172,20 @@ void SAManager::changeLedColorCli(std::string args)
 
     // Update LED color
     LedStrip::color newColor(ledValues[0], ledValues[1], ledValues[2], 1);
-    _robot->user_feedback.leds->setBracelet(newColor);
+    // If only three arguments were given, only update bracelet color 
+    if (rangeValues[0] < 0) {
+        _robot->user_feedback.leds->setBracelet(newColor);
+    } else  // All five arguments are needed to update range of LEDs
+    if (rangeValues[1] > 0) {
+        _robot->user_feedback.leds->setRange(newColor, rangeValues[0], rangeValues[1]);
+    }
 }
 
 void SAManager::testButtons()
 {
-    int val1 = _robot->btn1, val2 = _robot->btn2, val3 = _robot->btn3;
+    int val1 = _robot->btn1,
+        val2 = _robot->btn2,
+        val3 = _robot->btn3;
     std::cout << val1 << "\t" << val2 << "\t" << val3 << std::endl;
 }
 
@@ -210,7 +228,6 @@ void SAManager::fill_menus()
     // Main controls
     _main_menu->add_submenu_from_user(_cyb);
     _main_menu->add_submenu_from_user(_cybf);
-    _main_menu->add_submenu_from_user(_cybb);
     _main_menu->add_submenu_from_user(_demofds);
     _main_menu->add_submenu_from_user(_demofds2);
     _main_menu->add_submenu_from_user(_manipCcc);
@@ -283,10 +300,6 @@ void SAManager::instantiate_controllers()
     }
     try {
         _cybf = std::make_unique<CybFeedback>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _cybb = std::make_unique<CybBench>(_robot);
     } catch (std::exception&) {
     }
     try {
