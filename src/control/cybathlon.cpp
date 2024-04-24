@@ -17,8 +17,9 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
         throw std::runtime_error("Cybathlon prototype is missing components");
     }
 
-    // @SM 8x4 matrix + 10-LED bracelet + 1 "mock" Led to avoid edge effects
-    // robot_->user_feedback.leds->setLedCount(32 + 10 + 1);
+    // 8x4 matrix + 10-LED bracelet + 1 "mock" Led to avoid edge effects
+    robot_->user_feedback.leds->setLedCount(32 + 10 + 1);
+    robot_->user_feedback.leds->set(LedStrip::none);
 
     _menu->set_description("Cybathlon");
     _menu->set_code("cyb");

@@ -1,6 +1,7 @@
 #include "ledstrip.h"
 #include "utils/log/log.h"
 #include <bcm2835.h>
+#include <iostream>
 
 LedStrip::LedStrip() : useEpos_(false)
 {
@@ -13,6 +14,14 @@ LedStrip::~LedStrip()
     } else {
         bcm2835_spi_end();
     }
+}
+
+void LedStrip::setLedCount(int count)
+{
+    ledCount_ = count;
+    // Resize vector of current colors accordingly
+    currColors_ = std::vector<color>(ledCount_, none);
+    std::cout << "LED - Count set to " << count << std::endl;
 }
 
 void LedStrip::set(std::vector<color> colors, uint32_t start)

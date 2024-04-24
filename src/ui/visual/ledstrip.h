@@ -29,9 +29,6 @@ public:
         uint8_t brightness;
     };
 
-    static std::vector<color> getCenteredGauge(uint32_t level, color col);
-    static std::vector<color> getMatrixGauges(std::vector<uint32_t> levels);
-
     // Definitions of standard colors as RGB + intensity
     static const uint8_t c_ledValue = 50;
     static inline const color
@@ -45,21 +42,23 @@ public:
         orange    = {2 * c_ledValue, c_ledValue / 2, 0,          1},
         none      = {0,              0,              0,          0};
 
-    // LED indices when arranged as a 8x4 matrix
-    // Strip starts from top right corner [7][3]
-    // and ends in bottom right corner [7][0]
+    // LEDs are arranged as an 8x4 matrix by laying back-and-forth 4 strips of 8 LEDs
+    // Strip starts from bottom left corner [0][0] and ends in top left corner [0][3]
     static inline const std::array<std::array<uint32_t, 4>, 8>
-        c_matrixSwapArray = { 24, 23, 8,  7,
-                              25, 22, 9,  6,
-                              26, 21, 10, 5,
-                              27, 20, 11, 4,
-                              28, 19, 12, 3,
-                              29, 18, 13, 2,
-                              30, 17, 14, 1,
-                              31, 16, 15, 0 };
+        c_matrixSwapArray = { 0, 15, 16, 31,
+                              1, 14, 17, 30,
+                              2, 13, 18, 29,
+                              3, 12, 19, 28,
+                              4, 11, 20, 27,
+                              5, 10, 21, 26,
+                              6,  9, 22, 25,
+                              7,  8, 23, 24 };
     // Color code for matrix columns
     static inline const std::array<color, 8>
         c_matrixColors = {red, green, blue, yellow, purple, cyan, white, white};
+
+    static std::vector<color> getCenteredGauge(uint32_t level, color col);
+    static std::vector<color> getMatrixGauges(std::vector<uint32_t> levels);
 
     LedStrip();
     ~LedStrip();
@@ -73,7 +72,7 @@ public:
 
     void init();
     void setEpos(bool useEpos) {useEpos_ = useEpos;}
-    void setLedCount(int count) {ledCount_ = count;}
+    void setLedCount(int count);
 
 private:
     // Functions that send a byte sequence through SPI
