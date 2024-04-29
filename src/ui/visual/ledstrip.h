@@ -55,7 +55,7 @@ public:
                               7,  8, 23, 24 };
     // Color code for matrix columns
     static inline const std::array<color, 8>
-        c_matrixColors = {red, green, blue, yellow, purple, cyan, white, white};
+        c_matrixColors = {red, cyan, yellow, blue, green, purple, white, white};
 
     static std::vector<color> getCenteredGauge(uint32_t level, color col);
     static std::vector<color> getMatrixGauges(std::vector<uint32_t> levels);
@@ -86,7 +86,7 @@ private:
     // Total LED count. Default is 10 for bracelet + 1 "mock" LED to avoid edge effects on 10th LED
     uint32_t ledCount_ = 10 + 1;
     // Memory of current LED colors, useful when modifying only a subset of them
-    std::vector<color> currColors_ = std::vector<color>(ledCount_, none);
+    std::vector<color> currColors_;
 
 };
 

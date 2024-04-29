@@ -6,8 +6,8 @@
 
 namespace TwoDofWrist {
     static const uint8_t c_address = 0x85;
-    static const unsigned int c_incsPerDeg = 1;    // Found empirically
-    static const unsigned int c_quadPulsesPerSecond = 1;  // Found with Motion Studio's autotuner
+    static const unsigned int c_incsPerDeg = 1;    // @SM
+    static const unsigned int c_quadPulsesPerSecond = 1;  // Motion Studio's autotuner
     // Parameters for PID controllers
     static constexpr float c_velKP = 3.5f,
                             c_velKI = 0.6f,

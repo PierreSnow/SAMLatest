@@ -5,10 +5,18 @@
 
 LedStrip::LedStrip() : useEpos_(false)
 {
+    currColors_= std::vector<color>(ledCount_, none);
 }
 
 LedStrip::~LedStrip()
 {
+    // Turn off all LEDs up to address 50 to avoid edge effects
+    sendOpeningBytes();
+    for (int i = 0; i < 50; i++) {
+        sendColorBytes(none);
+    }
+    sendClosingBytes();
+    // Close SPI connection
     if (useEpos_) {
         bcm2835_aux_spi_end();
     } else {

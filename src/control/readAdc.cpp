@@ -36,8 +36,6 @@ void ReadADC::cleanup()
 
 void ReadADC::loop(double, clock::time_point time)
 {
-    double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - _start_time).count();
-
     if (robot_->sensors.myoband) {
         if (robot_->sensors.myoband->connected()) {
             loopMyoBand();

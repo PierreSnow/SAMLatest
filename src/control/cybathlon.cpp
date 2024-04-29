@@ -50,8 +50,9 @@ void Cybathlon::cleanup()
     if (robot_->joints.wrist_flexion) {
         robot_->joints.wrist_flexion->forward(0);
     }
-    
-    robot_->user_feedback.leds->setBracelet(LedStrip::white);
+
+    robot_->user_feedback.leds->setRange(LedStrip::none, 0, 32);  // Turn off matrix
+    robot_->user_feedback.leds->setBracelet(LedStrip::white);     // Restore default bracelet color
     file_.close();
 }
 
@@ -128,7 +129,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
             emgValues_[i] = emgFilt[i];
             // 4-level scale relative to corresponding threshold
-            emgLevels[i] = std::max(4, (4 * emgValues_[i]) / c_emgTh[i]);
+            emgLevels[i] = std::min(4, (4 * emgValues_[i]) / c_emgTh[i]);
         }
     }
 
@@ -204,9 +205,9 @@ void Cybathlon::loop(double dt, clock::time_point time)
             lawImu_.controlLawWrist(lambdaW_, thresholdW_ * M_PI / 180);
             double wristVel = lawImu_.returnWristVel_deg();
             if (wristVel > 0.) {
-                robot_->joints.wrist_pronation->forward(c_velPronoSupGain * wristVel);
+                robot_->joints.wrist_pronation->forward(std::min(127., c_velPronoSupGain * wristVel));
             } else {
-                robot_->joints.wrist_pronation->backward(- c_velPronoSupGain * wristVel);
+                robot_->joints.wrist_pronation->backward(std::min(127., - c_velPronoSupGain * wristVel));
             }
             if (cntImu_ % 50 == 0) {
                 lawImu_.displayData();
@@ -243,7 +244,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         }
     }
 
-    updateLeds();  // emgLevels);
+    updateLeds(emgLevels);
 
     // SAVING DATA IN FILE
     file_ << timeWithDelta;

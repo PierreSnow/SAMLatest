@@ -49,8 +49,4 @@ void FlexorDof::calibrate()
     move_to(0., 20., true);
 }
 
-//
-// MOTION
-//
-
 }

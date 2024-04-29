@@ -60,9 +60,6 @@ void SAManager::run(bool runPostBoot)
         if (_robot->joints.shoulder_medial_rotation)
             _robot->joints.shoulder_medial_rotation->forward(0);
 
-        if (_robot->user_feedback.leds)
-            _robot->user_feedback.leds->setBracelet(LedStrip::white);
-
         _robot->mosfet_gpio = true;
 
         _sm = std::make_unique<SystemMonitor>(_robot);
@@ -70,6 +67,10 @@ void SAManager::run(bool runPostBoot)
         instantiate_controllers();
         fill_menus();
         abort = autostartItem(runPostBoot);
+
+        if (_robot->user_feedback.leds) {
+            _robot->user_feedback.leds->setBracelet(LedStrip::white);
+        }
     }
 
     // Abort later if SAM is running post-boot but failed to autostart an item
@@ -134,7 +135,7 @@ void SAManager::flashLedStrip(LedStrip::color col)
     {
         _robot->user_feedback.leds->setBracelet(col);
         std::this_thread::sleep_for(std::chrono::milliseconds(500));
-        _robot->user_feedback.leds->setBracelet(LedStrip::white);
+        _robot->user_feedback.leds->setBracelet(LedStrip::none);
     }
 }
 
@@ -142,7 +143,7 @@ void SAManager::changeLedColorCli(std::string args)
 {
     // Parse line arguments to find three to five integers
     uint8_t ledValues[3] = {50, 50, 50};  // Short-term memory arrays are
-    int rangeValues[2] = {-1, 0};        // initialized with default values
+    int rangeValues[2] = {-1, 0};         // initialized with default values
     std::string substring = args;
     int argIndex = 0, parsedVal;
 
