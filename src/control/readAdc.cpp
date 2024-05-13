@@ -44,7 +44,6 @@ void ReadADC::loop(double, clock::time_point time)
         }
     }  else {
         loopAdc();
-        robot_->sensors.readEmgChannels(adcValues_);
     }
 }
 
@@ -57,6 +56,7 @@ void ReadADC::loopMyoBand()
         _mqtt.publish("sam/emg/myo/" + std::to_string(i), std::to_string(rms[i]));
         std::cout << rms[i] << "\t";
     }
+    std::cout << std::endl;
 }
 
 void ReadADC::loopAdc()
@@ -66,4 +66,5 @@ void ReadADC::loopAdc()
         _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(adcValues_[i]));
         std::cout << adcValues_[i] << "\t";
     }
+    std::cout << std::endl;
 }

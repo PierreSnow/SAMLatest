@@ -16,6 +16,7 @@ public:
     void rotationMatrices(Eigen::Quaterniond qFA_record);
     void rotationMatrices2DoF(Eigen::Quaterniond qFA_record, double prono_angle);
     void controlLawWrist(int lambdaW, double thresholdW);
+    void controlLawWrist(int lambdaPos, double thresholdPos, int lambdaNeg, double thresholdNeg);
     void writeDebugData(double debug[]);
     void displayData();
     double returnWristVel_deg() { return wristVel * 180. / M_PI; }

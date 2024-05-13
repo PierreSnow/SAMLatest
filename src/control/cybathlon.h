@@ -55,10 +55,11 @@ private:
         c_gripProfileCup =    { TaskaHand::GRIP::GRIP_CUSTOM1, c_gripGlobalSet[0] },             // White
         c_gripProfileSweep =  { TaskaHand::GRIP::GRIP_CUSTOM2, TaskaHand::GRIP::GRIP_CUSTOM3 };  // Blue
 
+    void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
     void changeGripPattern(TaskaHand::GRIP grip);
     void updateGripColor(TaskaHand::GRIP grip);
     void updateLeds(std::vector<uint32_t> levels = {});
-    void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
+    void setWristParams(std::string args, bool setGains);
     void processTouch();
     void changeTouch();
 
@@ -69,8 +70,8 @@ private:
 
     LawIMU_wrist lawImu_;
     int cntImu_;
-    Param<int> lambdaW_;
-    Param<double> thresholdW_;
+    int gainPronat_ = 4, gainSupin_ = 4;
+    double threshPronat_ = 3., threshSupin_ = 3.;
 
     uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
     bool b_elbowPriority_ = true;

@@ -152,6 +152,19 @@ void LawIMU_wrist::controlLawWrist(int lambdaW, double thresholdW)
     //    debug() << "wrist vel: " << wristVel << "\n";
 }
 
+void LawIMU_wrist::controlLawWrist(int lambdaPos, double thresholdPos, int lambdaNeg, double thresholdNeg)
+{
+    wristAngle_new = atan2(R_FA(1, 2), R_FA(2, 2)); //rotation around X-axis
+
+    if (wristAngle_new > thresholdPos) {  // Supination
+        wristVel = lambdaPos * (wristAngle_new - thresholdPos);
+    } else if (wristAngle_new < - thresholdNeg) {  // Pronation
+        wristVel = lambdaNeg * (wristAngle_new + thresholdNeg);
+    } else {
+        wristVel = 0.;
+    }
+}
+
 void LawIMU_wrist::writeDebugData(double d[])
 {
     d[0] = wristAngle_new;

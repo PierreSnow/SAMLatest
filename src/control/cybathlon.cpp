@@ -9,8 +9,6 @@
 Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Cybathlon", c_period / 1000.)
     , robot_(robot)
-    , lambdaW_("lambda wrist", BaseParam::ReadWrite, this, 4) 
-    , thresholdW_("threshold wrist", BaseParam::ReadWrite, this, 3.)
 {
     if (!check_ptr(robot_->joints.elbow_flexion, robot_->joints.wrist_pronation, robot_->joints.hand_taska) ||
         robot_->joints.elbow_flexion->address() != 0x83) {
@@ -25,6 +23,8 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     _menu->set_code("cyb");
     _menu->add_item("init", "Initialize NG IMU", [this](std::string) { this->initIMU(); });
     _menu->add_item("touch", "(De-)activate touch mode", [this](std::string) { this->changeTouch(); });
+    _menu->add_item("setg", "Set CCC gain", [this](std::string arg) { if (arg.length() > 0) setWristParams(arg, true); });
+    _menu->add_item("setdz", "Set CCC dead zone", [this](std::string arg) { if (arg.length() > 0) setWristParams(arg, false); });
 
     _menu->add_item(robot_->joints.elbow_flexion->menu());
     _menu->add_item(robot_->joints.wrist_pronation->menu());
@@ -202,12 +202,13 @@ void Cybathlon::loop(double dt, clock::time_point time)
             lawImu_.initialPositions(qFA_record, cntImu_, initcntImu_);
         } else {
             lawImu_.rotationMatrices(qFA_record);
-            lawImu_.controlLawWrist(lambdaW_, thresholdW_ * M_PI / 180);
+            // lawImu_.controlLawWrist(gainPronat_, threshPronat_ * M_PI / 180);
+            lawImu_.controlLawWrist(gainSupin_, threshSupin_ * M_PI / 180., gainPronat_, threshPronat_ * M_PI / 180.);
             double wristVel = lawImu_.returnWristVel_deg();
-            if (wristVel > 0.) {
-                robot_->joints.wrist_pronation->forward(std::min(127., c_velPronoSupGain * wristVel));
+            if (wristVel > 0.) {  // $SM Without encoder, only feed-forward motor commands are available
+                robot_->joints.wrist_pronation->forward(std::min(127., c_velPronoSupGain * wristVel));  // Supination
             } else {
-                robot_->joints.wrist_pronation->backward(std::min(127., - c_velPronoSupGain * wristVel));
+                robot_->joints.wrist_pronation->backward(std::min(127., - c_velPronoSupGain * wristVel));  // Pronation
             }
             if (cntImu_ % 50 == 0) {
                 lawImu_.displayData();
@@ -473,6 +474,41 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
             }
             prevBtnPress = false;
         }
+    }
+}
+
+void Cybathlon::setWristParams(std::string args, bool setGains)
+{
+    // Parse command-line arguments to find one or two integers
+    int paramValues[2] = {4, 4};  // Short-term memory arrays are initialized with default values
+    std::string substring = args;
+    int argIndex = 0, parsedVal;
+
+    bool keepParsing = true;
+    while (keepParsing) {
+        uint32_t nextPos = substring.find_first_of(' ');
+        try {
+            parsedVal = stoi(substring.substr(0, nextPos));
+        } catch (std::invalid_argument&) {
+            nextPos = std::string::npos;
+        }
+        paramValues[argIndex] = parsedVal;
+
+        // Keep parsing until fifth argument or invalid argument is found
+        if ((++argIndex < 2) && (nextPos < substring.size())) {
+            substring = substring.substr(nextPos + 1, std::string::npos);
+        } else {
+            keepParsing = false;
+        }
+    }
+
+    // Update corresponding parameters depending on number of arguments
+    if (setGains) {
+        gainPronat_ = paramValues[0];
+        gainSupin_ = (argIndex == 2 ? paramValues[1] : paramValues[0]);
+    } else {
+        threshPronat_ = paramValues[0];
+        threshSupin_ = (argIndex == 2 ? paramValues[1] : paramValues[0]);
     }
 }
 

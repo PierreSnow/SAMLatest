@@ -141,7 +141,7 @@ void SAManager::flashLedStrip(LedStrip::color col)
 
 void SAManager::changeLedColorCli(std::string args)
 {
-    // Parse line arguments to find three to five integers
+    // Parse command-line arguments to find three to five integers
     uint8_t ledValues[3] = {50, 50, 50};  // Short-term memory arrays are
     int rangeValues[2] = {-1, 0};         // initialized with default values
     std::string substring = args;
