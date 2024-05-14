@@ -18,6 +18,8 @@ public:
     void setParams(double lambdaAngToVel, double angThreshold);
     void initialization();
     void initialPositions(Eigen::Quaterniond quatForearm, bool normalize);
+    void slerpRefQuat(Eigen::Quaterniond quat, double alpha) { refQuatForearm_ = refQuatForearm_.slerp(alpha, quat); }
+    // Similar to a leaky integrator but in the space of rotations rather than a Euclidean space
 
     void computeDiffMat(Eigen::Quaterniond quatForearm);
     void computeJointAngles(double currAngPronoSup = 0., std::string seq = "xz");

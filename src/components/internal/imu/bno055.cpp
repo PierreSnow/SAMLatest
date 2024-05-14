@@ -152,7 +152,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
 
     // Debug info
     std::cout << "BNO - Debug: ";
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < c_maxAttempts; i++) {
         regRead = i2c_smbus_read_byte_data(i2cPort_, 0x07);
         std::cout << (int) regRead << " ";
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
@@ -186,7 +186,7 @@ bool BNO055::resetDevice(std::string args)
         } catch (std::invalid_argument&) {
             nextPos = std::string::npos;
         }
-        // Keep parsing until the third argument or an invalid argument is found
+        // Keep parsing until the second argument or an invalid argument is found
         if ((++argIndex < 2) && (nextPos < substring.size())) {
             substring = substring.substr(nextPos + 1, std::string::npos);
         } else {
@@ -200,13 +200,13 @@ bool BNO055::resetDevice(std::string args)
 void BNO055::showDeviceIds()
 {
     printf("Chip: %u\tBL: %u\tSW: %u\n",
-           chipId_,
-           bootloaderRevId_,
-           softwareRevId_);
+           chipId_,           // 160
+           bootloaderRevId_,  // 21 or 149
+           softwareRevId_);   // 785
     printf("Gyr: %u\tAcc: %u\tMag: %u\n",
-           gyroRevId_,
-           accelRevId_,
-           magRevId_);
+           gyroRevId_,        // 15 or 141
+           accelRevId_,       // 251
+           magRevId_);        // 50 or 178
 }
 
 void BNO055::showCalibStatus()
@@ -214,9 +214,9 @@ void BNO055::showCalibStatus()
     // READ CALIBRATION STATUS - Register at 0x35
     uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, 0x35);
     printf("Sys: %u\tGyr: %u\tAcc: %u\tMag: %u\n",
-           (regVal & 0xC0) >> 6,
-           (regVal & 0x30) >> 4,
-           (regVal & 0x0C) >> 2,
+           (regVal & 0xC0) >> 6,  // Values range from
+           (regVal & 0x30) >> 4,  // 0 (not calibrated)
+           (regVal & 0x0C) >> 2,  // to 3 (fully calibrated)
            regVal & 0x03);
 }
 
@@ -225,10 +225,10 @@ void BNO055::showUnits()
     // READ UNIT SELECTION - Register at 0x3B
     uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3B);
     printf("Ori: %u\tEul: %u\tGyr: %u\tAcc: %u\n",
-           (regVal & 0x80) >> 7,
-           (regVal & 0x04) >> 2,
-           (regVal & 0x02) >> 1,
-           regVal & 0x01);
+           (regVal & 0x80) >> 7,  // 1: Android orientation convention
+           (regVal & 0x04) >> 2,  // 0: °
+           (regVal & 0x02) >> 1,  // 0: °/s
+           regVal & 0x01);        // 0: m/s^2
 }
 
 void BNO055::getQuat(double* quat)

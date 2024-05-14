@@ -19,6 +19,7 @@ DrillCCC::DrillCCC(std::shared_ptr<SAM::Components> robot)
     _menu->set_description("Drill driven with 2-DoF CCC");
     _menu->add_item(robot_->joints.wormGearPan->menu());
     _menu->add_item(robot_->joints.wormGearTilt->menu());
+    _menu->add_item("lp", "Set low-pass alpha", [this](std::string arg) { if (arg.length() > 0) lowPassAlpha_ = std::stod(arg) ; });
 
     lawImu_.setParams(2., 5. * M_PI / 180.);  // Parameters for IMU-based control law
 }
@@ -73,6 +74,9 @@ void DrillCCC::loop(double dt, clock::time_point time)
         double timeDelta = (time - startTime_).count() / 1000000.;
         printf("%.1f\t\t%.2f\t%.2f\n", timeDelta, lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng());
     }
+
+    // Update reference posture with spherical linear interpolation
+    lawImu_.slerpRefQuat(quatRecord_, lowPassAlpha_);
 
     cnt_++;
 }

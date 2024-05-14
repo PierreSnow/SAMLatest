@@ -31,6 +31,8 @@ private:
     // IMU control
     Eigen::Quaterniond quatRecord_;
     LawImu2Dof lawImu_;
+    // Parameter for low-pass update of reference posture
+    double lowPassAlpha_ = 0.1;
 };
 
 #endif // DRILLCCC_H
