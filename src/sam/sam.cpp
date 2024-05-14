@@ -176,6 +176,45 @@ Joints::Joints()
     wormGearTilt = Components::make_component<Worm::WormGearTilt>("WormGearTilt");
 }
 
+void Joints::combineWrist2Dof(std::string args)
+{
+    // Parse command-line arguments
+    int motorCmd[2] = {0, 0};  // Initialized with default values
+    std::string substring = args;
+    int argIndex = 0;
+
+    bool keepParsing = true;
+    while (keepParsing) {
+        uint32_t nextPos = substring.find_first_of(' ');  // Arguments are separated by spaces
+        try {
+            motorCmd[argIndex] = stoi(substring.substr(0, nextPos));
+        } catch (std::invalid_argument&) {
+            nextPos = std::string::npos;
+        }
+
+        // Keep parsing until second argument or invalid argument is found
+        if ((++argIndex < 2) && (nextPos < substring.size())) {
+            substring = substring.substr(nextPos + 1, std::string::npos);
+        } else {
+            keepParsing = false;
+        }
+    }
+
+    // Send feed-forward commands to both motors involved in 2-DoF wrist
+    if (abs(motorCmd[0]) <= 127 && abs(motorCmd[1]) <= 127) {
+        if (motorCmd[0] >= 0) {
+            wrist_pronation->forward(motorCmd[0]);
+        } else {
+            wrist_pronation->backward(- motorCmd[0]);
+        }
+        if (motorCmd[1] >= 0) {
+            wrist_flexion->forward(motorCmd[1]);
+        } else {
+            wrist_flexion->backward(- motorCmd[1]);
+        }
+    }
+}
+
 Components::Components()
     : shield076Epos(17, GPIO::DIR_INPUT, GPIO::PULL_UP)  // Jumper switch 1
     , autoStart(27, GPIO::DIR_INPUT, GPIO::PULL_UP)      // Jumper switch 2

@@ -86,6 +86,7 @@ public:
 class Joints {
 public:
     Joints();
+    void combineWrist2Dof(std::string args);
 
     std::unique_ptr<Actuator> wrist_pronation;
     std::unique_ptr<Actuator> wrist_flexion;

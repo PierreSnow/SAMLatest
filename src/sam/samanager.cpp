@@ -205,6 +205,10 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_robot->joints.wormGearPan);
     _main_menu->add_submenu_from_user(_robot->joints.wormGearTilt);
 
+    if (_robot->joints.wrist_pronation && _robot->joints.wrist_flexion) {
+        _main_menu->add_item("2dof", "FFW commands 2-dof wrist", [this](std::string args) { _robot->joints.combineWrist2Dof(args); });
+    }
+
     // Sensors
     _main_menu->add_submenu_from_user(_robot->sensors.touchsensor);
     _main_menu->add_item("btn", "Test buttons", [this](std::string) { this->testButtons(); });
