@@ -11,6 +11,7 @@ public:
     virtual ~Actuator() {}
 
     virtual void calibrate() {}
+    void calibSafe() {}  // Alternative calibration method not accessible from command-line
 
     double pos();
     using RC::RoboClaw::move_to;

@@ -132,15 +132,22 @@ Joints::Joints()
         }
     }
 
+    shoulder_medial_rotation = Components::make_component<ShoulderRotator>("shoulder_medial_rotation");
+
     wrist_pronation = Components::make_component<WristRotator>("wrist_pronation_v2");
     if (!wrist_pronation) {
         wrist_pronation = Components::make_component<PronoSupination>("wrist_pronation_v1");
         if (!wrist_pronation) {
             wrist_pronation = Components::make_component<WristCybathlon>("wrist_pronation_cybathlon");
             if (!wrist_pronation) {
-                wrist_pronation = Components::make_component<TwoDofWrist::PronosupDof>("wrist_pronat_2dof");
+                wrist_pronation = Components::make_component<TwoDofWrist::Pronosup>("wrist_pronat_2dof");
             }
         }
+    }
+
+    wrist_flexion = Components::make_component<WristFlexor>("wrist_flexor");
+    if (!wrist_flexion) {
+        wrist_flexion = Components::make_component<TwoDofWrist::Flexor>("wrist_flex_2dof");
     }
 
     hand = Components::make_component<TouchBionicsHand>("touchbionics_hand");
@@ -162,57 +169,11 @@ Joints::Joints()
         }
     }
 
-    wrist_flexion = Components::make_component<WristFlexor>("wrist_flexor");
-    if (!wrist_flexion) {
-        wrist_flexion = Components::make_component<TwoDofWrist::FlexorDof>("wrist_flex_2dof");
-    }
-
-    shoulder_medial_rotation = Components::make_component<ShoulderRotator>("shoulder_medial_rotation");
-
-    // moteur_test = Components::make_component<MoteurTest>("moteur_test");
-
     // Motors for drill prototype
     wormGearPan = Components::make_component<Worm::WormGearPan>("WormGearPan");
     wormGearTilt = Components::make_component<Worm::WormGearTilt>("WormGearTilt");
-}
 
-void Joints::combineWrist2Dof(std::string args)
-{
-    // Parse command-line arguments
-    int motorCmd[2] = {0, 0};  // Initialized with default values
-    std::string substring = args;
-    int argIndex = 0;
-
-    bool keepParsing = true;
-    while (keepParsing) {
-        uint32_t nextPos = substring.find_first_of(' ');  // Arguments are separated by spaces
-        try {
-            motorCmd[argIndex] = stoi(substring.substr(0, nextPos));
-        } catch (std::invalid_argument&) {
-            nextPos = std::string::npos;
-        }
-
-        // Keep parsing until second argument or invalid argument is found
-        if ((++argIndex < 2) && (nextPos < substring.size())) {
-            substring = substring.substr(nextPos + 1, std::string::npos);
-        } else {
-            keepParsing = false;
-        }
-    }
-
-    // Send feed-forward commands to both motors involved in 2-DoF wrist
-    if (abs(motorCmd[0]) <= 127 && abs(motorCmd[1]) <= 127) {
-        if (motorCmd[0] >= 0) {
-            wrist_pronation->forward(motorCmd[0]);
-        } else {
-            wrist_pronation->backward(- motorCmd[0]);
-        }
-        if (motorCmd[1] >= 0) {
-            wrist_flexion->forward(motorCmd[1]);
-        } else {
-            wrist_flexion->backward(- motorCmd[1]);
-        }
-    }
+    // moteur_test = Components::make_component<MoteurTest>("moteur_test");
 }
 
 Components::Components()

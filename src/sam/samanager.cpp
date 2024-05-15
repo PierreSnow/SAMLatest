@@ -193,21 +193,18 @@ void SAManager::testButtons()
 void SAManager::fill_menus()
 {
     // Joints
-    _main_menu->add_submenu_from_user(_robot->joints.wrist_flexion);
+    _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion);
     _main_menu->add_submenu_from_user(_robot->joints.shoulder_medial_rotation);
     _main_menu->add_submenu_from_user(_robot->joints.wrist_pronation);
-    _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion);
-    _main_menu->add_submenu_from_user(_robot->joints.hand);
-    _main_menu->add_submenu_from_user(_robot->joints.hand_quantum);
+    _main_menu->add_submenu_from_user(_robot->joints.wrist_flexion);
     _main_menu->add_submenu_from_user(_robot->joints.hand_taska);
     _main_menu->add_submenu_from_user(_robot->joints.hand_rsl);
-    _main_menu->add_submenu_from_user(_robot->joints.moteur_test);
+    _main_menu->add_submenu_from_user(_robot->joints.hand);
+    _main_menu->add_submenu_from_user(_robot->joints.hand_quantum);
+    //_main_menu->add_submenu_from_user(_robot->joints.moteur_test);
     _main_menu->add_submenu_from_user(_robot->joints.wormGearPan);
     _main_menu->add_submenu_from_user(_robot->joints.wormGearTilt);
-
-    if (_robot->joints.wrist_pronation && _robot->joints.wrist_flexion) {
-        _main_menu->add_item("2dof", "FFW commands 2-dof wrist", [this](std::string args) { _robot->joints.combineWrist2Dof(args); });
-    }
+    _main_menu->add_submenu_from_user(_twoDofWrist);
 
     // Sensors
     _main_menu->add_submenu_from_user(_robot->sensors.touchsensor);
@@ -313,6 +310,12 @@ void SAManager::instantiate_controllers()
     }
     try {
         _testBno = std::make_unique<TestBNO>(_robot);
+    } catch (std::exception&) {
+    }
+
+    // Actuator controllers
+    try {
+        _twoDofWrist = std::make_unique<TwoDofWristController>(_robot);
     } catch (std::exception&) {
     }
 

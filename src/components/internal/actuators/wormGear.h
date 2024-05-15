@@ -17,18 +17,18 @@ namespace Worm {
                             c_posKD = 0.f;
 
 class WormGearPan : public Actuator {
-    public:
-        WormGearPan();
-        void calibrate();
-        void set_velocity_safe(double degPerSec);
-        void configLimitSwitches();
-        void readInputSettings();
+public:
+    WormGearPan();
+    void calibrate();
+    void set_velocity_safe(double degPerSec);
+    void configLimitSwitches();
+    void readInputSettings();
 };
 
 class WormGearTilt : public Actuator {
-    public:
-        WormGearTilt();
-        void calibrate();
+public:
+    WormGearTilt();
+    void calibrate();
 };
 
 /* Wiring

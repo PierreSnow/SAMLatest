@@ -8,7 +8,7 @@ RSLHand::RSLHand()
 {
     dac_ = std::make_unique<MCP4728>("/dev/i2c-1", 0x61);
 
-    _menu->set_description("RSL Steeper Hand ");
+    _menu->set_description("RSL Steeper Hand");
     _menu->set_code("rsl");
 
     _menu->add_item("s", "Stop", [this](std::string) { makeContraction(STOP); });

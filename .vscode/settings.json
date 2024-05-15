@@ -73,7 +73,8 @@
         "shared_mutex": "cpp",
         "cfenv": "cpp",
         "typeindex": "cpp",
-        "variant": "cpp"
+        "variant": "cpp",
+        "csignal": "cpp"
     },
     "mesonbuild.configureOnOpen": true,
     "C_Cpp.default.compileCommands": "/home/charlotte/SAM/Repositories/SAM/builddir/compile_commands.json",

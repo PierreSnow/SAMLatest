@@ -29,6 +29,7 @@
 #include "control/training_box.h"
 #include "control/hololens.h"
 #include "control/voluntary_control.h"
+#include "components/internal/actuators/twoDofWristController.h"
 #include "sam/sam.h"
 #include "sam/system_monitor.h"
 #include "ui/menu/menu_console.h"
@@ -72,6 +73,10 @@ private:
     std::unique_ptr<ReadADC> _adc;
     std::unique_ptr<SocketReceiver> _sr;
 
+    // Actuator controllers
+    std::unique_ptr<TwoDofWristController> _twoDofWrist;
+
+    // Older control sub-programs
     std::unique_ptr<VoluntaryControl> _vc;
     std::unique_ptr<pushButtons> _pb;
     std::unique_ptr<myo_2electrodes> _myo2;
