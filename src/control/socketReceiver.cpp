@@ -7,7 +7,8 @@ SocketReceiver::SocketReceiver(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("socket_receiver", 0.1)
     , robot_(robot)
 {
-    if (!check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_taska)) {
+    if (!(check_ptr(robot_->joints.wrist_pronation) &&
+          check_ptr(robot_->joints.hand_taska))) {
         throw std::runtime_error("Socket Receiver is missing components");
     }
 

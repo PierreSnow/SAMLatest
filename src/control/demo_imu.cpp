@@ -14,7 +14,8 @@ DemoIMU::DemoIMU(std::shared_ptr<SAM::Components> robot)
     , _pin_mode2(12, GPIO::DIR_INPUT,GPIO::PULL_UP)
     , _pin_status(16, GPIO::DIR_INPUT,GPIO::PULL_UP)
 {
-    if (!check_ptr(_robot->joints.wrist_pronation, _robot->sensors.yellow_imu)) {
+    if (!(check_ptr(_robot->joints.wrist_pronation) &&
+          check_ptr(_robot->sensors.yellow_imu))) {
         throw std::runtime_error("Compensation IMU Control is missing components");
     }
 

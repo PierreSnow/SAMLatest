@@ -1,18 +1,18 @@
+#include "twoDofWristActuators.h"
 #include "twoDofWristController.h"
-#include "utils/check_ptr.h"
+#include <iostream>
 
-TwoDofWristController::TwoDofWristController(std::shared_ptr<SAM::Components> robot)
+TwoDofWristController::TwoDofWristController(std::shared_ptr<Actuator> pronosup,
+                                             std::shared_ptr<Actuator> flexor)
     : ThreadedLoop("Two-DoF wrist controller", c_period / 1000.)
-    , robot_(robot)
+    , pronosup_(pronosup)
+    , flexor_(flexor)
 {
-    if (!check_ptr(robot_->joints.wrist_flexion) &&
-        robot_->joints.wrist_flexion->address() == 0x85) {
-        throw std::runtime_error("Two-dof wrist controller is missing components");
-    }
-
     _menu->set_description("Two-DoF wrist controller");
     _menu->set_code("tdwrist");
-    _menu->add_item("ffw", "Send feed-forward commands", [this](std::string args) { setFeedforward(args); });
+    _menu->add_item("s", "Stop actuators", [this](std::string) { pronosup_->forward(0); flexor_->forward(0); });
+    _menu->add_item("ffw", "Send feed-forward commands", [this](std::string args) { sendCommands(args, false); });
+    _menu->add_item("vel", "Send velocity commands", [this](std::string args) { sendCommands(args, true); });
 }
 
 TwoDofWristController::~TwoDofWristController()
@@ -28,17 +28,26 @@ bool TwoDofWristController::setup()
 
 void TwoDofWristController::cleanup()
 {
-    // Stop both actuators
-    robot_->joints.wrist_pronation->forward(0);
-    robot_->joints.wrist_flexion->forward(0);
+    stopBoth();
 }
 
 void TwoDofWristController::loop(double dt, clock::time_point time)
 {
     // Loop is not involved in control but performs angular limit checks on flexor
     if (abs(getActualFlexorPos()) >= TwoDofWrist::Flexor::c_maxAbsAngle) {
-        MenuBackend::broker.handle_input("stop");  // Stopping loop will also stop actuators
+        isLoopActive_ = false;
+        stop();  // Stopping loop will also stop actuators
     }
+}
+
+void TwoDofWristController::stopBoth()
+{
+    // Stop actuators
+    pronosup_->forward(0);
+    flexor_->forward(0);
+    // Update memory
+    pronosupVel_ = 0.;
+    flexorVel_ = 0.;
 }
 
 void TwoDofWristController::setVelocities(double velPronosup, double velFlexor)
@@ -48,39 +57,45 @@ void TwoDofWristController::setVelocities(double velPronosup, double velFlexor)
         // Check if direction of motion is compatible with current flexor position
         bool isMotionOk = false;  // @SM TODO
         if (isMotionOk) {
-            robot_->joints.wrist_pronation->set_velocity(velPronosup);
-            robot_->joints.wrist_flexion->set_velocity(velFlexor - velPronosup / c_gearCoupling);
+            // Update memory
+            pronosupVel_ = velPronosup;
+            flexorVel_ = velFlexor + velPronosup * c_gearCoupling;
+            // Put in motion, accounting for orientation difference between encoder and DoF @SM check encoder signs
+            pronosup_->set_velocity(pronosupVel_);
+            flexor_->set_velocity(flexorVel_);
+            // If needed, start background loop checking angular limits
+            if (!isLoopActive_) {
+                start();
+            }
         }
     }
 }
 
 void TwoDofWristController::calibrateBoth()
 {
-    // Pronosup DoF is capable of continuous rotation, so current position is set as zero
-    robot_->joints.wrist_pronation->set_encoder_position(0);
-    robot_->joints.wrist_pronation->set_calibrated(true);
-    // Flexor DoF's angular range depends on pronosup DoF
-    robot_->joints.wrist_pronation->calibSafe();
+    // Reference position: vertical hand, worm gear at the bottom
+    // @SM TODO
+    //flexor_->calibSafe();
 
     isCalibrated_ = true;
 }
 
 double TwoDofWristController::getActualFlexorPos()
 {
-    return robot_->joints.wrist_flexion->pos() + robot_->joints.wrist_pronation->pos() / c_gearCoupling;
+    return flexor_->pos() + pronosup_->pos() * c_gearCoupling;  // @SM Check encoder signs
 }
 
-void TwoDofWristController::setFeedforward(std::string args)
+void TwoDofWristController::sendCommands(std::string args, bool useVelocity)
 {
     // Parse command-line arguments
-    int motorCmd[2] = {0, 0};  // Initialized with default values
+    double motorCmd[2] = {0., 0.};  // Initialized with default values
     std::string substring = args;
     int argIndex = 0;
     bool keepParsing = true;
     while (keepParsing) {
         uint32_t nextPos = substring.find_first_of(' ');  // Arguments are separated by spaces
         try {
-            motorCmd[argIndex] = stoi(substring.substr(0, nextPos));
+            motorCmd[argIndex] = stod(substring.substr(0, nextPos));
         } catch (std::invalid_argument&) {
             nextPos = std::string::npos;
         }
@@ -93,17 +108,21 @@ void TwoDofWristController::setFeedforward(std::string args)
         }
     }
 
-    // Send feed-forward commands to both motors involved in 2-DoF wrist
-    if (abs(motorCmd[0]) <= 127 && abs(motorCmd[1]) <= 127) {
-        if (motorCmd[0] >= 0) {
-            robot_->joints.wrist_pronation->forward(motorCmd[0]);
-        } else {
-            robot_->joints.wrist_pronation->backward(- motorCmd[0]);
-        }
-        if (motorCmd[1] >= 0) {
-            robot_->joints.wrist_flexion->forward(motorCmd[1]);
-        } else {
-            robot_->joints.wrist_flexion->backward(- motorCmd[1]);
+    // Send commands to both motors involved in 2-DoF wrist
+    if (useVelocity) {
+        setVelocities(motorCmd[0], motorCmd[1]);
+    } else {
+        if (abs(motorCmd[0]) <= 127 && abs(motorCmd[1]) <= 127) {
+            if (motorCmd[0] >= 0) {
+                pronosup_->forward(static_cast<uint8_t>(motorCmd[0]));  // @SM indicate motion
+            } else {
+                pronosup_->backward(static_cast<uint8_t>(- motorCmd[0]));
+            }
+            if (motorCmd[1] >= 0) {
+                flexor_->forward(static_cast<uint8_t>(motorCmd[1]));
+            } else {
+                flexor_->backward(static_cast<uint8_t>(- motorCmd[1]));
+            }
         }
     }
 }

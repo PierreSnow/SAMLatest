@@ -10,7 +10,8 @@ MatlabOptimization::MatlabOptimization(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Matlab Optimization", 0.01)
     , _robot(robot)
 {
-    if (!check_ptr(_robot->joints.elbow_flexion, _robot->joints.wrist_pronation, _robot->sensors.optitrack)) {
+    if (!(check_ptr(_robot->joints.elbow_flexion, _robot->sensors.optitrack) &&
+          check_ptr(_robot->joints.wrist_pronation))) {
         throw std::runtime_error("Matlab Optimization is missing components");
     }
 

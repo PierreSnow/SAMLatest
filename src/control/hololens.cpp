@@ -16,7 +16,8 @@ Hololens::Hololens(std::shared_ptr<SAM::Components> robot)
     , _previousWristAngle(0)
     , _commandsent(false)
 {
-    if (!check_ptr(robot_->joints.elbow_flexion, robot_->joints.wrist_pronation, robot_->joints.hand_taska)) {
+    if (!(check_ptr(robot_->joints.elbow_flexion, robot_->joints.hand_taska) &&
+          check_ptr(robot_->joints.wrist_pronation))) {
         throw std::runtime_error("HoloLens demo is missing components");
     }
 

@@ -9,7 +9,8 @@ DemoIMU2dof::DemoIMU2dof(std::shared_ptr<SAM::Components> robot)
     , _lambdaW(3)
     , _thresholdW(4. * M_PI / 180.)
 {
-    if (!check_ptr(_robot->joints.wrist_pronation, _robot->joints.wrist_flexion, _robot->sensors.yellow_imu)) {
+    if (!(check_ptr(_robot->joints.wrist_pronation, _robot->joints.wrist_flexion) &&
+          check_ptr(_robot->sensors.yellow_imu))) {
         throw std::runtime_error("Compensation IMU Control is missing components");
     }
 

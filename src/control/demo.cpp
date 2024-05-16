@@ -12,7 +12,8 @@ Demo::Demo(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Demo", .01)
     , _robot(robot)
 {
-    if (!check_ptr(_robot->joints.elbow_flexion, _robot->joints.wrist_pronation)) {
+    if (!(check_ptr(_robot->joints.wrist_pronation) &&
+          check_ptr(_robot->joints.elbow_flexion))) {
         throw std::runtime_error("Demo is missing components");
     }
 

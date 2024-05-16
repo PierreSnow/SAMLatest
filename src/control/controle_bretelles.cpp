@@ -11,7 +11,8 @@ ControleBretelles::ControleBretelles(std::shared_ptr<SAM::Components> robot)
     , _robot(robot)
     , _start_button(24)
 {
-    if (!check_ptr(_robot->joints.elbow_flexion, _robot->joints.wrist_pronation, _robot->joints.hand_quantum)) {
+    if (!(check_ptr(_robot->joints.elbow_flexion, _robot->joints.hand_quantum) &&
+          check_ptr(_robot->joints.wrist_pronation))) {
         throw std::runtime_error("Demo is missing components");
     }
 

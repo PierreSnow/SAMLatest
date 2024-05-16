@@ -19,7 +19,8 @@ JFOptiOrientation::JFOptiOrientation(std::shared_ptr<SAM::Components> robot)
     , _thresholdWF("threshold WF", BaseParam::ReadWrite, this, 5)
     , _thresholdWPS("threshold WPS", BaseParam::ReadWrite, this, 5)
 {
-    if (!check_ptr(_robot->joints.elbow_flexion, _robot->joints.wrist_pronation, _robot->sensors.optitrack)) {
+    if (!(check_ptr(_robot->joints.elbow_flexion, _robot->sensors.optitrack) &&
+          check_ptr(_robot->joints.wrist_pronation))) {
         throw std::runtime_error("Jacobian Formulation Control is missing components");
     }
 

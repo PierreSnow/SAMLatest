@@ -7,7 +7,8 @@ VoluntaryControl::VoluntaryControl(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Voluntary control")
     , _robot(robot)
 {
-    if (!check_ptr(_robot->joints.elbow_flexion, _robot->joints.wrist_pronation)) {
+    if (!(check_ptr(_robot->joints.elbow_flexion) &&
+          check_ptr(_robot->joints.wrist_pronation))) {
         throw std::runtime_error("Volontary Control is missing components");
     }
 

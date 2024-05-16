@@ -155,14 +155,12 @@ void SAManager::changeLedColorCli(std::string args)
         } catch (std::invalid_argument&) {
             nextPos = std::string::npos;
         }
-
         // Store parsed argument value in appropriate array
         if (argIndex < 3) {
             ledValues[argIndex] = parsedVal;
         } else {
             rangeValues[argIndex - 3] = parsedVal;
         }
-
         // Keep parsing until fifth argument or invalid argument is found
         if ((++argIndex < 5) && (nextPos < substring.size())) {
             substring = substring.substr(nextPos + 1, std::string::npos);
@@ -197,17 +195,17 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_robot->joints.shoulder_medial_rotation);
     _main_menu->add_submenu_from_user(_robot->joints.wrist_pronation);
     _main_menu->add_submenu_from_user(_robot->joints.wrist_flexion);
+    _main_menu->add_submenu_from_user(_robot->joints.twoDofWrist);
     _main_menu->add_submenu_from_user(_robot->joints.hand_taska);
     _main_menu->add_submenu_from_user(_robot->joints.hand_rsl);
     _main_menu->add_submenu_from_user(_robot->joints.hand);
     _main_menu->add_submenu_from_user(_robot->joints.hand_quantum);
-    //_main_menu->add_submenu_from_user(_robot->joints.moteur_test);
     _main_menu->add_submenu_from_user(_robot->joints.wormGearPan);
     _main_menu->add_submenu_from_user(_robot->joints.wormGearTilt);
-    _main_menu->add_submenu_from_user(_twoDofWrist);
+    //_main_menu->add_submenu_from_user(_robot->joints.moteur_test);
 
     // Sensors
-    _main_menu->add_submenu_from_user(_robot->sensors.touchsensor);
+    //_main_menu->add_submenu_from_user(_robot->sensors.touchsensor);
     _main_menu->add_item("btn", "Test buttons", [this](std::string) { this->testButtons(); });
     if (_robot->sensors.ng_imu) {
         std::shared_ptr<MenuBackend> ngimu_submenu = std::make_shared<MenuBackend>("ngimu", "NGIMU submenu");
@@ -310,12 +308,6 @@ void SAManager::instantiate_controllers()
     }
     try {
         _testBno = std::make_unique<TestBNO>(_robot);
-    } catch (std::exception&) {
-    }
-
-    // Actuator controllers
-    try {
-        _twoDofWrist = std::make_unique<TwoDofWristController>(_robot);
     } catch (std::exception&) {
     }
 

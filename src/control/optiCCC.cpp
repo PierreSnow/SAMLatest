@@ -10,9 +10,8 @@ OptiCCC::OptiCCC(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Opti CCC", 0.025)
     , robot_(robot)
 {
-    if (!(check_ptr(robot_->joints.wrist_pronation,
-                    robot_->joints.wrist_flexion,
-                    robot_->sensors.optitrack))) {
+    if (!(check_ptr(robot_->joints.wrist_pronation, robot_->joints.wrist_flexion) &&
+          check_ptr(robot_->sensors.optitrack))) {
         throw std::runtime_error("Opti CCC is missing components");
     }
 

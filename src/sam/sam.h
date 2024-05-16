@@ -17,6 +17,7 @@
 #include "components/internal/actuators/epos/moteur_test.h"
 #include "components/internal/actuators/wormGear.h"
 #include "components/internal/actuators/twoDofWristActuators.h"
+#include "components/internal/actuators/twoDofWristController.h"
 #include "components/internal/adc/adafruit_ads1115.h"
 #include "components/internal/touchsensor/at42qt1070.h"
 #include "components/internal/gpio/gpio.h"
@@ -86,10 +87,14 @@ public:
 class Joints {
 public:
     Joints();
-    void combineWrist2Dof(std::string args);
 
-    std::unique_ptr<Actuator> wrist_pronation;
-    std::unique_ptr<Actuator> wrist_flexion;
+    // Wrist pronation and flexion actuators are stored as shared pointers so that
+    // 2-DoF wrist controller can access them and be declared as a member of Joints.
+    // N.B. This makes it necessary to use separate calls to check_ptr
+    // for unique_ptr arguments and shared_ptr arguments
+    std::shared_ptr<Actuator> wrist_pronation;
+    std::shared_ptr<Actuator> wrist_flexion;
+    std::unique_ptr<TwoDofWristController> twoDofWrist;
 
     std::unique_ptr<Actuator> elbow_flexion;
     std::unique_ptr<ShoulderRotator> shoulder_medial_rotation;

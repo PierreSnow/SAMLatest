@@ -73,9 +73,6 @@ private:
     std::unique_ptr<ReadADC> _adc;
     std::unique_ptr<SocketReceiver> _sr;
 
-    // Actuator controllers
-    std::unique_ptr<TwoDofWristController> _twoDofWrist;
-
     // Older control sub-programs
     std::unique_ptr<VoluntaryControl> _vc;
     std::unique_ptr<pushButtons> _pb;

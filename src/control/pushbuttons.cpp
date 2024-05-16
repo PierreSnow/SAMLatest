@@ -12,7 +12,8 @@ pushButtons::pushButtons(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("PushButtons", .01)
     , _robot(robot)
 {
-    if (!check_ptr(_robot->joints.elbow_flexion, _robot->joints.wrist_pronation, _robot->joints.hand)) {
+    if (!(check_ptr(_robot->joints.elbow_flexion, _robot->joints.hand) &&
+          check_ptr(_robot->joints.wrist_pronation))) {
         throw std::runtime_error("PushButtons is missing components");
     }
 

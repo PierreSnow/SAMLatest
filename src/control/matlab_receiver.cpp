@@ -6,7 +6,8 @@ MatlabReceiver::MatlabReceiver(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("matlab_receiver", 0.1)
     , _robot(robot)
 {
-    if (!check_ptr(_robot->joints.elbow_flexion, _robot->joints.wrist_pronation, _robot->joints.hand)) {
+    if (!(check_ptr(_robot->joints.elbow_flexion, _robot->joints.hand) &&
+          check_ptr(_robot->joints.wrist_pronation))) {
         throw std::runtime_error("Matlab Receiver is missing components");
     }
 

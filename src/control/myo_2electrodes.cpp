@@ -16,7 +16,8 @@ myo_2electrodes::myo_2electrodes(std::shared_ptr<SAM::Components> robot)
     , _backward_upper("B upper", BaseParam::ReadWrite, this, 2000)
     , _backward_lower("B lower", BaseParam::ReadWrite, this, 2000)
 {
-    if (!check_ptr(_robot->joints.elbow_flexion, _robot->joints.wrist_pronation)) {
+    if (!(check_ptr(_robot->joints.elbow_flexion) &&
+          check_ptr(_robot->joints.wrist_pronation))) {
         throw std::runtime_error("myo_2electrodes is missing components");
     }
 
