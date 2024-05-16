@@ -29,7 +29,7 @@ void LedStrip::setLedCount(int count)
     ledCount_ = count;
     // Resize vector of current colors accordingly
     currColors_ = std::vector<color>(ledCount_, none);
-    std::cout << "LED - Count set to " << count << std::endl;
+    std::cout << "LED - Count set to " << ledCount_ << std::endl;
 }
 
 void LedStrip::set(std::vector<color> colors, uint32_t start)
@@ -97,6 +97,7 @@ void LedStrip::sendAllBytes()
 
 void LedStrip::init()
 {
+    std::cout << "LED - EPOS? " << useEpos_ << std::endl;
     if (useEpos_) {
         if (bcm2835_aux_spi_begin() < 0) {
             critical() << "bcm2835_aux_spi_begin failed";

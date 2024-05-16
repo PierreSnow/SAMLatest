@@ -10,7 +10,8 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Cybathlon", c_period / 1000.)
     , robot_(robot)
 {
-    if (!check_ptr(robot_->joints.elbow_flexion, robot_->joints.wrist_pronation, robot_->joints.hand_taska) ||
+    if (!(check_ptr(robot_->joints.elbow_flexion, robot_->joints.hand_taska) &&
+          check_ptr(robot_->joints.wrist_pronation)) ||
         robot_->joints.elbow_flexion->address() != 0x83) {
         throw std::runtime_error("Cybathlon prototype is missing components");
     }
@@ -22,7 +23,7 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     _menu->set_description("Cybathlon");
     _menu->set_code("cyb");
     _menu->add_item("init", "Initialize NG IMU", [this](std::string) { this->initIMU(); });
-    _menu->add_item("touch", "(De-)activate touch mode", [this](std::string) { this->changeTouch(); });
+    //_menu->add_item("touch", "(De-)activate touch mode", [this](std::string) { this->changeTouch(); });
     _menu->add_item("setg", "Set CCC gain", [this](std::string arg) { if (arg.length() > 0) setWristParams(arg, true); });
     _menu->add_item("setdz", "Set CCC dead zone", [this](std::string arg) { if (arg.length() > 0) setWristParams(arg, false); });
 
@@ -260,9 +261,9 @@ void Cybathlon::loop(double dt, clock::time_point time)
 void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel)
 {
     // Thresholds for analog output corresponding to wrist buttons
-    const int16_t wristButtonsTh1 = 9000;   // Blue
-    const int16_t wristButtonsTh2 = 17000;  // White
-    const int16_t wristButtonsTh3 = 25000;  // Red
+    const int16_t wristButtonsThBlue = 9000;
+    const int16_t wristButtonsThWhite = 17000;
+    const int16_t wristButtonsThRed = 25000;
     // N.B.: All durations are given in number of timesteps (ms divided by loop period)
     // Required duration of grip change phase
     const int gripChangeTh = 600 / c_period;
@@ -289,6 +290,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
     static int gripChangeDuration = 0;     // Duration of current grip change phase
     static bool prevBtnPress = false;      // Short-term memory of button binary state (pressed or released)
     static int btnPressDuration = 0;       // Duration of current button press
+    static ButtonColor btnColor = NONE;
 
     if (b_isGripChanging) {  // Grip change phase ongoing
         // Hand is not responsive to buttons nor contractions during this phase
@@ -300,19 +302,16 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
         }
     } else {
         // WRIST BUTTONS
-        if (wristButtonsLevel > wristButtonsTh1) {
+        if (wristButtonsLevel > wristButtonsThBlue) {
             prevBtnPress = true;
             btnPressDuration++;
             if (btnPressDuration == 1) {  // Button press just starting
-                if (wristButtonsLevel > wristButtonsTh3) {         // Red: carry bottles
-                    gripProfile = c_gripProfileBottle;
-                    braceletColor_ = LedStrip::red;
-                } else if (wristButtonsLevel > wristButtonsTh2) {  // White: stack cups
-                    gripProfile = c_gripProfileCup;
-                    braceletColor_ = LedStrip::white;
+                if (wristButtonsLevel > wristButtonsThRed) {         // Red: carry bottles
+                    btnColor = RED;
+                } else if (wristButtonsLevel > wristButtonsThWhite) {  // White: stack cups
+                    btnColor = WHITE;
                 } else {                                           // Blue: clean sweep
-                    gripProfile = c_gripProfileSweep;
-                    braceletColor_ = LedStrip::blue;
+                    btnColor = BLUE;
                 }
                 // Grip profile is updated but grip will not change until button release
             } else if (btnPressDuration == loopStopTh) {
@@ -322,6 +321,20 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
             if (prevBtnPress) {  // Button just released
                 // Effects triggered by wrist buttons happen on release, not on press
                 if (btnPressDuration < loopStopTh) {
+                    switch (btnColor) {
+                    case BLUE:
+                        braceletColor_ = LedStrip::blue;
+                        gripProfile = c_gripProfileSweep;
+                        break;
+                    case WHITE:
+                        braceletColor_ = LedStrip::white;
+                        gripProfile = c_gripProfileCup;
+                    case RED:
+                        braceletColor_ = LedStrip::red;
+                        gripProfile = c_gripProfileBottle;
+                    default:
+                        break;
+                    }
                     // Change grip pattern to current profile's first item
                     profileCurrentGrip = 0;
                     globalCurrentGrip = -1;
@@ -329,10 +342,19 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     b_isGripChanging = true;
                     robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
                 } else {
-                    b_elbowPriority_ = !b_elbowPriority_;  // Toggle DoF priority lock @SM
-                    std::cout << (b_elbowPriority_ ? "Lock" : "Unlock") << std::endl;
-                    // std::cout << "Stopped by long button press" << std::endl;
-                    // MenuBackend::broker.handle_input("stop");
+                    switch (btnColor) {
+                    case BLUE:
+                        robot_->joints.hand_taska->connect(TaskaHand::c_TaskaRight);
+                        break;
+                    case WHITE:
+                        b_elbowPriority_ = !b_elbowPriority_;  // Toggle DoF priority lock
+                        std::cout << (b_elbowPriority_ ? "Lock" : "Unlock") << std::endl;
+                    case RED:
+                        std::cout << "Stopped by long button press" << std::endl;
+                        MenuBackend::broker.handle_input("stop");
+                    default:
+                        break;
+                    }
                 }
                 btnPressDuration = 0;
             } else {
@@ -493,7 +515,6 @@ void Cybathlon::setWristParams(std::string args, bool setGains)
             nextPos = std::string::npos;
         }
         paramValues[argIndex] = parsedVal;
-
         // Keep parsing until fifth argument or invalid argument is found
         if ((++argIndex < 2) && (nextPos < substring.size())) {
             substring = substring.substr(nextPos + 1, std::string::npos);

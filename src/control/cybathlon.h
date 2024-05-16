@@ -11,6 +11,13 @@
 
 class Cybathlon : public ThreadedLoop, public MqttUser {
 public:
+    enum ButtonColor {
+        NONE,
+        BLUE,
+        WHITE,
+        RED
+    };
+
     // Parameters for EMG acquisition
     static const bool c_applyEmgFilter = true;
     static const int c_filterOrder = 3;
