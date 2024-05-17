@@ -29,7 +29,6 @@
 #include "control/training_box.h"
 #include "control/hololens.h"
 #include "control/voluntary_control.h"
-#include "components/internal/actuators/twoDofWristController.h"
 #include "sam/sam.h"
 #include "sam/system_monitor.h"
 #include "ui/menu/menu_console.h"

@@ -1,7 +1,7 @@
 #ifndef TWODOFACTUATORS_H
 #define TWODOFACTUATORS_H
 
-#include "actuator.h"
+#include "components/internal/actuators/actuator.h"
 
 namespace TwoDofWrist {
     static const uint8_t c_address = 0x85;
@@ -29,11 +29,11 @@ public:
     static const unsigned int c_gearRatio = 1621,
                               c_incsPerDeg = c_gearRatio * 1,
                               c_quadPulsesPerSecond = 1;  // @SM Find
-    static constexpr double c_maxAbsAngle = 45.;
+    static constexpr double c_maxAbsAngle = 50.;
 
     Flexor();
     void calibrate();
-    void calibSafe();  // Accessible by coupled controller but not by command-line features
+    void calibSafe();  // Accessible by coupled controller but not command-line features
     void set_velocity_safe(double deg_s);
 };
 

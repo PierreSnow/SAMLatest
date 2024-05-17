@@ -1,7 +1,7 @@
 #ifndef TWODOFCONTROLLER_H
 #define TWODOFCONTROLLER_H
 
-#include "actuator.h"
+#include "components/internal/actuators/actuator.h"
 #include "utils/threaded_loop.h"
 
 class TwoDofWristController : public ThreadedLoop {

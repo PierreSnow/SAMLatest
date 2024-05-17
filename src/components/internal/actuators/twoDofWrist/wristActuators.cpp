@@ -1,4 +1,4 @@
-#include "twoDofWristActuators.h"
+#include "wristActuators.h"
 #include "utils/log/log.h"
 #include <iostream>
 

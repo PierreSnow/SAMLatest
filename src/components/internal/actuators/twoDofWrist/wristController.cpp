@@ -1,5 +1,5 @@
-#include "twoDofWristActuators.h"
-#include "twoDofWristController.h"
+#include "wristActuators.h"
+#include "wristController.h"
 #include <iostream>
 
 TwoDofWristController::TwoDofWristController(std::shared_ptr<Actuator> pronosup,
