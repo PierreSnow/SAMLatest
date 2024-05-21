@@ -97,7 +97,6 @@ void LedStrip::sendAllBytes()
 
 void LedStrip::init()
 {
-    std::cout << "LED - EPOS? " << useEpos_ << std::endl;
     if (useEpos_) {
         if (bcm2835_aux_spi_begin() < 0) {
             critical() << "bcm2835_aux_spi_begin failed";

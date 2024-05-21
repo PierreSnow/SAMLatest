@@ -306,11 +306,11 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
             prevBtnPress = true;
             btnPressDuration++;
             if (btnPressDuration == 1) {  // Button press just starting
-                if (wristButtonsLevel > wristButtonsThRed) {         // Red: carry bottles
+                if (wristButtonsLevel > wristButtonsThRed) {           // Red: carry bottles
                     btnColor = RED;
                 } else if (wristButtonsLevel > wristButtonsThWhite) {  // White: stack cups
                     btnColor = WHITE;
-                } else {                                           // Blue: clean sweep
+                } else {                                               // Blue: clean sweep
                     btnColor = BLUE;
                 }
                 // Grip profile is updated but grip will not change until button release
@@ -343,15 +343,22 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
                 } else {
                     switch (btnColor) {
-                    case BLUE:
+                    case BLUE:  // Attempt to reconnect with Taska hand
                         robot_->joints.hand_taska->connect(TaskaHand::c_TaskaRight);
+                        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+                        if (robot_->joints.hand_taska->isconnected()) {
+                            robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+                        } else {
+                            robot_->user_feedback.buzzer->makeNoise(Buzzer::ERROR_BUZZ);
+                        }
                         break;
-                    case WHITE:
-                        b_elbowPriority_ = !b_elbowPriority_;  // Toggle DoF priority lock
+                    case WHITE:  // Toggle DoF priority lock
+                        b_elbowPriority_ = !b_elbowPriority_;
                         std::cout << (b_elbowPriority_ ? "Lock" : "Unlock") << std::endl;
-                    case RED:
+                    case RED:  // Stop control loop
                         std::cout << "Stopped by long button press" << std::endl;
                         MenuBackend::broker.handle_input("stop");
+                        // For some reason, calling stop() does not work
                     default:
                         break;
                     }

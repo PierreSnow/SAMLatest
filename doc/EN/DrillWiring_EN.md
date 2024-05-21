@@ -25,6 +25,8 @@ The RoboClaw (model V5C) board's wiring relies on two groups of connections:
   * 4 for powering both motors
   * 2 for powering the RoboClaw itself
 
+*See wiring schematics below*
+
 ## Multi-wire cables
 
 In total, 6 + 4 + 2 = 12 wires are required to connect both motors with the RoboClaw board. These 12 wires are distributed between two multi-wire cables:
@@ -53,6 +55,14 @@ The collector board is a small piece of matrix-grid prototyping board whose role
   * The right one plugged to the pan joint's switches
   * The left one plugged to the tilt joint's switches
 
-## Schematics
+## Wiring chematics
 
-![Wiring of the collector board](/doc/img/DrillCollectorWiring.png)
+These figures indicate the wire colors as they are visible in the current wiring (May '24). The light gray spots correspond to white wires, whereas the dark gray spots correspond to black wires. The spots with two triangular halves of different colors correspond to two-tone wires (black-red and black-white).
+
+### RoboClaw
+
+![Wiring on the RoboClaw](/doc/img/DrillRcWiring.png)
+
+### Collecteur
+
+![Wiring of the collector board](/doc/img/DrillWiring.png)

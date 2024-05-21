@@ -25,6 +25,8 @@ Pour ses branchements extérieurs, la carte RoboClaw (modèle V5C) comporte deux
   * 4 pour l'alimentation des deux moteurs
   * 2 pour l'alimentation de la RoboClaw
 
+*Voir plus bas schéma de branchement*
+
 ## Câbles multi-conducteurs
 
 Au total, il faut donc 6 + 4 + 2 = 12 fils pour les branchements entre la RoboClaw et les moteurs. Ces 12 fils sont répartis entre deux câbles multi-conducteurs :
@@ -54,6 +56,14 @@ Le collecteur est une petite carte à trous qui facilite les connexions entre mo
   * Celui de droite branché à l'interrupteur du moteur "pan"
   * Celui de gauche branché à l'interrupteur du moteur "tilt"
 
-## Schéma
+## Schémas de branchement
 
-![Illustration du câblage du collecteur](/doc/img/DrillCollectorWiring.png)
+Ces schémas reprennent les couleurs de fils tels qu'ils apparaissent dans les branchements actuels (05/24). Les cases gris clair correspondent aux fils blancs, tandis que les cases gris sombre correspondent aux fils noirs. Les cases présentant deux moitiés triangulaires de couleurs différentes correspondent aux fils bicolores noir-rouge et noir-blanc.
+
+### RoboClaw
+
+![Câblage sur la RoboClaw](/doc/img/DrillRcWiring.png)
+
+### Collecteur
+
+![Câblage du collecteur](/doc/img/DrillCollectorWiring.png)
