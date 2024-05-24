@@ -10,7 +10,7 @@ TwoDofWristController::TwoDofWristController(std::shared_ptr<Actuator> pronosup,
 {
     _menu->set_description("Two-DoF wrist controller");
     _menu->set_code("tdwrist");
-    _menu->add_item("s", "Stop actuators", [this](std::string) { pronosup_->forward(0); flexor_->forward(0); });
+    _menu->add_item("s", "Stop actuators", [this](std::string) { stopBoth(); });
     _menu->add_item("ffw", "Send feed-forward commands", [this](std::string args) { sendCommands(args, false); });
     _menu->add_item("vel", "Send velocity commands", [this](std::string args) { sendCommands(args, true); });
 }
@@ -48,32 +48,15 @@ void TwoDofWristController::stopBoth()
     // Update memory
     pronosupVel_ = 0.;
     flexorVel_ = 0.;
-}
-
-void TwoDofWristController::setVelocities(double velPronosup, double velFlexor)
-{
-    // Do not put in motion if not calibrated
-    if (!isCalibrated_) {
-        // Check if direction of motion is compatible with current flexor position
-        bool isMotionOk = false;  // @SM TODO
-        if (isMotionOk) {
-            // Update memory
-            pronosupVel_ = velPronosup;
-            flexorVel_ = velFlexor + velPronosup * c_gearCoupling;
-            // Put in motion, accounting for orientation difference between encoder and DoF @SM check encoder signs
-            pronosup_->set_velocity(pronosupVel_);
-            flexor_->set_velocity(flexorVel_);
-            // If needed, start background loop checking angular limits
-            if (!isLoopActive_) {
-                start();
-            }
-        }
+    // Stop background loop if needed
+    if (isLoopActive_) {
+        stop();
     }
 }
 
 void TwoDofWristController::calibrateBoth()
 {
-    // Reference position: vertical hand, worm gear at the bottom
+    // Reference position: vertical hand, bevel gear at the bottom
     // @SM TODO
     //flexor_->calibSafe();
 
@@ -82,7 +65,36 @@ void TwoDofWristController::calibrateBoth()
 
 double TwoDofWristController::getActualFlexorPos()
 {
-    return flexor_->pos() + pronosup_->pos() * c_gearCoupling;  // @SM Check encoder signs
+    // Manually compute flexor's angular contribution because of non-integer encoder ratio
+    double flexContrib = flexor_->read_encoder_position() * TwoDofWrist::Flexor::c_incsPerDeg;
+    // Compute angular contribution from other actuator through joint coupling
+    double pronosupContrib = pronosup_->pos() * c_gearCoupling;  
+    
+    return flexContrib + pronosupContrib;  // @SM Check encoder signs
+}
+
+void TwoDofWristController::setVelocities(double velPronosup, double velFlexor)
+{
+    // Do not put in motion if not calibrated
+    if (!isCalibrated_) {
+        // Check if direction of motion is compatible with current flexor position
+        bool isMotionOk = false;  // @SM TODO with signs
+        if (isMotionOk) {
+            // Update memory with argument values, which express desired joint speeds
+            pronosupVel_ = velPronosup;
+            flexorVel_ = velFlexor;
+            // Put in motion, accounting for coupling as well as
+            // orientation difference between encoder and DoF @SM check encoder signs
+            pronosup_->set_velocity(velPronosup);
+            flexor_->set_velocity(velFlexor - velPronosup * c_gearCoupling);
+            // If not already running, start background loop checking angular limits
+            if (!isLoopActive_) {
+                start();
+            }
+        }
+        // If motion is invalid, skip without stopping actuators. In the case where the joints were
+        // already moving, the background loop will stop them when an angular limit is reached.
+    }
 }
 
 void TwoDofWristController::sendCommands(std::string args, bool useVelocity)
@@ -108,7 +120,7 @@ void TwoDofWristController::sendCommands(std::string args, bool useVelocity)
         }
     }
 
-    // Send commands to both motors involved in 2-DoF wrist
+    // Send commands to both motors
     if (useVelocity) {
         setVelocities(motorCmd[0], motorCmd[1]);
     } else {
@@ -123,6 +135,11 @@ void TwoDofWristController::sendCommands(std::string args, bool useVelocity)
             } else {
                 flexor_->backward(static_cast<uint8_t>(- motorCmd[1]));
             }
+        }
+        if (motorCmd[0] != 0 && motorCmd[1] != 0 && !isLoopActive_) {
+            // If at least one motor is put in motion,
+            // start limit-checking loop
+            start();
         }
     }
 }

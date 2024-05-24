@@ -27,7 +27,9 @@ Flexor::Flexor()
     _menu->set_code("flex");
 
     set_params_limits(-180, 180);  // Intrinsic angular limits are ignored by coupled control
-    set_params_technical(c_incsPerDeg, 100);
+    // Actual encoder ratio is non-integer but Actuator class stores
+    // it as unsigned int, so value is rounded to nearest integer
+    set_params_technical(static_cast<unsigned int>(c_incsPerDeg + 0.5), 100);
     set_params_velocity(c_velKP, c_velKI, c_velKD, c_quadPulsesPerSecond);
     set_params_position(c_posKP, c_posKI, c_posKD, 0, 0, -180, 180);
 }

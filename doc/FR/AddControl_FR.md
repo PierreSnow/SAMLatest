@@ -63,6 +63,8 @@ void NewControl::loop(double dt, clock::time_point time)
 }
 ```
 
+Dans le constructeur, la vérification de la disponibilité des composants requis se fait en appelant la fonction `check_ptr()`. Cette fonction admet un nombre arbitraire de pointeurs en arguments et retourne « vrai » si et seulement si tous les pointeurs référencent des objets existants. Cependant, un appel à `check_ptr()` n'est valide que si tous les arguments sont des pointeurs de même variété : soit `unique_ptr`, soit `shared_ptr`, mais pas un mélange des deux. En particulier, les variables `robot_->joints.wrist_pronation` et `robot_->joints.wrist_flexion` sont des `shared_ptr`, tandis que les autres composants du prototype sont déclarés comme des `unique_ptr`. Ainsi, il peut être nécessaire de procéder à deux appels distincts à `check_ptr()`, un pour chaque variété de pointeur.
+
 ## Fichiers à modifier
 
 Pour que ces nouveaux fichiers soient compilés avec le reste de SAM, il faut ajouter le fichier source à la (longue) liste des cibles `sam_src` dans le fichier `meson.build`. Pour cela, il suffit d'ajouter, entre guillemets simples, le chemin du fichier source depuis la racine du projet SAM : `'src/control/NewControl.cpp'`.

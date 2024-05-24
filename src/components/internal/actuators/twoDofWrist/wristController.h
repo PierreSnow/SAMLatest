@@ -22,7 +22,7 @@ private:
     static const int c_period = 100;  // [ms]
     // Gear ratio for actuator coupling: supination (positive angular speed)
     // is coupled with flexion (positive angular speed)
-    static constexpr double c_gearCoupling = 35. / 31.;
+    static constexpr double c_gearCoupling = 1.;
 
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
@@ -37,7 +37,7 @@ private:
     // Joints' current angular speeds
     double pronosupVel_,  // About X axis, positive = supination
            flexorVel_;    // About Z axis, positive = flexion
-    // For flexor, joint speed can be different from intrinsic speed because of DoF coupling
+    // For flexor, joint speed can be different from intrinsic (encoder-based) speed because of DoF coupling
 };
 
 #endif // TWODOFCONTROLLERS_H

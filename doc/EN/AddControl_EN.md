@@ -63,6 +63,8 @@ void NewControl::loop(double dt, clock::time_point time)
 }
 ```
 
+In the constructor, the availability of required components is done with calls to the function `check_ptr()`. This function takes an arbitrary number of pointers as arguments and returns "true" if and only if all the pointers reference existing objects. However, a call to `check_ptr()` is valid only if all arguments are pointers of the same variety: either `unique_ptr` or `shared_ptr` but not a mix of both. In particular, the variables `robot_->joints.wrist_pronation` and `robot_->joints.wrist_flexion` are `shared_ptr`, whereas the rest of the prototype's components are declared as `unique_ptr`. As a result, it may be necessary to perform two different calls to `check_ptr()`, one for each pointer variety.
+
 ## Files to edit
 
 In order for these new files to be compiled with the rest of SAM, the source file needs to be added to the (long) list of targets `sam_src` in the file `meson.build`. To achieve this, just add, between simple quotes, the source file's path from the root of the project SAM: `'src/control/NewControl.cpp'`. However, even if this file is compiled, the new sub-program will not appear right away in SAM's main menu. Indeed, at this stage, no instance of the class `NewControl` is being created. For this to be the case, there are two files left to edit: those defining the class `SAManager` which underlies the execution of the program. These files are located in the folder `src/sam`.

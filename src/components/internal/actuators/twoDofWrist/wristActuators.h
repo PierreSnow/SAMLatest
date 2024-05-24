@@ -2,6 +2,7 @@
 #define TWODOFACTUATORS_H
 
 #include "components/internal/actuators/actuator.h"
+#include <cmath>
 
 namespace TwoDofWrist {
     static const uint8_t c_address = 0x85;
@@ -15,8 +16,8 @@ namespace TwoDofWrist {
 
 class Pronosup : public Actuator {
 public:
-    static const unsigned int c_gearRatio = 370 * 8,
-                              c_incsPerDeg = c_gearRatio * 1,
+    static const unsigned int c_gearRatio = 21 * 8,
+                              c_incsPerDeg = c_gearRatio * 1024 / 360,
                               c_quadPulsesPerSecond = 1;  // @SM Find
 
     Pronosup();
@@ -26,10 +27,11 @@ public:
 
 class Flexor : public Actuator {
 public:
-    static const unsigned int c_gearRatio = 1621,
-                              c_incsPerDeg = c_gearRatio * 1,
-                              c_quadPulsesPerSecond = 1;  // @SM Find
-    static constexpr double c_maxAbsAngle = 50.;
+    static constexpr double c_maxAbsAngle = 50.,
+                            // Non-integer gear ratio and encoder ratio
+                            c_gearRatio = 231. * 35. / 31.,
+                            c_incsPerDeg = c_gearRatio * 1024. / 360.;
+    static const unsigned int c_quadPulsesPerSecond = 1;  // @SM Find
 
     Flexor();
     void calibrate();
