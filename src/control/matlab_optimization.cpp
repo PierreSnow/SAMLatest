@@ -3,7 +3,6 @@
 #include "utils/check_ptr.h"
 #include "utils/log/log.h"
 #include <filesystem>
-#include <iostream>
 #include <sstream>
 
 MatlabOptimization::MatlabOptimization(std::shared_ptr<SAM::Components> robot)

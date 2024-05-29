@@ -3,7 +3,6 @@
 #include "utils/log/log.h"
 #include <filesystem>
 #include "ui/visual/ledstrip.h"
-#include <iostream>
 #include "algo/myocontrol.h"
 
 Test::Test(std::shared_ptr<SAM::Components> robot)

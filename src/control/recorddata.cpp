@@ -2,7 +2,6 @@
 #include "utils/check_ptr.h"
 #include "utils/log/log.h"
 #include <filesystem>
-#include <iostream>
 
 RecordData::RecordData(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Record data", 0.01)

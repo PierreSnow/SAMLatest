@@ -3,7 +3,6 @@
 #include "utils/check_ptr.h"
 #include "utils/log/log.h"
 #include <filesystem>
-#include <iostream>
 #include <algorithm>
 
 CybFeedback::CybFeedback(std::shared_ptr<SAM::Components> robot)

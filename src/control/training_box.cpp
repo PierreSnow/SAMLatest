@@ -1,6 +1,5 @@
 #include "training_box.h"
 #include "ui/visual/ledstrip.h"
-#include <iostream>
 #include <filesystem>
 #include <algorithm>
 

@@ -4,7 +4,6 @@
 #include "utils/check_ptr.h"
 #include "utils/log/log.h"
 #include <filesystem>
-#include <iostream>
 
 Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Cybathlon", c_period / 1000.)

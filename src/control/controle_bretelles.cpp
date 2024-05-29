@@ -3,7 +3,6 @@
 #include "utils/log/log.h"
 #include "algo/myocontrol.h"
 #include "ui/visual/ledstrip.h"
-#include <iostream>
 #include <filesystem>
 
 ControleBretelles::ControleBretelles(std::shared_ptr<SAM::Components> robot)

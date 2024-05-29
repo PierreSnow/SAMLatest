@@ -3,7 +3,6 @@
 #include "utils/pseudoinverse.h"
 #include <eigen3/Eigen/Geometry>
 #include <eigen3/Eigen/QR>
-#include <iostream>
 #include <math.h>
 #include <string.h>
 

@@ -5,7 +5,6 @@
 #include "utils/check_ptr.h"
 #include "utils/log/log.h"
 #include <filesystem>
-#include <iostream>
 
 JFOptiOrientation::JFOptiOrientation(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("JFOptitrack Orientation", 0.025)

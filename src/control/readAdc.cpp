@@ -1,7 +1,6 @@
 #include "readAdc.h"
 #include "algo/myocontrol.h"
 #include "ui/visual/ledstrip.h"
-#include <iostream>
 #include "utils/check_ptr.h"
 
 ReadADC::ReadADC(std::shared_ptr<SAM::Components> robot)
