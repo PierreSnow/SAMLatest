@@ -16,6 +16,7 @@ namespace TwoDofWrist {
 
 class Pronosup : public Actuator {
 public:
+    static constexpr double c_maxAbsAngle = 360.;
     static const unsigned int c_gearRatio = 21 * 8,
                               c_incsPerDeg = c_gearRatio * 1024 / 360,
                               c_quadPulsesPerSecond = 1;  // @SM Find
@@ -35,7 +36,6 @@ public:
 
     Flexor();
     void calibrate();
-    void calibSafe();  // Accessible by coupled controller but not command-line features
     void set_velocity_safe(double deg_s);
 };
 

@@ -26,7 +26,8 @@ Flexor::Flexor()
     _menu->set_description("Flexor 2-DoF wrist - " + read_firmware_version());
     _menu->set_code("flex");
 
-    set_params_limits(-180, 180);  // Intrinsic angular limits are ignored by coupled control
+    // Intrinsic angular limits are not relevant to coupled control
+    set_params_limits(-180, 180);
     // Actual encoder ratio is non-integer but Actuator class stores
     // it as unsigned int, so value is rounded to nearest integer
     set_params_technical(static_cast<unsigned int>(c_incsPerDeg + 0.5), 100);
@@ -37,12 +38,6 @@ Flexor::Flexor()
 //
 // "Shallow" methods ensure that command-line features do not result in unsafe behavior by ignoring actuator coupling
 //
-void Flexor::calibSafe()
-{
-    Actuator::calibrate(10., 50., 1., false);
-    move_to(0., 25., true);
-}
-
 void Pronosup::calibrate()
 {
     set_calibrated(false);

@@ -1,6 +1,10 @@
 #include "wristActuators.h"
 #include "wristController.h"
+#include "utils/log/log.h"
 #include <iostream>
+#include <fstream>
+
+const std::string TwoDofWristController::c_encoderMemoryPath = "/opt/twoDofWristEncoderValues.txt";
 
 TwoDofWristController::TwoDofWristController(std::shared_ptr<Actuator> pronosup,
                                              std::shared_ptr<Actuator> flexor)
@@ -9,8 +13,8 @@ TwoDofWristController::TwoDofWristController(std::shared_ptr<Actuator> pronosup,
     , flexor_(flexor)
 {
     _menu->set_description("Two-DoF wrist controller");
-    _menu->set_code("tdwrist");
-    _menu->add_item("s", "Stop actuators", [this](std::string) { stopBoth(); });
+    _menu->set_code("wrist");
+    _menu->add_item("s", "Stop joints", [this](std::string) { stopBoth(); });
     _menu->add_item("ffw", "Send feed-forward commands", [this](std::string args) { sendCommands(args, false); });
     _menu->add_item("vel", "Send velocity commands", [this](std::string args) { sendCommands(args, true); });
 }
@@ -33,8 +37,11 @@ void TwoDofWristController::cleanup()
 
 void TwoDofWristController::loop(double dt, clock::time_point time)
 {
-    // Loop is not involved in control but performs angular limit checks on flexor
-    if (abs(getActualFlexorPos()) >= TwoDofWrist::Flexor::c_maxAbsAngle) {
+    // Loop is not involved in control but performs angular limit checks
+    updateJointPos();
+    if (abs(pronosupPos_) >= TwoDofWrist::Pronosup::c_maxAbsAngle ||
+        abs(flexorPos_) >= TwoDofWrist::Flexor::c_maxAbsAngle)
+    {
         isLoopActive_ = false;
         stop();  // Stopping loop will also stop actuators
     }
@@ -45,7 +52,7 @@ void TwoDofWristController::stopBoth()
     // Stop actuators
     pronosup_->forward(0);
     flexor_->forward(0);
-    // Update memory
+    // Update joint speeds
     pronosupVel_ = 0.;
     flexorVel_ = 0.;
     // Stop background loop if needed
@@ -54,39 +61,71 @@ void TwoDofWristController::stopBoth()
     }
 }
 
-void TwoDofWristController::calibrateBoth()
+bool TwoDofWristController::calibrateBoth()  // Reference position: vertical hand, bevel gear at the bottom
 {
-    // Reference position: vertical hand, bevel gear at the bottom
-    // @SM TODO
-    //flexor_->calibSafe();
+    // Retrieve previous encoder positions from persistent file
+    std::string pronosupLine,
+                flexorLine;
+    std::ifstream inputFile(c_encoderMemoryPath);
+    if (inputFile.is_open()) {
+        // File should contain exactly two lines
+        std::getline(inputFile, pronosupLine);
+        std::getline(inputFile, flexorLine);
+        inputFile.close();
+    } else {
+        critical() << "Failed to read encoder positions at path " << c_encoderMemoryPath;
+        return false;
+    }
 
+    pronosup_->set_encoder_position(std::stoi(pronosupLine));
+    pronosup_->set_calibrated(true);
+    flexor_->set_encoder_position(std::stoi(flexorLine));
+    flexor_->set_calibrated(true);
+
+    // Bring joints back to previous zero
+    pronosup_->move_to(0., 15., false);
+    flexor_->move_to(0., 15. * c_gearCoupling, true);
+    pronosupPos_ = 0;
+    flexorPos_ = 0;
     isCalibrated_ = true;
+
+    return true;
 }
 
-double TwoDofWristController::getActualFlexorPos()
+void TwoDofWristController::updateJointPos()
 {
-    // Manually compute flexor's angular contribution because of non-integer encoder ratio
-    double flexContrib = flexor_->read_encoder_position() * TwoDofWrist::Flexor::c_incsPerDeg;
-    // Compute angular contribution from other actuator through joint coupling
-    double pronosupContrib = pronosup_->pos() * c_gearCoupling;  
-    
-    return flexContrib + pronosupContrib;  // @SM Check encoder signs
+    // Update encoder positions' memory in file
+    int pronEncPos = pronosup_->read_encoder_position(),
+        flexEncPos = flexor_->read_encoder_position();
+    std::ofstream outputFile(c_encoderMemoryPath, std::ios::trunc);
+    if (!outputFile.good()) {
+        critical() << "Failed to read encoder positions at path " << c_encoderMemoryPath;
+    }
+    outputFile << pronEncPos << std::endl << flexEncPos << std::endl;
+    outputFile.close();
+
+    // Update joint positions
+    pronosupPos_ = static_cast<double>(pronEncPos) / TwoDofWrist::Pronosup::c_incsPerDeg;
+    flexorPos_ = flexEncPos / TwoDofWrist::Flexor::c_incsPerDeg; + pronosupPos_ / c_gearCoupling;  // @SM Check encoder signs
 }
 
 void TwoDofWristController::setVelocities(double velPronosup, double velFlexor)
 {
     // Do not put in motion if not calibrated
     if (!isCalibrated_) {
-        // Check if direction of motion is compatible with current flexor position
-        bool isMotionOk = false;  // @SM TODO with signs
-        if (isMotionOk) {
+        // Check if direction of motion is compatible with current joint positions
+        if (!(velPronosup > 0. && pronosupPos_ >= TwoDofWrist::Pronosup::c_maxAbsAngle) &&
+            !(velPronosup < 0. && pronosupPos_ <= - TwoDofWrist::Pronosup::c_maxAbsAngle) &&
+            !(velFlexor > 0. && flexorPos_ >= TwoDofWrist::Flexor::c_maxAbsAngle) &&
+            !(velFlexor < 0. && flexorPos_ <= - TwoDofWrist::Flexor::c_maxAbsAngle))
+        {
             // Update memory with argument values, which express desired joint speeds
             pronosupVel_ = velPronosup;
             flexorVel_ = velFlexor;
             // Put in motion, accounting for coupling as well as
             // orientation difference between encoder and DoF @SM check encoder signs
             pronosup_->set_velocity(velPronosup);
-            flexor_->set_velocity(velFlexor - velPronosup * c_gearCoupling);
+            flexor_->set_velocity(velFlexor - velPronosup / c_gearCoupling);
             // If not already running, start background loop checking angular limits
             if (!isLoopActive_) {
                 start();
@@ -111,7 +150,6 @@ void TwoDofWristController::sendCommands(std::string args, bool useVelocity)
         } catch (std::invalid_argument&) {
             nextPos = std::string::npos;
         }
-
         // Keep parsing until second argument or invalid argument is found
         if ((++argIndex < 2) && (nextPos < substring.size())) {
             substring = substring.substr(nextPos + 1, std::string::npos);
@@ -137,8 +175,7 @@ void TwoDofWristController::sendCommands(std::string args, bool useVelocity)
             }
         }
         if (motorCmd[0] != 0 && motorCmd[1] != 0 && !isLoopActive_) {
-            // If at least one motor is put in motion,
-            // start limit-checking loop
+            // If at least one motor is put in motion, start limit-checking loop
             start();
         }
     }
