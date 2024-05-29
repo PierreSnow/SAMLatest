@@ -138,8 +138,8 @@ void ElbowLpCCC::InitAngleFromOpti()
     UpperBodyBend_=asin((ref_sternumPosition_[1])/d);
     UpperBodyBend_=UpperBodyBend_* 180. / M_PI;
     UpperBodyRef_=UpperBodyBend_;
-    UpperBodySideBend_=asin((ref_sternumPosition_[0])/d)* 180. / M_PI; //TODO: check this
-    UpperBodySideBend_offset=UpperBodySideBend_;
+    UpperBodySideBend_=asin((ref_sternumPosition_[2])/d)* 180. / M_PI; //TODO: check this
+    UpperBodySideBend_offset=-UpperBodySideBend_;
 }
 void ElbowLpCCC::GetAngleFromOpti()
 {
@@ -170,7 +170,7 @@ void ElbowLpCCC::GetAngleFromOpti()
     double d =0.3;// abs(ref_sternumPosition_[2]);//0.35;//ref_sternumPosition_.norm();
     UpperBodyBend_=asin((ref_sternumPosition_[1])/d);
     UpperBodyBend_=UpperBodyBend_* 180. / M_PI;
-    UpperBodySideBend_=(asin((ref_sternumPosition_[0])/d)* 180. / M_PI)-UpperBodySideBend_offset; //TODO: check this
+    UpperBodySideBend_=(asin((ref_sternumPosition_[2])/d)* 180. / M_PI)-UpperBodySideBend_offset; //TODO: check this
     LowPassRef();
 }
 void ElbowLpCCC::VelocityController()
@@ -200,8 +200,8 @@ void ElbowLpCCC::VelocityController()
     else wristVelocity_=0;
     uint8_t absVelWrist = static_cast<uint8_t>(std::min(127., abs(wristVelocity_) * 1.27));
     // // OPEN LOOP CONTROL
-    if(wristVelocity_>0) robot_->joints.wrist_pronation->forward(absVelWrist);
-    else robot_->joints.wrist_pronation->backward(absVelWrist);
+    // if(wristVelocity_>0) robot_->joints.wrist_pronation->forward(absVelWrist);
+    // else robot_->joints.wrist_pronation->backward(absVelWrist);
 }
 void ElbowLpCCC::LowPassRef()
 {
@@ -236,7 +236,7 @@ void ElbowLpCCC::SendDataMqtt()
 {
     _mqtt.publish("sam/UpperBodyBend", std::to_string(UpperBodyBend_));
     _mqtt.publish("sam/UpperBodyBendRef", std::to_string(UpperBodyRef_));
-    _mqtt.publish("sam/UpperBodySideBend", std::to_string(UpperBodySideBend_));
+    _mqtt.publish("sam/UpperBodySideBend", std::to_string(wristVelocity_));
     _mqtt.publish("sam/ElbowVelocity", std::to_string(elbowVelocityRead));
     _mqtt.publish("sam/sternumX", std::to_string(ref_sternumPosition_[0]));
     _mqtt.publish("sam/sternumY", std::to_string(ref_sternumPosition_[1]));
