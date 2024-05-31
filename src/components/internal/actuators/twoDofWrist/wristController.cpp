@@ -2,7 +2,6 @@
 #include "wristController.h"
 #include "utils/log/log.h"
 #include <iostream>
-#include <fstream>
 
 const std::string TwoDofWristController::c_encoderMemoryPath = "/opt/twoDofWristEncoderValues.txt";
 
@@ -21,6 +20,7 @@ TwoDofWristController::TwoDofWristController(std::shared_ptr<Actuator> pronosup,
 
 TwoDofWristController::~TwoDofWristController()
 {
+    encoderMemoryFile_.close();
     stop_and_join();
 }
 
@@ -63,11 +63,15 @@ void TwoDofWristController::stopBoth()
 
 bool TwoDofWristController::calibrateBoth()  // Reference position: vertical hand, bevel gear at the bottom
 {
-    // Retrieve previous encoder positions from persistent file
-    std::string pronosupLine,
-                flexorLine;
+    // Close output stream to persistent file if necessary
+    if (encoderMemoryFile_.is_open()) {
+        encoderMemoryFile_.close();
+    }
+
+    // Open input stream to persistent file to read previous encoder positions
+    std::string pronosupLine, flexorLine;
     std::ifstream inputFile(c_encoderMemoryPath);
-    if (inputFile.is_open()) {
+    if (inputFile.good()) {
         // File should contain exactly two lines
         std::getline(inputFile, pronosupLine);
         std::getline(inputFile, flexorLine);
@@ -85,10 +89,16 @@ bool TwoDofWristController::calibrateBoth()  // Reference position: vertical han
     // Bring joints back to previous zero
     pronosup_->move_to(0., 15., false);
     flexor_->move_to(0., 15. * c_gearCoupling, true);
-    pronosupPos_ = 0;
-    flexorPos_ = 0;
-    isCalibrated_ = true;
 
+    // Open output stream to persistent file and update values written inside
+    encoderMemoryFile_ = std::ofstream(c_encoderMemoryPath, std::ios::trunc);
+    if (!encoderMemoryFile_.good()) {
+        critical() << "Failed to write encoder positions at path " << c_encoderMemoryPath;
+        return false;
+    }
+    updateJointPos();
+
+    isCalibrated_ = true;
     return true;
 }
 
@@ -97,12 +107,11 @@ void TwoDofWristController::updateJointPos()
     // Update encoder positions' memory in file
     int pronEncPos = pronosup_->read_encoder_position(),
         flexEncPos = flexor_->read_encoder_position();
-    std::ofstream outputFile(c_encoderMemoryPath, std::ios::trunc);
-    if (!outputFile.good()) {
-        critical() << "Failed to read encoder positions at path " << c_encoderMemoryPath;
-    }
-    outputFile << pronEncPos << std::endl << flexEncPos << std::endl;
-    outputFile.close();
+    // Set output indicator at beginning of stream to overwrite previous content
+    encoderMemoryFile_.seekp(0);
+    // Pad with zeros to the left so that file size remains constant (6 characters per line)
+    encoderMemoryFile_ << pad(pronEncPos) << std::endl << pad(flexEncPos) << std::endl;
+    // This guarantees that every character from previous content is overwritten
 
     // Update joint positions
     pronosupPos_ = static_cast<double>(pronEncPos) / TwoDofWrist::Pronosup::c_incsPerDeg;
@@ -111,7 +120,6 @@ void TwoDofWristController::updateJointPos()
 
 void TwoDofWristController::setVelocities(double velPronosup, double velFlexor)
 {
-    // Do not put in motion if not calibrated
     if (!isCalibrated_) {
         // Check if direction of motion is compatible with current joint positions
         if (!(velPronosup > 0. && pronosupPos_ >= TwoDofWrist::Pronosup::c_maxAbsAngle) &&
@@ -131,8 +139,8 @@ void TwoDofWristController::setVelocities(double velPronosup, double velFlexor)
                 start();
             }
         }
-        // If motion is invalid, skip without stopping actuators. In the case where the joints were
-        // already moving, the background loop will stop them when an angular limit is reached.
+        // If not calibrated or motion is invalid, skip without stopping actuators. In case joints
+        // were already moving, the background loop will stop them when an angular limit is reached.
     }
 }
 
@@ -179,4 +187,11 @@ void TwoDofWristController::sendCommands(std::string args, bool useVelocity)
             start();
         }
     }
+}
+
+std::string TwoDofWristController::pad(int val)
+{
+    // Pad with zeros to the left to return a 6-character string
+    std::string valStr = std::to_string(val);
+    return std::string(6 - valStr.size(), '0') + valStr;
 }

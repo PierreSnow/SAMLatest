@@ -139,9 +139,6 @@ Joints::Joints()
         wrist_pronation = Components::make_component<PronoSupination>("wrist_pronation_v1");
         if (!wrist_pronation) {
             wrist_pronation = Components::make_component<WristCybathlon>("wrist_pronation_cybathlon");
-            if (!wrist_pronation) {
-                wrist_pronation = Components::make_component<TwoDofWrist::Pronosup>("wrist_pronat_2dof");
-            }
         }
     }
 
@@ -149,6 +146,7 @@ Joints::Joints()
     if (!wrist_flexion) {
         wrist_flexion = Components::make_component<TwoDofWrist::Flexor>("wrist_flex_2dof");
         if (wrist_flexion) {
+            wrist_pronation = Components::make_component<TwoDofWrist::Pronosup>("wrist_pronat_2dof");
             twoDofWrist = Components::make_component<TwoDofWristController>("wrist_2dof", wrist_pronation, wrist_flexion);
         }
     }

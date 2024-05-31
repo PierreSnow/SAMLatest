@@ -11,7 +11,7 @@ Les moteurs utilisés dans ce prototype sont deux moteurs à courant continu (mo
 * Noir - Alimentation encodeur (-)
 * Rouge - Alimentation moteur
 
-Contrairement à celle des autres fonctions, la polarité de l'alimentation du moteur (fils blanc et rouge) est intervertible. Cependant, il est préférable de choisir cette polarité de façon à ce que le sens de rotation du moteur corresponde au sens de mesure de l'encodeur. Ici, le câble rouge du moteur "pan" est donc relié à la borne M1A tandis que celui du moteur "tilt" est relié à M2B.
+Contrairement à celle des autres fonctions, la polarité de l'alimentation d'un moteur (fils blanc et rouge) est intervertible. Cependant, il est préférable de choisir cette polarité de façon à ce que le sens de rotation du moteur corresponde au sens de mesure de l'encodeur. Ici, le câble rouge du moteur "pan" est donc relié à la borne M1A tandis que celui du moteur "tilt" est relié à M2B.
 
 ## RoboClaw
 
