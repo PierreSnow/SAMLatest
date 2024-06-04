@@ -16,8 +16,8 @@ DemoFDS2::DemoFDS2(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(robot_->joints.hand_taska->menu());
     _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "4"; handSpeed_ = std::stoi(arg); });
 
-    handActions_ = { [this]() { robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, handSpeed_); },  // Open
-                     [this]() { robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, handSpeed_); },  // Close
+    handActions_ = { [this]() { robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, handSpeed_); },  // Close
+                     [this]() { robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, handSpeed_); },  // Open
                      [this]() { robot_->joints.hand_taska->makeContraction(TaskaHand::STOP); } };                      // Stop
 }
 
@@ -66,7 +66,6 @@ void DemoFDS2::loop(double dt, clock::time_point time)
         handActions_[2]();
         // Indicate copress detection 
         robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-        // Change LED color
         robot_->user_feedback.leds->setBracelet((b_isModeA_ ? c_colorModeA : c_colorModeB));
         // Change hand posture
         robot_->joints.hand_taska->setGripPattern(b_isModeA_ ? c_gripModeA : c_gripModeB);

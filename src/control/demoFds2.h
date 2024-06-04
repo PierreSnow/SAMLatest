@@ -19,8 +19,8 @@ private:
         c_colorModeA = LedStrip::green,
         c_colorModeB = LedStrip::blue;
     static const TaskaHand::GRIP
-        c_gripModeA = TaskaHand::GRIP::GRIP_CLOSEPINCER,
-        c_gripModeB = TaskaHand::GRIP::GRIP_CUSTOM2;
+        c_gripModeA = TaskaHand::GRIP::GRIP_CUSTOM2,
+        c_gripModeB = TaskaHand::GRIP::GRIP_CUSTOM5;
 
     void driveJoint(int rightValue, int leftValue);
 

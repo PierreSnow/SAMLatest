@@ -35,8 +35,8 @@ private:
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
 
-    // Output file stream object, opened once after calibration
-    std::ofstream encoderMemoryFile_;
+    // Input/output file stream object, opened once during calibration
+    std::fstream encoderMemoryFile_;
 
     // The shared_ptr type is required for the objects to be
     // referenced here and in robot_->joints simultaneously

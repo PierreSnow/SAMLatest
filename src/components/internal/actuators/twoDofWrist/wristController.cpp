@@ -16,6 +16,7 @@ TwoDofWristController::TwoDofWristController(std::shared_ptr<Actuator> pronosup,
     _menu->add_item("s", "Stop joints", [this](std::string) { stopBoth(); });
     _menu->add_item("ffw", "Send feed-forward commands", [this](std::string args) { sendCommands(args, false); });
     _menu->add_item("vel", "Send velocity commands", [this](std::string args) { sendCommands(args, true); });
+    _menu->add_item("calib", "Calibrate", [this](std::string) { calibrateBoth(); });
 }
 
 TwoDofWristController::~TwoDofWristController()
@@ -68,14 +69,14 @@ bool TwoDofWristController::calibrateBoth()  // Reference position: vertical han
         encoderMemoryFile_.close();
     }
 
-    // Open input stream to persistent file to read previous encoder positions
+    // Open stream to persistent file to read previous encoder positions
+    encoderMemoryFile_ = std::fstream(c_encoderMemoryPath,
+                                      std::ios::in | std::ios::out);
     std::string pronosupLine, flexorLine;
-    std::ifstream inputFile(c_encoderMemoryPath);
-    if (inputFile.good()) {
+    if (encoderMemoryFile_.good()) {
         // File should contain exactly two lines
-        std::getline(inputFile, pronosupLine);
-        std::getline(inputFile, flexorLine);
-        inputFile.close();
+        std::getline(encoderMemoryFile_, pronosupLine);
+        std::getline(encoderMemoryFile_, flexorLine);
     } else {
         critical() << "Failed to read encoder positions at path " << c_encoderMemoryPath;
         return false;
@@ -89,13 +90,6 @@ bool TwoDofWristController::calibrateBoth()  // Reference position: vertical han
     // Bring joints back to previous zero
     pronosup_->move_to(0., 15., false);
     flexor_->move_to(0., 15. * c_gearCoupling, true);
-
-    // Open output stream to persistent file and update values written inside
-    encoderMemoryFile_ = std::ofstream(c_encoderMemoryPath, std::ios::trunc);
-    if (!encoderMemoryFile_.good()) {
-        critical() << "Failed to write encoder positions at path " << c_encoderMemoryPath;
-        return false;
-    }
     updateJointPos();
 
     isCalibrated_ = true;
@@ -110,7 +104,7 @@ void TwoDofWristController::updateJointPos()
     // Set output indicator at beginning of stream to overwrite previous content
     encoderMemoryFile_.seekp(0);
     // Pad with zeros to the left so that file size remains constant (6 characters per line)
-    encoderMemoryFile_ << pad(pronEncPos) << std::endl << pad(flexEncPos) << std::endl;
+    encoderMemoryFile_ << pad(pronEncPos) << std::endl << pad(flexEncPos) << std::endl << std::flush;
     // This guarantees that every character from previous content is overwritten
 
     // Update joint positions
