@@ -15,7 +15,7 @@ WormGearPan::WormGearPan()
     _menu->set_code("wormpan");
     _menu->add_item("ris", "Read input settings", [this](std::string arg) { readInputSettings(); });
 
-    set_params_limits(-90., 90.);
+    set_params_limits(-55., 55.);
     set_params_technical(c_incsPerDeg, 100);
     set_params_velocity(c_velKP, c_velKI, c_velKD, c_quadPulsesPerSecond);
     set_params_position(c_posKP, c_posKI, c_posKD, 0, 0, -180, 180);
@@ -31,7 +31,7 @@ WormGearTilt::WormGearTilt()
     _menu->set_description("Worm gear tilt motor - " + read_firmware_version());
     _menu->set_code("wormtilt");
 
-    set_params_limits(-30., 15.);
+    set_params_limits(-30., 20.);
     set_params_technical(c_incsPerDeg, 100);
     set_params_velocity(c_velKP, c_velKI, c_velKD, c_quadPulsesPerSecond);
     set_params_position(c_posKP, c_posKI, c_posKD, 0, 0, -180, 180);
@@ -42,13 +42,13 @@ WormGearTilt::WormGearTilt()
 //
 void WormGearPan::calibrate()
 {
-    Actuator::calibrate(18., 120., 1., false);
+    Actuator::calibrate(-35., -57.5, 1., false);
     move_to(0., 20., true);
 }
 
 void WormGearTilt::calibrate()
 {
-    Actuator::calibrate(18., 23., 1., false);
+    Actuator::calibrate(30., 23., 1., false);
     move_to(0., 20., true);
 }
 
