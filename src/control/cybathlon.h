@@ -7,6 +7,7 @@
 #include "utils/threaded_loop.h"
 #include <fstream>
 #include <array>
+#include <vector>
 #include <map>
 
 class Cybathlon : public ThreadedLoop, public MqttUser {
@@ -16,6 +17,11 @@ public:
         BLUE,
         WHITE,
         RED
+    };
+
+    struct GripSetting {
+        LedStrip::color col;
+        bool moveFast;
     };
 
     // Parameters for EMG acquisition
@@ -37,43 +43,61 @@ public:
     void initIMU();
 
 private:
+    static const bool c_useLedMatrix = false;
     static const int c_period = 40;  // [ms]
     // With 6V motor, fastest feed-forward command (127) results in rotation speed
     // of about 100°/s, so conversion factor is roughly 127 / 100 = 1.27
     static constexpr double c_velPronoSupGain = 1.27;
 
-    // Global set of four grips, available with double contractions
-    static inline const std::array<TaskaHand::GRIP, 4>
-        c_gripGlobalSet = { TaskaHand::GRIP::GRIP_OPPOSITION,     // Stack cups, grab door handle, carry pan
-                            TaskaHand::GRIP::GRIP_CUSTOM1,        // Gobelelet: grab cups
-                            TaskaHand::GRIP::GRIP_CUSTOM5,        // Clothes: grab clothespin
-                            TaskaHand::GRIP::GRIP_CLOSEPINCER };  // Place clothespin in box
+    // Settings map attributing a color and speed to each relevant grip pattern
+    static inline const std::map<TaskaHand::GRIP, GripSetting>
+        c_gripSettingsMap = { {TaskaHand::GRIP::GRIP_OPPOSITION, {LedStrip::green, true} },
+                              {TaskaHand::GRIP::GRIP_CLOSEPINCER, {LedStrip::blue, false} },
+                              {TaskaHand::GRIP::GRIP_CUSTOM1, {LedStrip::cyan, false} },
+                              {TaskaHand::GRIP::GRIP_CUSTOM2, {LedStrip::orange, false} },
+                              {TaskaHand::GRIP::GRIP_CUSTOM3, {LedStrip::yellow, true} },
+                              {TaskaHand::GRIP::GRIP_CUSTOM4, {LedStrip::red, true} },
+                              {TaskaHand::GRIP::GRIP_CUSTOM5, {LedStrip::purple, false} } };
 
-    // Color map to indicate which grip pattern is active 
-    static inline const std::map<TaskaHand::GRIP, LedStrip::color>
-        c_gripColorMap = { {c_gripGlobalSet[0], LedStrip::green},
-                           {c_gripGlobalSet[1], LedStrip::yellow},
-                           {c_gripGlobalSet[2], LedStrip::purple},
-                           {c_gripGlobalSet[3], LedStrip::blue} };
-
-    // Task-specific grip profiles, available with wrist buttons
-    static inline const std::array<TaskaHand::GRIP, 2>
-        c_gripProfileBottle = { TaskaHand::GRIP::GRIP_CUSTOM4, c_gripGlobalSet[0] },             // Red
-        c_gripProfileCup =    { TaskaHand::GRIP::GRIP_CUSTOM1, c_gripGlobalSet[0] },             // White
-        c_gripProfileSweep =  { TaskaHand::GRIP::GRIP_CUSTOM2, TaskaHand::GRIP::GRIP_CUSTOM3 };  // Blue
+    // Strategy-specific grip sequences
+    // User goes through them with wrist buttons or double contractions
+    static inline const std::vector<TaskaHand::GRIP>
+        c_gripSeqFast = { TaskaHand::GRIP::GRIP_CUSTOM4,     // Bottles
+                          TaskaHand::GRIP::GRIP_OPPOSITION,
+                          TaskaHand::GRIP::GRIP_CUSTOM4,
+                          TaskaHand::GRIP::GRIP_OPPOSITION,  // Kitchen
+                          TaskaHand::GRIP::GRIP_CUSTOM5,     // Dishes
+                          TaskaHand::GRIP::GRIP_CUSTOM3,     // Wire
+                          TaskaHand::GRIP::GRIP_CUSTOM1,     // Gobelet
+                          TaskaHand::GRIP::GRIP_OPPOSITION,
+                          TaskaHand::GRIP::GRIP_CUSTOM2      // Clean sweep
+                        };
+    static inline const std::vector<TaskaHand::GRIP>
+        c_gripSeqShow = { TaskaHand::GRIP::GRIP_OPPOSITION,   // Kitchen
+                          TaskaHand::GRIP::GRIP_CUSTOM5,      // Dishes
+                          TaskaHand::GRIP::GRIP_CLOSEPINCER,  // Laundry
+                          TaskaHand::GRIP::GRIP_CUSTOM5,
+                          TaskaHand::GRIP::GRIP_CUSTOM3,      // Wire
+                          TaskaHand::GRIP::GRIP_CUSTOM1,      // Gobelet
+                          TaskaHand::GRIP::GRIP_OPPOSITION,
+                          TaskaHand::GRIP::GRIP_CUSTOM2       // Clean sweep
+                        };
 
     void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
     void changeGripPattern(TaskaHand::GRIP grip);
-    void updateGripColor(TaskaHand::GRIP grip);
+    void updateGripSettings(TaskaHand::GRIP grip);
     void updateLeds(std::vector<uint32_t> levels = {});
     void setWristParams(std::string args, bool setGains);
     void processTouch();
     void changeTouch();
 
     clock::time_point startTime_;
+    std::ofstream file_;
 
     std::shared_ptr<SAM::Components> robot_;
     LedStrip::color braceletColor_;
+
+    bool b_moveHandFast_ = false;
 
     LawIMU_wrist lawImu_;
     int cntImu_;
@@ -83,9 +107,7 @@ private:
     uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
     bool b_elbowPriority_ = true;
 
-    std::ofstream file_;
-
-    bool useTouchSensor_ = false;
+    bool b_useTouchSensor_ = false;
 };
 
 #endif // CYBATHLON_H

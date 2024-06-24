@@ -30,17 +30,16 @@ public:
     };
 
     // Definitions of standard colors as RGB + intensity
-    static const uint8_t c_ledValue = 50;
     static inline const color
-        white     = {c_ledValue,     c_ledValue,     c_ledValue, 1},
-        red       = {c_ledValue,     0,              0,          1},
-        green     = {0,              c_ledValue,     0,          1},
-        blue      = {0,              0,              c_ledValue, 1},
-        yellow    = {2 * c_ledValue, c_ledValue,     0,          1},
-        purple    = {c_ledValue,     0,              c_ledValue, 1},
-        cyan      = {0,              c_ledValue / 2, c_ledValue, 1},
-        orange    = {2 * c_ledValue, c_ledValue / 2, 0,          1},
-        none      = {0,              0,              0,          0};
+        white     = {100, 40, 50, 1},
+        red       = { 70,  0,  0, 1},
+        green     = {  0, 50,  0, 1},
+        blue      = {  0,  0, 50, 1},
+        yellow    = { 80, 30,  0, 1},
+        purple    = { 50,  0, 50, 1},
+        cyan      = {  0, 35, 50, 1},
+        orange    = {120, 12,  0, 1},
+        none      = {  0,  0,  0, 0};
 
     // LEDs are arranged as an 8x4 matrix by laying back-and-forth 4 strips of 8 LEDs
     // Strip starts from bottom left corner [0][0] and ends in top left corner [0][3]
