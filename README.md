@@ -45,8 +45,8 @@ It is worth noting that the program does not actually detect the component itsel
 In order to keep the main menu reasonably tidy, only a small subset of the control sub-programs is shown at its root. They correspond to the control sub-programs that are still in use with our current prototypes:
 
   * Cybathlon
-  * Demo for « Fête de la Science »
-  * Compensation Cancellation Control driving 1 or 2 DoF
+  * Two demo controls for « Fête de la Science »
+  * Compensation Cancellation Control driving pan-tilt drill
   * Training box
   * Read signals from ADC channels
   * Read quaternion outputs from BNO055 sensor

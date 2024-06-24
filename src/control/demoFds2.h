@@ -35,7 +35,7 @@ private:
 
     std::array<std::function<void(void)>, 3> handActions_;  // Hand: open, close, stop
     // Intensity for hand closing speed
-    uint16_t handSpeed_ = 4;
+    uint16_t handSpeed_ = 6;
     // Current mode (A or B)
     bool b_isModeA_;
 };

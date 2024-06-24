@@ -190,6 +190,11 @@ Components::Components()
 
         user_feedback.buzzer = std::make_unique<Buzzer>(26);
         user_feedback.leds->setEpos(true);
+
+        if (joints.twoDofWrist) {  // If prototype v3.9 is detected (based on wrist actuators)
+            // RPi is upside down on this prototype, so reset BNO with appropriate orientation
+            sensors.bnoImu->resetDevice("36 0");
+        }
     } else {
         mosfet_gpio = GPIO(23, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
         btn1 = GPIO(6, GPIO::DIR_INPUT, GPIO::PULL_UP);   // Right-most switch in the wrist assembly
