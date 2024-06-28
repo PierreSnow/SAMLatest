@@ -2,7 +2,7 @@
 
 ## Moteurs
 
-Les moteurs utilisés dans ce prototype sont deux moteurs à courant continu (modèle JGY-370), avec transmission à renvoi d'angle et encodeur. Ils sont placés de façon à ce que leurs axes de rotation soient perpendiculaires, pour actionner les mouvements de lacet ("pan") et de tangage ("tilt") du bloc perceuse. Pour chaque moteur, une même nappe de 6 fils assure le branchement au moteur et à l'encodeur. Les fonctions de ces fils sont les suivantes :
+Les moteurs utilisés dans ce prototype sont deux moteurs à courant continu alimentés en 12V (modèle JGY-370), avec transmission à renvoi d'angle et encodeur. Ils sont placés de façon à ce que leurs axes de rotation soient perpendiculaires, pour actionner les mouvements de lacet ("pan") et de tangage ("tilt") du bloc perceuse. Pour chaque moteur, une même nappe de 6 fils assure le branchement au moteur et à l'encodeur. Les fonctions de ces fils sont les suivantes :
 
 * Blanc - Alimentation moteur
 * Bleu - Alimentation encodeur (+)

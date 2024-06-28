@@ -20,7 +20,6 @@ class WormGearPan : public Actuator {
 public:
     WormGearPan();
     void calibrate();
-    void set_velocity_safe(double degPerSec);
     void configLimitSwitches();
     void readInputSettings();
 };

@@ -42,23 +42,16 @@ WormGearTilt::WormGearTilt()
 //
 void WormGearPan::calibrate()
 {
-    Actuator::calibrate(-35., -57.5, 1., false);
+    Actuator::calibrate(-20., -56., 1., false);
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
     move_to(0., 20., true);
 }
 
 void WormGearTilt::calibrate()
 {
-    Actuator::calibrate(30., 23., 1., false);
+    Actuator::calibrate(20., 23., 1., false);
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
     move_to(0., 20., true);
-}
-
-
-//
-// MISC
-//
-void WormGearPan::set_velocity_safe(double degPerSec)  // @SM move even if not calibrated
-{
-    set_velocity(degPerSec);
 }
 
 //
@@ -68,7 +61,6 @@ void WormGearPan::set_velocity_safe(double degPerSec)  // @SM move even if not c
 //
 void WormGearPan::configLimitSwitches()
 {
-    // 
     uint8_t inputSettings[3];
     getControlInputs(inputSettings);
     // Configure limit switches on both ends of both motors' ranges of
