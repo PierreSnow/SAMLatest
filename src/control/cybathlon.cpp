@@ -290,7 +290,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
     // Currently active grip sequence, among two available
     static std::vector<TaskaHand::GRIP> gripSeq = c_gripSeqFast;
     // Index of current grip pattern (0-9)
-    static int gripSeqIndex = 0;
+    static unsigned int gripSeqIndex = 0;
 
     static bool b_isGripChanging = false;  // Is the hand currently moving to change grip pattern
     static int gripChangeDuration = 0;     // Duration of current grip change phase
@@ -341,11 +341,11 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     default:
                         break;
                     }
+                    bool b_isLooping = (gripSeqIndex == 0 && btnColor == BLUE) || (gripSeqIndex == gripSeq.size() && btnColor == RED);
                     changeGripPattern(gripSeq[gripSeqIndex]);
                     b_isGripChanging = true;
-                    robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ,
-                                                            (gripSeqIndex == 0 ? 5000 : 10000));
-                                                            // Lower pitch indicates first grip in sequence
+                    robot_->user_feedback.buzzer->makeNoise((b_isLooping ? Buzzer::SHORT_DOUBLE : Buzzer::SHORT_BUZZ));
+                                                            // Short double buzz indicates sequence just looped
                 } else {
                     switch (btnColor) {
                     case BLUE:  // Attempt to reconnect with Taska hand
@@ -481,10 +481,10 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                                             (gripSeqIndex + gripSeq.size() + 1) % gripSeq.size() :
                                             (gripSeqIndex + gripSeq.size() - 1) % gripSeq.size());
                             std::cout << "Grip #" << gripSeqIndex << std::endl;
+                            bool b_isLooping = (gripSeqIndex == 0 && currState == 05) || (gripSeqIndex == gripSeq.size() && currState == 02);
                             changeGripPattern(gripSeq[gripSeqIndex]);
                             b_isGripChanging = true;
-                            robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ,
-                                                                    (gripSeqIndex == 0 ? 5000 : 10000));
+                            robot_->user_feedback.buzzer->makeNoise((b_isLooping ? Buzzer::SHORT_DOUBLE : Buzzer::DOUBLE_BUZZ));
                             currState = 0;
                             currStateDuration = 0;
                         } else {

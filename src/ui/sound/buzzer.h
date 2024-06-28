@@ -15,6 +15,7 @@ public:
         DOUBLE_BUZZ,
         TRIPLE_BUZZ,
         SHORT_BUZZ,
+        SHORT_DOUBLE,
         ERROR_BUZZ
     };
 
