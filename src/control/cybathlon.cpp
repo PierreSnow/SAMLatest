@@ -341,7 +341,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     default:
                         break;
                     }
-                    bool b_isLooping = (gripSeqIndex == 0 && btnColor == BLUE) || (gripSeqIndex == gripSeq.size() && btnColor == RED);
+                    bool b_isLooping = (gripSeqIndex == 0 && btnColor == BLUE) || (gripSeqIndex == gripSeq.size() - 1 && btnColor == RED);
                     changeGripPattern(gripSeq[gripSeqIndex]);
                     b_isGripChanging = true;
                     robot_->user_feedback.buzzer->makeNoise((b_isLooping ? Buzzer::SHORT_DOUBLE : Buzzer::SHORT_BUZZ));
@@ -481,7 +481,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                                             (gripSeqIndex + gripSeq.size() + 1) % gripSeq.size() :
                                             (gripSeqIndex + gripSeq.size() - 1) % gripSeq.size());
                             std::cout << "Grip #" << gripSeqIndex << std::endl;
-                            bool b_isLooping = (gripSeqIndex == 0 && currState == 05) || (gripSeqIndex == gripSeq.size() && currState == 02);
+                            bool b_isLooping = (gripSeqIndex == 0 && currState == 05) || (gripSeqIndex == gripSeq.size() - 1 && currState == 02);
                             changeGripPattern(gripSeq[gripSeqIndex]);
                             b_isGripChanging = true;
                             robot_->user_feedback.buzzer->makeNoise((b_isLooping ? Buzzer::SHORT_DOUBLE : Buzzer::DOUBLE_BUZZ));
