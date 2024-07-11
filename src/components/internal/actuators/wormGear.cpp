@@ -42,14 +42,14 @@ WormGearTilt::WormGearTilt()
 //
 void WormGearPan::calibrate()
 {
-    Actuator::calibrate(-20., -56., 1., false);
+    Actuator::calibrate(-25., -56., 1., false);
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
     move_to(0., 20., true);
 }
 
 void WormGearTilt::calibrate()
 {
-    Actuator::calibrate(20., 23., 1., false);
+    Actuator::calibrate(25., 23., 1., false);
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
     move_to(0., 20., true);
 }

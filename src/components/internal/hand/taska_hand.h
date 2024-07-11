@@ -65,10 +65,9 @@ public:
     };
 
     // MAC addresses for Bluetooth pairing
-    static const char c_TaskaRight[18], c_TaskaLeft[18];
-
+    static const std::string c_TaskaRight, c_TaskaLeft;
     // Parameters of linear function converting contraction intensity
-    static const int c_analogSlope = 60, c_analogIntercept = 760;
+    static const int c_analogSlope = 50, c_analogIntercept = 700;  // @SM 60, 760
 
     TaskaHand();
     ~TaskaHand() override;
