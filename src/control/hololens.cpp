@@ -150,17 +150,17 @@ OscError Hololens::processHandMessage(char* addressPattern)
             if (_handEnabled && _handCnt>50) {
                 switch (data) {
                 case 1:
-                    robot_->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_CUSTOM1);
+                    robot_->joints.hand_taska->setGripPattern(TaskaHand::GRIP::CUSTOM1);
                     std::cout << "Received co-contraction" << std::endl;
                     _handCurrent = 1;
                     break;
                 case 2:
-                    robot_->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_CUSTOM2);
+                    robot_->joints.hand_taska->setGripPattern(TaskaHand::GRIP::CUSTOM2);
                     std::cout << "Received double contraction" << std::endl;
                     _handCurrent = 2;
                     break;
                 case 3:
-                    robot_->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_CUSTOM3);
+                    robot_->joints.hand_taska->setGripPattern(TaskaHand::GRIP::CUSTOM3);
                     std::cout << "Received triple contraction" << std::endl;
                     break;
                 default:
@@ -417,13 +417,13 @@ void Hololens::processHand(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wris
             btnPressDuration++;
             if (btnPressDuration == 1) {  // Button press just starting
                 if (wristButtonsLevel > wristButtonsTh3) {
-                    nextGrip = TaskaHand::GRIP::GRIP_CUSTOM1;
+                    nextGrip = TaskaHand::GRIP::CUSTOM1;
                     robot_->user_feedback.leds->setBracelet(LedStrip::red);
                 } else if (wristButtonsLevel > wristButtonsTh2) {
-                    nextGrip = TaskaHand::GRIP::GRIP_CUSTOM2;
+                    nextGrip = TaskaHand::GRIP::CUSTOM2;
                     robot_->user_feedback.leds->setBracelet(LedStrip::white);
                 } else {
-                    nextGrip = TaskaHand::GRIP::GRIP_CUSTOM3;
+                    nextGrip = TaskaHand::GRIP::CUSTOM3;
                     robot_->user_feedback.leds->setBracelet(LedStrip::blue);
                 }
                 // Grip profile is updated but grip will not change until button release

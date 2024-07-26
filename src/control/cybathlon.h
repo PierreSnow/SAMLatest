@@ -51,36 +51,36 @@ private:
 
     // Settings map attributing a color and speed to each relevant grip pattern
     static inline const std::map<TaskaHand::GRIP, GripSetting>
-        c_gripSettingsMap = { {TaskaHand::GRIP::GRIP_OPPOSITION, {LedStrip::green, true} },
-                              {TaskaHand::GRIP::GRIP_CLOSEPINCER, {LedStrip::blue, false} },
-                              {TaskaHand::GRIP::GRIP_CUSTOM1, {LedStrip::cyan, false} },
-                              {TaskaHand::GRIP::GRIP_CUSTOM2, {LedStrip::orange, false} },
-                              {TaskaHand::GRIP::GRIP_CUSTOM3, {LedStrip::yellow, true} },
-                              {TaskaHand::GRIP::GRIP_CUSTOM4, {LedStrip::red, true} },
-                              {TaskaHand::GRIP::GRIP_CUSTOM5, {LedStrip::purple, false} } };
+        c_gripSettingsMap = { {TaskaHand::GRIP::OPPOSITION, {LedStrip::green, true} },
+                              {TaskaHand::GRIP::CLOSEPINCER, {LedStrip::blue, false} },
+                              {TaskaHand::GRIP::CUSTOM1, {LedStrip::cyan, false} },
+                              {TaskaHand::GRIP::CUSTOM2, {LedStrip::orange, false} },
+                              {TaskaHand::GRIP::CUSTOM3, {LedStrip::yellow, true} },
+                              {TaskaHand::GRIP::CUSTOM4, {LedStrip::red, true} },
+                              {TaskaHand::GRIP::CUSTOM5, {LedStrip::purple, false} } };
 
     // Strategy-specific grip sequences
     // User goes through them with wrist buttons or double contractions
     static inline const std::vector<TaskaHand::GRIP>
-        c_gripSeqFast = { TaskaHand::GRIP::GRIP_CUSTOM4,     // Bottles
-                          TaskaHand::GRIP::GRIP_OPPOSITION,
-                          TaskaHand::GRIP::GRIP_CUSTOM4,
-                          TaskaHand::GRIP::GRIP_OPPOSITION,  // Kitchen
-                          TaskaHand::GRIP::GRIP_CUSTOM5,     // Dishes
-                          TaskaHand::GRIP::GRIP_CUSTOM3,     // Wire
-                          TaskaHand::GRIP::GRIP_CUSTOM1,     // Gobelet
-                          TaskaHand::GRIP::GRIP_OPPOSITION,
-                          TaskaHand::GRIP::GRIP_CUSTOM2      // Clean sweep
+        c_gripSeqFast = { TaskaHand::GRIP::CUSTOM4,     // Bottles
+                          TaskaHand::GRIP::OPPOSITION,
+                          TaskaHand::GRIP::CUSTOM4,
+                          TaskaHand::GRIP::OPPOSITION,  // Kitchen
+                          TaskaHand::GRIP::CUSTOM5,     // Dishes
+                          TaskaHand::GRIP::CUSTOM3,     // Wire
+                          TaskaHand::GRIP::CUSTOM1,     // Gobelet
+                          TaskaHand::GRIP::OPPOSITION,
+                          TaskaHand::GRIP::CUSTOM2      // Clean sweep
                         };
     static inline const std::vector<TaskaHand::GRIP>
-        c_gripSeqShow = { TaskaHand::GRIP::GRIP_OPPOSITION,   // Kitchen
-                          TaskaHand::GRIP::GRIP_CUSTOM5,      // Dishes
-                          TaskaHand::GRIP::GRIP_CLOSEPINCER,  // Laundry
-                          TaskaHand::GRIP::GRIP_CUSTOM5,
-                          TaskaHand::GRIP::GRIP_CUSTOM3,      // Wire
-                          TaskaHand::GRIP::GRIP_CUSTOM1,      // Gobelet
-                          TaskaHand::GRIP::GRIP_OPPOSITION,
-                          TaskaHand::GRIP::GRIP_CUSTOM2       // Clean sweep
+        c_gripSeqShow = { TaskaHand::GRIP::OPPOSITION,   // Kitchen
+                          TaskaHand::GRIP::CUSTOM5,      // Dishes
+                          TaskaHand::GRIP::CLOSEPINCER,  // Laundry
+                          TaskaHand::GRIP::CUSTOM5,
+                          TaskaHand::GRIP::CUSTOM3,      // Wire
+                          TaskaHand::GRIP::CUSTOM1,      // Gobelet
+                          TaskaHand::GRIP::OPPOSITION,
+                          TaskaHand::GRIP::CUSTOM2       // Clean sweep
                         };
 
     void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);

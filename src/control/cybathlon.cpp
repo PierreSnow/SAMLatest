@@ -77,7 +77,7 @@ bool Cybathlon::setup()
     }
 
     // Cybathlon program begins with grip pattern set to Bottles, ready for bottle task
-    changeGripPattern(TaskaHand::GRIP::GRIP_CUSTOM4);
+    changeGripPattern(TaskaHand::GRIP::CUSTOM4);
 
     cntImu_ = 0.;
 
@@ -493,7 +493,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         break;
                     // $SM Triple disabled
                     /* case 03: case 06:  // Third release ongoing (03 biceps, 06 triceps)
-                        robot_->joints.hand_taska->setGripPattern(TaskaHand::GRIP::GRIP_OPPOSITION);
+                        robot_->joints.hand_taska->setGripPattern(TaskaHand::GRIP::OPPOSITION);
                         b_isGripChanging = true;
                         robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
                         currState = 0;
