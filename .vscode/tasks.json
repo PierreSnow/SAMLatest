@@ -4,7 +4,7 @@
         {
             "label": "Clear build dir",
             "type": "shell",
-            "command": "rm -r builddir",
+            "command": "rm -r builddir; mkdir builddir",
             "group": "build",
             "problemMatcher": [],
             "options": {
