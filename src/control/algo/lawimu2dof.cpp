@@ -10,10 +10,10 @@ LawImu2Dof::~LawImu2Dof()
 {
 }
 
-void LawImu2Dof::setParams(double lambdaAngToVel, double angThreshold)
+void LawImu2Dof::setParams(double lambdaToVel, double angThresh)
 {
-    lambdaAngToVel_ = lambdaAngToVel;
-    angThreshold_ = angThreshold;
+    lambdaToVel_ = lambdaToVel;
+    angThresh_ = angThresh;
 }
 
 void LawImu2Dof::initialization()
@@ -92,18 +92,15 @@ void LawImu2Dof::computeJointAngles(double currAngPronoSup, std::string seq)
     }
 }
 
-/**
- * @brief Compute joint velocities by applying a gain to each joint angle
- */
-void LawImu2Dof::computeJointVelocities()
+void LawImu2Dof::computeJointVelocities(double lambdaToVel, double angThresh)
 {
     // Magnitude after applying threshold
-    double thPronoSup = std::max(0., abs(angPronoSup_) - angThreshold_);
+    double thPronoSup = std::max(0., abs(angPronoSup_) - angThresh_);
     // Rotation speed shares sign of angle
-    velPronoSup_ = lambdaAngToVel_ * copysign(thPronoSup, angPronoSup_);
+    velPronoSup_ = lambdaToVel_ * copysign(thPronoSup, angPronoSup_);
 
-    double thFlexExt = std::max(0., abs(angFlexExt_) - angThreshold_);
-    velFlexExt_ = lambdaAngToVel_ * copysign(thFlexExt, angFlexExt_);
+    double thFlexExt = std::max(0., abs(angFlexExt_) - angThresh_);
+    velFlexExt_ = lambdaToVel_ * copysign(thFlexExt, angFlexExt_);
 }
 
 void LawImu2Dof::printDiffQuat()

@@ -2,7 +2,7 @@
 #define CYBATHLON_H
 
 #include "sam/sam.h"
-#include "control/algo/lawimu_wrist.h"
+#include "control/algo/lawimu2dof.h"
 #include "utils/interfaces/mqtt_user.h"
 #include "utils/threaded_loop.h"
 #include <fstream>
@@ -87,7 +87,9 @@ private:
     void changeGripPattern(TaskaHand::GRIP grip);
     void updateGripSettings(TaskaHand::GRIP grip);
     void updateLeds(std::vector<uint32_t> levels = {});
+    void tareImu();
     void setWristParams(std::string args, bool setGains);
+
     void processTouch();
     void changeTouch();
 
@@ -99,10 +101,11 @@ private:
 
     bool b_moveHandFast_ = false;
 
-    LawIMU_wrist lawImu_;
-    int cntImu_;
-    int gainPronat_ = 4, gainSupin_ = 4;
+    Eigen::Quaterniond quatForearm_;
+    LawImu2Dof lawImu_;
+    double gainPronat_ = 4., gainSupin_ = 4.;
     double threshPronat_ = 3., threshSupin_ = 3.;
+    double lowPassAlpha_ = 0.;
 
     uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
     bool b_elbowPriority_ = true;

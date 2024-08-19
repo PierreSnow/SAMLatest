@@ -15,7 +15,7 @@ public:
     LawImu2Dof();
     ~LawImu2Dof();
 
-    void setParams(double lambdaAngToVel, double angThreshold);
+    void setParams(double lambdaToVel, double angThresh);
     void initialization();
     void initialPositions(Eigen::Quaterniond quatForearm, bool normalize);
     void slerpRefQuat(Eigen::Quaterniond quat, double alpha) { refQuatForearm_ = refQuatForearm_.slerp(alpha, quat); }
@@ -23,7 +23,8 @@ public:
 
     void computeDiffMat(Eigen::Quaterniond quatForearm);
     void computeJointAngles(double currAngPronoSup = 0., std::string seq = "xz");
-    void computeJointVelocities();
+    void computeJointVelocities(double lambdaToVel, double angThresh);
+    void computeJointVelocities() { computeJointVelocities(lambdaToVel_, angThresh_); }
 
     void printDiffQuat();
     void printDiffQuat(Eigen::Quaterniond refQuat, Eigen::Quaterniond quat);
@@ -34,8 +35,8 @@ public:
     double getFlexExtVel() { return velFlexExt_ * 180. / M_PI; }
 
 private:
-    double lambdaAngToVel_;  // Gain for converting angles to velocities
-    double angThreshold_;    // Threshold for joint activation [rad]
+    double lambdaToVel_;  // Gain for converting angles to velocities
+    double angThresh_;    // Threshold for joint activation [rad]
     double angPronoSup_, angFlexExt_;  // Two Euler angles of hand frame, expressed as wrist joint angles
     double velPronoSup_, velFlexExt_;  // Corresponding wrist joint velocities
 
