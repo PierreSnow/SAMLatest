@@ -64,14 +64,12 @@ void TwoDofWristController::stopBoth()
 
 bool TwoDofWristController::calibrateBoth()  // Reference position: vertical hand, bevel gear at the bottom
 {
-    // Close output stream to persistent file if necessary
-    if (encoderMemoryFile_.is_open()) {
-        encoderMemoryFile_.close();
+    // Open stream to persistent file to read previous encoder positions
+    if (!encoderMemoryFile_.is_open()) {
+        encoderMemoryFile_ = std::fstream(c_encoderMemoryPath,
+                                      std::ios::in | std::ios::out);
     }
 
-    // Open stream to persistent file to read previous encoder positions
-    encoderMemoryFile_ = std::fstream(c_encoderMemoryPath,
-                                      std::ios::in | std::ios::out);
     std::string pronosupLine, flexorLine;
     if (encoderMemoryFile_.good()) {
         // File should contain exactly two lines
@@ -164,19 +162,19 @@ void TwoDofWristController::sendCommands(std::string args, bool useVelocity)
     if (useVelocity) {
         setVelocities(motorCmd[0], motorCmd[1]);
     } else {
-        if (abs(motorCmd[0]) <= 127 && abs(motorCmd[1]) <= 127) {
-            if (motorCmd[0] >= 0) {
-                pronosup_->forward(static_cast<uint8_t>(motorCmd[0]));  // @SM indicate motion
-            } else {
-                pronosup_->backward(static_cast<uint8_t>(- motorCmd[0]));
-            }
-            if (motorCmd[1] >= 0) {
-                flexor_->forward(static_cast<uint8_t>(motorCmd[1]));
-            } else {
-                flexor_->backward(static_cast<uint8_t>(- motorCmd[1]));
-            }
+        int boundedCmd0 = std::max(-127, std::min(127, static_cast<int>(motorCmd[0]))),
+            boundedCmd1 = std::max(-127, std::min(127, static_cast<int>(motorCmd[1])));
+        if (boundedCmd0 >= 0) {
+            pronosup_->forward(static_cast<uint8_t>(boundedCmd0));  // @SM indicate motion
+        } else {
+            pronosup_->backward(static_cast<uint8_t>(- boundedCmd0));
         }
-        if (motorCmd[0] != 0 && motorCmd[1] != 0 && !isLoopActive_) {
+        if (boundedCmd1 >= 0) {
+            flexor_->forward(static_cast<uint8_t>(boundedCmd1));
+        } else {
+            flexor_->backward(static_cast<uint8_t>(- boundedCmd1));
+        }
+        if ((boundedCmd0 != 0 || boundedCmd1 != 0) && !isLoopActive_) {
             // If at least one motor is put in motion, start limit-checking loop
             start();
         }
