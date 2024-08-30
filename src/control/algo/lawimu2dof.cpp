@@ -61,6 +61,7 @@ void LawImu2Dof::computeDiffMat(Eigen::Quaterniond quatForearm)
 /**
  * @brief Compute joint angles to reproduce current forearm orientation with the two wrist DoFs
  * @param quatForearm Current forearm quaternion recorded by IMU
+ * Angles are stored in degrees
  */
 void LawImu2Dof::computeJointAngles(double currAngPronoSup, std::string seq)
 {
@@ -73,34 +74,34 @@ void LawImu2Dof::computeJointAngles(double currAngPronoSup, std::string seq)
         /* When the forearm is horizontal and both wrist joints are at a zero angle,
            the right hand is vertical with the palm facing left and thumb pointing up */
         // Prono-supination: rotation around X axis
-        angPronoSup_ = atan2(- diffMatForearm_(1, 2), diffMatForearm_(2, 2));
+        angPronoSup_ = atan2(- diffMatForearm_(1, 2), diffMatForearm_(2, 2)) * 180. / M_PI;
         // Flexion-extension: rotation around Z axis
         double changeBasis01 = cos(currAngPronoSup) * diffMatForearm_(0, 1) + sin(currAngPronoSup) * diffMatForearm_(0, 2);
         // For wrist flexion, forearm orientation is not expressed relative to the reference frame.
         // Instead, a change of basis is applied to express it relative to the frame obtained after
         // rotating the reference frame around X by the current pronosupination angle
-        angFlexExt_ = atan2(- changeBasis01, diffMatForearm_(0, 0));
+        angFlexExt_ = atan2(- changeBasis01, diffMatForearm_(0, 0)) * 180. / M_PI;
     }
     else if (seq.compare("zy") == 0) {  // ZY rotation sequence: drill prototype
         /* When the base of the drill is horizontal and both joints are at a zero angle,
            the drill bit is horizontal and facing forward */
         // Pan: rotation around Z axis
-        angPronoSup_ = atan2(- diffMatForearm_(0, 1), diffMatForearm_(1, 1));
+        angPronoSup_ = atan2(- diffMatForearm_(0, 1), diffMatForearm_(1, 1)) * 180. / M_PI;
         // Tilt: rotation around Y axis
         double changeBasis20 = cos(currAngPronoSup) * diffMatForearm_(2, 0) + sin(currAngPronoSup) * diffMatForearm_(2, 1);
-        angFlexExt_ = atan2(- changeBasis20, diffMatForearm_(2, 2));
+        angFlexExt_ = atan2(- changeBasis20, diffMatForearm_(2, 2)) * 180. / M_PI;
     }
 }
 
 void LawImu2Dof::computeJointVelocities(double lambdaToVel, double angThresh)
 {
     // Magnitude after applying threshold
-    double thPronoSup = std::max(0., abs(angPronoSup_) - angThresh_);
+    double thPronoSup = std::max(0., abs(angPronoSup_) - angThresh);
     // Rotation speed shares sign of angle
-    velPronoSup_ = lambdaToVel_ * copysign(thPronoSup, angPronoSup_);
+    velPronoSup_ = lambdaToVel * copysign(thPronoSup, angPronoSup_);
 
-    double thFlexExt = std::max(0., abs(angFlexExt_) - angThresh_);
-    velFlexExt_ = lambdaToVel_ * copysign(thFlexExt, angFlexExt_);
+    double thFlexExt = std::max(0., abs(angFlexExt_) - angThresh);
+    velFlexExt_ = lambdaToVel * copysign(thFlexExt, angFlexExt_);
 }
 
 void LawImu2Dof::printDiffQuat()

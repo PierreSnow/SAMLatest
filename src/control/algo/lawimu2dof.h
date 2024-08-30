@@ -29,14 +29,14 @@ public:
     void printDiffQuat();
     void printDiffQuat(Eigen::Quaterniond refQuat, Eigen::Quaterniond quat);
 
-    double getPronoSupAng() { return angPronoSup_ * 180. / M_PI; }
-    double getFlexExtAng() { return angFlexExt_ * 180. / M_PI; }
-    double getPronoSupVel() { return velPronoSup_ * 180. / M_PI; }
-    double getFlexExtVel() { return velFlexExt_ * 180. / M_PI; }
+    double getPronoSupAng() { return angPronoSup_; }
+    double getFlexExtAng() { return angFlexExt_; }
+    double getPronoSupVel() { return velPronoSup_; }
+    double getFlexExtVel() { return velFlexExt_; }
 
 private:
     double lambdaToVel_;  // Gain for converting angles to velocities
-    double angThresh_;    // Threshold for joint activation [rad]
+    double angThresh_;    // Threshold for joint activation [°]
     double angPronoSup_, angFlexExt_;  // Two Euler angles of hand frame, expressed as wrist joint angles
     double velPronoSup_, velFlexExt_;  // Corresponding wrist joint velocities
 

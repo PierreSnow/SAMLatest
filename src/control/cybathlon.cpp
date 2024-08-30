@@ -9,21 +9,17 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Cybathlon", c_period / 1000.)
     , robot_(robot)
 {
+    bool b_imuOk = check_ptr(robot_->sensors.ng_imu) || check_ptr(robot_->sensors.bnoImu);
+    b_useExtImu_ = b_imuOk && check_ptr(robot_->sensors.ng_imu);
+
     if (!(check_ptr(robot_->joints.elbow_flexion, robot_->joints.hand_taska) &&
-          check_ptr(robot_->joints.wrist_pronation)) ||
+          check_ptr(robot_->joints.wrist_pronation) && b_imuOk) ||
         robot_->joints.elbow_flexion->address() != 0x83) {
         throw std::runtime_error("Cybathlon prototype is missing components");
     }
 
-    if (c_useLedMatrix) {
-        // 8x4 matrix + 10-LED bracelet + 1 "mock" Led to avoid edge effects
-        robot_->user_feedback.leds->setLedCount(32 + 10 + 1);
-        robot_->user_feedback.leds->set(LedStrip::none);
-    }
-
     _menu->set_description("Cybathlon");
     _menu->set_code("cyb");
-    _menu->add_item("init", "Initialize NG IMU", [this](std::string) { this->initIMU(); });
     _menu->add_item("setg", "Set CCC gain", [this](std::string arg) { if (arg.length() > 0) setWristParams(arg, true); });
     _menu->add_item("setdz", "Set CCC dead zone", [this](std::string arg) { if (arg.length() > 0) setWristParams(arg, false); });
     _menu->add_item("setlp", "Set low-pass alpha", [this](std::string arg) { if (arg.length() > 0) lowPassAlpha_ = std::stod(arg); });
@@ -32,8 +28,21 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(robot_->joints.elbow_flexion->menu());
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_taska->menu());
-    if (robot_->joints.wrist_flexion) {
-        _menu->add_item(robot_->joints.wrist_flexion->menu());
+
+    if (check_ptr(robot_->joints.twoDofWrist)) {
+        b_useTwoDofWrist_ = true;
+        _menu->add_item(robot_->joints.twoDofWrist->menu());
+        _menu->add_item("setflex", "Toggle wrist flexion", [this](std::string) { b_useWristFlex_ = !b_useWristFlex_; });
+    }
+
+    if (b_useExtImu_) {
+        _menu->add_item("init", "Initialize NG IMU", [this](std::string) { this->initIMU(); });
+    }
+
+    if (c_useLedMatrix) {
+        // 8x4 matrix + 10-LED bracelet + 1 "mock" Led to avoid edge effects
+        robot_->user_feedback.leds->setLedCount(32 + 10 + 1);
+        robot_->user_feedback.leds->set(LedStrip::none);
     }
 
     for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
@@ -49,15 +58,16 @@ Cybathlon::~Cybathlon()
 void Cybathlon::cleanup()
 {
     robot_->joints.elbow_flexion->forward(0);
-    robot_->joints.wrist_pronation->forward(0);
-    if (robot_->joints.wrist_flexion) {
-        robot_->joints.wrist_flexion->forward(0);
+    if (b_useTwoDofWrist_) {
+        robot_->joints.twoDofWrist->stopBoth();
+    } else {
+        robot_->joints.wrist_pronation->forward(0);
     }
 
     if (c_useLedMatrix) {
         robot_->user_feedback.leds->setRange(LedStrip::none, 0, 32);  // Turn off matrix
     }
-    robot_->user_feedback.leds->setBracelet(LedStrip::white);     // Restore default bracelet color
+    robot_->user_feedback.leds->setBracelet(LedStrip::white);  // Restore default bracelet color
     file_.close();
 }
 
@@ -68,13 +78,12 @@ bool Cybathlon::setup()
         if (!robot_->joints.hand_taska->isconnected())
             robot_->joints.hand_taska->connect(TaskaHand::c_TaskaLeft);
     }
+
     if (!robot_->joints.elbow_flexion->is_calibrated())
         robot_->joints.elbow_flexion->calibrate();
-    /*if (!robot_->joints.wrist_pronation->is_calibrated()) {
-        robot_->joints.wrist_pronation->calibrate();
-    }*/
-    if (robot_->joints.wrist_flexion && !robot_->joints.wrist_flexion->is_calibrated()) {
-        robot_->joints.wrist_flexion->calibrate();
+
+    if (b_useTwoDofWrist_ && !robot_->joints.twoDofWrist->isCalibrated_) {
+        robot_->joints.twoDofWrist->calibrateBoth();
     }
 
     // Cybathlon program begins with grip pattern set to Bottles, ready for bottle task
@@ -114,7 +123,6 @@ void Cybathlon::loop(double dt, clock::time_point time)
     static bool b_isWristCccActive = false;
 
     double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count();
-    double quat[4];
 
     // Read and filter EMG signal
     std::vector<uint32_t> emgLevels(SAM::Sensors::c_nElectrodes, 0);
@@ -143,9 +151,9 @@ void Cybathlon::loop(double dt, clock::time_point time)
     // Publish EMG values with MQTT
     for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
         _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
-        std::cout << emgValues_[i] << "\t";
+        //std::cout << emgValues_[i] << "\t";
     }
-    std::cout << std::endl;
+    //std::cout << std::endl;
 
     // CAPACITIVE SENSORS
     if (b_useTouchSensor_)
@@ -188,7 +196,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
     }
 
     // Wrist rotator control: IMU or EMG4 and EMG6
-    if (robot_->btn2) { // CCC mode
+    if (robot_->btn2) {  // CCC mode
         if (!b_isWristCccActive) {  // Toggle mode
             tareImu();
             robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
@@ -196,24 +204,29 @@ void Cybathlon::loop(double dt, clock::time_point time)
             braceletColor_ = LedStrip::white;
         }
 
-        robot_->sensors.bnoImu->getQuat(quat);
-        quatForearm_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized();
-        // Compute angular velocities to compensate measured IMU orientation offset
+        getQuat();
+        // Compute measured IMU orientation offset
         lawImu_.computeDiffMat(quatForearm_);
         lawImu_.computeJointAngles();
-        lawImu_.computeJointVelocities();
-        double pronoSupVel = lawImu_.getPronoSupVel();
-
-        // $SM Without encoder, only feed-forward motor commands are available
-        uint8_t absVel;
-        if (pronoSupVel < 0) {  // Supination
-            lawImu_.computeJointVelocities(gainSupin_, threshSupin_);
-            absVel = static_cast<uint8_t>(std::min(127., abs(pronoSupVel) * c_velPronoSupGain));
-            robot_->joints.wrist_pronation->backward(absVel);
-        } else {                // Pronation
+        lawImu_.printDiffQuat();
+        // Compute angular velocities with asymmetrical gains and thresholds
+        if (lawImu_.getPronoSupAng() < 0) {  // Pronation
             lawImu_.computeJointVelocities(gainPronat_, threshPronat_);
-            absVel = static_cast<uint8_t>(std::min(127., abs(pronoSupVel) * c_velPronoSupGain));
-            robot_->joints.wrist_pronation->forward(absVel);
+        } else {
+            lawImu_.computeJointVelocities(gainSupin_, threshSupin_);
+        }
+        double pronoSupVel = lawImu_.getPronoSupVel();
+        // Move wrist accordingly
+        if (b_useTwoDofWrist_) {
+            double flexVel = (b_useWristFlex_ ? lawImu_.getFlexExtVel() : 0);
+            robot_->joints.twoDofWrist->setVelocities(pronoSupVel, flexVel);
+        } else {  // Without encoder, only feed-forward motor commands are available
+            uint8_t absVel = static_cast<uint8_t>(std::min(127., abs(pronoSupVel) * c_velPronoSupGain));
+            if (pronoSupVel < 0) {  // Pronation
+                robot_->joints.wrist_pronation->backward(absVel);
+            } else {                // Supination
+                robot_->joints.wrist_pronation->forward(absVel);
+            }
         }
 
         // Update reference posture with spherical linear interpolation
@@ -224,7 +237,11 @@ void Cybathlon::loop(double dt, clock::time_point time)
     // EMG-based
     } else {
         if (b_isWristCccActive) {  // Toggle mode
-            robot_->joints.wrist_pronation->forward(0);  // Stop wrist
+            if (b_useTwoDofWrist_) {  // Stop wrist
+                robot_->joints.twoDofWrist->stopBoth();
+            } else {
+                robot_->joints.wrist_pronation->forward(0);
+            }
             robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
             b_isWristCccActive = false;
             updateGripSettings(robot_->joints.hand_taska->getGripPattern());  // Restore LED color code
@@ -235,7 +252,11 @@ void Cybathlon::loop(double dt, clock::time_point time)
             !(b_elbowPriority_ &&
               !(emgValues_[2] < emgValues_[5] &&
                 emgValues_[4] < emgValues_[5]))) {
-            robot_->joints.wrist_pronation->forward(127);  // Supination ~ 100°/s
+            if (b_useTwoDofWrist_) {  // Supination
+                robot_->joints.twoDofWrist->setVelPronosup(100);
+            } else {
+                robot_->joints.wrist_pronation->forward(127);  // ~ 100°/s
+            }
             b_isWristMoving = true;
         } else if (!b_isWristLocked &&
                    emgValues_[3] > c_emgTh[3] &&  // EMG4 activation
@@ -243,10 +264,18 @@ void Cybathlon::loop(double dt, clock::time_point time)
                    !(b_elbowPriority_ &&
                      !(emgValues_[2] < emgValues_[3] &&
                        emgValues_[4] < emgValues_[3]))) {
-            robot_->joints.wrist_pronation->backward(127);  // Pronation
+            if (b_useTwoDofWrist_) {  // Pronation
+                robot_->joints.twoDofWrist->setVelPronosup(-100);
+            } else {
+                robot_->joints.wrist_pronation->backward(127);  // ~ 100°/s
+            }
             b_isWristMoving = true;
         } else if (b_isWristMoving) {
-            robot_->joints.wrist_pronation->forward(0);
+            if (b_useTwoDofWrist_) {  // Stop wrist
+                robot_->joints.twoDofWrist->stopBoth();
+            } else {
+                robot_->joints.wrist_pronation->forward(0);
+            }
             b_isWristMoving = false;
         }
     }
@@ -270,9 +299,9 @@ void Cybathlon::loop(double dt, clock::time_point time)
 void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel)
 {
     // Thresholds for analog output corresponding to wrist buttons
-    const int16_t wristButtonsThBlue = 9000;
-    const int16_t wristButtonsThWhite = 17000;
-    const int16_t wristButtonsThRed = 25000;
+    const int16_t wristButtonsThBlue = 8000;
+    const int16_t wristButtonsThWhite = 15000;
+    const int16_t wristButtonsThRed = 23000;
     // N.B.: All durations are given in number of timesteps (ms divided by loop period)
     // Required duration of grip change phase
     const int gripChangeTh = 600 / c_period;
@@ -313,11 +342,11 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
             prevBtnPress = true;
             btnPressDuration++;
             if (btnPressDuration == 1) {  // Button press just starting
-                if (wristButtonsLevel > wristButtonsThRed) {           // Red: carry bottles
+                if (wristButtonsLevel > wristButtonsThRed) {
                     btnColor = RED;
-                } else if (wristButtonsLevel > wristButtonsThWhite) {  // White: stack cups
+                } else if (wristButtonsLevel > wristButtonsThWhite) {
                     btnColor = WHITE;
-                } else {                                               // Blue: clean sweep
+                } else {
                     btnColor = BLUE;
                 }
                 // Effects triggered by wrist buttons happen on release, not on press
@@ -345,8 +374,8 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     bool b_isLooping = (gripSeqIndex == 0 && btnColor == BLUE) || (gripSeqIndex == gripSeq.size() - 1 && btnColor == RED);
                     changeGripPattern(gripSeq[gripSeqIndex]);
                     b_isGripChanging = true;
-                    robot_->user_feedback.buzzer->makeNoise((b_isLooping ? Buzzer::SHORT_DOUBLE : Buzzer::SHORT_BUZZ));
-                                                            // Short double buzz indicates sequence just looped
+                    robot_->user_feedback.buzzer->makeNoise((b_isLooping ? Buzzer::TRIPLE_BUZZ : Buzzer::SHORT_BUZZ));
+                                                            // Triple buzz indicates sequence just looped
                 } else {
                     switch (btnColor) {
                     case BLUE:  // Attempt to reconnect with Taska hand
@@ -361,10 +390,12 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     case WHITE:  // Toggle DoF priority lock
                         b_elbowPriority_ = !b_elbowPriority_;
                         std::cout << (b_elbowPriority_ ? "Lock" : "Unlock") << std::endl;
+                        break;
                     case RED:  // Stop control loop
                         std::cout << "Stopped by long button press" << std::endl;
                         MenuBackend::broker.handle_input("stop");
                         // For some reason, calling stop() does not actually interrupt loop
+                        break;
                     default:
                         break;
                     }
@@ -402,7 +433,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 9);
                         } else {
                             // Medium or low closing speed depending on EMG intensity
-                            uint16_t intensity = 1 + 4 * (emgBiceps > c_emgTh[0] * 1.6);
+                            uint16_t intensity = 1 + 4 * (emgBiceps > c_emgTh[0] * 2.);
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity);
                         }
                         break;
@@ -485,7 +516,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                             bool b_isLooping = (gripSeqIndex == 0 && currState == 05) || (gripSeqIndex == gripSeq.size() - 1 && currState == 02);
                             changeGripPattern(gripSeq[gripSeqIndex]);
                             b_isGripChanging = true;
-                            robot_->user_feedback.buzzer->makeNoise((b_isLooping ? Buzzer::SHORT_DOUBLE : Buzzer::DOUBLE_BUZZ));
+                            robot_->user_feedback.buzzer->makeNoise((b_isLooping ? Buzzer::TRIPLE_BUZZ : Buzzer::DOUBLE_BUZZ));
                             currState = 0;
                             currStateDuration = 0;
                         } else {
@@ -512,14 +543,27 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
     }
 }
 
-void Cybathlon::tareImu()
+void Cybathlon::getQuat()
 {
     double quat[4];
+    if (b_useExtImu_) {
+        robot_->sensors.ng_imu->get_quat(quat);
+    } else {
+        robot_->sensors.bnoImu->getQuat(quat);
+    }
+
+    quatForearm_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized();
+    if (b_useExtImu_) {
+        quatForearm_ = quatForearm_.conjugate();
+    }
+}
+
+void Cybathlon::tareImu()
+{
     lawImu_.initialization();
 
     for (int iBuf = 1; iBuf <= LawImu2Dof::c_bufferSize; iBuf++) {
-        robot_->sensors.bnoImu->getQuat(quat);
-        quatForearm_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized();
+        getQuat();
         lawImu_.initialPositions(quatForearm_, iBuf == LawImu2Dof::c_bufferSize);
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }

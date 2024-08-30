@@ -87,6 +87,7 @@ private:
     void changeGripPattern(TaskaHand::GRIP grip);
     void updateGripSettings(TaskaHand::GRIP grip);
     void updateLeds(std::vector<uint32_t> levels = {});
+    void getQuat();
     void tareImu();
     void setWristParams(std::string args, bool setGains);
 
@@ -104,12 +105,15 @@ private:
     Eigen::Quaterniond quatForearm_;
     LawImu2Dof lawImu_;
     double gainPronat_ = 4., gainSupin_ = 4.;
-    double threshPronat_ = 3., threshSupin_ = 3.;
+    double threshPronat_ = 3., threshSupin_ = 3.;  // [°]
     double lowPassAlpha_ = 0.;
 
     uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
     bool b_elbowPriority_ = true;
 
+    bool b_useExtImu_;
+    bool b_useTwoDofWrist_;
+    bool b_useWristFlex_ = false;
     bool b_useTouchSensor_ = false;
 };
 
