@@ -17,6 +17,7 @@ TwoDofWristController::TwoDofWristController(std::shared_ptr<Actuator> pronosup,
     _menu->add_item("ffw", "Send feed-forward commands", [this](std::string args) { sendCommands(args, false); });
     _menu->add_item("vel", "Send velocity commands", [this](std::string args) { sendCommands(args, true); });
     _menu->add_item("calib", "Calibrate", [this](std::string) { calibrateBoth(); });
+    _menu->add_item("setz", "Set encoders zero", [this](std::string) { setEncodersZero(); });
 }
 
 TwoDofWristController::~TwoDofWristController()
@@ -68,17 +69,16 @@ bool TwoDofWristController::calibrateBoth()  // Reference position: vertical han
     if (!encoderMemoryFile_.is_open()) {
         encoderMemoryFile_ = std::fstream(c_encoderMemoryPath,
                                       std::ios::in | std::ios::out);
+        if (!encoderMemoryFile_.good()) {
+            critical() << "Failed to write encoder positions at path " << c_encoderMemoryPath;
+            return false;
+        }
     }
 
     std::string pronosupLine, flexorLine;
-    if (encoderMemoryFile_.good()) {
-        // File should contain exactly two lines
-        std::getline(encoderMemoryFile_, pronosupLine);
-        std::getline(encoderMemoryFile_, flexorLine);
-    } else {
-        critical() << "Failed to read encoder positions at path " << c_encoderMemoryPath;
-        return false;
-    }
+    // File should contain exactly two lines
+    std::getline(encoderMemoryFile_, pronosupLine);
+    std::getline(encoderMemoryFile_, flexorLine);
 
     pronosup_->set_encoder_position(std::stoi(pronosupLine));
     pronosup_->set_calibrated(true);
@@ -107,7 +107,34 @@ void TwoDofWristController::updateJointPos()
 
     // Update joint positions
     pronosupPos_ = static_cast<double>(pronEncPos) / TwoDofWrist::Pronosup::c_incsPerDeg;
-    flexorPos_ = flexEncPos / TwoDofWrist::Flexor::c_incsPerDeg; + pronosupPos_ / c_gearCoupling;  // @SM Check encoder signs
+    flexorPos_ = static_cast<double>(flexEncPos) / TwoDofWrist::Flexor::c_incsPerDeg + pronosupPos_ / c_gearCoupling;
+    // @SM Check encoder signs
+}
+
+bool TwoDofWristController::setEncodersZero()
+{
+    stopBoth();
+
+    // Open stream to persistent file to read previous encoder positions
+    if (!encoderMemoryFile_.is_open()) {
+        encoderMemoryFile_ = std::fstream(c_encoderMemoryPath,
+                                      std::ios::in | std::ios::out);
+        if (!encoderMemoryFile_.good()) {
+            critical() << "Failed to write encoder positions at path " << c_encoderMemoryPath;
+            return false;
+        }
+    }
+
+    encoderMemoryFile_.seekp(0);
+    encoderMemoryFile_ << pad(0) << std::endl << pad(0) << std::endl << std::flush;
+
+    pronosup_->set_encoder_position(0);
+    pronosup_->set_calibrated(true);
+    flexor_->set_encoder_position(0);
+    flexor_->set_calibrated(true);
+
+    isCalibrated_ = true;
+    return true;
 }
 
 void TwoDofWristController::setVelocities(double velPronosup, double velFlexor)

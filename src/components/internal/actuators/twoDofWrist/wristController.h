@@ -12,12 +12,15 @@ public:
     ~TwoDofWristController() override;
 
     bool calibrateBoth();
+    bool setEncodersZero();
     void stopBoth();
     void setVelocities(double velPronosup, double velFlexor);
     void setVelPronosup(double vel) { setVelocities(vel, flexorVel_); };
     void setVelFlexor(double vel) { setVelocities(pronosupVel_, vel); };
     void sendCommands(std::string args, bool useVelocity=false);
     void updateJointPos();
+
+    bool isCalibrated_ = false;
 
 private:
     static const int c_period = 25;  // [ms]
@@ -44,8 +47,7 @@ private:
     // initialization of wrist actuators in sam.cpp
     std::shared_ptr<Actuator> pronosup_, flexor_;
 
-    bool isCalibrated_ = false,
-         isLoopActive_ = false;
+    bool isLoopActive_ = false;
 
     // Joints' current angular positions and speeds
     double pronosupVel_, pronosupPos_,  // About X axis, positive = supination
