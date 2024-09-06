@@ -217,9 +217,10 @@ void SAManager::fill_menus()
 
     // User feedback
     std::shared_ptr<MenuBackend> buzzer_submenu = std::make_shared<MenuBackend>("buzzer", "Buzzer submenu");
-    buzzer_submenu->add_item("sb", "Single Buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ); });
-    buzzer_submenu->add_item("db", "Double Buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ); });
-    buzzer_submenu->add_item("tb", "Triple Buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ); });
+    buzzer_submenu->add_item("sb", "Single buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ); });
+    buzzer_submenu->add_item("db", "Double buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ); });
+    buzzer_submenu->add_item("tb", "Triple buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ); });
+    buzzer_submenu->add_item("sd", "Short double buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_DOUBLE); });
     _main_menu->add_item(buzzer_submenu);
     if (_robot->user_feedback.leds) {
         _main_menu->add_item("led", "Change LED color", [this](std::string args) { this->changeLedColorCli(args); });

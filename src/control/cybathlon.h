@@ -12,18 +12,6 @@
 
 class Cybathlon : public ThreadedLoop, public MqttUser {
 public:
-    enum ButtonColor {
-        NONE,
-        BLUE,
-        WHITE,
-        RED
-    };
-
-    struct GripSetting {
-        LedStrip::color col;
-        bool moveFast;
-    };
-
     // Parameters for EMG acquisition
     static const bool c_applyEmgFilter = true;
     static const int c_filterOrder = 3;
@@ -43,6 +31,11 @@ public:
     void initIMU();
 
 private:
+    struct GripSetting {
+        LedStrip::color col;
+        bool moveFast;
+    };
+
     static const bool c_useLedMatrix = false;
     static const int c_period = 40;  // [ms]
     // With 6V motor, fastest feed-forward command (127) results in rotation speed
@@ -115,6 +108,37 @@ private:
     bool b_useTwoDofWrist_;
     bool b_useWristFlex_ = false;
     bool b_useTouchSensor_ = false;
+
+    enum ButtonColor {
+        NONE,
+        BLUE,
+        WHITE,
+        RED
+    };
+
+    enum ActuatorState {
+        STOP,
+        SUPIN_OR_FLEX,
+        PRONAT_OR_EXTEND
+    };
+
+    enum HandMachineState {
+        NEUTRAL,
+        BIC_FIRST_CONTRACT,
+        BIC_FIRST_RELEASE,
+        BIC_SECOND_CONTRACT,
+        BIC_SECOND_RELEASE,
+        BIC_THIRD_CONTRACT,
+        BIC_THIRD_RELEASE,
+        BIC_HELD_CONTRACT,
+        TRIC_FIRST_CONTRACT,
+        TRIC_FIRST_RELEASE,
+        TRIC_SECOND_CONTRACT,
+        TRIC_SECOND_RELEASE,
+        TRIC_THIRD_CONTRACT,
+        TRIC_THIRD_RELEASE,
+        TRIC_HELD_CONTRACT
+    };
 };
 
 #endif // CYBATHLON_H

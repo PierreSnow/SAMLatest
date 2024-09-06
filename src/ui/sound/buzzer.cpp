@@ -71,8 +71,8 @@ void Buzzer::makeNoise(BUZZ_TYPE buzz_type, int freq)
         break;
     case SHORT_DOUBLE:
         _cfg.n_buzzes = 2;
-        _cfg.n_pulses = static_cast<int>(freq/30);
-        _cfg.time_between_buzzes_us = 150000;
+        _cfg.n_pulses = static_cast<int>(freq);
+        _cfg.time_between_buzzes_us = 50000;
         break;
     case ERROR_BUZZ:
         _cfg.n_pulses = 200;

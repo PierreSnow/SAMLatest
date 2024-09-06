@@ -89,8 +89,6 @@ bool Cybathlon::setup()
     // Cybathlon program begins with grip pattern set to Bottles, ready for bottle task
     changeGripPattern(TaskaHand::GRIP::CUSTOM4);
 
-    tareImu();
-
     // Record myo data in txt file
     std::string filename("myo_cybathlon");
     std::string extension(".txt");
@@ -117,16 +115,17 @@ void Cybathlon::loop(double dt, clock::time_point time)
     static uint16_t tmpEmg[SAM::Sensors::c_nElectrodes][c_filterOrder + 1] = { {0} };
     static double tmpEmgFilt[SAM::Sensors::c_nElectrodes] = {0.};
     static uint16_t emgFilt[SAM::Sensors::c_nElectrodes] = {0};
-    static bool b_isElbowMoving = false;
-    static bool b_isWristLocked = false;
-    static bool b_isWristMoving = false;
     static bool b_isWristCccActive = false;
+    static bool b_isWristLocked = false;
+    static ActuatorState elbowState = STOP, pronosupState = STOP, flexorState = STOP;
 
     double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count();
 
-    // Read and filter EMG signal
+    // #### PROCESS EMG
+    // Read from ADCs
     std::vector<uint32_t> emgLevels(SAM::Sensors::c_nElectrodes, 0);
     robot_->sensors.readEmgChannels(emgValues_);
+    // Apply filtering
     for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
         for (int j = c_filterOrder; j > 0; j--) {
             tmpEmg[i][j] = tmpEmg[i][j - 1];
@@ -147,75 +146,83 @@ void Cybathlon::loop(double dt, clock::time_point time)
             emgLevels[i] = std::min(4, (4 * emgValues_[i]) / c_emgTh[i]);
         }
     }
-
     // Publish EMG values with MQTT
     for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
         _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
-        //std::cout << emgValues_[i] << "\t";
+        std::cout << emgValues_[i] << "\t";
     }
-    //std::cout << std::endl;
+    std::cout << std::endl;
 
-    // CAPACITIVE SENSORS
-    if (b_useTouchSensor_)
-        processTouch();
-
-    // ACTUATORS
+    // #### ACTUATORS
     // The channel labeled "EMGn" corresponds to emgValues_[n-1]
     // Hand control: EMG1 (biceps) and EMG2 (triceps)
     int16_t wristButtonsValue = robot_->sensors.adc0->readADC_SingleEnded(0);
+    // ### HAND CONTROL
     processHandMotion(emgValues_[0], emgValues_[1], wristButtonsValue);
 
-    // Elbow control: EMG3 and EMG5
-    if (emgValues_[2] > c_emgTh[2] &&  // EMG3 activation
+    // ### ELBOW CONTROL: EMG3 & EMG5
+    // ## EMG3 activation
+    if (emgValues_[2] > c_emgTh[2] &&
         emgValues_[4] < emgValues_[2] &&
         !(b_elbowPriority_ &&
           !(emgValues_[3] < emgValues_[2] + 500 &&
             emgValues_[5] < emgValues_[2] + 500))) {
-        robot_->joints.elbow_flexion->set_velocity_safe(32); // Flexion
-        b_isElbowMoving = true;
-        if (b_elbowPriority_) {
-            b_isWristLocked = true;
+        if (elbowState != SUPIN_OR_FLEX) {  // Flexion
+            robot_->joints.elbow_flexion->set_velocity_safe(32);
+            elbowState = SUPIN_OR_FLEX;
+            if (b_elbowPriority_) {
+                b_isWristLocked = true;
+            }
         }
-    } else if (emgValues_[4] > c_emgTh[4] &&  // EMG5 activation
+    }
+    // ## EMG5 activation
+    else if (emgValues_[4] > c_emgTh[4] &&
                emgValues_[2] < emgValues_[4] &&
                !(b_elbowPriority_ &&
                  !(emgValues_[3] < emgValues_[4] - 500 &&
                    emgValues_[5] < emgValues_[4]))) {
-        robot_->joints.elbow_flexion->set_velocity_safe(-32); // Extension
-        b_isElbowMoving = true;
-        if (b_elbowPriority_) {
-            b_isWristLocked = true;
+        if (elbowState != PRONAT_OR_EXTEND) {  // Extension
+            robot_->joints.elbow_flexion->set_velocity_safe(-32);
+            elbowState = PRONAT_OR_EXTEND;
+            if (b_elbowPriority_) {
+                b_isWristLocked = true;
+            }
         }
-    } else if (b_isElbowMoving) {
+    }
+    // ## Stop elbow
+    else if (elbowState != STOP) {
         robot_->joints.elbow_flexion->set_velocity_safe(0);
         if (robot_->joints.wrist_flexion) {
             robot_->joints.wrist_flexion->set_velocity_safe(0);
         }
-        b_isElbowMoving = false;
+        elbowState = STOP;
         b_isWristLocked = false;
     }
 
-    // Wrist rotator control: IMU or EMG4 and EMG6
-    if (robot_->btn2) {  // CCC mode
-        if (!b_isWristCccActive) {  // Toggle mode
+    // ### WRIST CONTROL: IMU OR EMG4 & EMG6
+    // ## CCC MODE
+    if (robot_->btn2) {
+        // Toggle mode
+        if (!b_isWristCccActive) {
             tareImu();
             robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
             b_isWristCccActive = true;
             braceletColor_ = LedStrip::white;
         }
 
-        getQuat();
         // Compute measured IMU orientation offset
+        getQuat();
         lawImu_.computeDiffMat(quatForearm_);
         lawImu_.computeJointAngles();
-        lawImu_.printDiffQuat();
-        // Compute angular velocities with asymmetrical gains and thresholds
+
+        // # Compute angular velocities with asymmetrical gains and thresholds
         if (lawImu_.getPronoSupAng() < 0) {  // Pronation
             lawImu_.computeJointVelocities(gainPronat_, threshPronat_);
         } else {
             lawImu_.computeJointVelocities(gainSupin_, threshSupin_);
         }
         double pronoSupVel = lawImu_.getPronoSupVel();
+
         // Move wrist accordingly
         if (b_useTwoDofWrist_) {
             double flexVel = (b_useWristFlex_ ? lawImu_.getFlexExtVel() : 0);
@@ -234,9 +241,10 @@ void Cybathlon::loop(double dt, clock::time_point time)
             lawImu_.slerpRefQuat(quatForearm_, lowPassAlpha_);
         }
 
-    // EMG-based
+    // ## EMG-BASED
     } else {
-        if (b_isWristCccActive) {  // Toggle mode
+        // Toggle mode
+        if (b_isWristCccActive) {
             if (b_useTwoDofWrist_) {  // Stop wrist
                 robot_->joints.twoDofWrist->stopBoth();
             } else {
@@ -246,47 +254,87 @@ void Cybathlon::loop(double dt, clock::time_point time)
             b_isWristCccActive = false;
             updateGripSettings(robot_->joints.hand_taska->getGripPattern());  // Restore LED color code
         }
+
+        // # PRONO-SUPINATION
+        // EMG6 activation
         if (!b_isWristLocked &&
-            emgValues_[5] > c_emgTh[5] &&  // EMG6 activation
+            emgValues_[5] > c_emgTh[5] &&
             emgValues_[3] < emgValues_[5] - 500 &&
             !(b_elbowPriority_ &&
               !(emgValues_[2] < emgValues_[5] &&
                 emgValues_[4] < emgValues_[5]))) {
-            if (b_useTwoDofWrist_) {  // Supination
-                robot_->joints.twoDofWrist->setVelPronosup(100);
-            } else {
-                robot_->joints.wrist_pronation->forward(127);  // ~ 100°/s
+            if (pronosupState != SUPIN_OR_FLEX) {  // Supination
+                if (b_useTwoDofWrist_) {
+                    robot_->joints.twoDofWrist->setVelPronosup(100.);
+                } else {
+                    robot_->joints.wrist_pronation->forward(127);  // ~ 100°/s
+                }
             }
-            b_isWristMoving = true;
-        } else if (!b_isWristLocked &&
-                   emgValues_[3] > c_emgTh[3] &&  // EMG4 activation
+            pronosupState = SUPIN_OR_FLEX;
+        }
+        // EMG4 activation
+        else if (!b_isWristLocked &&
+                   emgValues_[3] > c_emgTh[3] &&
                    emgValues_[5] < emgValues_[3] - 500 &&
                    !(b_elbowPriority_ &&
                      !(emgValues_[2] < emgValues_[3] &&
                        emgValues_[4] < emgValues_[3]))) {
-            if (b_useTwoDofWrist_) {  // Pronation
-                robot_->joints.twoDofWrist->setVelPronosup(-100);
-            } else {
-                robot_->joints.wrist_pronation->backward(127);  // ~ 100°/s
+            if (pronosupState != PRONAT_OR_EXTEND) {  // Pronation
+                if (b_useTwoDofWrist_) {
+                    robot_->joints.twoDofWrist->setVelPronosup(-100.);
+                } else {
+                    robot_->joints.wrist_pronation->backward(127);  // ~ 100°/s
+                }
             }
-            b_isWristMoving = true;
-        } else if (b_isWristMoving) {
-            if (b_useTwoDofWrist_) {  // Stop wrist
-                robot_->joints.twoDofWrist->stopBoth();
+            pronosupState = PRONAT_OR_EXTEND;
+        }
+        // Stop prono-supination
+        else if (pronosupState != STOP) {
+            if (b_useTwoDofWrist_) {
+                robot_->joints.twoDofWrist->setVelPronosup(0.);
             } else {
                 robot_->joints.wrist_pronation->forward(0);
             }
-            b_isWristMoving = false;
+            pronosupState = STOP;
+        }
+
+        // # FLEXION-EXTENSION
+        if (b_useWristFlex_ && !b_isWristLocked) {
+            // EMG
+            if (true) {  // @SM add thresholds
+                if (flexorState != SUPIN_OR_FLEX) {  // Flexion
+                    robot_->joints.twoDofWrist->setVelFlexor(30);
+                    flexorState = SUPIN_OR_FLEX;
+                }
+            }
+            // EMG
+            else if (false) {  // @SM add thresholds
+                if (flexorState != PRONAT_OR_EXTEND) {  // Extension
+                    robot_->joints.twoDofWrist->setVelFlexor(-30);
+                    flexorState = PRONAT_OR_EXTEND;
+                }
+            }
+            // Stop flexion-extension
+            else if (flexorState != STOP) {
+                robot_->joints.twoDofWrist->setVelFlexor(-0);
+                flexorState = STOP;
+            }
         }
     }
 
+    // #### UPDATE LEDS
     if (c_useLedMatrix) {
         updateLeds(emgLevels);
     } else {
         updateLeds();
     }
 
-    // SAVING DATA IN FILE
+    /*/ CAPACITIVE SENSORS [deprecated 09/2022]
+    if (b_useTouchSensor_)
+        processTouch();
+    /*/
+
+    // #### SAVE DATA IN FILE
     file_ << timeWithDelta;
     for (int iEmg = 0; iEmg < 6; iEmg++)
         file_ << "\t" << tmpEmg[iEmg][0];
@@ -314,7 +362,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
     const int releaseMinDuration = 80 / c_period;
     const int releaseMaxDuration = 320 / c_period;
     // Current state in state machine detecting multiple contractions
-    static int currState = 0;
+    static HandMachineState currState = NEUTRAL;
     static int currStateDuration = 0;  // Duration of current state
 
     // Currently active grip sequence, among two available
@@ -328,7 +376,8 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
     static int btnPressDuration = 0;       // Duration of current button press
     static ButtonColor btnColor = NONE;
 
-    if (b_isGripChanging) {  // Grip change phase ongoing
+    // ### ONGOING GRIP CHANGE
+    if (b_isGripChanging) {
         // Hand is not responsive to buttons nor contractions during this phase
         if (gripChangeDuration < gripChangeTh) {
             gripChangeDuration++;
@@ -337,11 +386,12 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
             b_isGripChanging = false;
         }
     } else {
-        // WRIST BUTTONS
+        // ### WRIST BUTTONS
         if (wristButtonsLevel > wristButtonsThBlue) {
             prevBtnPress = true;
             btnPressDuration++;
-            if (btnPressDuration == 1) {  // Button press just starting
+            // ## BUTTON JUST PRESSED
+            if (btnPressDuration == 1) {
                 if (wristButtonsLevel > wristButtonsThRed) {
                     btnColor = RED;
                 } else if (wristButtonsLevel > wristButtonsThWhite) {
@@ -354,7 +404,9 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
             }
         } else {
-            if (prevBtnPress) {  // Button just released
+            // ## BUTTON JUST RELEASED
+            if (prevBtnPress) {
+                // # SHORT PRESS
                 if (btnPressDuration < loopStopTh) {
                     switch (btnColor) {
                     case BLUE: case RED:  // Go to next (blue) or previous (red) grip in current sequence
@@ -376,7 +428,9 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     b_isGripChanging = true;
                     robot_->user_feedback.buzzer->makeNoise((b_isLooping ? Buzzer::TRIPLE_BUZZ : Buzzer::SHORT_BUZZ));
                                                             // Triple buzz indicates sequence just looped
-                } else {
+                }
+                // # LONG PRESS
+                else {
                     switch (btnColor) {
                     case BLUE:  // Attempt to reconnect with Taska hand
                         robot_->joints.hand_taska->connect(TaskaHand::c_TaskaRight);
@@ -400,33 +454,42 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         break;
                     }
                 }
+                btnColor = NONE;
                 btnPressDuration = 0;
-            } else {
-                // CONTRACTION STATE MACHINE
-                // Biceps is contracting
+            }
+            // ### CONTRACTION STATE MACHINE
+            else {
+                // ## BICEPS CONTRACTING
                 if (emgBiceps > c_emgTh[0] && emgBiceps > emgTriceps) {
                     switch (currState) {
-                    case 0:  // Neutral state
-                        currState = 11;  // Start first contraction
+                    case NEUTRAL:
+                        // Start first contraction
+                        currState = BIC_FIRST_CONTRACT;
                         currStateDuration = 1;
                         break;
-                    case 11: case 12: case 13:  // Contraction ongoing (first, second or third)
+                    // Contraction ongoing (first, second or third)
+                    case BIC_FIRST_CONTRACT:
+                    case BIC_SECOND_CONTRACT:
+                    case BIC_THIRD_CONTRACT:
                         if (currStateDuration > contractMaxDuration) {  // Contraction is too long
-                            currState = 19;  // Go to "held contraction" state
+                            currState = BIC_HELD_CONTRACT;
                         } else {
                             currStateDuration++;  // Increase current contraction duration
                         }
                         break;
-                    case 01: case 02:  // Release just stopped (first or second)
+                    // Release just stopped (first or second)
+                    case BIC_FIRST_RELEASE:
+                    case BIC_SECOND_RELEASE:
                         if (currStateDuration < releaseMinDuration) {  // Release was too short
-                            currState = 0;  // Go back to neutral state
+                            currState = NEUTRAL;
                             currStateDuration = 0;
                         } else {
                             currStateDuration = 1;  // Start next contraction
-                            currState = (currState == 01 ? 12 : 13);
+                            currState = (currState == BIC_FIRST_RELEASE ? BIC_SECOND_CONTRACT : BIC_THIRD_CONTRACT);
                         }
                         break;
-                    case 19:  // Held contraction
+                    // Held contraction
+                    case BIC_HELD_CONTRACT:
                         // Hand closes more slowly for accuracy-oriented grip patterns
                         if (b_moveHandFast_) {
                             // Close as fast as possible
@@ -438,34 +501,40 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         }
                         break;
                     default:
-                        currState = 0;
+                        currState = NEUTRAL;
                         currStateDuration = 0;
                         break;
                     }
-                // Triceps is contracting
+                // ## TRICEPS CONTRACTING
                 } else if (emgTriceps > c_emgTh[1] && emgTriceps > emgBiceps) {
                     switch (currState) {
-                    case 0:  // Neutral state
-                        currState = 21;  // Start first contraction
+                    // Start first contraction
+                    case 0:
+                        currState = TRIC_FIRST_CONTRACT;
                         currStateDuration = 1;
                         break;
-                    case 21: case 22: case 23:  // Contraction ongoing (first, second or third)
+                    // Contraction ongoing (first, second or third)
+                    case TRIC_FIRST_CONTRACT:
+                    case TRIC_SECOND_CONTRACT:
+                    case TRIC_THIRD_CONTRACT:
                         if (currStateDuration > contractMaxDuration) {
-                            currState = 29;  // Go to "held contraction" state
+                            currState = TRIC_HELD_CONTRACT;
                         } else {
                             currStateDuration++;
                         }
                         break;
-                    case 04: case 05:  // Release just stopped (first or second)
+                    // Release just stopped (first or second)
+                    case TRIC_FIRST_RELEASE: case TRIC_SECOND_RELEASE:
                         if (currStateDuration < releaseMinDuration) {  // Release was too short
-                            currState = 0;  // Go back to neutral state
+                            currState = NEUTRAL;
                             currStateDuration = 0;
                         } else {
                             currStateDuration = 1;  // Start next contraction
-                            currState = (currState == 04 ? 22 : 23);
+                            currState = (currState == TRIC_FIRST_RELEASE ? TRIC_SECOND_CONTRACT : TRIC_THIRD_CONTRACT);
                         }
                         break;
-                    case 29:  // Held contraction
+                    // Held contraction
+                    case TRIC_HELD_CONTRACT:
                         // Hand opens more slowly for accuracy-oriented grip patterns
                         if (b_moveHandFast_) {
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 9);
@@ -475,41 +544,48 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         }
                         break;
                     default:
-                        currState = 0;
+                        currState = NEUTRAL;
                         currStateDuration = 0;
                         break;
                     }
-                // No contraction
+                // ## NO CONTRACTION
                 } else if (emgBiceps < c_emgTh[0] && emgTriceps < c_emgTh[1]) {
                     switch (currState) {
-                    case 19: case 29:  // Held contraction just stopped
-                        currState = 0;  // Go back to neutral state
+                    // Held contraction just stopped
+                    case BIC_HELD_CONTRACT:
+                    case TRIC_HELD_CONTRACT:
+                        currState = NEUTRAL;  // Go back to neutral state
                         currStateDuration = 0;
                         robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
                         break;
-                    case 11: case 12: case 21: case 22:  // case 13: case 23:  // Contraction just stopped (first, second or third)
-                        // $SM Triple disabled
+                    // Contraction just stopped (first, second or third)
+                    case BIC_FIRST_CONTRACT: case TRIC_FIRST_CONTRACT:
+                    case BIC_SECOND_CONTRACT: case TRIC_SECOND_CONTRACT:
+                    // case BIC_THIRD_CONTRACT: case TRIC_THIRD_CONTRACT:  // $SM Triple disabled
                         if (currStateDuration < contractMinDuration) {  // Contraction was too short
-                            currState = 0;  // Go back to neutral state
+                            currState = NEUTRAL;  // Go back to neutral state
                             currStateDuration = 0;
                         } else {
-                            currStateDuration = 1;  // Start first release
-                            // Transition rule: 11-12-13 => 01, 02, 03 and 21-22-23 => 04, 05, 06
-                            currState -= (currState > 20 ? 17 : 10);
+                            currStateDuration = 1;  // Start next release
+                            currState = static_cast<HandMachineState>(static_cast<int>(currState) +1);
                         }
                         break;
-                    case 01: case 04:  // First release ongoing
+                    // First release ongoing
+                    case BIC_FIRST_RELEASE:
+                    case TRIC_FIRST_RELEASE:
                         if (currStateDuration > releaseMaxDuration) {  // Release is too long
-                            currState = 0;  // Go back to neutral state
+                            currState = NEUTRAL;
                             currStateDuration = 0;
                         } else {
                             currStateDuration++;
                         }
                         break;
-                    case 02: case 05:  // Second release ongoing
+                    // Second release ongoing
+                    case BIC_SECOND_RELEASE:
+                    case TRIC_SECOND_RELEASE:
                         if (currStateDuration > releaseMaxDuration) {  // Not followed by third contraction
                             // Go forward (triceps) or backward (biceps) along current grip sequence
-                            gripSeqIndex = (currState == 05 ?
+                            gripSeqIndex = (currState == TRIC_SECOND_RELEASE ?
                                             (gripSeqIndex + gripSeq.size() + 1) % gripSeq.size() :
                                             (gripSeqIndex + gripSeq.size() - 1) % gripSeq.size());
                             std::cout << "Grip #" << gripSeqIndex << std::endl;
@@ -517,22 +593,23 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                             changeGripPattern(gripSeq[gripSeqIndex]);
                             b_isGripChanging = true;
                             robot_->user_feedback.buzzer->makeNoise((b_isLooping ? Buzzer::TRIPLE_BUZZ : Buzzer::DOUBLE_BUZZ));
-                            currState = 0;
+                            currState = NEUTRAL;
                             currStateDuration = 0;
                         } else {
                             currStateDuration++;
                         }
                         break;
-                    // $SM Triple disabled
-                    /* case 03: case 06:  // Third release ongoing (03 biceps, 06 triceps)
+                    /*/ Third release ongoing  // $SM Triple disabled
+                    case BIC_THIRD_RELEASE:
+                    case TRIC_THIRD_RELEASE:
                         robot_->joints.hand_taska->setGripPattern(TaskaHand::GRIP::OPPOSITION);
                         b_isGripChanging = true;
                         robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
-                        currState = 0;
+                        currState = NEUTRAL;
                         currStateDuration = 0;
                         break;*/
                     default:
-                        currState = 0;
+                        currState = NEUTRAL;
                         currStateDuration = 0;
                         break;
                     }
