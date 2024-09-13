@@ -30,15 +30,17 @@ TaskaHand::TaskaHand()
                                                                    moveOneFinger(static_cast<FINGER>(std::stoi(arg)), 0); });
     _menu->add_item("cf", "Close finger", [this](std::string arg) { if (arg.length() != 1) arg = "3";
                                                                     moveOneFinger(static_cast<FINGER>(std::stoi(arg)), 255); });
+    _menu->add_item("cdac", "Set DAC value to close", [this](std::string arg) { _dac->analogWrite(3, stoi(arg)); });
+    _menu->add_item("odac", "Set DAC value to open", [this](std::string arg) { _dac->analogWrite(2, stoi(arg)); });
 
-    _menu->add_item("eer", "Enable encoder read", [this](std::string) { enableEncoderRead();});
+    /*_menu->add_item("eer", "Enable encoder read", [this](std::string) { enableEncoderRead();});
     _menu->add_item("fp", "Get encoder position", [this](std::string arg) { if (arg.length() != 1) arg = "0";  // Index finger
                                                                             std::cout << getFingerPosition(static_cast<FINGER>(std::stoi(arg))) << std::endl; });
     _menu->add_item("fps", "Get finger positions", [this](std::string) { std::array<uint8_t, 6> pos = getFingersPositions();
                                                                          for (auto i : pos) {std::cout << i + 1 - 1 << " ";} std::cout << std::endl;});
     _menu->add_item("fa", "Get finger amperage", [this](std::string) { std::cout << getFingerAmperage(FINGER::INDEX_FINGER) << std::endl; });
 
-    /*_menu->add_item("m","Move grip",[this](std::string args) { if(args.length() == 0) args = "0"; moveGripPattern(std::stoi(args));});
+    _menu->add_item("m","Move grip",[this](std::string args) { if(args.length() == 0) args = "0"; moveGripPattern(std::stoi(args));});
     _menu->add_item("c", "Contraction (1-2)", [this](std::string args) { if(args.length() == 0) args = "1"; makeContraction(CONTRACTION, std::stoi(args)); });
     _menu->add_item("dc", "Double Contraction", [this](std::string) { makeContraction(DOUBLE_CONTRACTION); });
     _menu->add_item("h", "Hold", [this](std::string) { makeContraction(HOLD); });
@@ -63,7 +65,7 @@ void TaskaHand::cleanup()
 
 void TaskaHand::loop(double, clock::time_point)
 {
-    // Convert intensity level [1-9] into analog output [750-1230] with linear function
+    // Convert intensity level [1-9] into analog output [600-1080] with linear function
     uint16_t contractIntensity = _cfg.intensity * c_analogSlope + c_analogIntercept;
     for (; _cfg.n_contractions > 0; --_cfg.n_contractions) {
         if (_cfg.emg1_activated && !_cfg.emg2_activated) {
