@@ -3,6 +3,7 @@
 
 #include "components/external/myoband/myoband.h"
 #include "components/external/optitrack/optitrack_listener.h"
+#include "components/external/vive/vive_listener.h"
 #include "components/external/ximu/ximu.h"
 #include "components/external/ngimu/ngimu.h"
 #include "components/internal/actuators/actuator.h"
@@ -67,6 +68,7 @@ public:
     std::unique_ptr<Adafruit_ADS1115> adc2;
     std::unique_ptr<Adafruit_ADS1115> adc3;
     std::unique_ptr<OptiListener> optitrack;
+    std::unique_ptr<VIVEListener> vive;
     std::unique_ptr<AT42QT1070> touchsensor;
 };
 

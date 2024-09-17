@@ -2,6 +2,7 @@
 #define SAMANAGER_H
 
 #include "control/ElbowLpCCC.h"
+#include "control/ElbowLpCCCVIVE.h"
 #include "control/CccRefBtn.h"
 #include "control/AutoTestLpRef.h"
 #include "control/compensation_imu.h"
@@ -75,6 +76,7 @@ private:
     std::unique_ptr<CccRefBtn> _CccRefBtn;
     std::unique_ptr<AutoTestLpRef> _AutoTestLpRef;
     std::unique_ptr<ElbowLpCCC> _ElbowLpCCC;
+    std::unique_ptr<ElbowLpCCCVIVE> _ElbowLpCCCVIVE;
 
     std::unique_ptr<VoluntaryControl> _vc;
     std::unique_ptr<pushButtons> _pb;

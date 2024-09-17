@@ -46,7 +46,10 @@ Sensors::Sensors()
     if (optitrack) {
         optitrack->begin(1511);
     }
-
+    vive = Components::make_component<VIVEListener>("vive");
+    if (vive) {
+        vive->begin(1511);
+    }
     touchsensor = Components::make_component<AT42QT1070>("touch", "/dev/i2c-1");
 }
 
