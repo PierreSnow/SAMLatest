@@ -82,8 +82,10 @@ bool Cybathlon::setup()
     if (!robot_->joints.elbow_flexion->is_calibrated())
         robot_->joints.elbow_flexion->calibrate();
 
-    if (b_useTwoDofWrist_ && !robot_->joints.twoDofWrist->isCalibrated_) {
-        robot_->joints.twoDofWrist->calibrateBoth();
+    if (b_useTwoDofWrist_) {
+        if (!robot_->joints.twoDofWrist->isCalibrated_) {
+            robot_->joints.twoDofWrist->calibrateBoth();
+        }
     }
 
     // Cybathlon program begins with grip pattern set to Bottles, ready for bottle task
@@ -500,7 +502,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 9);
                         } else {
                             // Medium or low closing speed depending on EMG intensity
-                            uint16_t intensity = 1 + 4 * (emgBiceps > c_emgTh[0] * 2.);
+                            uint16_t intensity = 1 + 6 * (emgBiceps > c_emgTh[0] * 2.);
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity);
                         }
                         break;
@@ -543,7 +545,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         if (b_moveHandFast_) {
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 9);
                         } else {
-                            uint16_t intensity = 1 + 4 * (emgTriceps > c_emgTh[1] * 1.6);
+                            uint16_t intensity = 1 + 6 * (emgTriceps > c_emgTh[1] * 1.6);
                             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, intensity);
                         }
                         break;

@@ -45,7 +45,7 @@ private:
     // Settings map attributing a color and speed to each relevant grip pattern
     static inline const std::map<TaskaHand::GRIP, GripSetting>
         c_gripSettingsMap = { {TaskaHand::GRIP::OPPOSITION, {LedStrip::green, true} },
-                              {TaskaHand::GRIP::CLOSEPINCER, {LedStrip::blue, false} },
+                              {TaskaHand::GRIP::CLOSEPINCER, {LedStrip::blue, true} },
                               {TaskaHand::GRIP::CUSTOM1, {LedStrip::cyan, false} },
                               {TaskaHand::GRIP::CUSTOM2, {LedStrip::orange, false} },
                               {TaskaHand::GRIP::CUSTOM3, {LedStrip::yellow, true} },
@@ -105,7 +105,7 @@ private:
     bool b_elbowPriority_ = true;
 
     bool b_useExtImu_;
-    bool b_useTwoDofWrist_;
+    bool b_useTwoDofWrist_ = false;
     bool b_useWristFlex_ = false;
     bool b_useTouchSensor_ = false;
 
