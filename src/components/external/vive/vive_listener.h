@@ -16,7 +16,7 @@ typedef struct {
     char name[256];
     int nMarkers;
     std::vector<VIVE_marker_t> markers;
-} vive_market_set_t;
+} VIVE_market_set_t;
 
 typedef struct {
     int ID;
@@ -30,14 +30,14 @@ typedef struct {
     float fError; // Version >= 2
     bool bTrackingValid; // Version >= 2.6
     short params; // Version >= 2.6
-} vive_rigibody_t;
+} VIVE_rigibody_t;
 
 // Skeletons (NatNet version 2.1 and later)
 typedef struct {
     int skeletonID;
     unsigned int nRigidBodies;
-    std::vector<vive_rigibody_t> rigidBodies;
-} vive_skeleton_t;
+    std::vector<VIVE_rigibody_t> rigidBodies;
+} VIVE_skeleton_t;
 
 // labeled markers (NatNet version 2.3 and later)
 typedef struct {
@@ -60,37 +60,37 @@ typedef struct {
     float residual;
 
     short params;
-} vive_labeled_marker_t;
+} VIVE_labeled_marker_t;
 
 // Force Plate data (NatNet version 2.9 and later)
 typedef struct {
     int ID;
     int nChannels;
     int nFrames;
-} vive_force_plate_t;
+} VIVE_force_plate_t;
 
 // Device data (NatNet version 3.0 and later)
 typedef struct {
-} vive_device_data_t;
+} VIVE_device_data_t;
 
 typedef struct {
     int16_t messageID;
     int16_t nBytes;
     int32_t frameNumber;
     int32_t nMarkerSets;
-    std::vector<vive_market_set_t> markerSets;
+    std::vector<VIVE_market_set_t> markerSets;
     int nOtherMarkers;
-    std::vector<vive_marker_t> otherMarkers;
+    std::vector<VIVE_marker_t> otherMarkers;
     unsigned int nRigidBodies;
-    std::vector<vive_rigibody_t> rigidBodies;
+    std::vector<VIVE_rigibody_t> rigidBodies;
     int nSkeletons;
-    std::vector<vive_skeleton_t> skeletons;
+    std::vector<VIVE_skeleton_t> skeletons;
     int nLabeledMarkers;
-    std::vector<vive_labeled_marker_t> labeledMarkers;
+    std::vector<VIVE_labeled_marker_t> labeledMarkers;
     int nForcePlates;
-    std::vector<vive_force_plate_t> forcePlates;
+    std::vector<VIVE_force_plate_t> forcePlates;
     int nDevices;
-    std::vector<vive_device_data_t> devicesData;
+    std::vector<VIVE_device_data_t> devicesData;
 
     float softwareLatency;
 
@@ -109,22 +109,22 @@ typedef struct {
 
     short params;
     int eod;
-} vive_data_t;
+} VIVE_data_t;
 
 class VIVEListener {
 public:
     VIVEListener();
     ~VIVEListener();
-    void begin(int port = 1511);
+    void begin(int port = 5005);
 
     void update();
-    vive_data_t get_last_data() { return _last_data; }
+    VIVE_data_t get_last_data() { return _last_data; }
 
 private:
-    vive_data_t unpack(char* pData);
-    vive_data_t _last_data;
+    VIVE_data_t unpack(char* pData);
+    VIVE_data_t _last_data;
 
     Socket _socket;
 };
 
-#endif // vive_LISTENER_H
+#endif // VIVE_LISTENER_H

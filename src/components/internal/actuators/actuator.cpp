@@ -30,10 +30,10 @@ double Actuator::pos()
 {
     return static_cast<double>(read_encoder_position()) / _incs_per_deg;
 }
-double Actuator::vel()
-{
-    return static_cast<double>(read_encoder_speed()) / _incs_per_deg;
-}
+// double Actuator::vel()
+// {
+//     return static_cast<double>(read_encoder_speed()) / _incs_per_deg;
+// }
 void Actuator::move_to(double deg, double speed, bool block)
 {
     if (!_calibrated) {

@@ -3,7 +3,8 @@
         {
             "name": "RPI3",
             "includePath": [
-                "${workspaceFolder}/**"
+                "${workspaceFolder}/**",
+                "/opt/sam-sdk/arm-buildroot-linux-gnueabihf_sdk-buildroot/arm-buildroot-linux-gnueabihf/sysroot/usr/include/eigen3"
             ],
             "defines": [],
             "compilerPath": "/opt/sam-sdk/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-none-linux-gnueabihf-g++",

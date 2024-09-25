@@ -34,14 +34,14 @@ void VIVEListener::update()
     }
 }
 
-optitrack_data_t VIVEListener::unpack(char* pData)
+VIVE_data_t VIVEListener::unpack(char* pData)
 {
     // Checks for NatNet Version number. Used later in function. Packets may be different depending on NatNet version.
     int major = 3;
     int minor = 0;
 
     char* ptr = pData;
-    optitrack_data_t tmpData;
+    VIVE_data_t tmpData;
 
     // First 2 Bytes is message ID
     tmpData.messageID = 0;
@@ -71,7 +71,7 @@ optitrack_data_t VIVEListener::unpack(char* pData)
 
         // Loop through number of marker sets and get name and data
         for (int i = 0; i < tmpData.nMarkerSets; i++) {
-            optitrack_market_set_t tmpMarkerSet;
+            VIVE_market_set_t tmpMarkerSet;
             // Markerset name
             strcpy(tmpMarkerSet.name, ptr);
             unsigned int nDataBytes = strlen(tmpMarkerSet.name) + 1;
@@ -85,7 +85,7 @@ optitrack_data_t VIVEListener::unpack(char* pData)
             //qDebug("Marker Count : %d", tmpMarkerSet.nMarkers);
 
             for (int j = 0; j < tmpMarkerSet.nMarkers; j++) {
-                optitrack_marker_t tmpMarker;
+                VIVE_marker_t tmpMarker;
                 tmpMarker.posx = 0;
                 memcpy(&tmpMarker.posx, ptr, 4);
                 ptr += 4;
@@ -108,7 +108,7 @@ optitrack_data_t VIVEListener::unpack(char* pData)
         // OtherMarker list is Deprecated
         //printf("Unidentified Marker Count : %d\n", nOtherMarkers);
         for (int j = 0; j < tmpData.nOtherMarkers; j++) {
-            optitrack_marker_t tmpMarker;
+            VIVE_marker_t tmpMarker;
             tmpMarker.posx = 0.0f;
             memcpy(&tmpMarker.posx, ptr, 4);
             ptr += 4;
@@ -129,7 +129,7 @@ optitrack_data_t VIVEListener::unpack(char* pData)
         ptr += 4;
         //qDebug("Rigid Body Count : %d", tmpData.nRigidBodies);
         for (unsigned int j = 0; j < tmpData.nRigidBodies; j++) {
-            optitrack_rigibody_t tmpRigidBody;
+            VIVE_rigibody_t tmpRigidBody;
             // Rigid body position and orientation
             tmpRigidBody.ID = 0;
             memcpy(&tmpRigidBody.ID, ptr, 4);
