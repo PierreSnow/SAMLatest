@@ -86,7 +86,7 @@ void ElbowLpCCCVIVE::cleanup()
 
 void ElbowLpCCCVIVE::loop(double dt, clock::time_point time)
 {
-    DistanceController();
+    CCC_control();
     exec_time = std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count();
     //SendDataMqtt();
     startTime_ = clock::now();
@@ -99,7 +99,7 @@ void ElbowLpCCCVIVE::InitReferencePositions()
     VIVE_data_t data;
     while (attempts < 100) {
         robot_->sensors.vive->update();
-        VIVE_data_t data = robot_->sensors.vive->get_last_data();
+        data = robot_->sensors.vive->get_last_data();
         if (data.rigidBodies.size() >= 2) {
             std::cout << "Number of detected trackers: " << data.rigidBodies.size() << std::endl;
             // Proceed with initialization
@@ -115,38 +115,82 @@ void ElbowLpCCCVIVE::InitReferencePositions()
     }
 
     // Set initial positions
-    tracker1_initial_position_ = Eigen::Vector3d(0, 0, 0);
-    tracker2_initial_position_ = Eigen::Vector3d(0, 0, 0);
+    tracker1_initial_position_ = Eigen::Vector3d(
+        data.rigidBodies[0].x,
+        data.rigidBodies[0].y,
+        data.rigidBodies[0].z
+    );
+    tracker2_initial_position_ = Eigen::Vector3d(
+        data.rigidBodies[1].x,
+        data.rigidBodies[1].y,
+        data.rigidBodies[1].z
+    );
 
-    // Set initial rotation matrix for tracker 1
-    Eigen::Quaterniond quat1(0, 0, 0,0);
-    tracker1_initial_rotation_ = quat1.toRotationMatrix();
+    // Extract yaw angle from the initial orientation (rotation around y-axis)
+    double qw = data.rigidBodies[0].qw;
+    double qx = data.rigidBodies[0].qx;
+    double qy = data.rigidBodies[0].qy;
+    double qz = data.rigidBodies[0].qz;
 
-    // Set reference positions (you can adjust these as needed)
-    reference_x_ = 0.0;
-    reference_z_ = 0.0;
+    double siny_cosp = 2.0 * (qw * qy + qx * qz);
+    double cosy_cosp = 1.0 - 2.0 * (qy * qy + qz * qz);
+    double yaw = std::atan2(siny_cosp, cosy_cosp);
 
-    // Initialize filtered z displacement
-    filtered_y_displacement_ = 0.0;
+    // Create rotation matrix only around y-axis
+    Eigen::AngleAxisd yawAngle(yaw, Eigen::Vector3d::UnitY());
+    tracker1_initial_rotation_ = yawAngle.toRotationMatrix();
+
+    // Calculate the vector from tracker 1 to tracker 2
+    Eigen::Vector3d vector_12 = tracker2_initial_position_ - tracker1_initial_position_;
+
+    // Transform vector_12 into the local coordinate system of tracker 1
+    Eigen::Vector3d local_vector = tracker1_initial_rotation_.transpose() * vector_12;
+
+    // Set reference positions in cm
+    reference_x_ = local_vector.x() * 100.0;
+    z_ref_ = local_vector.y() * 100.0;  // Initialize z_ref_ with the initial z displacement
+
+    // (No need to initialize filtered_y_displacement_ here)
 }
 
-void ElbowLpCCCVIVE::DistanceController()
+
+void ElbowLpCCCVIVE::CCC_control()
 {
     // Update VIVE data
     robot_->sensors.vive->update();
     VIVE_data_t data = robot_->sensors.vive->get_last_data();
-    //std::cout<<"Number of detected trackers: "<<data.rigidBodies.size()<<std::endl;
+
     if (data.rigidBodies.size() < 2)
     {
         std::cerr << "Not enough trackers detected from VIVE data" << std::endl;
         return;
     }
 
-    // Get current positions and orientations
-    Eigen::Vector3d pos1(0, data.rigidBodies[0].y, data.rigidBodies[0].z);
-    Eigen::Vector3d pos2(data.rigidBodies[1].x, data.rigidBodies[1].y, data.rigidBodies[1].z);
-    Eigen::Quaterniond quat1(data.rigidBodies[0].qw, data.rigidBodies[0].qx, data.rigidBodies[0].qy, data.rigidBodies[0].qz);
-    Eigen::Matrix3d rot1 = quat1.toRotationMatrix();
+    // Get current positions
+    Eigen::Vector3d pos1(
+        data.rigidBodies[0].x,
+        data.rigidBodies[0].y,
+        data.rigidBodies[0].z
+    );
+    Eigen::Vector3d pos2(
+        data.rigidBodies[1].x,
+        data.rigidBodies[1].y,
+        data.rigidBodies[1].z
+    );
+
+    // Extract yaw angle from the current orientation
+    double qw = data.rigidBodies[0].qw;
+    double qx = data.rigidBodies[0].qx;
+    double qy = data.rigidBodies[0].qy;
+    double qz = data.rigidBodies[0].qz;
+
+    double siny_cosp = 2.0 * (qw * qy + qx * qz);
+    double cosy_cosp = 1.0 - 2.0 * (qy * qy + qz * qz);
+    double yaw = std::atan2(siny_cosp, cosy_cosp);
+
+    // Create rotation matrix only around y-axis
+    Eigen::AngleAxisd yawAngle(yaw, Eigen::Vector3d::UnitY());
+    Eigen::Matrix3d rot1 = yawAngle.toRotationMatrix();
 
     // Calculate the vector from tracker 1 to tracker 2
     Eigen::Vector3d vector_12 = pos2 - pos1;
@@ -154,32 +198,20 @@ void ElbowLpCCCVIVE::DistanceController()
     // Transform vector_12 into the local coordinate system of tracker 1
     Eigen::Vector3d local_vector = rot1.transpose() * vector_12;
 
-    // For the wrist, use the displacement along the local x-axis (constant reference)
-    double x_displacement = (local_vector.x() - reference_x_)*100;
-    std::cout<<"x_displacement: "<< x_displacement<<"cm"<<std::endl;
-    // For the elbow, use the displacement along the local z-axis (apply low-pass filter)
-    double y_displacement = local_vector.y()*100;
-    std::cout<<"y_displacement: "<< y_displacement<<"cm"<<std::endl;
-    LowPassFilter(y_displacement, filtered_y_displacement_);
+    // For the wrist, compute x displacement in cm
+    double x_displacement = (local_vector.x() * 100.0) - reference_x_;
+    std::cout << "x_displacement: " << x_displacement << " cm" << std::endl;
 
-    // Apply deadzones and calculate control signals
-    // Wrist control
-    if (std::abs(x_displacement) > deadzoneWrist_)
-    {
-        wristVelocity_ = controlGainWrist_ * (x_displacement - copysign(deadzoneWrist_, x_displacement));
-        uint8_t absVelWrist = static_cast<uint8_t>(std::min(127., std::abs(wristVelocity_) * 1.27));
-        if (wristVelocity_ > 0)
-            robot_->joints.wrist_pronation->forward(absVelWrist);
-        else
-            robot_->joints.wrist_pronation->backward(absVelWrist);
-    }
-    else
-    {
-        robot_->joints.wrist_pronation->forward(0);
-    }
+    // For the elbow, compute current z displacement in cm
+    double z_t = local_vector.y() * 100.0;
+    std::cout << "z_t: " << z_t << " cm" << std::endl;
 
-    // Elbow control
-    double epsilonElbow = filtered_y_displacement_ - reference_z_;
+    // Update z_ref_ using low-pass filter
+    LowPassFilter(z_t, z_ref_);
+    std::cout << "z_ref: " << z_ref_ << " cm" << std::endl;
+
+    // Calculate elbow speed
+    double epsilonElbow = z_t - z_ref_;
     if (std::abs(epsilonElbow) > deadzoneElbow_)
     {
         elbowVelocity_ = controlGain_ * (epsilonElbow - copysign(deadzoneElbow_, epsilonElbow));
@@ -194,14 +226,32 @@ void ElbowLpCCCVIVE::DistanceController()
     // Closed-loop control for elbow
     robot_->joints.elbow_flexion->set_velocity_safe(elbowVelocity_);
     elbowVelocityRead_ = elbowVelocity_;
+
+    // Wrist control
+    if (std::abs(x_displacement) > deadzoneWrist_)
+    {
+        wristVelocity_ = controlGainWrist_ * (x_displacement - copysign(deadzoneWrist_, x_displacement));
+        uint8_t absVelWrist = static_cast<uint8_t>(std::min(127., std::abs(wristVelocity_) * 1.27));
+        if (wristVelocity_ > 0)
+            robot_->joints.wrist_pronation->forward(absVelWrist);
+        else
+            robot_->joints.wrist_pronation->backward(absVelWrist);
+    }
+    else
+    {
+        robot_->joints.wrist_pronation->forward(0);
+    }
 }
+
 
 void ElbowLpCCCVIVE::LowPassFilter(double input, double& output)
 {
+    // Ensure exec_time is in seconds
+    double dt = exec_time * 1e-6;  // Convert microseconds to seconds if necessary
     // Simple first-order low-pass filter
-    const double tau = 1 / (2 * M_PI * cutoffFrequency_);
-    const double alpha = (exec_time * 0.000001) / (tau + (exec_time * 0.000001));
-    output = alpha * input + (1 - alpha) * output;
+    const double tau = 1.0 / (2.0 * M_PI * cutoffFrequency_);  // Time constant
+    const double alpha = dt / (tau + dt);
+    output = alpha * input + (1.0 - alpha) * output;
 }
 
 // Functions to create rotation matrices around x and y axes

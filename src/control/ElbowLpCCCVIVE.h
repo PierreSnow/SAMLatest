@@ -29,7 +29,7 @@ private:
     void cleanup() override;
 
     void InitReferencePositions();
-    void DistanceController();
+    void CCC_control();
     void LowPassFilter(double input, double& output);
     void SendDataMqtt();
 
@@ -57,12 +57,13 @@ private:
     double wristVelocity_ = 0;
 
     // Reference positions
+    double reference_x_;  // Initial x displacement in cm
+    double z_ref_;        // Reference z value in cm (updated via low-pass filter)
+
+    // Reference positions
     Eigen::Vector3d tracker1_initial_position_;
     Eigen::Vector3d tracker2_initial_position_;
     Eigen::Matrix3d tracker1_initial_rotation_;
-
-    double reference_x_ = 0; // Reference x displacement for wrist control
-    double reference_z_ = 0; // Reference z displacement for elbow control
 
     // Filtered variables
     double filtered_y_displacement_ = 0;
