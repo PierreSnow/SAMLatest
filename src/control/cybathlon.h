@@ -33,7 +33,8 @@ public:
 private:
     struct GripSetting {
         LedStrip::color col;
-        bool moveFast;
+        int moveSpeedBase;
+        int moveSpeedAdd;
     };
 
     static const bool c_useLedMatrix = false;
@@ -44,13 +45,13 @@ private:
 
     // Settings map attributing a color and speed to each relevant grip pattern
     static inline const std::map<TaskaHand::GRIP, GripSetting>
-        c_gripSettingsMap = { {TaskaHand::GRIP::OPPOSITION, {LedStrip::green, true} },
-                              {TaskaHand::GRIP::CLOSEPINCER, {LedStrip::blue, true} },
-                              {TaskaHand::GRIP::CUSTOM1, {LedStrip::cyan, false} },
-                              {TaskaHand::GRIP::CUSTOM2, {LedStrip::orange, false} },
-                              {TaskaHand::GRIP::CUSTOM3, {LedStrip::yellow, true} },
-                              {TaskaHand::GRIP::CUSTOM4, {LedStrip::red, true} },
-                              {TaskaHand::GRIP::CUSTOM5, {LedStrip::purple, false} } };
+        c_gripSettingsMap = { {TaskaHand::GRIP::OPPOSITION, {LedStrip::green, 1, 5} },
+                              {TaskaHand::GRIP::CLOSEPINCER, {LedStrip::blue, 9, 0} },
+                              {TaskaHand::GRIP::CUSTOM1, {LedStrip::cyan, 9, 0} },
+                              {TaskaHand::GRIP::CUSTOM2, {LedStrip::orange, 1, 0} },
+                              {TaskaHand::GRIP::CUSTOM3, {LedStrip::yellow, 9, 0} },
+                              {TaskaHand::GRIP::CUSTOM4, {LedStrip::red, 9, 0} },
+                              {TaskaHand::GRIP::CUSTOM5, {LedStrip::purple, 1, 5} } };
 
     // Strategy-specific grip sequences
     // User goes through them with wrist buttons or double contractions
@@ -91,10 +92,14 @@ private:
     std::ofstream file_;
 
     std::shared_ptr<SAM::Components> robot_;
-    LedStrip::color braceletColor_;
 
-    bool b_moveHandFast_ = false;
+    std::vector<TaskaHand::GRIP> gripSeq_ = c_gripSeqFast;  // Currently active grip sequence
+    unsigned int gripSeqIndex_;                             // Index of current grip pattern (0-9)
+    std::vector<LedStrip::color> braceletColors_;
 
+    int gripSpeedBase_, gripSpeedAdd_;
+
+    bool b_toggleCccNext_ = false;
     Eigen::Quaterniond quatForearm_;
     LawImu2Dof lawImu_;
     double gainPronat_ = 4., gainSupin_ = 4.;
