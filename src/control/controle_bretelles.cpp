@@ -1,6 +1,5 @@
 #include "controle_bretelles.h"
 #include "utils/check_ptr.h"
-#include "utils/log/log.h"
 #include "algo/myocontrol.h"
 #include "ui/visual/ledstrip.h"
 #include <filesystem>

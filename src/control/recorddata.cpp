@@ -1,6 +1,5 @@
 #include "recorddata.h"
 #include "utils/check_ptr.h"
-#include "utils/log/log.h"
 #include <filesystem>
 
 RecordData::RecordData(std::shared_ptr<SAM::Components> robot)

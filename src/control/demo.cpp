@@ -2,7 +2,6 @@
 #include "algo/myocontrol.h"
 #include "ui/visual/ledstrip.h"
 #include "utils/check_ptr.h"
-#include "utils/log/log.h"
 
 #define FULL_MYO 0
 #define IMU_ELBOW 1

@@ -1,8 +1,6 @@
 #ifndef LAWOPTI_H
 #define LAWOPTI_H
 
-#include "eigen_fix.h"
-#include <eigen3/Eigen/Dense>
 #include <eigen3/Eigen/Geometry>
 
 class LawOpti {

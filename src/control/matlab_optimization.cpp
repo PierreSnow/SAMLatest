@@ -1,7 +1,6 @@
 #include "matlab_optimization.h"
 #include "components/internal/hand/touch_bionics_hand.h"
 #include "utils/check_ptr.h"
-#include "utils/log/log.h"
 #include <filesystem>
 #include <sstream>
 

@@ -1,6 +1,5 @@
 #include "voluntary_control.h"
 #include "utils/check_ptr.h"
-#include "utils/log/log.h"
 #include <filesystem>
 
 VoluntaryControl::VoluntaryControl(std::shared_ptr<SAM::Components> robot)

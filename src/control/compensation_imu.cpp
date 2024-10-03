@@ -1,7 +1,6 @@
 #include "compensation_imu.h"
 #include "algo/myocontrol.h"
 #include "utils/check_ptr.h"
-#include "utils/log/log.h"
 #include <filesystem>
 
 // indicate if optitrack is on

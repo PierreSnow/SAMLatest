@@ -1,6 +1,5 @@
 #include "socketReceiver.h"
 #include "utils/check_ptr.h"
-#include "utils/log/log.h"
 #include <algorithm>
 
 SocketReceiver::SocketReceiver(std::shared_ptr<SAM::Components> robot)

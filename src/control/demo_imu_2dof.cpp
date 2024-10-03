@@ -1,6 +1,5 @@
 #include "demo_imu_2dof.h"
 #include "utils/check_ptr.h"
-#include "utils/log/log.h"
 #include <filesystem>
 
 DemoIMU2dof::DemoIMU2dof(std::shared_ptr<SAM::Components> robot)

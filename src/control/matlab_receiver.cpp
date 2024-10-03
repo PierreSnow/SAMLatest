@@ -1,6 +1,5 @@
 #include "matlab_receiver.h"
 #include "utils/check_ptr.h"
-#include "utils/log/log.h"
 
 MatlabReceiver::MatlabReceiver(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("matlab_receiver", 0.1)

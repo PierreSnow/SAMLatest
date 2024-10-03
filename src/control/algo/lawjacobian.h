@@ -1,8 +1,6 @@
 #ifndef LAWJACOBIAN_H
 #define LAWJACOBIAN_H
 
-#include "eigen_fix.h"
-#include <eigen3/Eigen/Dense>
 #include <eigen3/Eigen/Geometry>
 #include <string.h>
 

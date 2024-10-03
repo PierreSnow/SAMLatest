@@ -1,5 +1,4 @@
 #include "lawimu2dof.h"
-#include "utils/log/log.h"
 #include <algorithm>
 
 LawImu2Dof::LawImu2Dof()

@@ -1,7 +1,6 @@
 #include "manipCCC.h"
 #include "ui/visual/ledstrip.h"
 #include "utils/check_ptr.h"
-#include "utils/log/log.h"
 #include <filesystem>
 #include <list>
 #include <numeric>

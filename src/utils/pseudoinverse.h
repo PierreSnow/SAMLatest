@@ -1,7 +1,7 @@
 #ifndef PSEUDOINVERSE_H
 #define PSEUDOINVERSE_H
 
-#include <eigen3/Eigen/Dense>
+#include <eigen3/Eigen/Geometry>
 
 template <class MatT>
 Eigen::Matrix<typename MatT::Scalar, MatT::ColsAtCompileTime, MatT::RowsAtCompileTime>

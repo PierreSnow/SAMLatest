@@ -3,7 +3,6 @@
 #include "algo/myocontrol.h"
 #include "components/internal/hand/touch_bionics_hand.h"
 #include "utils/check_ptr.h"
-#include "utils/log/log.h"
 #include <filesystem>
 
 JFOptiOrientation::JFOptiOrientation(std::shared_ptr<SAM::Components> robot)

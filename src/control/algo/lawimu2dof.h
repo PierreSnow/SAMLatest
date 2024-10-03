@@ -2,8 +2,6 @@
 #define LAWIMU2DOF_H
 
 #include "math.h"
-#include "eigen_fix.h"
-#include <eigen3/Eigen/Dense>
 #include <eigen3/Eigen/Geometry>
 
 class LawImu2Dof {
