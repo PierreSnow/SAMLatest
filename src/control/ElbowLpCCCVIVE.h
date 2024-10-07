@@ -30,12 +30,10 @@ private:
 
     void InitReferencePositions();
     void CCC_control();
-    void LowPassFilter(double input, double& output);
+    void LowPassFilter(double fc, double input, double& output);
     void SendDataMqtt();
 
-    // Functions to create rotation matrices
-    void Rotx(double angle, Eigen::Matrix3d& R);
-    void Roty(double angle, Eigen::Matrix3d& R);
+    void ComputeRelativeTransformation(const VIVE_data_t& data, Eigen::Vector3d& vector_12);
 
     std::shared_ptr<SAM::Components> robot_;
 
@@ -44,12 +42,16 @@ private:
 
     // Control parameters
     double controlGain_ = 6;
-    double deadzoneElbow_ = 3;
-    double cutoffFrequency_ = 0.1; 
+    double deadzoneElbow_ = 2;
+    double cutoffFrequencyElbow_ = 0.1;
+    double cutoffFrequencyWrist_ = 0.0; 
     double minCutoffFreq = 0;
     double maxCutoffFreq = 1;
     double controlGainWrist_ = 8;
-    double deadzoneWrist_ = 5;
+    double deadzoneWrist_ = 2;
+    double z_dist_trackers_ = 0;
+    double forwardBend_ = 0;
+    double sidewaysBend_ = 0;
 
     // Velocity variables
     double elbowVelocity_ = 0;
@@ -57,8 +59,14 @@ private:
     double wristVelocity_ = 0;
 
     // Reference positions
-    double reference_x_;  // Initial x displacement in cm
-    double z_ref_;        // Reference z value in cm (updated via low-pass filter)
+    double x_ref_;  // Initial x displacement in cm
+    double y_ref_;        // Reference z value in cm (updated via low-pass filter)
+    double y_t_;
+    double x_t_;
+    double forwardBend_ref_;
+    double forwardBend_ref2_;
+    double sidewaysBend_ref_;
+    double sidewaysBend_ref2_;
 
     // Reference positions
     Eigen::Vector3d tracker1_initial_position_;
@@ -66,7 +74,7 @@ private:
     Eigen::Matrix3d tracker1_initial_rotation_;
 
     // Filtered variables
-    double filtered_y_displacement_ = 0;
+    
 
     // Actions for wrist and hand
     std::array<std::function<void(void)>, 3> wristActions_;   // Wrist: turn right, turn left, stop

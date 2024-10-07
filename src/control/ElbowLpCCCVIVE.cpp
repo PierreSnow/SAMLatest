@@ -27,12 +27,25 @@ ElbowLpCCCVIVE::ElbowLpCCCVIVE(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("gw", "Set gain CCC WRIST", [this](std::string arg){double temp = std::stod(arg); controlGainWrist_ = temp;});
     _menu->add_item("d", "Set deadzone CCC ELBOW", [this](std::string arg){double temp = std::stod(arg); deadzoneElbow_ = temp;});
     _menu->add_item("dw", "Set deadzone CCC WRIST", [this](std::string arg){double temp = std::stod(arg); deadzoneWrist_ = temp;});
-    _menu->add_item("f", "Set cutoff frequency for elbow", [this](std::string arg) {
+    _menu->add_item("f", "Set cutoff frequency for the elbow", [this](std::string arg) {
         try {
             double temp = std::stod(arg);
             if (temp >= minCutoffFreq && temp <= maxCutoffFreq) {
-                cutoffFrequency_ = temp;
-                std::cout << "Setting cutoffFrequency_ to " << cutoffFrequency_ << " Hz" << std::endl;
+                cutoffFrequencyElbow_ = temp;
+                std::cout << "Setting cutoffFrequencyElbow_ to " << cutoffFrequencyElbow_ << " Hz" << std::endl;
+            } else {
+                std::cout << "Invalid input. Frequency must be between " << minCutoffFreq << " Hz and " << maxCutoffFreq << " Hz." << std::endl;
+            }
+        } catch (const std::exception& e) {
+            std::cout << "Invalid input. Please enter a valid number." << std::endl;
+        }
+    });
+    _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) {
+        try {
+            double temp = std::stod(arg);
+            if (temp >= minCutoffFreq && temp <= maxCutoffFreq) {
+                cutoffFrequencyWrist_ = temp;
+                std::cout << "Setting cutoffFrequencyWirst_ to " << cutoffFrequencyWrist_ << " Hz" << std::endl;
             } else {
                 std::cout << "Invalid input. Frequency must be between " << minCutoffFreq << " Hz and " << maxCutoffFreq << " Hz." << std::endl;
             }
@@ -88,7 +101,7 @@ void ElbowLpCCCVIVE::loop(double dt, clock::time_point time)
 {
     CCC_control();
     exec_time = std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count();
-    //SendDataMqtt();
+    SendDataMqtt();
     startTime_ = clock::now();
 }
 
@@ -114,47 +127,19 @@ void ElbowLpCCCVIVE::InitReferencePositions()
         throw std::runtime_error("Not enough rigid bodies detected from VIVE data");
     }
 
-    // Set initial positions
-    tracker1_initial_position_ = Eigen::Vector3d(
-        data.rigidBodies[0].x,
-        data.rigidBodies[0].y,
-        data.rigidBodies[0].z
-    );
-    tracker2_initial_position_ = Eigen::Vector3d(
-        data.rigidBodies[1].x,
-        data.rigidBodies[1].y,
-        data.rigidBodies[1].z
-    );
 
-    // Extract yaw angle from the initial orientation (rotation around y-axis)
-    double qw = data.rigidBodies[0].qw;
-    double qx = data.rigidBodies[0].qx;
-    double qy = data.rigidBodies[0].qy;
-    double qz = data.rigidBodies[0].qz;
-
-    double siny_cosp = 2.0 * (qw * qy + qx * qz);
-    double cosy_cosp = 1.0 - 2.0 * (qy * qy + qz * qz);
-    double yaw = std::atan2(siny_cosp, cosy_cosp);
-
-    // Create rotation matrix only around y-axis
-    Eigen::AngleAxisd yawAngle(yaw, Eigen::Vector3d::UnitY());
-    tracker1_initial_rotation_ = yawAngle.toRotationMatrix();
-
-    // Calculate the vector from tracker 1 to tracker 2
-    Eigen::Vector3d vector_12 = tracker2_initial_position_ - tracker1_initial_position_;
-
-    // Transform vector_12 into the local coordinate system of tracker 1
-    Eigen::Vector3d local_vector = tracker1_initial_rotation_.transpose() * vector_12;
+    // Compute the relative transformation
+    Eigen::Vector3d vector_12;
+    ComputeRelativeTransformation(data, vector_12);
 
     // Set reference positions in cm
-    reference_x_ = local_vector.x() * 100.0;
-    z_ref_ = local_vector.y() * 100.0;  // Initialize z_ref_ with the initial z displacement
-
-    // (No need to initialize filtered_y_displacement_ here)
+    x_ref_ = vector_12.x() * 100.0;
+    y_ref_ = vector_12.y() * 100.0;  // Initialize y_ref_ with the initial y displacement
+    forwardBend_ref2_ = atan2(y_ref_,z_dist_trackers_); // angle will be lowpassed
+    z_dist_trackers_ = abs(data.rigidBodies[0].y-data.rigidBodies[1].y) * 100.0;
 }
 
-
-void ElbowLpCCCVIVE::CCC_control()
+void ElbowLpCCCVIVE::CCC_control() // 2 Dof control
 {
     // Update VIVE data
     robot_->sensors.vive->update();
@@ -166,52 +151,20 @@ void ElbowLpCCCVIVE::CCC_control()
         return;
     }
 
-    // Get current positions
-    Eigen::Vector3d pos1(
-        data.rigidBodies[0].x,
-        data.rigidBodies[0].y,
-        data.rigidBodies[0].z
-    );
-    Eigen::Vector3d pos2(
-        data.rigidBodies[1].x,
-        data.rigidBodies[1].y,
-        data.rigidBodies[1].z
-    );
+    // Compute the relative transformation
+    Eigen::Vector3d vector_12;
+    ComputeRelativeTransformation(data, vector_12);
 
-    // Extract yaw angle from the current orientation
-    double qw = data.rigidBodies[0].qw;
-    double qx = data.rigidBodies[0].qx;
-    double qy = data.rigidBodies[0].qy;
-    double qz = data.rigidBodies[0].qz;
+    // Calculate forward bend angle
+    y_t_ = vector_12.y() * 100.0; 
+    LowPassFilter(cutoffFrequencyElbow_,y_t_, y_ref_);
+    forwardBend_ = atan2(y_t_,z_dist_trackers_);
+    forwardBend_ref_ = atan2(y_ref_,z_dist_trackers_); // distance is lowpassed
+    LowPassFilter(cutoffFrequencyElbow_, forwardBend_,forwardBend_ref2_); // angle is lowpassed    
 
-    double siny_cosp = 2.0 * (qw * qy + qx * qz);
-    double cosy_cosp = 1.0 - 2.0 * (qy * qy + qz * qz);
-    double yaw = std::atan2(siny_cosp, cosy_cosp);
-
-    // Create rotation matrix only around y-axis
-    Eigen::AngleAxisd yawAngle(yaw, Eigen::Vector3d::UnitY());
-    Eigen::Matrix3d rot1 = yawAngle.toRotationMatrix();
-
-    // Calculate the vector from tracker 1 to tracker 2
-    Eigen::Vector3d vector_12 = pos2 - pos1;
-
-    // Transform vector_12 into the local coordinate system of tracker 1
-    Eigen::Vector3d local_vector = rot1.transpose() * vector_12;
-
-    // For the wrist, compute x displacement in cm
-    double x_displacement = (local_vector.x() * 100.0) - reference_x_;
-    std::cout << "x_displacement: " << x_displacement << " cm" << std::endl;
-
-    // For the elbow, compute current z displacement in cm
-    double z_t = local_vector.y() * 100.0;
-    std::cout << "z_t: " << z_t << " cm" << std::endl;
-
-    // Update z_ref_ using low-pass filter
-    LowPassFilter(z_t, z_ref_);
-    std::cout << "z_ref: " << z_ref_ << " cm" << std::endl;
-
-    // Calculate elbow speed
-    double epsilonElbow = z_t - z_ref_;
+    // Calculate and set elbow speed
+    double epsilonElbow = y_t_ - y_ref_;
+    //double epsilonElbow = forwardBend_ - forwardBend_ref2_;
     if (std::abs(epsilonElbow) > deadzoneElbow_)
     {
         elbowVelocity_ = controlGain_ * (epsilonElbow - copysign(deadzoneElbow_, epsilonElbow));
@@ -222,15 +175,22 @@ void ElbowLpCCCVIVE::CCC_control()
         elbowVelocity_ = 0;
         robot_->user_feedback.leds->set(LedStrip::red, 11);
     }
-
-    // Closed-loop control for elbow
     robot_->joints.elbow_flexion->set_velocity_safe(elbowVelocity_);
     elbowVelocityRead_ = elbowVelocity_;
+    
+    // Calculate sideways bend angle
+    x_t_ = vector_12.x() * 100.0;
+    LowPassFilter(cutoffFrequencyWrist_,x_t_, x_ref_);
+    sidewaysBend_ = atan2(x_t_,z_dist_trackers_);
+    sidewaysBend_ref_ = atan2(x_ref_,z_dist_trackers_); // distance is lowpassed
+    LowPassFilter(cutoffFrequencyElbow_, sidewaysBend_,sidewaysBend_ref2_); // angle is lowpassed    
 
-    // Wrist control
-    if (std::abs(x_displacement) > deadzoneWrist_)
+    // Calculate and set wrist speed
+    double epsilonWrist = x_t_ - x_ref_;
+    //double epislonWrist = sidewaysBend_-sidewaysBend_ref2_;
+    if (std::abs(epsilonWrist) > deadzoneWrist_)
     {
-        wristVelocity_ = controlGainWrist_ * (x_displacement - copysign(deadzoneWrist_, x_displacement));
+        wristVelocity_ = controlGainWrist_ * (epsilonWrist - copysign(deadzoneWrist_, epsilonWrist));
         uint8_t absVelWrist = static_cast<uint8_t>(std::min(127., std::abs(wristVelocity_) * 1.27));
         if (wristVelocity_ > 0)
             robot_->joints.wrist_pronation->forward(absVelWrist);
@@ -243,39 +203,86 @@ void ElbowLpCCCVIVE::CCC_control()
     }
 }
 
-
-void ElbowLpCCCVIVE::LowPassFilter(double input, double& output)
+void ElbowLpCCCVIVE::LowPassFilter(double cutoffFrequency, double input, double& output)
 {
     // Ensure exec_time is in seconds
     double dt = exec_time * 1e-6;  // Convert microseconds to seconds if necessary
     // Simple first-order low-pass filter
-    const double tau = 1.0 / (2.0 * M_PI * cutoffFrequency_);  // Time constant
+    const double tau = 1.0 / (2.0 * M_PI * cutoffFrequency);  // Time constant
     const double alpha = dt / (tau + dt);
     output = alpha * input + (1.0 - alpha) * output;
 }
 
-// Functions to create rotation matrices around x and y axes
-void ElbowLpCCCVIVE::Rotx(double angle, Eigen::Matrix3d& R)
+void ElbowLpCCCVIVE::ComputeRelativeTransformation(const VIVE_data_t& data, Eigen::Vector3d& vector_12)
 {
-    R << 1, 0, 0,
-         0, cos(angle), -sin(angle),
-         0, sin(angle), cos(angle);
+    // Extract quaternions and positions for both trackers
+    Eigen::Quaterniond q1(
+        data.rigidBodies[0].qw,
+        data.rigidBodies[0].qx,
+        data.rigidBodies[0].qy,
+        data.rigidBodies[0].qz
+    );
+    Eigen::Vector3d t1(
+        data.rigidBodies[0].x,
+        data.rigidBodies[0].y,
+        data.rigidBodies[0].z
+    );
+
+    Eigen::Quaterniond q2(
+        data.rigidBodies[1].qw,
+        data.rigidBodies[1].qx,
+        data.rigidBodies[1].qy,
+        data.rigidBodies[1].qz
+    );
+    Eigen::Vector3d t2(
+        data.rigidBodies[1].x,
+        data.rigidBodies[1].y,
+        data.rigidBodies[1].z
+    );
+
+    // Construct transformation matrices
+    Eigen::Isometry3d T_global_1 = Eigen::Isometry3d::Identity();
+    T_global_1.linear() = q1.normalized().toRotationMatrix();
+    T_global_1.translation() = t1;
+
+    Eigen::Isometry3d T_global_2 = Eigen::Isometry3d::Identity();
+    T_global_2.linear() = q2.normalized().toRotationMatrix();
+    T_global_2.translation() = t2;
+
+    // Compute T_1_global (inverse of T_global_1)
+    Eigen::Isometry3d T_1_global = T_global_1.inverse();
+
+    // Compute T_1_2 (transformation from tracker 1 to tracker 2)
+    Eigen::Isometry3d T_1_2 = T_1_global * T_global_2;
+
+    // Extract the translation components
+    vector_12 = T_1_2.translation();
+
+    // Optionally, you can also return the rotation component if needed
 }
 
-void ElbowLpCCCVIVE::Roty(double angle, Eigen::Matrix3d& R)
-{
-    R << cos(angle), 0, sin(angle),
-         0, 1, 0,
-         -sin(angle), 0, cos(angle);
-}
+
 
 void ElbowLpCCCVIVE::SendDataMqtt()
 {
-    _mqtt.publish("sam/x_displacement", std::to_string(wristVelocity_));
-    _mqtt.publish("sam/y_displacement", std::to_string(filtered_y_displacement_));
-    _mqtt.publish("sam/ElbowVelocity", std::to_string(elbowVelocityRead_));
+    _mqtt.publish("sam/wristVelocity_", std::to_string(wristVelocity_));
+    _mqtt.publish("sam/elbowVelocity", std::to_string(elbowVelocity_));
+    _mqtt.publish("sam/ElbowVelocityRead", std::to_string(elbowVelocityRead_));
     _mqtt.publish("sam/execTime", std::to_string(exec_time));
-    _mqtt.publish("sam/deadzone", std::to_string(deadzoneElbow_));
-    _mqtt.publish("sam/cutoff", std::to_string(cutoffFrequency_));
+    _mqtt.publish("sam/deadzoneElbow", std::to_string(deadzoneElbow_));
+    _mqtt.publish("sam/deadzoneWrist", std::to_string(deadzoneWrist_));
+    _mqtt.publish("sam/cutoffElbow", std::to_string(cutoffFrequencyElbow_));
+    _mqtt.publish("sam/cutoffWrist", std::to_string(cutoffFrequencyWrist_));
     _mqtt.publish("sam/gain", std::to_string(controlGain_));
+    _mqtt.publish("sam/gainWrist", std::to_string(controlGainWrist_));
+    _mqtt.publish("sam/reference_y", std::to_string(y_ref_));
+    _mqtt.publish("sam/y_t", std::to_string(y_t_));
+    _mqtt.publish("sam/reference_x", std::to_string(x_ref_));
+    _mqtt.publish("sam/x_t", std::to_string(x_t_));
+    _mqtt.publish("sam/forwardBend", std::to_string(forwardBend_));
+    _mqtt.publish("sam/forwardBend_ref", std::to_string(forwardBend_ref_));
+    _mqtt.publish("sam/forwardBend_ref2", std::to_string(forwardBend_ref2_));
+    _mqtt.publish("sam/sidewaysBend", std::to_string(sidewaysBend_));
+    _mqtt.publish("sam/sidewaysBend_ref", std::to_string(sidewaysBend_ref_));
+    _mqtt.publish("sam/sidewaysBend_ref2", std::to_string(sidewaysBend_ref2_));
 }
