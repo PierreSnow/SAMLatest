@@ -20,21 +20,28 @@ public:
     ~ElbowLpCCCVIVE() override;
 
 private:
-    //log data
+    // Log data
     std::ofstream _output_file;
     std::string filename_;
-    static const int c_nPrevCopress = 20;  // How many previous timesteps to consider for copress detection
+
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
 
+    // Existing functions
     void InitReferencePositions();
-    void CCC_control();
     void handleButtons();
     void LowPassFilter(double fc, double input, double& output);
     void SendDataMqtt();
 
+    // Compute relative transformation
     void ComputeRelativeTransformation(const VIVE_data_t& data, Eigen::Vector3d& vector_12);
+
+    // **Add new functions for control modes**
+    void setMode(int mode);
+    void CCC_control_Mode1();
+    void CCC_control_Mode2();
+    void CCC_control_Mode3();
 
     std::shared_ptr<SAM::Components> robot_;
 
@@ -43,39 +50,40 @@ private:
 
     // Control parameters
     double controlGain_ = 6;
+    double controlGainWrist_ = 8;
     double deadzoneElbow_ = 2;
+    double deadzoneWrist_ = 2;
     double cutoffFrequencyElbow_ = 0.1;
     double cutoffFrequencyWrist_ = 0.0; 
     double minCutoffFreq = 0;
     double maxCutoffFreq = 1;
-    double controlGainWrist_ = 8;
-    double deadzoneWrist_ = 2;
-    double z_dist_trackers_ = 0;
-    double forwardBend_ = 0;
-    double sidewaysBend_ = 0;
 
     // Velocity variables
     double elbowVelocity_ = 0;
     double elbowVelocityRead_ = 0;
     double wristVelocity_ = 0;
 
-    // Reference positions
-    double x_ref_;  // Initial x displacement in cm
-    double y_ref_;        // Reference z value in cm (updated via low-pass filter)
-    double y_t_;
-    double x_t_;
-    double forwardBend_ref_;
-    double forwardBend_ref2_;
-    double sidewaysBend_ref_;
-    double sidewaysBend_ref2_;
+    // Reference positions and variables
+    double x_ref_ = 0.0;  // Initial x displacement in cm
+    double y_ref_ = 0.0;  // Reference y value in cm
+    double x_t_ = 0.0;
+    double y_t_ = 0.0;
+    double z_dist_trackers_ = 1.0;  // Initialize to prevent division by zero
+    double forwardBend_ = 0;
+    double forwardBend_ref_ = 0;
+    double forwardBend_ref2_ = 0;
+    double sidewaysBend_ = 0;
+    double sidewaysBend_ref_ = 0;
+    double sidewaysBend_ref2_ = 0;
 
-    // Reference positions
-    Eigen::Vector3d tracker1_initial_position_;
-    Eigen::Vector3d tracker2_initial_position_;
-    Eigen::Matrix3d tracker1_initial_rotation_;
-
-    // Filtered variables
-    
+    // **Add new member variables for orientation control**
+    int controlMode_ = 1;  // Default to Mode 1
+    Eigen::Quaterniond orientation_ref_;
+    Eigen::Quaterniond orientation_current_;
+    double roll_filtered_ = 0.0;
+    double pitch_filtered_ = 0.0;
+    double roll_ = 0.0;
+    double pitch_ = 0.0;
 
     // Actions for wrist and hand
     std::array<std::function<void(void)>, 3> wristActions_;   // Wrist: turn right, turn left, stop
