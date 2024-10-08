@@ -23,13 +23,14 @@ private:
     //log data
     std::ofstream _output_file;
     std::string filename_;
-
+    static const int c_nPrevCopress = 20;  // How many previous timesteps to consider for copress detection
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
 
     void InitReferencePositions();
     void CCC_control();
+    void handleButtons();
     void LowPassFilter(double fc, double input, double& output);
     void SendDataMqtt();
 

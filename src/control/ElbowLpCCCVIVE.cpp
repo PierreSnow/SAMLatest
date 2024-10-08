@@ -99,6 +99,7 @@ void ElbowLpCCCVIVE::cleanup()
 
 void ElbowLpCCCVIVE::loop(double dt, clock::time_point time)
 {
+    handleButtons();
     CCC_control();
     exec_time = std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count();
     SendDataMqtt();
@@ -211,6 +212,51 @@ void ElbowLpCCCVIVE::LowPassFilter(double cutoffFrequency, double input, double&
     const double tau = 1.0 / (2.0 * M_PI * cutoffFrequency);  // Time constant
     const double alpha = dt / (tau + dt);
     output = alpha * input + (1.0 - alpha) * output;
+}
+void ElbowLpCCCVIVE::handleButtons()
+{
+    // Read the button values
+    int btn1Value = robot_->btn1;
+    int btn2Value = robot_->btn2;
+    int btn3Value = robot_->btn3;
+
+    // Handle button 1 and 2 for hand open/close
+    // Short-term memory for buttons 1 and 2
+    static int prevBtn1Value = 1, prevBtn2Value = 1;  // HIGH when not pressed
+
+    // Detect falling edges (button press)
+    bool btn1Pressed = (btn1Value == 0 && prevBtn1Value == 1);
+    bool btn2Pressed = (btn2Value == 0 && prevBtn2Value == 1);
+    // Detect rising edges (button release)
+    bool btnReleased = (btn1Value == 1 && btn2Value == 1 && (prevBtn1Value == 0 || prevBtn2Value == 0));
+
+    if(btn1Pressed) {
+        handActions_[0](); // Open hand
+        std::cout << "Button 1 pressed: Open hand" << std::endl;
+    } else if (btn2Pressed) {
+        handActions_[1](); // Close hand
+        std::cout << "Button 2 pressed: Close hand" << std::endl;
+    } else if (btnReleased) {
+        handActions_[2](); // Stop hand
+        std::cout << "Buttons released: Stop hand" << std::endl;
+    }
+
+    // Update previous button states
+    prevBtn1Value = btn1Value;
+    prevBtn2Value = btn2Value;
+
+    // Handle button 3 to reset reference positions
+    static int prevBtn3Value = 1; // HIGH when not pressed
+    bool btn3Pressed = (btn3Value == 0 && prevBtn3Value == 1);
+
+    if(btn3Pressed) {
+        // Reset reference positions
+        x_ref_ = x_t_;
+        y_ref_ = y_t_;
+        std::cout << "Button 3 pressed: Reset reference positions" << std::endl;
+    }
+
+    prevBtn3Value = btn3Value;
 }
 
 void ElbowLpCCCVIVE::ComputeRelativeTransformation(const VIVE_data_t& data, Eigen::Vector3d& vector_12)
