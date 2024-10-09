@@ -158,13 +158,7 @@ void ElbowLpCCCVIVE::InitReferencePositions()
     forwardBend_ref2_ = atan2(y_ref_,z_dist_trackers_); // angle will be lowpassed
     z_dist_trackers_ = abs(data.rigidBodies[0].y-data.rigidBodies[1].y) * 100.0;
     // Initialize reference orientation
-    Eigen::Quaterniond q2(
-        data.rigidBodies[1].qw,
-        data.rigidBodies[1].qx,
-        data.rigidBodies[1].qy,
-        data.rigidBodies[1].qz
-    );
-    orientation_ref_ = q2.normalized();
+    computePitchRollYaw(data, pitch_reference_, roll_reference_, yaw_reference_);
 }
 
 void ElbowLpCCCVIVE::CCC_control_Mode1()
@@ -243,31 +237,13 @@ void ElbowLpCCCVIVE::CCC_control_Mode2()
         return;
     }
 
-    // Get current orientation of the second tracker
-    Eigen::Quaterniond q2(
-        data.rigidBodies[1].qw,
-        data.rigidBodies[1].qx,
-        data.rigidBodies[1].qy,
-        data.rigidBodies[1].qz
-    );
-    q2.normalize();
-    orientation_current_ = q2;
-
-    // Compute relative rotation between current orientation and reference orientation
-    Eigen::Quaterniond delta_q = orientation_ref_.inverse() * q2;
-
-    // Extract Euler angles (roll, pitch, yaw)
-    Eigen::Vector3d euler_angles = delta_q.toRotationMatrix().eulerAngles(0, 1, 2);
-
-    roll_ = euler_angles[0];  // Rotation around X-axis (elbow control)
-    pitch_ = euler_angles[1]; // Rotation around Y-axis (wrist control)
-
+    computePitchRollYaw(data, pitch_, roll_,yaw_);
     // Low-pass filter the rotations
-    LowPassFilter(cutoffFrequencyElbow_, roll_, roll_filtered_);
-    LowPassFilter(cutoffFrequencyWrist_, pitch_, pitch_filtered_);
+    LowPassFilter(cutoffFrequencyElbow_, roll_, roll_reference_);
+    LowPassFilter(cutoffFrequencyWrist_, yaw_, yaw_reference_);
 
     // Calculate and set elbow speed
-    double epsilonElbow = roll_-roll_filtered_;
+    double epsilonElbow = roll_-roll_reference_;
     if (std::abs(epsilonElbow) > deadzoneElbow_)
     {
         elbowVelocity_ = controlGain_ * (epsilonElbow - copysign(deadzoneElbow_, epsilonElbow));
@@ -282,7 +258,7 @@ void ElbowLpCCCVIVE::CCC_control_Mode2()
     elbowVelocityRead_ = elbowVelocity_;
 
     // Calculate and set wrist speed
-    double epsilonWrist = pitch_-pitch_filtered_;
+    double epsilonWrist = yaw_-yaw_reference_;
     if (std::abs(epsilonWrist) > deadzoneWrist_)
     {
         wristVelocity_ = controlGainWrist_ * (epsilonWrist - copysign(deadzoneWrist_, epsilonWrist));
@@ -300,99 +276,7 @@ void ElbowLpCCCVIVE::CCC_control_Mode2()
 
 void ElbowLpCCCVIVE::CCC_control_Mode3()
 {
-    // Update VIVE data
-    robot_->sensors.vive->update();
-    VIVE_data_t data = robot_->sensors.vive->get_last_data();
-
-    if (data.rigidBodies.size() < 2)
-    {
-        std::cerr << "Not enough trackers detected from VIVE data" << std::endl;
-        return;
-    }
-
-    // Translations
-    Eigen::Vector3d vector_12;
-    ComputeRelativeTransformation(data, vector_12);
-    y_t_ = vector_12.y() * 100.0;
-    x_t_ = vector_12.x() * 100.0;
-
-    // Calculate forward bend angle (through translations)
-    y_t_ = vector_12.y() * 100.0; 
-    LowPassFilter(cutoffFrequencyElbow_,y_t_, y_ref_);
-    forwardBend_ = atan2(y_t_,z_dist_trackers_);
-    forwardBend_ref_ = atan2(y_ref_,z_dist_trackers_); // distance is lowpassed
-    LowPassFilter(cutoffFrequencyElbow_, forwardBend_,forwardBend_ref2_); // angle is lowpassed    
-
-    // Calculate sideways bend angle (through translations)
-    x_t_ = vector_12.x() * 100.0;
-    LowPassFilter(cutoffFrequencyWrist_,x_t_, x_ref_);
-    sidewaysBend_ = atan2(x_t_,z_dist_trackers_);
-    sidewaysBend_ref_ = atan2(x_ref_,z_dist_trackers_); // distance is lowpassed
-    LowPassFilter(cutoffFrequencyElbow_, sidewaysBend_,sidewaysBend_ref2_); // angle is lowpassed 
-
-    // Compute translation-calculated angle errors
-    double epsilonElbow_translation = forwardBend_ - forwardBend_ref2_;
-    double epsilonWrist_translation = sidewaysBend_ - sidewaysBend_ref2_;
-
-    // Orientations
-    Eigen::Quaterniond q2(
-        data.rigidBodies[1].qw,
-        data.rigidBodies[1].qx,
-        data.rigidBodies[1].qy,
-        data.rigidBodies[1].qz
-    );
-    q2.normalize();
-    orientation_current_ = q2;
-
-    // Compute relative rotation between current orientation and reference orientation
-    Eigen::Quaterniond delta_q = orientation_ref_.inverse() * q2;
-
-    // Extract Euler angles
-    Eigen::Vector3d euler_angles = delta_q.toRotationMatrix().eulerAngles(0, 1, 2);
-
-    roll_ = euler_angles[0];  // Rotation around X-axis
-    pitch_ = euler_angles[1]; // Rotation around Y-axis
-
-    // Low-pass filter rotations
-    LowPassFilter(cutoffFrequencyElbow_, roll_, roll_filtered_);
-    LowPassFilter(cutoffFrequencyWrist_, pitch_, pitch_filtered_);
-
-    // Compute orientation errors
-    double epsilonElbow_orientation = roll_-roll_filtered_;
-    double epsilonWrist_orientation = pitch_-pitch_filtered_;
-
-    // Combine errors
-    double epsilonElbow = 0.5*epsilonElbow_translation + 0.5*epsilonElbow_orientation;
-    double epsilonWrist = 0.5*epsilonWrist_translation + 0.5*epsilonWrist_orientation;
-
-    // Calculate and set elbow speed
-    if (std::abs(epsilonElbow) > deadzoneElbow_)
-    {
-        elbowVelocity_ = controlGain_ * (epsilonElbow - copysign(deadzoneElbow_, epsilonElbow));
-        robot_->user_feedback.leds->set(LedStrip::green, 11);
-    }
-    else
-    {
-        elbowVelocity_ = 0;
-        robot_->user_feedback.leds->set(LedStrip::red, 11);
-    }
-    robot_->joints.elbow_flexion->set_velocity_safe(elbowVelocity_);
-    elbowVelocityRead_ = elbowVelocity_;
-
-    // Calculate and set wrist speed
-    if (std::abs(epsilonWrist) > deadzoneWrist_)
-    {
-        wristVelocity_ = controlGainWrist_ * (epsilonWrist - copysign(deadzoneWrist_, epsilonWrist));
-        uint8_t absVelWrist = static_cast<uint8_t>(std::min(127., std::abs(wristVelocity_) * 1.27));
-        if (wristVelocity_ > 0)
-            robot_->joints.wrist_pronation->forward(absVelWrist);
-        else
-            robot_->joints.wrist_pronation->backward(absVelWrist);
-    }
-    else
-    {
-        robot_->joints.wrist_pronation->forward(0);
-    }
+    // TODO: Combining orientation and translation as an input
 }
 
 
@@ -445,7 +329,8 @@ void ElbowLpCCCVIVE::handleButtons()
         // Reset reference positions
         x_ref_ = x_t_;
         y_ref_ = y_t_;
-        orientation_ref_ = orientation_current_; // Reset orientation reference
+        roll_reference_=roll_;
+        pitch_reference_=pitch_;
         std::cout << "Button 3 pressed: Reset reference positions and orientations" << std::endl;
     }
     prevBtn3Value = btn3Value;
@@ -498,8 +383,39 @@ void ElbowLpCCCVIVE::ComputeRelativeTransformation(const VIVE_data_t& data, Eige
 
     // Optionally, you can also return the rotation component if needed
 }
+void ElbowLpCCCVIVE::computePitchRollYaw(const VIVE_data_t& data, double &pitch_output, double &roll_output, double &yaw_output)
+{
+    double qw = data.rigidBodies[1].qw;
+    double qx = data.rigidBodies[1].qx;
+    double qy = data.rigidBodies[1].qy;
+    double qz = data.rigidBodies[1].qz;
+    // Normalize the quaternion
+    double norm = std::sqrt(qw * qw + qx * qx + qy * qy + qz * qz);
+    qw /= norm;
+    qx /= norm;
+    qy /= norm;
+    qz /= norm;
 
+    // Compute roll (X-axis rotation)
+    double sinr_cosp = 2 * (qw * qx + qy * qz);
+    double cosr_cosp = 1 - 2 * (qx * qx + qy * qy);
+    double roll = std::atan2(sinr_cosp, cosr_cosp);
 
+    // Compute pitch (Y-axis rotation)
+    double sinp = 2 * (qw * qy - qz * qx);
+    double pitch;
+    if (std::abs(sinp) >= 1)
+        pitch = std::copysign(M_PI / 2, sinp);  // Use 90 degrees if out of range
+    else
+        pitch = std::asin(sinp);
+    double siny_cosp = 2 * (qw * qz + qx * qy);
+    double cosy_cosp = 1 - 2 * (qy * qy + qz * qz);
+    double yaw = std::atan2(siny_cosp, cosy_cosp);
+    // Optionally, convert radians to degrees
+    roll_output = roll * (180.0 / M_PI);
+    pitch_output = pitch * (180.0 / M_PI);
+    yaw_output = yaw * (180.0 / M_PI);
+}
 
 void ElbowLpCCCVIVE::SendDataMqtt()
 {
@@ -523,8 +439,9 @@ void ElbowLpCCCVIVE::SendDataMqtt()
     _mqtt.publish("sam/sidewaysBend", std::to_string(sidewaysBend_));
     _mqtt.publish("sam/sidewaysBend_ref", std::to_string(sidewaysBend_ref_));
     _mqtt.publish("sam/sidewaysBend_ref2", std::to_string(sidewaysBend_ref2_));
-    _mqtt.publish("sam/pitch",std::to_string(pitch_));
+    _mqtt.publish("sam/pitch",std::to_string(yaw_)); //TODO CORRECT
     _mqtt.publish("sam/roll",std::to_string(roll_));
-    _mqtt.publish("sam/pitch_filtered",std::to_string(pitch_filtered_));
-    _mqtt.publish("sam/roll_filtered",std::to_string(roll_filtered_));    
+    _mqtt.publish("sam/pitch_reference",std::to_string(yaw_reference_)); //TODO CORRECT
+    _mqtt.publish("sam/roll_reference",std::to_string(roll_reference_));   
+    _mqtt.publish("sam/mode",std::to_string(controlMode_)); 
 }

@@ -33,7 +33,7 @@ private:
     void handleButtons();
     void LowPassFilter(double fc, double input, double& output);
     void SendDataMqtt();
-
+    void computePitchRollYaw(const VIVE_data_t& data, double &pitch, double &roll, double &yaw);
     // Compute relative transformation
     void ComputeRelativeTransformation(const VIVE_data_t& data, Eigen::Vector3d& vector_12);
 
@@ -78,12 +78,12 @@ private:
 
     // **Add new member variables for orientation control**
     int controlMode_ = 1;  // Default to Mode 1
-    Eigen::Quaterniond orientation_ref_;
-    Eigen::Quaterniond orientation_current_;
-    double roll_filtered_ = 0.0;
-    double pitch_filtered_ = 0.0;
+    double roll_reference_ = 0.0;
+    double pitch_reference_ = 0.0; //not used for now
+    double yaw_reference_ = 0.0;
     double roll_ = 0.0;
-    double pitch_ = 0.0;
+    double pitch_ = 0.0; //not used for now
+    double yaw_ = 0.0;
 
     // Actions for wrist and hand
     std::array<std::function<void(void)>, 3> wristActions_;   // Wrist: turn right, turn left, stop
