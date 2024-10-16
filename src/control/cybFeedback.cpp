@@ -153,13 +153,14 @@ void CybFeedback::loop(double dt, clock::time_point time)
     }
 
     // Write to logfile, publish EMG values with MQTT and show gauges
+    std::string payload = "";
     file_ << timeWithDelta << "\t" << loopCnt_;
     for (int i = 0; i < c_nElectrodes; i++) {
-        _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
-        _mqtt.publish("sam/emg/gauge/" + std::to_string(i), std::to_string((100 * emgValues_[i]) / c_emgTh[i]));
         file_ << "\t" << emgValues_[i];
         std::cout << fillGauge(c_channelSwap[i]);  // Gauge order is different from electrode order
+        payload += std::to_string(emgValues_[i]) + ",";
     }
+    _mqtt.publish("sam/emg/values1to8", payload);
     _mqtt.publish("sam/emg/act", activationStr);
     file_ << "\t" << (activationStr.size() > 0 ? activationStr : "-1");
 

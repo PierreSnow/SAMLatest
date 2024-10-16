@@ -16,7 +16,7 @@ public:
     static const bool c_applyEmgFilter = true;
     static const int c_filterOrder = 3;
     static inline const std::array<uint16_t, SAM::Sensors::c_nElectrodes>
-        c_emgTh = { 5000, 5000, 3000, 2500, 1700, 2500, 2500, 2500 };
+        c_emgTh = { 5000, 4000, 3000, 2500, 1700, 2500, 2500, 2500 };
 
     static inline const std::array<double, c_filterOrder + 1>
         c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
@@ -99,7 +99,7 @@ private:
 
     int gripSpeedBase_, gripSpeedAdd_;
 
-    bool b_toggleCccNext_ = false;
+    bool b_toggleCccNext_, b_isWristCccActive_ = false;
     Eigen::Quaterniond quatForearm_;
     LawImu2Dof lawImu_;
     double gainPronat_ = 4., gainSupin_ = 4.;
