@@ -74,7 +74,8 @@
         "cfenv": "cpp",
         "typeindex": "cpp",
         "variant": "cpp",
-        "csignal": "cpp"
+        "csignal": "cpp",
+        "geometry": "cpp"
     },
     "mesonbuild.configureOnOpen": true,
     "C_Cpp.default.compileCommands": "/home/charlotte/SAM/Repositories/SAM/builddir/compile_commands.json",

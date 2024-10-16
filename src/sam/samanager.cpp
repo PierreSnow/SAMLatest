@@ -42,6 +42,7 @@ void SAManager::run(bool runPostBoot)
 {
     // Necessary first step to read jumper switch states with GPIO
     _robot = std::make_shared<SAM::Components>();
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
 
     // Abort immediately if SAM is running post-boot but autostart switch is OFF
     // (jumper switch 3 or btn1)
@@ -51,10 +52,14 @@ void SAManager::run(bool runPostBoot)
         returnValue_ = 1;
         flashLedStrip(LedStrip::red);
     } else {
-        if (_robot->joints.wrist_pronation)
-            _robot->joints.wrist_pronation->forward(0);
-        if (_robot->joints.wrist_flexion)
-            _robot->joints.wrist_flexion->forward(0);
+        if (_robot->joints.twoDofWrist) {
+            _robot->joints.twoDofWrist->stopBoth();
+        } else {
+            if (_robot->joints.wrist_pronation)
+                _robot->joints.wrist_pronation->forward(0);
+            if (_robot->joints.wrist_flexion)
+                _robot->joints.wrist_flexion->forward(0);
+        }
         if (_robot->joints.elbow_flexion)
             _robot->joints.elbow_flexion->forward(0);
         if (_robot->joints.shoulder_medial_rotation)
@@ -67,10 +72,6 @@ void SAManager::run(bool runPostBoot)
         instantiate_controllers();
         fill_menus();
         abort = autostartItem(runPostBoot);
-
-        if (_robot->user_feedback.leds) {
-            _robot->user_feedback.leds->setBracelet(LedStrip::white);
-        }
     }
 
     // Abort later if SAM is running post-boot but failed to autostart an item
@@ -86,6 +87,7 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
     bool ret = false;  // Whether SAM should be stopped after attempting to autostart
 
     // Try autostarting an item only if jumper switch 2 or btn1 is ON
+    // Blue flash if autostart is successful, purple flash otherwise
     if (!_robot->autoStart || !_robot->btn1) {
         if (_cyb) {
             returnValue_ = 2;
@@ -100,6 +102,14 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
             _main_menu->activate_item("demofds");
             _demofds->start();
         } else if (_demofds2) {
+            if (!_robot->joints.hand_taska->isconnected()) {
+                _main_menu->activate_item("taska");
+                _robot->joints.hand_taska->menu()->activate_item("connect");
+                std::cout << "Wait..." << std::endl;
+                std::this_thread::sleep_for(std::chrono::milliseconds(2000));
+                _robot->joints.hand_taska->menu()->activate_item("exit");
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            }
             returnValue_ = 2;
             flashLedStrip(LedStrip::blue);
             std::cout << "Autostart: demofds2" << std::endl;
@@ -122,8 +132,13 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
     } else {
         returnValue_ = static_cast<int>(isRunningPostBoot);
         flashLedStrip(isRunningPostBoot ? LedStrip::yellow : LedStrip::green);
-        // Stop SAM if starting post-boot but no autostart is expected
+        // Stop SAM if starting post-boot but no autostart is expected (yellow flash)
         ret = isRunningPostBoot;
+        // Otherwise, set LEDs to stay white (after green flash)
+        if (!ret && _robot->user_feedback.leds) {
+            _robot->user_feedback.leds->setBracelet(LedStrip::white);
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
     }
 
     return ret;
@@ -136,6 +151,7 @@ void SAManager::flashLedStrip(LedStrip::color col)
         _robot->user_feedback.leds->setBracelet(col);
         std::this_thread::sleep_for(std::chrono::milliseconds(500));
         _robot->user_feedback.leds->setBracelet(LedStrip::none);
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
 }
 
