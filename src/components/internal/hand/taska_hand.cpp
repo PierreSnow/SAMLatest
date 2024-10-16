@@ -2,9 +2,9 @@
 #include "utils/log/log.h"
 #include <iostream>
 
-//const std::string TaskaHand::c_TaskaRight = "88:6B:0F:A6:67:E3",  // Usual hand. Firmware v11.41
 const std::string TaskaHand::c_TaskaRight = "88:6B:0F:A6:6B:C1",  // Loaner hand. Firmware v12.1
-                  TaskaHand::c_TaskaLeft = "88:6B:0F:A6:68:1D";
+                  TaskaHand::c_TaskaLeft = "88:6B:0F:A6:67:E3";  // @SM old right hand. Firmware v12.1
+                  // "88:6B:0F:A6:68:1D";  // Left hand
 
 TaskaHand::TaskaHand()
     : ThreadedLoop("taska_hand", 0.0025)
@@ -65,18 +65,15 @@ void TaskaHand::cleanup()
 
 void TaskaHand::loop(double, clock::time_point)
 {
-    // Convert intensity level [1-9] into analog output [600-1080] with linear function
-    uint16_t contractIntensity = _cfg.intensity * c_analogSlope + c_analogIntercept;
     for (; _cfg.n_contractions > 0; --_cfg.n_contractions) {
         if (_cfg.emg1_activated && !_cfg.emg2_activated) {
-            _dac->analogWrite(2, contractIntensity);
+            _dac->analogWrite(2, _cfg.intensity);
             _dac->analogWrite(3, 0);
         } else if (!_cfg.emg1_activated && _cfg.emg2_activated){
             _dac->analogWrite(2, 0);
-            _dac->analogWrite(3, contractIntensity);
+            _dac->analogWrite(3, _cfg.intensity);
         } else if (_cfg.emg1_activated && _cfg.emg2_activated) {
-            _dac->analogWrite(0, 0, contractIntensity,
-                                    contractIntensity);
+            _dac->analogWrite(0, 0, _cfg.intensity, _cfg.intensity);
         } else {
             _dac->analogWrite(2, 0);
             _dac->analogWrite(3, 0);
@@ -100,24 +97,9 @@ void TaskaHand::makeContraction(CONTRACTION_TYPE contraction_type, int emg, uint
         _thread.join();
     }
 
+    // Default config values
     _cfg.time_contraction_us = 300000;
     _cfg.time_between_contractions_us = 200000;
-
-    _cfg.intensity = intensity;
-    if (intensity > 9) {
-        _cfg.intensity = 9;
-    } else if (intensity < 1) {
-        _cfg.intensity = 1;
-    }
-
-    if (emg == 1) {
-        _cfg.emg1_activated = true;
-        _cfg.emg2_activated = false;
-    } else {
-        _cfg.emg2_activated = true;
-        _cfg.emg1_activated = false;
-    }
-
     _cfg.n_contractions = 1;
     _cfg.time_limited = true;
 
@@ -125,36 +107,43 @@ void TaskaHand::makeContraction(CONTRACTION_TYPE contraction_type, int emg, uint
     case CONTRACTION:
         _cfg.time_contraction_us = 100000;
         _cfg.time_limited = false;
+        _cfg.emg1_activated = emg == 1;
+        _cfg.emg2_activated = emg == 2;
+        // Convert intensity level [1-9] into analog output [700-1180] with linear function
+        _cfg.intensity = std::max(1, std::min(9, static_cast<int>(intensity))) * c_analogSlope + c_analogIntercept;
+        if (emg == 1) {  // Avoid excessively low opening speed
+            _cfg.intensity = std::max(static_cast<uint16_t>(720), _cfg.intensity);
+        }
         break;
     case HOLD:
         _cfg.time_contraction_us = 2000000;
         _cfg.emg1_activated = true;
         _cfg.emg2_activated = false;
-        _cfg.intensity = 6;
+        _cfg.intensity = 900;
         break;
     case LONG_HOLD:
         _cfg.time_contraction_us = 3000000;
         _cfg.emg1_activated = true;
         _cfg.emg2_activated = false;
-        _cfg.intensity = 6;
+        _cfg.intensity = 900;
         break;
     case DOUBLE_CONTRACTION:
         _cfg.n_contractions = 2;
         _cfg.emg1_activated = true;
         _cfg.emg2_activated = false;
-        _cfg.intensity = 6;
+        _cfg.intensity = 900;
         break;
     case CO_CONTRACTION:
         _cfg.time_contraction_us = 250000;
         _cfg.emg1_activated = true;
         _cfg.emg2_activated = true;
-        _cfg.intensity = 6;
+        _cfg.intensity = 900;
         break;
     case LONG_CO_CONTRACTION:
         _cfg.time_contraction_us = 1500000;
         _cfg.emg1_activated = true;
         _cfg.emg2_activated = true;
-        _cfg.intensity = 6;
+        _cfg.intensity = 900;
         break;
     case STOP:
         _cfg.emg1_activated = false;
@@ -199,12 +188,16 @@ void TaskaHand::connect(std::string address)
     for (std::byte i : ans)
         ans2.push_back(static_cast<uint8_t>(i));
     std::vector<uint8_t> vect{64, 108, 1, 5, 178};
+    std::string side = (address[16] == c_TaskaRight[16] ? "Right" : "Left");
     if (ans2.size() > 0) {
         if (ans2 == vect) {
             _connected = true;
-            std::string side = (address[16] == c_TaskaRight[16] ? "Right" : "Left");
             std::cout << "TASKA - " << side << " hand connected" << std::endl;
         }
+    }
+
+    if (!_connected) {
+        std::cout << "TASKA - " << side << " hand failed to connect" << std::endl;
     }
 }
 

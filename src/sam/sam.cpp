@@ -157,12 +157,8 @@ Joints::Joints()
         if (hand_taska) {
             hand_taska->connect(TaskaHand::c_TaskaRight);
             if (!hand_taska->isconnected()) {
-                std::cout << "TASKA - Right hand not found." << std::endl;
-                std::this_thread::sleep_for(std::chrono::milliseconds(500));
+                std::this_thread::sleep_for(std::chrono::milliseconds(200));
                 hand_taska->connect(TaskaHand::c_TaskaLeft);
-                if (!hand_taska->isconnected()) {
-                    std::cout << "TASKA - Left hand not found." << std::endl;
-                }
             }
         } else {
             hand_rsl = Components::make_component<RSLHand>("rsl_hand");
