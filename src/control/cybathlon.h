@@ -85,34 +85,33 @@ private:
     void tareImu();
     void setWristParams(std::string args, bool setGains);
 
+    // CAPACITIVE SENSORS [deprecated 09/2022]
     void processTouch();
-    void changeTouch();
 
     clock::time_point startTime_;
     std::ofstream file_;
 
     std::shared_ptr<SAM::Components> robot_;
+    std::vector<LedStrip::color> braceletColors_;
+
+    uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
 
     std::vector<TaskaHand::GRIP> gripSeq_ = c_gripSeqFast;  // Currently active grip sequence
     unsigned int gripSeqIndex_;                             // Index of current grip pattern (0-9)
-    std::vector<LedStrip::color> braceletColors_;
-
     int gripSpeedBase_, gripSpeedAdd_;
 
-    bool b_toggleCccNext_, b_isWristCccActive_ = false;
+    bool b_isWristCccActive_ = false;
     Eigen::Quaterniond quatForearm_;
     LawImu2Dof lawImu_;
-    double gainPronat_ = 4., gainSupin_ = 4.;
-    double threshPronat_ = 3., threshSupin_ = 3.;  // [°]
-    double lowPassAlpha_ = 0.;
+    double gainPronat_ = 4., gainSupin_ = 4.,
+           threshPronat_ = 3., threshSupin_ = 3.,  // [°]
+           lowPassAlpha_ = 0.;
 
-    uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
-    bool b_elbowPriority_ = true;
 
-    bool b_useExtImu_;
-    bool b_useTwoDofWrist_ = false;
-    bool b_useWristFlex_ = false;
-    bool b_useTouchSensor_ = false;
+    bool b_useExtImu_,
+         b_useTwoDofWrist_ = false,
+         b_useWristFlex_ = false,
+         b_elbowPriority_ = true;
 
     enum ButtonColor {
         NONE,

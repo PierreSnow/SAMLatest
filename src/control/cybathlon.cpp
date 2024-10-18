@@ -22,7 +22,6 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("setg", "Set CCC gain", [this](std::string arg) { if (arg.length() > 0) setWristParams(arg, true); });
     _menu->add_item("setdz", "Set CCC dead zone", [this](std::string arg) { if (arg.length() > 0) setWristParams(arg, false); });
     _menu->add_item("setlp", "Set low-pass alpha", [this](std::string arg) { if (arg.length() > 0) lowPassAlpha_ = std::stod(arg); });
-    _menu->add_item("touch", "(De-)activate touch mode", [this](std::string) { this->changeTouch(); });
     _menu->add_item("seq", "Toggle grip sequence", [this](std::string arg) { gripSeq_ = (gripSeq_ == c_gripSeqFast ? c_gripSeqShow : c_gripSeqFast); });
 
     _menu->add_item(robot_->joints.elbow_flexion->menu());
@@ -93,8 +92,6 @@ bool Cybathlon::setup()
     gripSeqIndex_ = 0;
     changeGripPattern(gripSeq_[0]);
 
-    b_toggleCccNext_ = robot_->btn2;
-
     // Record myo data in txt file
     std::string filename("myo_cybathlon");
     std::string extension(".txt");
@@ -118,12 +115,13 @@ bool Cybathlon::setup()
 
 void Cybathlon::loop(double dt, clock::time_point time)
 {
-    static uint16_t tmpEmg[SAM::Sensors::c_nElectrodes][c_filterOrder + 1] = { {0} };
     static double tmpEmgFilt[SAM::Sensors::c_nElectrodes] = {0.};
-    static uint16_t emgFilt[SAM::Sensors::c_nElectrodes] = {0};
-    static bool b_prevCccSwitchState = robot_->btn2;
+    static uint16_t tmpEmg[SAM::Sensors::c_nElectrodes][c_filterOrder + 1] = { {0} },
+                    emgFilt[SAM::Sensors::c_nElectrodes] = {0};
     static bool b_isWristLocked = false;
-    static ActuatorState elbowState = STOP, pronosupState = STOP, flexorState = STOP;
+    static ActuatorState elbowState = STOP,
+                         pronosupState = STOP,
+                         flexorState = STOP;
 
     double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count();
 
@@ -211,9 +209,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
 
     // ### WRIST CONTROL: CCC (IMU) OR EMG4 & EMG6
     // Toggle mode with switch
-    b_toggleCccNext_ |= (static_cast<bool>(robot_->btn2) != b_prevCccSwitchState);
-    if (b_toggleCccNext_) {
-        b_toggleCccNext_ = false;
+    if (static_cast<bool>(robot_->btn2) != b_isWristCccActive_) {
         if (b_isWristCccActive_) {
             if (b_useTwoDofWrist_) {  // Stop wrist
                 robot_->joints.twoDofWrist->stopBoth();
@@ -339,12 +335,6 @@ void Cybathlon::loop(double dt, clock::time_point time)
     } else {
         updateLeds();
     }
-    b_prevCccSwitchState = robot_->btn2;
-
-    /*/ CAPACITIVE SENSORS [deprecated 09/2022]
-    if (b_useTouchSensor_)
-        processTouch();
-    /*/
 
     // #### SAVE DATA IN FILE
     file_ << timeWithDelta;
@@ -359,30 +349,30 @@ void Cybathlon::loop(double dt, clock::time_point time)
 void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel)
 {
     // Thresholds for analog input connected to wrist buttons
-    const int16_t wristButtonsThBlue = 8000;
-    const int16_t wristButtonsThWhite = 15000;
-    const int16_t wristButtonsThRed = 23000;
+    const int16_t wristButtonsThBlue = 8000,
+                  wristButtonsThWhite = 15000,
+                  wristButtonsThRed = 23000;
     // N.B.: All durations are given in number of timesteps (ms divided by loop period)
-    // Required duration of grip change phase
-    const int gripChangeTh = 600 / c_period;
-    // Required duration of button press to trigger "long press" effects
-    const int longPressTh = 800 / c_period;
-
+    // Required duration of specific events
+    const int longPressTh = 800 / c_period,   // Long button press
+              gripChangeTh = 600 / c_period;  // Grip change phase
     // Valid duration ranges for contraction and release phases
-    const int contractMinDuration = 80 / c_period;
-    const int contractMaxDuration = 240 / c_period;
-    const int releaseMinDuration = 80 / c_period;
-    const int releaseMaxDurationBic = 160 / c_period;
-    const int releaseMaxDurationTric = 240 / c_period;
-    // Current state in state machine detecting multiple contractions
-    static HandMachineState currState = NEUTRAL;
-    static int currStateDuration = 0;  // Duration of current state
+    const int contractMinDuration = 80 / c_period,
+              contractMaxDuration = 240 / c_period,
+              releaseMinDuration = 80 / c_period,
+              releaseMaxDurationBic = 160 / c_period,
+              releaseMaxDurationTric = 240 / c_period;
 
-    static bool b_isGripChanging = false;  // Is the hand currently ongoing a grip change
-    static int gripChangeDuration = 0;     // Duration of current grip change phase
-    static bool prevBtnPress = false;      // Short-term memory of button binary state (pressed or released)
-    static int btnPressDuration = 0;       // Duration of current button press
+    // Current durations of specific events
+    static int currStateDuration = 0,   // Ongoing state in contraction detection machine
+               btnPressDuration = 0,    // Duration of current button press
+               gripChangeDuration = 0;  // Ongoing grip change phase
+
+    static bool prevBtnPress = false,      // Short-term memory of button binary state (pressed or released)
+                b_isGripChanging = false;  // Is the hand currently ongoing a grip change
     static ButtonColor btnColor = NONE;
+    // Current state in contraction detection machine
+    static HandMachineState currState = NEUTRAL;
 
     // ### ONGOING GRIP CHANGE
     if (b_isGripChanging) {
@@ -412,6 +402,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
             }
         } else {
+            bool b_isLooping;  // Is the grip sequence looping (forward or backward)
             // ## BUTTON JUST RELEASED
             if (prevBtnPress) {
                 // # SHORT PRESS
@@ -423,27 +414,27 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                                         (gripSeqIndex_ + gripSeq_.size() - 1) % gripSeq_.size());
                                         // Loop over sequence if extremity is reached
                         std::cout << "Grip #" << gripSeqIndex_ << std::endl;
+                        b_isLooping = (gripSeqIndex_ == 0 && btnColor == WHITE) || (gripSeqIndex_ == gripSeq_.size() - 1 && btnColor == RED);
+                        changeGripPattern(gripSeq_[gripSeqIndex_]);
+                        b_isGripChanging = true;
+                        // Short double buzz indicates sequence just looped
+                        robot_->user_feedback.buzzer->makeNoise((b_isLooping ? Buzzer::SHORT_DOUBLE : Buzzer::SHORT_BUZZ));
                         break;
-                    case BLUE:  // Toggle sequences @SM disabled
-                        // gripSeq_ = (gripSeq_ == c_gripSeqFast ? c_gripSeqShow : c_gripSeqFast);
-                        // gripSeqIndex_ = 0;
+                    case BLUE:  // @SM disabled
                         break;
                     default:
                         break;
                     }
-                    bool b_isLooping = (gripSeqIndex_ == 0 && btnColor == WHITE) || (gripSeqIndex_ == gripSeq_.size() - 1 && btnColor == RED);
-                    changeGripPattern(gripSeq_[gripSeqIndex_]);
-                    b_isGripChanging = true;
-                    // Short double buzz indicates sequence just looped
-                    robot_->user_feedback.buzzer->makeNoise((b_isLooping ? Buzzer::SHORT_DOUBLE : Buzzer::SHORT_BUZZ));
                 }
                 // # LONG PRESS
                 else {
                     switch (btnColor) {
-                    case RED:  // Stop control loop @SM disabled
-                        // std::cout << "Stopped by long button press" << std::endl;
-                        // For some reason, calling stop() does not actually interrupt loop
-                        // MenuBackend::broker.handle_input("stop");
+                    case RED:  // Toggle sequences
+                        gripSeq_ = (gripSeq_ == c_gripSeqFast ? c_gripSeqShow : c_gripSeqFast);
+                        gripSeqIndex_ = 0;
+                        changeGripPattern(gripSeq_[gripSeqIndex_]);
+                        b_isGripChanging = true;
+                        robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
                         break;
                     case WHITE:  // Attempt to reconnect with Taska hand
                         robot_->joints.hand_taska->connect(TaskaHand::c_TaskaRight);
@@ -565,7 +556,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                             currStateDuration = 0;
                         } else {
                             currStateDuration = 1;  // Start next release
-                            currState = static_cast<HandMachineState>(static_cast<int>(currState) +1);
+                            currState = static_cast<HandMachineState>(static_cast<int>(currState) + 1);
                         }
                         break;
                     // First release ongoing
@@ -591,7 +582,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                                             (gripSeqIndex_ + gripSeq_.size() + 1) % gripSeq_.size() :
                                             (gripSeqIndex_ + gripSeq_.size() - 1) % gripSeq_.size());
                             std::cout << "Grip #" << gripSeqIndex_ << std::endl;
-                            bool b_isLooping = (gripSeqIndex_ == 0 && currState == 05) || (gripSeqIndex_ == gripSeq_.size() - 1 && currState == 02);
+                            b_isLooping = (gripSeqIndex_ == 0 && currState == 05) || (gripSeqIndex_ == gripSeq_.size() - 1 && currState == 02);
                             changeGripPattern(gripSeq_[gripSeqIndex_]);
                             b_isGripChanging = true;
                             robot_->user_feedback.buzzer->makeNoise((b_isLooping ? Buzzer::SHORT_DOUBLE : Buzzer::DOUBLE_BUZZ));
@@ -603,7 +594,6 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         break;
                     // Third release ongoing $SM Triple disabled
                     /*/ case BIC_THIRD_RELEASE: case TRIC_THIRD_RELEASE:
-                        b_toggleCccNext_ = true;
                         robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
                         currState = NEUTRAL;
                         currStateDuration = 0;
@@ -700,15 +690,18 @@ void Cybathlon::updateGripSettings(TaskaHand::GRIP grip)
     gripSpeedBase_ = (keyVal == c_gripSettingsMap.end() ? 6 : keyVal->second.moveSpeedBase);
     gripSpeedAdd_ = (keyVal == c_gripSettingsMap.end() ? 0 : keyVal->second.moveSpeedAdd);
 
-    // Disambiguate multiple occurrences of same grip in sequence by lighting only half of LEDs
-    if (gripSeqIndex_ < 2 && gripSeq_ == c_gripSeqFast) {
-        braceletColors_ = {col, LedStrip::none,
-                           col, LedStrip::none,
-                           col, LedStrip::none,
-                           col, LedStrip::none,
-                           col, LedStrip::none} ;
-    } else {
-        braceletColors_ = std::vector<LedStrip::color>(10, col);
+    // Update color code only if wrist control is EMG-based
+    if (!b_isWristCccActive_) {
+        // Disambiguate multiple occurrences of same grip in sequence by lighting only half of LEDs
+        if (gripSeqIndex_ < 2 && gripSeq_ == c_gripSeqFast) {
+            braceletColors_ = {col, LedStrip::none,
+                            col, LedStrip::none,
+                            col, LedStrip::none,
+                            col, LedStrip::none,
+                            col, LedStrip::none} ;
+        } else {
+            braceletColors_ = std::vector<LedStrip::color>(10, col);
+        }
     }
 }
 
@@ -729,7 +722,8 @@ void Cybathlon::initIMU()
     robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
 }
 
-void Cybathlon::processTouch() // Try to use capacitive sensors to trigger actions
+// CAPACITIVE SENSORS [deprecated 09/2022]
+void Cybathlon::processTouch()
 {
     static int etatCourant = 0;
     static int cntTouch_ = 0;
@@ -879,15 +873,5 @@ void Cybathlon::processTouch() // Try to use capacitive sensors to trigger actio
             }
         }
         break;
-    }
-}
-
-void Cybathlon::changeTouch()  // Activate or deactivate the use of capacitive sensors
-{
-    b_useTouchSensor_= !b_useTouchSensor_;
-    if (b_useTouchSensor_) {
-        std::cout << "Tactile mode is now activated" << std::endl;
-    } else {
-        std::cout << "Tactile mode is now de-activated" << std::endl;
     }
 }

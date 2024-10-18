@@ -3,7 +3,7 @@
 #include <iostream>
 
 const std::string TaskaHand::c_TaskaRight = "88:6B:0F:A6:6B:C1",  // Loaner hand. Firmware v12.1
-                  TaskaHand::c_TaskaLeft = "88:6B:0F:A6:67:E3";  // @SM old right hand. Firmware v12.1
+                  TaskaHand::c_TaskaLeft = "88:6B:0F:A6:67:E3";   // Old right hand. Firmware v12.1
                   // "88:6B:0F:A6:68:1D";  // Left hand
 
 TaskaHand::TaskaHand()
