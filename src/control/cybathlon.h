@@ -32,9 +32,11 @@ public:
 
 private:
     struct GripSetting {
+        TaskaHand::GRIP grip;
         LedStrip::color col;
         int moveSpeedBase;
         int moveSpeedAdd;
+        bool isCccActive;
     };
 
     static const bool c_useLedMatrix = false;
@@ -44,42 +46,31 @@ private:
     static constexpr double c_velPronoSupGain = 1.27;
 
     // Settings map attributing a color and speed to each relevant grip pattern
-    static inline const std::map<TaskaHand::GRIP, GripSetting>
-        c_gripSettingsMap = { {TaskaHand::GRIP::OPPOSITION, {LedStrip::green, 1, 5} },
-                              {TaskaHand::GRIP::CLOSEPINCER, {LedStrip::blue, 9, 0} },
-                              {TaskaHand::GRIP::CUSTOM1, {LedStrip::cyan, 9, 0} },
-                              {TaskaHand::GRIP::CUSTOM2, {LedStrip::orange, 1, 0} },
-                              {TaskaHand::GRIP::CUSTOM3, {LedStrip::yellow, 9, 0} },
-                              {TaskaHand::GRIP::CUSTOM4, {LedStrip::red, 9, 0} },
-                              {TaskaHand::GRIP::CUSTOM5, {LedStrip::purple, 1, 5} } };
+    static inline const std::map<std::string, GripSetting>
+        c_gripMap = { {"bottle", {TaskaHand::GRIP::CUSTOM4, LedStrip::red, 9, 0, false} },        // Bottles
+                      {"oppos", {TaskaHand::GRIP::OPPOSITION, LedStrip::green, 1, 5, false} },    // Kitchen
+                      {"thumb", {TaskaHand::GRIP::CUSTOM5, LedStrip::purple, 1, 5, false} },      // Dishes
+                      {"pincer",  {TaskaHand::GRIP::CLOSEPINCER, LedStrip::blue, 9, 0, false} },  // Laundry
+                      {"wireMyo", {TaskaHand::GRIP::CUSTOM3, LedStrip::yellow, 9, 0, false} },    // Wire
+                      {"wireCcc", {TaskaHand::GRIP::CUSTOM3, LedStrip::white, 9, 0, true} },
+                      {"gobelet", {TaskaHand::GRIP::CUSTOM1, LedStrip::cyan, 9, 0, false} },      // Cup stacking
+                      {"sweep", {TaskaHand::GRIP::CUSTOM2, LedStrip::orange, 1, 0, false} } };    // Clean Sweep
 
     // Strategy-specific grip sequences
     // User goes through them with wrist buttons or double contractions
-    static inline const std::vector<TaskaHand::GRIP>
-        c_gripSeqFast = { TaskaHand::GRIP::CUSTOM4,     // Bottles
-                          TaskaHand::GRIP::OPPOSITION,
-                          TaskaHand::GRIP::CUSTOM4,
-                          TaskaHand::GRIP::OPPOSITION,  // Kitchen
-                          TaskaHand::GRIP::CUSTOM5,     // Dishes
-                          TaskaHand::GRIP::CUSTOM3,     // Wire
-                          TaskaHand::GRIP::CUSTOM1,     // Gobelet
-                          TaskaHand::GRIP::OPPOSITION,
-                          TaskaHand::GRIP::CUSTOM2      // Clean sweep
-                        };
-    static inline const std::vector<TaskaHand::GRIP>
-        c_gripSeqShow = { TaskaHand::GRIP::OPPOSITION,   // Kitchen
-                          TaskaHand::GRIP::CUSTOM5,      // Dishes
-                          TaskaHand::GRIP::CLOSEPINCER,  // Laundry
-                          TaskaHand::GRIP::CUSTOM5,
-                          TaskaHand::GRIP::CUSTOM3,      // Wire
-                          TaskaHand::GRIP::CUSTOM1,      // Gobelet
-                          TaskaHand::GRIP::OPPOSITION,
-                          TaskaHand::GRIP::CUSTOM2       // Clean sweep
+    static inline const std::vector<std::string>
+        c_gripSeqFast = { "bottle", "oppos", "bottle",  // Bottles
+                          "oppos",                      // Kitchen
+                          "thumb",                      // Dishes
+                          "wireMyo", "wireCcc",         // Wire
+                          "gobelet", "oppos",           // Cup stacking
+                          "sweep" };                    // Clean sweep
+    static inline const std::vector<std::string>
+        c_gripSeqShow = {  // @SM todo
                         };
 
     void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
-    void changeGripPattern(TaskaHand::GRIP grip);
-    void updateGripSettings(TaskaHand::GRIP grip);
+    void changeGripPattern(std::string gripCode);
     void updateLeds(std::vector<uint32_t> levels = {});
     void getQuat();
     void tareImu();
@@ -92,21 +83,22 @@ private:
     std::ofstream file_;
 
     std::shared_ptr<SAM::Components> robot_;
-    std::vector<LedStrip::color> braceletColors_;
 
     uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
 
-    std::vector<TaskaHand::GRIP> gripSeq_ = c_gripSeqFast;  // Currently active grip sequence
-    unsigned int gripSeqIndex_;                             // Index of current grip pattern (0-9)
+    std::vector<std::string> gripSeq_ = c_gripSeqFast;  // Currently active grip sequence
+    unsigned int gripSeqIndex_;                         // Index of current grip pattern (0-9)
+    TaskaHand::GRIP currentGrip_;
+    std::vector<LedStrip::color> braceletColors_;
     int gripSpeedBase_, gripSpeedAdd_;
 
-    bool b_isWristCccActive_ = false;
+    bool b_isWristCccActive_ = false,
+         b_toggleCccNext_ = false;
     Eigen::Quaterniond quatForearm_;
     LawImu2Dof lawImu_;
     double gainPronat_ = 4., gainSupin_ = 4.,
            threshPronat_ = 3., threshSupin_ = 3.,  // [°]
            lowPassAlpha_ = 0.;
-
 
     bool b_useExtImu_,
          b_useTwoDofWrist_ = false,

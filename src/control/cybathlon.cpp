@@ -208,23 +208,19 @@ void Cybathlon::loop(double dt, clock::time_point time)
     }
 
     // ### WRIST CONTROL: CCC (IMU) OR EMG4 & EMG6
-    // Toggle mode with switch
-    if (static_cast<bool>(robot_->btn2) != b_isWristCccActive_) {
+    // Toggle mode
+    if (b_toggleCccNext_) {
+        b_toggleCccNext_ = false;
         if (b_isWristCccActive_) {
             if (b_useTwoDofWrist_) {  // Stop wrist
                 robot_->joints.twoDofWrist->stopBoth();
             } else {
                 robot_->joints.wrist_pronation->forward(0);
             }
-            robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            b_isWristCccActive_ = false;
-            updateGripSettings(gripSeq_[gripSeqIndex_]);  // Restore LED color code
         } else {
             tareImu();
-            robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            b_isWristCccActive_ = true;
-            braceletColors_ = std::vector<LedStrip::color>(10, LedStrip::white);
         }
+        b_isWristCccActive_ = !b_isWristCccActive_;
     }
 
     // ## CCC MODE
@@ -414,10 +410,10 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                                         (gripSeqIndex_ + gripSeq_.size() - 1) % gripSeq_.size());
                                         // Loop over sequence if extremity is reached
                         std::cout << "Grip #" << gripSeqIndex_ << std::endl;
-                        b_isLooping = (gripSeqIndex_ == 0 && btnColor == WHITE) || (gripSeqIndex_ == gripSeq_.size() - 1 && btnColor == RED);
                         changeGripPattern(gripSeq_[gripSeqIndex_]);
                         b_isGripChanging = true;
                         // Short double buzz indicates sequence just looped
+                        b_isLooping = (gripSeqIndex_ == 0 && btnColor == WHITE) || (gripSeqIndex_ == gripSeq_.size() - 1 && btnColor == RED);
                         robot_->user_feedback.buzzer->makeNoise((b_isLooping ? Buzzer::SHORT_DOUBLE : Buzzer::SHORT_BUZZ));
                         break;
                     case BLUE:  // @SM disabled
@@ -582,9 +578,9 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                                             (gripSeqIndex_ + gripSeq_.size() + 1) % gripSeq_.size() :
                                             (gripSeqIndex_ + gripSeq_.size() - 1) % gripSeq_.size());
                             std::cout << "Grip #" << gripSeqIndex_ << std::endl;
-                            b_isLooping = (gripSeqIndex_ == 0 && currState == 05) || (gripSeqIndex_ == gripSeq_.size() - 1 && currState == 02);
                             changeGripPattern(gripSeq_[gripSeqIndex_]);
                             b_isGripChanging = true;
+                            b_isLooping = (gripSeqIndex_ == 0 && currState == 05) || (gripSeqIndex_ == gripSeq_.size() - 1 && currState == 02);
                             robot_->user_feedback.buzzer->makeNoise((b_isLooping ? Buzzer::SHORT_DOUBLE : Buzzer::DOUBLE_BUZZ));
                             currState = NEUTRAL;
                             currStateDuration = 0;
@@ -682,33 +678,35 @@ void Cybathlon::updateLeds(std::vector<uint32_t> levels)
     robot_->user_feedback.leds->set(colVec);
 }
 
-void Cybathlon::updateGripSettings(TaskaHand::GRIP grip)
+void Cybathlon::changeGripPattern(std::string gripCode)
 {
-    std::map<TaskaHand::GRIP, GripSetting>::const_iterator keyVal = c_gripSettingsMap.find(grip);
-    // White color and constant medium hand speed are default settings if grip not in usual set
-    LedStrip::color col = (keyVal == c_gripSettingsMap.end() ? LedStrip::white : keyVal->second.col);
-    gripSpeedBase_ = (keyVal == c_gripSettingsMap.end() ? 6 : keyVal->second.moveSpeedBase);
-    gripSpeedAdd_ = (keyVal == c_gripSettingsMap.end() ? 0 : keyVal->second.moveSpeedAdd);
-
-    // Update color code only if wrist control is EMG-based
-    if (!b_isWristCccActive_) {
-        // Disambiguate multiple occurrences of same grip in sequence by lighting only half of LEDs
+    // Update grip settings only if code corresponds to known grip
+    std::map<std::string, GripSetting>::const_iterator keyVal = c_gripMap.find(gripCode);
+    if (keyVal != c_gripMap.end()) {
+        // Color: disambiguate multiple occurrences of same grip in sequence by lighting only half of LEDs
         if (gripSeqIndex_ < 2 && gripSeq_ == c_gripSeqFast) {
-            braceletColors_ = {col, LedStrip::none,
-                            col, LedStrip::none,
-                            col, LedStrip::none,
-                            col, LedStrip::none,
-                            col, LedStrip::none} ;
+            braceletColors_ = {keyVal->second.col, LedStrip::none,
+                               keyVal->second.col, LedStrip::none,
+                               keyVal->second.col, LedStrip::none,
+                               keyVal->second.col, LedStrip::none,
+                               keyVal->second.col, LedStrip::none} ;
         } else {
-            braceletColors_ = std::vector<LedStrip::color>(10, col);
+            braceletColors_ = std::vector<LedStrip::color>(10, keyVal->second.col);
+        }
+        // Grip motion speed: parameters of linear function converting EMG amplitude in contraction intensity
+        gripSpeedBase_ = keyVal->second.moveSpeedBase;
+        gripSpeedAdd_ = keyVal->second.moveSpeedAdd;
+        // Wrist control mode
+        if (keyVal->second.isCccActive != b_isWristCccActive_) {
+            // Wait for next loop cycle to toggle mode
+            b_toggleCccNext_ = true;
+        }
+        // Hand grip pattern
+        if (keyVal->second.grip != currentGrip_) {
+            robot_->joints.hand_taska->setGripPattern(keyVal->second.grip);
+            currentGrip_ = keyVal->second.grip;
         }
     }
-}
-
-void Cybathlon::changeGripPattern(TaskaHand::GRIP grip)
-{
-    updateGripSettings(grip);
-    robot_->joints.hand_taska->setGripPattern(grip);
 }
 
 void Cybathlon::initIMU()
