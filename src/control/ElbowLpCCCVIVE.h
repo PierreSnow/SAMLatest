@@ -33,15 +33,17 @@ private:
     void handleButtons();
     void LowPassFilter(double fc, double input, double& output);
     void SendDataMqtt();
-    void computePitchRollYaw(const VIVE_data_t& data, double &pitch, double &roll, double &yaw);
+    void computePitchRollYaw(const VIVE_data_t& data, int trackerIndex, double &pitch, double &roll, double &yaw);
+    void computePitchRoll(const VIVE_data_t& data, int trackerIndex, double &pitch_output, double &roll_output);
     // Compute relative transformation
     void ComputeRelativeTransformation(const VIVE_data_t& data, Eigen::Vector3d& vector_12);
-
+    void CheckLimitElbow();
     // **Add new functions for control modes**
     void setMode(int mode);
     void CCC_control_Mode1();
     void CCC_control_Mode2();
     void CCC_control_Mode3();
+    void CCC_control_Mode4();
 
     std::shared_ptr<SAM::Components> robot_;
 
@@ -49,14 +51,14 @@ private:
     double exec_time;
 
     // Control parameters
-    double controlGain_ = 6;
-    double controlGainWrist_ = 8;
+    double controlGain_ = 3;
+    double controlGainWrist_ = 0;
     double deadzoneElbow_ = 2;
     double deadzoneWrist_ = 2;
     double cutoffFrequencyElbow_ = 0.1;
     double cutoffFrequencyWrist_ = 0.0; 
     double minCutoffFreq = 0;
-    double maxCutoffFreq = 1;
+    double maxCutoffFreq = 10;
 
     // Velocity variables
     double elbowVelocity_ = 0;
@@ -76,8 +78,8 @@ private:
     double sidewaysBend_ref_ = 0;
     double sidewaysBend_ref2_ = 0;
 
-    // **Add new member variables for orientation control**
-    int controlMode_ = 1;  // Default to Mode 1
+    int controlMode_ = 2;  // Default to Mode 2
+    int buttonMode_ = 1; // Default to mode 1
     double roll_reference_ = 0.0;
     double pitch_reference_ = 0.0; //not used for now
     double yaw_reference_ = 0.0;
@@ -94,6 +96,8 @@ private:
 
     // Flag to check VIVE listener
     bool checkVIVE = false;
+    bool ext_limit_ = true;
+    bool flex_limit_ = true;
 };
 
 #endif // ELBOWLPCCCVIVE_H
