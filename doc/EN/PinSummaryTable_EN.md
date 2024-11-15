@@ -38,7 +38,7 @@ In the latter case, an additional SPI connection is required in order to interac
 
 ## Légende
 
-**Broche** : number of the "physical" pin on the RPi board's expansion grid, following the numbering convention in the schematics provided by the manufacturer. This number is in the 1-40 range.
+**Pin** : number of the "physical" pin on the RPi board's expansion grid, following the numbering convention in the schematics provided by the manufacturer. This number is in the 1-40 range.
 
 ![Pin numbering on the expansion grid](/doc/img/SchematicsExpansionPins.png)
 
