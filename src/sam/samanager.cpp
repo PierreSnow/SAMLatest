@@ -42,7 +42,7 @@ void SAManager::run(bool runPostBoot)
 {
     // Necessary first step to read jumper switch states with GPIO
     _robot = std::make_shared<SAM::Components>();
-    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
     // Abort immediately if SAM is running post-boot but autostart switch is OFF
     // (jumper switch 3 or btn1)
@@ -244,7 +244,7 @@ void SAManager::fill_menus()
 
     // Main controls
     _main_menu->add_submenu_from_user(_cyb);
-    //_main_menu->add_submenu_from_user(_cybf);
+    _main_menu->add_submenu_from_user(_cybf);
     _main_menu->add_submenu_from_user(_demofds);
     _main_menu->add_submenu_from_user(_demofds2);
     //_main_menu->add_submenu_from_user(_manipCcc);

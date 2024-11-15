@@ -146,3 +146,17 @@ std::vector<LedStrip::color> LedStrip::getMatrixGauges(std::vector<uint32_t> lev
 
     return res;
 }
+
+// Light each of the two 16-LED halves of the matrix with a specific color
+std::vector<LedStrip::color> LedStrip::getMatrixHalves(color c1, color c2)
+{
+    std::vector<color> res(32, none);
+
+    for (uint32_t i = 0; i < 8; i++) {      // Iterate over columns
+        for (uint32_t l = 0; l < 4; l++) {  // Iterate over rows
+            res[c_matrixSwapArray[i][l]] = (i < 4 ? c1 : c2);
+        }
+    }
+
+    return res;
+}

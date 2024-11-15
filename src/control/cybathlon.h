@@ -50,7 +50,7 @@ private:
         c_gripMap = { {"bottle", {TaskaHand::GRIP::CUSTOM4, LedStrip::red, 9, 0, false} },        // Bottles
                       {"oppos", {TaskaHand::GRIP::OPPOSITION, LedStrip::green, 1, 5, false} },    // Kitchen
                       {"thumb", {TaskaHand::GRIP::CUSTOM5, LedStrip::purple, 1, 5, false} },      // Dishes
-                      {"pincer",  {TaskaHand::GRIP::CLOSEPINCER, LedStrip::blue, 9, 0, false} },  // Laundry
+                      {"pincer", {TaskaHand::GRIP::CLOSEPINCER, LedStrip::blue, 9, 0, false} },   // Laundry
                       {"wireMyo", {TaskaHand::GRIP::CUSTOM3, LedStrip::yellow, 9, 0, false} },    // Wire
                       {"wireCcc", {TaskaHand::GRIP::CUSTOM3, LedStrip::white, 9, 0, true} },
                       {"gobelet", {TaskaHand::GRIP::CUSTOM1, LedStrip::cyan, 9, 0, false} },      // Cup stacking
@@ -66,15 +66,16 @@ private:
                           "gobelet", "oppos",           // Cup stacking
                           "sweep" };                    // Clean sweep
     static inline const std::vector<std::string>
-        c_gripSeqShow = {  // @SM todo
+        c_gripSeqShow = { "pincer",
+                          "thumb"
                         };
 
     void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
     void changeGripPattern(std::string gripCode);
+    void setWristParams(std::string args, bool setGains);
     void updateLeds(std::vector<uint32_t> levels = {});
     void getQuat();
     void tareImu();
-    void setWristParams(std::string args, bool setGains);
 
     // CAPACITIVE SENSORS [deprecated 09/2022]
     void processTouch();
