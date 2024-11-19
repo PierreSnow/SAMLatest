@@ -19,7 +19,7 @@ public:
     void cleanup() override;
 
 private:
-    static const bool c_useLedMatrix = false;
+    static const bool c_useLedMatrix = true;
     static const int c_period = 40;  // [ms]
 
     static inline const std::array<std::string, SAM::Sensors::c_nElectrodes>
@@ -35,13 +35,13 @@ private:
 
     static std::string getInstruction(std::string code);
 
-    void loadSeq(int ind);
+    void startSeq(int ind);
 
     clock::time_point startTime_;
 
     std::shared_ptr<SAM::Components> robot_;
-    bool b_elbowPriority_ = true;
     uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
+    bool b_elbowPriority_ = true;
 
     // Sequence of instructions, as a vector of strings
     // Each instruction is coded as a one- or two-digit number indicating site(s) to contract

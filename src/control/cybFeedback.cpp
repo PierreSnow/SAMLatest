@@ -17,9 +17,9 @@ CybFeedback::CybFeedback(std::shared_ptr<SAM::Components> robot)
     _menu->set_description("CybFeedback");
     _menu->set_code("cybf");
     _menu->add_item("n", "Next instruction", [this](std::string arg) { stop_and_join(); start(); });
-    _menu->add_item("sing", "Single-site sequence", [this](std::string arg) { loadSeq(0); start(); });
-    _menu->add_item("comb", "Combined-site sequence", [this](std::string arg) { loadSeq(1); start(); });
-    _menu->add_item("bictric", "Biceps-triceps sequence", [this](std::string arg) { loadSeq(2); start(); });
+    _menu->add_item("sing", "Single-site sequence", [this](std::string arg) { startSeq(0); });
+    _menu->add_item("comb", "Combined-site sequence", [this](std::string arg) { startSeq(1); });
+    _menu->add_item("bictric", "Biceps-triceps sequence", [this](std::string arg) { startSeq(2); });
     _menu->add_item("t", "Toggle priority lock", [this](std::string arg) { b_elbowPriority_ = !b_elbowPriority_; });
 
     _menu->add_item(robot_->joints.elbow_flexion->menu());
@@ -63,6 +63,7 @@ bool CybFeedback::setup()
         return false;
     } else if (seqIndex_ == static_cast<int>(instructSeq_.size()) - 1) {
         std::cout << "Reached end of sequence" << std::endl;
+        robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
         return false;
     }
 
@@ -108,9 +109,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
     std::string activationStr = "";
 
     // Read and filter EMG signal
-    std::vector<uint32_t> emgLevels(SAM::Sensors::c_nElectrodes, 0);
     robot_->sensors.readEmgChannels(emgValues_);
-    // Apply filtering
     for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
         for (int j = Cybathlon::c_filterOrder; j > 0; j--) {
             tmpEmg[i][j] = tmpEmg[i][j - 1];
@@ -128,8 +127,6 @@ void CybFeedback::loop(double dt, clock::time_point time)
     if (Cybathlon::c_applyEmgFilter) {
         for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
             emgValues_[i] = emgFilt[i];
-            // 4-level scale relative to corresponding threshold
-            emgLevels[i] = std::min(4, (4 * emgValues_[i]) / Cybathlon::c_emgTh[i]);
         }
     }
 
@@ -138,14 +135,14 @@ void CybFeedback::loop(double dt, clock::time_point time)
     if (emgValues_[0] > Cybathlon::c_emgTh[0] && emgValues_[0] > emgValues_[1]) {
         activationStr += "1";
         if (handState != SUPIN_FLEX_CLOSE) {
-            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 5);
+            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 3);
             handState = SUPIN_FLEX_CLOSE;
         }
     // # EMG2
     } else if (emgValues_[1] > Cybathlon::c_emgTh[1] && emgValues_[1] > emgValues_[0]) {
         activationStr += "2";
         if (handState != PRONAT_EXTEND_OPEN) {
-            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 5);
+            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 3);
             handState = PRONAT_EXTEND_OPEN;
         }
     }
@@ -230,11 +227,11 @@ void CybFeedback::loop(double dt, clock::time_point time)
     // # EMG7
     if (emgValues_[6] > Cybathlon::c_emgTh[6] && emgValues_[6] > emgValues_[7]) {
         activationStr += "7";
-        robot_->user_feedback.leds->set(LedStrip::getMatrixHalves(LedStrip::blue, LedStrip::none));
+        robot_->user_feedback.leds->set(LedStrip::getMatrixHalves(LedStrip::none, LedStrip::blue));
     // # EMG8
     } else if (emgValues_[7] > Cybathlon::c_emgTh[7] && emgValues_[7] > emgValues_[6]) {
         activationStr += "8";
-        robot_->user_feedback.leds->set(LedStrip::getMatrixHalves(LedStrip::none, LedStrip::red));
+        robot_->user_feedback.leds->set(LedStrip::getMatrixHalves(LedStrip::red, LedStrip::none));
     } else {
         robot_->user_feedback.leds->set(LedStrip::none);
     }
@@ -251,7 +248,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
     file_ << "\t" << (activationStr.size() > 0 ? activationStr : "-1") << std::endl;
 }
 
-void CybFeedback::loadSeq(int ind)
+void CybFeedback::startSeq(int ind)
 {
     seqIndex_ = 0;
     instructSeq_.clear();
@@ -267,6 +264,8 @@ void CybFeedback::loadSeq(int ind)
     } else {
         critical() << "Unable to open sequence file at path " << c_filenameArr[ind];
     }
+
+    start();
 }
 
 std::string CybFeedback::getInstruction(std::string code)

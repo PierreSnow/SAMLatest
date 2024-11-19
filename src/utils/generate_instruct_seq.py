@@ -6,7 +6,7 @@ Created on Tue Mar 05 10:07:59 2024
 # %% IMPORTS
 # - Built-in
 from itertools import combinations, product
-from random import shuffle
+from random import shuffle, choice
 # - Third-party
 # - Local
 
@@ -25,10 +25,10 @@ def generate_single(n_blocks):
     shuffle(seq)
 
     curr_blocks = 1
-    while (curr_blocks < n_blocks):
+    while curr_blocks < n_blocks:
         block = base.copy()
         shuffle(block)
-        if (seq[-1] != block[0]):
+        if seq[-1] != block[0]:
             seq.extend(block)
             curr_blocks += 1
 
@@ -43,7 +43,7 @@ def generate_comb(n_blocks):
 
     seq = [(-1, )]  # "Mock" first element to pass continuity check
     curr_blocks = 0
-    while (curr_blocks < n_blocks):
+    while curr_blocks < n_blocks:
         block = base.copy()
         shuffle(block)
         if check_block(block) and check_tuples(seq[-1], block[0]):
@@ -55,21 +55,19 @@ def generate_comb(n_blocks):
 def generate_bic_tric(n_blocks):
     assert(n_blocks > 0)
 
-    base = []
-    for pair in combinations(EMG_GROUPS[::3], 2):  # Include only upper arm sites
-        base.extend(product(*pair))
-    seq = base.copy()
-    shuffle(seq)
+    # Include only upper arm: single sites and same-side combined sites
+    base = [(0, ), (1, ), (6, ), (7, ), (0, 7), (1, 6)]
 
-    curr_blocks = 1
-    while (curr_blocks < n_blocks):
+    seq = [(-1, )]
+    curr_blocks = 0
+    while curr_blocks < n_blocks:
         block = base.copy()
         shuffle(block)
-        if check_tuples(seq[-1], block[0]):
+        if check_block(block) and check_tuples(seq[-1], block[0]):
             seq.extend(block)
             curr_blocks += 1
 
-    return seq
+    return seq[1:]
 
 def generate_mixed():
     # Single-site contractions
