@@ -249,7 +249,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_demofds2);
     //_main_menu->add_submenu_from_user(_manipCcc);
     _main_menu->add_submenu_from_user(_train);
-    _main_menu->add_submenu_from_user(_adc);
+    _main_menu->add_submenu_from_user(_read);
     _main_menu->add_submenu_from_user(_testBno);
     _main_menu->add_submenu_from_user(_drillCcc);
 
@@ -308,7 +308,7 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) {
     }
     try {
-        _adc = std::make_unique<ReadADC>(_robot);
+        _read = std::make_unique<ReadEmg>(_robot);
     } catch (std::exception&) {
     }
     try {

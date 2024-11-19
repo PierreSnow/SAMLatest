@@ -79,7 +79,7 @@ sam_src = [
     'src/control/socketReceiver.cpp',
     'src/control/myo_2electrodes.cpp',
     'src/control/pushbuttons.cpp',
-    'src/control/readAdc.cpp',
+    'src/control/readEmg.cpp',
     'src/control/recorddata.cpp',
     'src/control/remote_computer_control.cpp',
     'src/control/test.cpp',

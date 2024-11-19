@@ -1,39 +1,40 @@
-#include "readAdc.h"
+#include "readEmg.h"
 #include "algo/myocontrol.h"
 #include "ui/visual/ledstrip.h"
 #include "utils/check_ptr.h"
 
-ReadADC::ReadADC(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("Read ADC", .025)
+ReadEmg::ReadEmg(std::shared_ptr<SAM::Components> robot)
+    : ThreadedLoop("Read EMG", .025)
     , robot_(robot)
 {
-    _menu->set_description("Read ADC");
-    _menu->set_code("adc");
+    _menu->set_description("Read EMG");
+    _menu->set_code("emg");
 }
 
-ReadADC::~ReadADC()
+ReadEmg::~ReadEmg()
 {
     stop_and_join();
 }
 
-bool ReadADC::setup()
+bool ReadEmg::setup()
 {
     robot_->user_feedback.leds->setBracelet(LedStrip::white);
 
     for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
         adcValues_[i] = 0;
     }
+    myoValues_ = {0, 0, 0, 0, 0, 0, 0, 0};
 
     _start_time = clock::now();
 
     return true;
 }
 
-void ReadADC::cleanup()
+void ReadEmg::cleanup()
 {
 }
 
-void ReadADC::loop(double, clock::time_point time)
+void ReadEmg::loop(double, clock::time_point time)
 {
     if (robot_->sensors.myoband) {
         if (robot_->sensors.myoband->connected()) {
@@ -46,24 +47,30 @@ void ReadADC::loop(double, clock::time_point time)
     }
 }
 
-void ReadADC::loopMyoBand()
+void ReadEmg::loopMyoBand()
 {
-    std::vector<int32_t> rms = robot_->sensors.myoband->get_emgs_rms();
-    if (rms.size() < 8)
+    myoValues_ = robot_->sensors.myoband->get_emgs_rms();
+    if (myoValues_.size() < 8)
         return;
+
+    std::string payload = "";
     for (int i = 0; i < 8; i++) {
-        _mqtt.publish("sam/emg/myo/" + std::to_string(i), std::to_string(rms[i]));
-        std::cout << rms[i] << "\t";
+        payload += std::to_string(myoValues_[i]) + ",";
+        std::cout << myoValues_[i] << "\t";
     }
+    _mqtt.publish("sam/emg/myoband1to8", payload);
     std::cout << std::endl;
 }
 
-void ReadADC::loopAdc()
+void ReadEmg::loopAdc()
 {
     robot_->sensors.readEmgChannels(adcValues_);
+
+    std::string payload = "";
     for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
-        _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(adcValues_[i]));
+        payload += std::to_string(adcValues_[i]) + ",";
         std::cout << adcValues_[i] << "\t";
     }
+    _mqtt.publish("sam/emg/values1to8", payload);
     std::cout << std::endl;
 }

@@ -1,14 +1,14 @@
-#ifndef READADC_H
-#define READADC_H
+#ifndef READEMG_H
+#define READEMG_H
 
 #include "sam/sam.h"
 #include "utils/interfaces/mqtt_user.h"
 #include "utils/threaded_loop.h"
 
-class ReadADC : public ThreadedLoop, public MqttUser {
+class ReadEmg : public ThreadedLoop, public MqttUser {
 public:
-    ReadADC(std::shared_ptr<SAM::Components> robot);
-    ~ReadADC() override;
+    ReadEmg(std::shared_ptr<SAM::Components> robot);
+    ~ReadEmg() override;
 
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
@@ -22,6 +22,7 @@ public:
 private:
     std::shared_ptr<SAM::Components> robot_;
     uint16_t adcValues_[SAM::Sensors::c_nElectrodes];
+    std::vector<int32_t> myoValues_;
 };
 
-#endif // READADC_H
+#endif // READEMG_H

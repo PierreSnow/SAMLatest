@@ -21,7 +21,7 @@
 #include "control/socketReceiver.h"
 #include "control/myo_2electrodes.h"
 #include "control/pushbuttons.h"
-#include "control/readAdc.h"
+#include "control/readEmg.h"
 #include "control/recorddata.h"
 #include "control/remote_computer_control.h"
 #include "control/test.h"
@@ -69,7 +69,7 @@ private:
     std::unique_ptr<OptiCCC> _optiCcc;
     std::unique_ptr<DrillCCC> _drillCcc;
     std::unique_ptr<TestBNO> _testBno;
-    std::unique_ptr<ReadADC> _adc;
+    std::unique_ptr<ReadEmg> _read;
     std::unique_ptr<SocketReceiver> _sr;
 
     // Older control sub-programs
