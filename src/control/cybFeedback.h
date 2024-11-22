@@ -22,16 +22,20 @@ private:
     static const bool c_useLedMatrix = true;
     static const int c_period = 40;  // [ms]
 
-    static inline const std::array<std::string, SAM::Sensors::c_nElectrodes>
+    static inline const std::string c_logfileBase = "rec_";
+
+    static inline const std::array<std::string, SAM::Sensors::c_nElectrodes + 1>
         c_instructArr = {"Fermer main", "Ouvrir main",
                          "Fléchir coude", "Gauche poignet",
                          "Étendre coude", "Droite poignet",
-                         "EMG 7", "EMG 8"};
+                         "Allumer violet (triceps latéral)", "Allumer jaune (biceps latéral)",
+                         "Repos"};
 
-    static inline const std::array<std::string, 3>
-        c_filenameArr = {"seqSingle5.txt",
-                         "seqComb3.txt",
-                         "seqBicTric3.txt"};
+    static inline const std::array<std::string, 4>
+        c_filenameArr = {"seqSingle",
+                         "seqComb",
+                         "seqUAPairs",
+                         "seqUATrios"};
 
     static std::string getInstruction(std::string code);
 
@@ -47,6 +51,7 @@ private:
     // Each instruction is coded as a one- or two-digit number indicating site(s) to contract
     std::vector<std::string> instructSeq_;
     int seqIndex_;
+    std::string logPrefix_;
 
     // Logfile where EMG values and instructions are recorded
     std::ofstream file_;

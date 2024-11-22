@@ -160,3 +160,19 @@ std::vector<LedStrip::color> LedStrip::getMatrixHalves(color c1, color c2)
 
     return res;
 }
+
+std::vector<LedStrip::color> LedStrip::getMatrix4Strips(color c1, color c2, color c3, color c4)
+{
+    std::vector<color> res(32, none);
+
+    for (uint32_t l = 0; l < 4; l++) {  // Iterate over rows
+        for (int i = 0; i < 2; i++) {   // Columns are two-LED wide
+            res[c_matrixSwapArray[i][l]] = c1;
+            res[c_matrixSwapArray[i + 2][l]] = c2;
+            res[c_matrixSwapArray[i + 4][l]] = c3;
+            res[c_matrixSwapArray[i + 6][l]] = c4;
+        }
+    }
+
+    return res;
+}

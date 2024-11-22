@@ -59,6 +59,7 @@ public:
     static std::vector<color> getCenteredGauge(uint32_t level, color col);
     static std::vector<color> getMatrixGauges(std::vector<uint32_t> levels);
     static std::vector<color> getMatrixHalves(color c1, color c2);
+    static std::vector<color> getMatrix4Strips(color c1, color c2, color c3, color c4);
 
     LedStrip();
     ~LedStrip();

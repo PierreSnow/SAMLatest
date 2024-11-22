@@ -3,7 +3,6 @@
 #include "utils/check_ptr.h"
 #include <filesystem>
 #include <algorithm>
-#include <iomanip>
 
 CybFeedback::CybFeedback(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("CybFeedback", c_period / 1000.)
@@ -19,7 +18,8 @@ CybFeedback::CybFeedback(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("n", "Next instruction", [this](std::string arg) { stop_and_join(); start(); });
     _menu->add_item("sing", "Single-site sequence", [this](std::string arg) { startSeq(0); });
     _menu->add_item("comb", "Combined-site sequence", [this](std::string arg) { startSeq(1); });
-    _menu->add_item("bictric", "Biceps-triceps sequence", [this](std::string arg) { startSeq(2); });
+    _menu->add_item("uap", "Upper arm pairs sequence", [this](std::string arg) { startSeq(2); });
+    _menu->add_item("uat", "Upper arm trios sequence", [this](std::string arg) { startSeq(3); });
     _menu->add_item("t", "Toggle priority lock", [this](std::string arg) { b_elbowPriority_ = !b_elbowPriority_; });
 
     _menu->add_item(robot_->joints.elbow_flexion->menu());
@@ -55,13 +55,12 @@ void CybFeedback::cleanup()
 
 bool CybFeedback::setup()
 {
-    const std::string logfileBase = "cybFeedback_",
-                      extension = ".txt";
+    const std::string extension = ".txt";
 
     if (instructSeq_.size() == 0) {
         std::cout << "Instruction sequence is empty!" << std::endl;
         return false;
-    } else if (seqIndex_ == static_cast<int>(instructSeq_.size()) - 1) {
+    } else if (seqIndex_ == static_cast<int>(instructSeq_.size())) {
         std::cout << "Reached end of sequence" << std::endl;
         robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
         return false;
@@ -71,22 +70,20 @@ bool CybFeedback::setup()
         robot_->joints.elbow_flexion->calibrate();
 
     // Show instruction
-    std::string instructCode = instructSeq_[++seqIndex_],
+    std::string instructCode = instructSeq_[seqIndex_],
                 instructStr = getInstruction(instructCode);
     std::cout << seqIndex_ << "\t| " << instructStr << std::endl;
     _mqtt.publish("sam/emg/instruct", instructStr);
 
     // Prepare logfile in which to record myo data
-    std::ostringstream path;
-    time_t t = std::time(nullptr);
-    tm* timeinfo = std::localtime(&t);
-    path << logfileBase << std::put_time(timeinfo, "%H-%M_");
-    path << seqIndex_ << "_" << instructCode << extension;
-    file_ = std::ofstream(path.str());
+    std::string path = logPrefix_ + "_" + std::to_string(seqIndex_) + "_" + instructCode + extension;
+    file_ = std::ofstream(path);
     if (!file_.good()) {
-        critical() << "Failed to open" << path.str();
+        critical() << "Failed to open " << path;
         return false;
     }
+
+    seqIndex_++;
 
     robot_->user_feedback.leds->set(LedStrip::none);
     robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
@@ -107,6 +104,8 @@ void CybFeedback::loop(double dt, clock::time_point time)
 
     double timeWithDelta = std::chrono::duration_cast<std::chrono::milliseconds>(time - startTime_).count();
     std::string activationStr = "";
+
+    LedStrip::color colEmg1, colEmg2, colEmg7, colEmg8;  // Colors for upper arm feedback on LED matrix
 
     // Read and filter EMG signal
     robot_->sensors.readEmgChannels(emgValues_);
@@ -134,6 +133,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
     // # EMG1
     if (emgValues_[0] > Cybathlon::c_emgTh[0] && emgValues_[0] > emgValues_[1]) {
         activationStr += "1";
+        colEmg1 = LedStrip::red;
         if (handState != SUPIN_FLEX_CLOSE) {
             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 3);
             handState = SUPIN_FLEX_CLOSE;
@@ -141,15 +141,20 @@ void CybFeedback::loop(double dt, clock::time_point time)
     // # EMG2
     } else if (emgValues_[1] > Cybathlon::c_emgTh[1] && emgValues_[1] > emgValues_[0]) {
         activationStr += "2";
+        colEmg2 = LedStrip::green;
         if (handState != PRONAT_EXTEND_OPEN) {
             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 3);
             handState = PRONAT_EXTEND_OPEN;
         }
     }
     // # STOP HAND
-    else if (handState != STOP) {
-        robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
-        handState = STOP;
+    else {
+        colEmg1 = LedStrip::none;
+        colEmg2 = LedStrip::none;
+        if (handState != STOP) {
+            robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
+            handState = STOP;
+        }
     }
 
     // ## ELBOW
@@ -227,14 +232,20 @@ void CybFeedback::loop(double dt, clock::time_point time)
     // # EMG7
     if (emgValues_[6] > Cybathlon::c_emgTh[6] && emgValues_[6] > emgValues_[7]) {
         activationStr += "7";
-        robot_->user_feedback.leds->set(LedStrip::getMatrixHalves(LedStrip::none, LedStrip::blue));
+        colEmg7 = LedStrip::purple;
     // # EMG8
     } else if (emgValues_[7] > Cybathlon::c_emgTh[7] && emgValues_[7] > emgValues_[6]) {
         activationStr += "8";
-        robot_->user_feedback.leds->set(LedStrip::getMatrixHalves(LedStrip::red, LedStrip::none));
+        colEmg8 = LedStrip::yellow;
     } else {
         robot_->user_feedback.leds->set(LedStrip::none);
     }
+
+    // Update feedback on LED matrix
+    robot_->user_feedback.leds->set(LedStrip::getMatrix4Strips(colEmg1,
+                                                               colEmg2,
+                                                               colEmg7,
+                                                               colEmg8), 0);
 
     // Write to logfile, publish EMG values with MQTT and show gauges
     std::string payload = "";
@@ -253,17 +264,34 @@ void CybFeedback::startSeq(int ind)
     seqIndex_ = 0;
     instructSeq_.clear();
     // Load contents of file containing instruction sequence
-    std::ifstream sequenceFile("/opt/" + c_filenameArr[ind]);
+    std::ifstream sequenceFile("/opt/" + c_filenameArr[ind] + ".txt");
     if (sequenceFile.is_open()) {
         std::string line;
         while (std::getline(sequenceFile, line)) {
             instructSeq_.push_back(line);
         }
         sequenceFile.close();
-        std::cout << "Loaded " << instructSeq_.size() << " instructions from " << c_filenameArr[ind] << std::endl;
     } else {
         critical() << "Unable to open sequence file at path " << c_filenameArr[ind];
     }
+
+    // Prepare prefix for logfiles
+    std::string prefix = c_logfileBase + c_filenameArr[ind].substr(3);
+    size_t prefixSize = prefix.size();
+    int maxCnt = 1;
+    for (auto const& dirEntry : std::filesystem::directory_iterator{"/opt/"}) {
+        if (dirEntry.path().has_filename()) {
+            std::string pathStr = dirEntry.path().filename();
+            if (pathStr.substr(0, prefixSize) == prefix) {
+                std::string cnt = pathStr.substr(prefixSize, pathStr.find_first_of("_") - 1);
+                maxCnt = std::max(maxCnt, std::stoi(cnt));
+            }
+        }
+    }
+    logPrefix_ = prefix + std::to_string(maxCnt + 1);
+
+    std::cout << "Loaded " << instructSeq_.size() << " instructions from " << c_filenameArr[ind] << std::endl;
+    std::cout << "Recording data under \"" + logPrefix_ + "\" prefix" << std::endl;
 
     start();
 }

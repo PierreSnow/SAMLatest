@@ -29,6 +29,7 @@ def generate_single(n_blocks):
         block = base.copy()
         shuffle(block)
         if seq[-1] != block[0]:
+            seq.append((8, ))  # Short break to rest
             seq.extend(block)
             curr_blocks += 1
 
@@ -47,10 +48,12 @@ def generate_comb(n_blocks):
         block = base.copy()
         shuffle(block)
         if check_block(block) and check_tuples(seq[-1], block[0]):
+            block.insert(len(base) // 2, (8, ))  # Add another break mid-block
+            seq.append((8, ))
             seq.extend(block)
             curr_blocks += 1
 
-    return seq[1:]  # Remove mock first element
+    return seq[2:]  # Remove mock first element and first break
 
 def generate_bic_tric(n_blocks):
     assert(n_blocks > 0)
@@ -64,21 +67,11 @@ def generate_bic_tric(n_blocks):
         block = base.copy()
         shuffle(block)
         if check_block(block) and check_tuples(seq[-1], block[0]):
+            seq.append((8, ))
             seq.extend(block)
             curr_blocks += 1
 
-    return seq[1:]
-
-def generate_mixed():
-    # Single-site contractions
-    seq = [(n, ) for n in range(N_EMG)]
-    # Double-site contractions
-    for pair in combinations(EMG_GROUPS, 2):
-        seq.extend(product(*pair))
-
-    # TODO: shuffle properly
-
-    return seq
+    return seq[2:]
 
 def check_block(b):
     for ind in range(len(b) - 2):
@@ -105,12 +98,12 @@ if __name__ == "__main__":
     # Sequences are generated as lists of tuples
     s = generate_single(5)
     print("Single\n", s, "\n")
-    write_to_file(s, "seqSingle5")
+    write_to_file(s, "seqSingle")
 
     s = generate_comb(3)
     print("Combined\n", s, "\n")
-    write_to_file(s, "seqComb3")
+    write_to_file(s, "seqComb")
 
-    s = generate_bic_tric(3)
-    print("Bic-tric\n", s, "\n")
-    write_to_file(s, "seqBicTric3")
+    #s = generate_bic_tric(3)
+    #print("Bic-tric\n", s, "\n")
+    #write_to_file(s, "seqBicTric3")
