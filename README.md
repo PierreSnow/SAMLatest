@@ -58,3 +58,17 @@ All the other control sub-programs (most of them being deprecated or not maintai
 ## Setting up the development environment
 
 _Follow the guide [here](https://gitlab.isir.upmc.fr/team-sam/SAM-Lite/-/tree/main?ref_type=heads#setting-up-the-development-environment)_
+
+
+
+## Roadmap
+
+* Implement generic driver "kTechActuator" 
+  * Header file .h
+  * Source file .cpp
+* Implement specific interface for MG4005
+  * Header file .h
+  * Source file .cpp
+* Add instance of this actuator to robot components, in "Joints"
+  * sam.h + sam.cpp
+  * samanager.cpp fill_menus()
