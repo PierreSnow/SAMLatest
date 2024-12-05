@@ -36,9 +36,9 @@ public:
         green     = {  0, 50,  0, 1},
         blue      = {  0,  0, 50, 1},
         yellow    = { 80, 30,  0, 1},
-        purple    = { 50,  0, 50, 1},
+        purple    = { 60,  0, 50, 1},
         cyan      = {  0, 35, 50, 1},
-        orange    = {120, 12,  0, 1},
+        orange    = {110, 15,  0, 1},
         none      = {  0,  0,  0, 0};
 
     // LEDs are arranged as an 8x4 matrix by laying back-and-forth 4 strips of 8 LEDs
@@ -54,7 +54,7 @@ public:
                               7,  8, 23, 24 };
     // Color code for matrix columns
     static inline const std::array<color, 8>
-        c_matrixColors = {red, cyan, yellow, blue, green, purple, white, white};
+        c_matrixColors = {red, green, cyan, orange, blue, white, purple, yellow};
 
     static std::vector<color> getCenteredGauge(uint32_t level, color col);
     static std::vector<color> getMatrixGauges(std::vector<uint32_t> levels);
@@ -65,15 +65,16 @@ public:
     ~LedStrip();
     // Functions that update memory vector across specific range (defined by start index and length)
     void setRange(color c, uint32_t start, uint32_t n);       // Same color across given range
-    void set(color c) {setRange(c, 0, ledCount_ - 1);}        // Same color everywhere
+    void set(color c) { setRange(c, 0, ledCount_ - 1); }      // Same color everywhere
     void set(std::vector<color> colors, uint32_t start = 0);  // Specific color sequence across given range
     // Same color or specific color sequence across range corresponding to wrist bracelet
-    void setBracelet(color c) {setRange(c, ledCount_ - 11, 10);}
-    void setBracelet(std::vector<color> colors) {set(colors, ledCount_ - 11);}
+    void setBracelet(color c) { setRange(c, ledCount_ - 11, 10); }
+    void setBracelet(std::vector<color> colors) { set(colors, ledCount_ - 11); }
 
     void init();
-    void setEpos(bool useEpos) {useEpos_ = useEpos;}
+    void setEpos(bool useEpos) { useEpos_ = useEpos; }
     void setLedCount(int count);
+    int getLedCount() { return ledCount_; }
 
 private:
     // Functions that send a byte sequence through SPI

@@ -26,10 +26,12 @@ LedStrip::~LedStrip()
 
 void LedStrip::setLedCount(int count)
 {
-    ledCount_ = count;
-    // Resize vector of current colors accordingly
-    currColors_ = std::vector<color>(ledCount_, none);
-    std::cout << "LED - Count set to " << ledCount_ << std::endl;
+    if (count > 0) {
+        ledCount_ = count;
+        // Resize vector of current colors accordingly
+        currColors_ = std::vector<color>(ledCount_, none);
+        std::cout << "LED - Count set to " << ledCount_ << std::endl;
+    }
 }
 
 void LedStrip::set(std::vector<color> colors, uint32_t start)

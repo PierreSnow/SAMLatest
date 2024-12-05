@@ -53,7 +53,7 @@ void SAManager::run(bool runPostBoot)
         flashLedStrip(LedStrip::red);
     } else {
         if (_robot->joints.twoDofWrist) {
-            _robot->joints.twoDofWrist->stopBoth();
+            _robot->joints.twoDofWrist->releaseActuators();
         } else {
             if (_robot->joints.wrist_pronation)
                 _robot->joints.wrist_pronation->forward(0);
@@ -245,36 +245,36 @@ void SAManager::fill_menus()
     // Main controls
     _main_menu->add_submenu_from_user(_cyb);
     _main_menu->add_submenu_from_user(_cybf);
+    _main_menu->add_submenu_from_user(_rw);
     _main_menu->add_submenu_from_user(_demofds);
     _main_menu->add_submenu_from_user(_demofds2);
-    //_main_menu->add_submenu_from_user(_manipCcc);
-    _main_menu->add_submenu_from_user(_train);
+    _main_menu->add_submenu_from_user(_drillCcc);
     _main_menu->add_submenu_from_user(_read);
     _main_menu->add_submenu_from_user(_testBno);
-    _main_menu->add_submenu_from_user(_drillCcc);
 
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
+    misc_submenu->add_submenu_from_user(_manipCcc);
     misc_submenu->add_submenu_from_user(_optiCcc);
+    misc_submenu->add_submenu_from_user(_train);
     misc_submenu->add_submenu_from_user(_sr);
-    misc_submenu->add_submenu_from_user(_imu);
+    misc_submenu->add_submenu_from_user(_hololens);
+    /*misc_submenu->add_submenu_from_user(_imu);
     misc_submenu->add_submenu_from_user(_rm);
     misc_submenu->add_submenu_from_user(_mr);
     misc_submenu->add_submenu_from_user(_mo);
-    misc_submenu->add_submenu_from_user(_imu);
     misc_submenu->add_submenu_from_user(_demo);
     misc_submenu->add_submenu_from_user(_test);
-    misc_submenu->add_submenu_from_user(_hololens);
     misc_submenu->add_submenu_from_user(_demoimu);
     misc_submenu->add_submenu_from_user(_demoimu2dof);
     misc_submenu->add_submenu_from_user(_myo2);
     misc_submenu->add_submenu_from_user(_jfOpti);
     misc_submenu->add_submenu_from_user(_jfOptiOrientation);
     misc_submenu->add_submenu_from_user(_bretelles);
-    // misc_submenu->add_submenu_from_user(_vc);
-    // misc_submenu->add_submenu_from_user(_recordData);
-    // misc_submenu->add_submenu_from_user(_pb);
-    // misc_submenu->add_submenu_from_user(_opti);
+    misc_submenu->add_submenu_from_user(_vc);
+    misc_submenu->add_submenu_from_user(_recordData);
+    misc_submenu->add_submenu_from_user(_pb);
+    misc_submenu->add_submenu_from_user(_opti);*/
     if (misc_submenu->getSize() > 1)  // Always contains at least "exit"
         _main_menu->add_item(misc_submenu);
 
@@ -284,6 +284,18 @@ void SAManager::fill_menus()
 void SAManager::instantiate_controllers()
 {
     try {
+        _cyb = std::make_unique<Cybathlon>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _cybf = std::make_unique<CybFeedback>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _rw = std::make_unique<RelayWrist>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
         _demofds = std::make_unique<DemoFDS>(_robot);
     } catch (std::exception&) {
     }
@@ -291,6 +303,20 @@ void SAManager::instantiate_controllers()
         _demofds2 = std::make_unique<DemoFDS2>(_robot);
     } catch (std::exception&) {
     }
+    try {
+        _drillCcc = std::make_unique<DrillCCC>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _read = std::make_unique<ReadEmg>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _testBno = std::make_unique<TestBNO>(_robot);
+    } catch (std::exception&) {
+    }
+
+    // Rarely used control sub-programs
     try {
         _manipCcc = std::make_unique<ManipCCC>(_robot);
     } catch (std::exception&) {
@@ -300,7 +326,7 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) {
     }
     try {
-        _drillCcc = std::make_unique<DrillCCC>(_robot);
+        _train = std::make_unique<TrainingBox>(_robot);
     } catch (std::exception&) {
     }
     try {
@@ -308,28 +334,12 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) {
     }
     try {
-        _read = std::make_unique<ReadEmg>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _cyb = std::make_unique<Cybathlon>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _cybf = std::make_unique<CybFeedback>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _train = std::make_unique<TrainingBox>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _testBno = std::make_unique<TestBNO>(_robot);
+        _hololens = std::make_unique<Hololens>(_robot);
     } catch (std::exception&) {
     }
 
-    // Older control sub-programs
-    try {
+    // Deprecated sub-programs
+    /*try {
         _vc = std::make_unique<VoluntaryControl>(_robot);
     } catch (std::exception&) {
     }
@@ -378,10 +388,6 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) {
     }
     try {
-        _hololens = std::make_unique<Hololens>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
         _jfOpti = std::make_unique<JacobianFormulationOpti>(_robot);
     } catch (std::exception&) {
     }
@@ -396,5 +402,5 @@ void SAManager::instantiate_controllers()
     try {
         _bretelles = std::make_unique<ControleBretelles>(_robot);
     } catch (std::exception&) {
-    }
+    }*/
 }

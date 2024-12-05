@@ -10,7 +10,7 @@ CybFeedback::CybFeedback(std::shared_ptr<SAM::Components> robot)
 {
     if (!check_ptr(robot_->joints.elbow_flexion, robot_->joints.hand_taska) ||
         robot_->joints.elbow_flexion->address() != 0x83) {
-        throw std::runtime_error("CybFeedback prototype is missing components");
+        throw std::runtime_error("CybFeedback is missing components");
     }
 
     _menu->set_description("CybFeedback");
@@ -28,7 +28,10 @@ CybFeedback::CybFeedback(std::shared_ptr<SAM::Components> robot)
 
     instructSeq_ = {};
 
-    if (c_useLedMatrix) {
+    robot_->joints.hand_taska->analogOutput(0, 0);
+    robot_->joints.hand_taska->analogOutput(1, 0);
+
+    if (c_useLedMatrix && robot_->user_feedback.leds->getLedCount() == 10 + 1) {
         robot_->user_feedback.leds->setLedCount(32 + 10 + 1);
         robot_->user_feedback.leds->set(LedStrip::none);
     }
@@ -48,8 +51,12 @@ void CybFeedback::cleanup()
     robot_->joints.elbow_flexion->forward(0);
     robot_->joints.wrist_pronation->forward(0);
     robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
-    robot_->user_feedback.leds->setRange(LedStrip::none, 0, 32);
+    robot_->joints.hand_taska->analogOutput(0, 0);
+    robot_->joints.hand_taska->analogOutput(1, 0);
     robot_->user_feedback.leds->setBracelet(LedStrip::white);
+    if (c_useLedMatrix) {
+        robot_->user_feedback.leds->setRange(LedStrip::none, 0, 32);
+    }
     file_.close();
 }
 
@@ -66,13 +73,10 @@ bool CybFeedback::setup()
         return false;
     }
 
-    if (!robot_->joints.elbow_flexion->is_calibrated())
-        robot_->joints.elbow_flexion->calibrate();
-
     // Show instruction
     std::string instructCode = instructSeq_[seqIndex_],
                 instructStr = getInstruction(instructCode);
-    std::cout << seqIndex_ << "\t| " << instructStr << std::endl;
+    std::cout << seqIndex_ + 1 << "\t| " << instructStr << std::endl;
     _mqtt.publish("sam/emg/instruct", instructStr);
 
     // Prepare logfile in which to record myo data
@@ -100,6 +104,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
     static bool b_isWristLocked = false;
     static ActuatorState elbowState = STOP,
                          pronosupState = STOP,
+                         flexorState = STOP,
                          handState = STOP;
 
     double timeWithDelta = std::chrono::duration_cast<std::chrono::milliseconds>(time - startTime_).count();
@@ -132,7 +137,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
     // ## HAND
     // # EMG1
     if (emgValues_[0] > Cybathlon::c_emgTh[0] && emgValues_[0] > emgValues_[1]) {
-        activationStr += "1";
+        activationStr += "0";
         colEmg1 = LedStrip::red;
         if (handState != SUPIN_FLEX_CLOSE) {
             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 3);
@@ -140,7 +145,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
         }
     // # EMG2
     } else if (emgValues_[1] > Cybathlon::c_emgTh[1] && emgValues_[1] > emgValues_[0]) {
-        activationStr += "2";
+        activationStr += "1";
         colEmg2 = LedStrip::green;
         if (handState != PRONAT_EXTEND_OPEN) {
             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 3);
@@ -164,7 +169,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
         !(b_elbowPriority_ &&
           !(emgValues_[3] < emgValues_[2] + 500 &&
             emgValues_[5] < emgValues_[2] + 500))) {
-        activationStr += "3";
+        activationStr += "2";
         if (elbowState != SUPIN_FLEX_CLOSE) {  // Flexion
             robot_->joints.elbow_flexion->set_velocity_safe(32);
             elbowState = SUPIN_FLEX_CLOSE;
@@ -179,7 +184,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
                !(b_elbowPriority_ &&
                  !(emgValues_[3] < emgValues_[4] - 500 &&
                    emgValues_[5] < emgValues_[4]))) {
-        activationStr += "5";
+        activationStr += "4";
         if (elbowState != PRONAT_EXTEND_OPEN) {  // Extension
             robot_->joints.elbow_flexion->set_velocity_safe(-32);
             elbowState = PRONAT_EXTEND_OPEN;
@@ -203,7 +208,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
         !(b_elbowPriority_ &&
             !(emgValues_[2] < emgValues_[5] &&
             emgValues_[4] < emgValues_[5]))) {
-        activationStr += "6";
+        activationStr += "5";
         if (pronosupState != SUPIN_FLEX_CLOSE) {  // Supination
             robot_->joints.wrist_pronation->forward(127);  // ~ 100°/s
         }
@@ -216,7 +221,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
                 !(b_elbowPriority_ &&
                     !(emgValues_[2] < emgValues_[3] &&
                     emgValues_[4] < emgValues_[3]))) {
-        activationStr += "4";
+        activationStr += "3";
         if (pronosupState != PRONAT_EXTEND_OPEN) {  // Pronation
             robot_->joints.wrist_pronation->backward(127);
         }
@@ -231,21 +236,37 @@ void CybFeedback::loop(double dt, clock::time_point time)
     // ## EXTRA EMG
     // # EMG7
     if (emgValues_[6] > Cybathlon::c_emgTh[6] && emgValues_[6] > emgValues_[7]) {
-        activationStr += "7";
+        activationStr += "6";
         colEmg7 = LedStrip::purple;
+        if (flexorState != SUPIN_FLEX_CLOSE) {
+            robot_->joints.hand_taska->analogOutput(0, 2000);
+            robot_->joints.hand_taska->analogOutput(1, 0);
+            flexorState = SUPIN_FLEX_CLOSE;
+        }
     // # EMG8
     } else if (emgValues_[7] > Cybathlon::c_emgTh[7] && emgValues_[7] > emgValues_[6]) {
-        activationStr += "8";
+        activationStr += "7";
         colEmg8 = LedStrip::yellow;
+        if (flexorState != PRONAT_EXTEND_OPEN) {
+            robot_->joints.hand_taska->analogOutput(0, 0);
+            robot_->joints.hand_taska->analogOutput(1, 2000);
+            flexorState = PRONAT_EXTEND_OPEN;
+        }
     } else {
-        robot_->user_feedback.leds->set(LedStrip::none);
+        colEmg7 = LedStrip::none;
+        colEmg8 = LedStrip::none;
+        if (flexorState != STOP) {
+            robot_->joints.hand_taska->analogOutput(0, 0);
+            robot_->joints.hand_taska->analogOutput(1, 0);
+            flexorState = STOP;
+        }
     }
 
     // Update feedback on LED matrix
     robot_->user_feedback.leds->set(LedStrip::getMatrix4Strips(colEmg1,
-                                                               colEmg2,
+                                                               colEmg8,
                                                                colEmg7,
-                                                               colEmg8), 0);
+                                                               colEmg2), 0);
 
     // Write to logfile, publish EMG values with MQTT and show gauges
     std::string payload = "";
@@ -261,6 +282,9 @@ void CybFeedback::loop(double dt, clock::time_point time)
 
 void CybFeedback::startSeq(int ind)
 {
+    if (!robot_->joints.elbow_flexion->is_calibrated())
+        robot_->joints.elbow_flexion->calibrate();
+
     seqIndex_ = 0;
     instructSeq_.clear();
     // Load contents of file containing instruction sequence
@@ -278,7 +302,7 @@ void CybFeedback::startSeq(int ind)
     // Prepare prefix for logfiles
     std::string prefix = c_logfileBase + c_filenameArr[ind].substr(3);
     size_t prefixSize = prefix.size();
-    int maxCnt = 1;
+    int maxCnt = 0;
     for (auto const& dirEntry : std::filesystem::directory_iterator{"/opt/"}) {
         if (dirEntry.path().has_filename()) {
             std::string pathStr = dirEntry.path().filename();

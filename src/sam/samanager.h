@@ -3,9 +3,9 @@
 
 #include "control/compensation_imu.h"
 #include "control/compensation_optitrack.h"
+#include "control/controle_bretelles.h"
 #include "control/cybathlon.h"
 #include "control/cybFeedback.h"
-#include "control/controle_bretelles.h"
 #include "control/demo.h"
 #include "control/demoFds.h"
 #include "control/demoFds2.h"
@@ -22,6 +22,7 @@
 #include "control/myo_2electrodes.h"
 #include "control/pushbuttons.h"
 #include "control/readEmg.h"
+#include "control/relayWrist.h"
 #include "control/recorddata.h"
 #include "control/remote_computer_control.h"
 #include "control/test.h"
@@ -62,17 +63,19 @@ private:
     // Control sub-programs
     std::unique_ptr<Cybathlon> _cyb;
     std::unique_ptr<CybFeedback> _cybf;
+    std::unique_ptr<RelayWrist> _rw;
     std::unique_ptr<DemoFDS> _demofds;
     std::unique_ptr<DemoFDS2> _demofds2;
-    std::unique_ptr<TrainingBox> _train;
+    std::unique_ptr<DrillCCC> _drillCcc;
+    std::unique_ptr<ReadEmg> _read;
+    std::unique_ptr<TestBNO> _testBno;
+
     std::unique_ptr<ManipCCC> _manipCcc;
     std::unique_ptr<OptiCCC> _optiCcc;
-    std::unique_ptr<DrillCCC> _drillCcc;
-    std::unique_ptr<TestBNO> _testBno;
-    std::unique_ptr<ReadEmg> _read;
+    std::unique_ptr<TrainingBox> _train;
     std::unique_ptr<SocketReceiver> _sr;
+    std::unique_ptr<Hololens> _hololens;
 
-    // Older control sub-programs
     std::unique_ptr<VoluntaryControl> _vc;
     std::unique_ptr<pushButtons> _pb;
     std::unique_ptr<myo_2electrodes> _myo2;
@@ -90,7 +93,6 @@ private:
     std::unique_ptr<CompensationIMU> _imu;
     std::unique_ptr<Test> _test;
     std::unique_ptr<ControleBretelles> _bretelles;
-    std::unique_ptr<Hololens> _hololens;
 
     // Menu
     std::unique_ptr<MenuBackend> _main_menu;

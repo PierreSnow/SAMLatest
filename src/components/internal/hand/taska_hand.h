@@ -93,6 +93,7 @@ public:
 
     // DAC commands
     void makeContraction(CONTRACTION_TYPE contraction_type=CONTRACTION, int emg=2, uint16_t intensity=6);
+    void analogOutput(uint8_t channel, uint16_t value) { _dac->analogWrite(channel, value); }
 
 private:
     bool setup() override;

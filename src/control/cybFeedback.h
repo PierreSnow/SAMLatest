@@ -25,7 +25,7 @@ private:
     static inline const std::string c_logfileBase = "rec_";
 
     static inline const std::array<std::string, SAM::Sensors::c_nElectrodes + 1>
-        c_instructArr = {"Fermer main", "Ouvrir main",
+        c_instructArr = {"Fermer main (rouge)", "Ouvrir main (vert)",
                          "Fléchir coude", "Gauche poignet",
                          "Étendre coude", "Droite poignet",
                          "Allumer violet (triceps latéral)", "Allumer jaune (biceps latéral)",
