@@ -16,6 +16,8 @@ public:
         std::function<void(void)> exit_callback = [] {});
     ~MenuBackend();
 
+    int getSize() { return _items.size(); };
+
     void add_exit(std::function<void(std::string)> callback);
     void add_item(std::string code, std::string description, std::function<void(std::string)> callback);
     void add_item(std::shared_ptr<MenuItem> item);
@@ -25,14 +27,14 @@ public:
     template <typename T>
     void add_submenu_from_user(const std::shared_ptr<T>& obj) { if (obj) add_item(obj->menu()); };
 
+    void removeItem(std::string code);
+
     static MenuBroker broker;
     void handle_input(std::string input);
 
     void set_activated_callback(std::function<void(void)> f);
     void activate();
     void activate_item(std::string code, std::string args = std::string());
-
-    int getSize();
 
 protected:
     virtual void on_exit();

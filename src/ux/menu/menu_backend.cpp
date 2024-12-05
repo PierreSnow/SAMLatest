@@ -105,7 +105,8 @@ void MenuBackend::set_parent(MenuBackend* parent)
     _parent = parent;
 }
 
-int MenuBackend::getSize()
+void MenuBackend::removeItem(std::string code)
 {
-    return _items.size();
+    if (_items[code])
+        _items.erase(code);
 }

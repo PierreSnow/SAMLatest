@@ -144,10 +144,12 @@ Joints::Joints()
 
     wrist_flexion = Components::make_component<WristFlexor>("wrist_flexor");
     if (!wrist_flexion) {
-        wrist_flexion = Components::make_component<TwoDofWrist::Flexor>("wrist_flex_2dof");
-        if (wrist_flexion) {
-            wrist_pronation = Components::make_component<TwoDofWrist::Pronosup>("wrist_pronat_2dof");
-            twoDofWrist = Components::make_component<TwoDofWristController>("wrist_2dof", wrist_pronation, wrist_flexion);
+        std::shared_ptr<TwoDofWrist::Flexor> flex = Components::make_component<TwoDofWrist::Flexor>("wrist_flex_2dof");
+        if (flex) {
+            std::shared_ptr<TwoDofWrist::Pronosup> pronat = Components::make_component<TwoDofWrist::Pronosup>("wrist_pronat_2dof");
+            twoDofWrist = Components::make_component<TwoDofWristController>("wrist_2dof", pronat, flex);
+            wrist_pronation = pronat;
+            wrist_flexion = flex;
         }
     }
 
