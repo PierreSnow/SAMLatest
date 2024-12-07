@@ -19,19 +19,22 @@ RelayWrist::~RelayWrist()
     stop_and_join();
 }
 
+bool RelayWrist::setup()
+{
+    if (!robot_->joints.twoDofWrist->isCalibrated()) {
+        robot_->joints.twoDofWrist->setEncodersZero();
+    }
+    return true;
+}
+
 void RelayWrist::cleanup()
 {
     robot_->joints.twoDofWrist->stopBoth();
 }
 
-bool RelayWrist::setup()
-{
-    return true;
-}
-
 void RelayWrist::loop(double dt, clock::time_point time)
 {
-    static ActuatorState flexorState;
+    static ActuatorState pronosupState, flexorState;
 
     // Read command signals from analog inputs
     adcValues_[0] = robot_->sensors.adc0->readADC_SingleEnded(2);
@@ -39,17 +42,35 @@ void RelayWrist::loop(double dt, clock::time_point time)
 
     std::cout << adcValues_[0] << "\t" << adcValues_[1] << std::endl;
 
+    // EMG6
+    if (adcValues_[0] > 4000 && adcValues_[0] < 9000) {
+        if (pronosupState != POS) {  // Supination
+            robot_->joints.twoDofWrist->setVelPronosup(20.);
+            pronosupState = POS;
+        }
+    }
+    // EMG4
+    else if (adcValues_[0] > 9000) {
+        if (pronosupState != NEG) {  // Pronation
+            robot_->joints.twoDofWrist->setVelPronosup(-20.);
+            pronosupState = NEG;
+        }
+    }
+    // Stop prono-supination
+    else if (pronosupState != STOP) {
+        robot_->joints.twoDofWrist->setVelPronosup(0.);
+        pronosupState = STOP;
+    }
+
     // EMG7
-    if (adcValues_[0] > 9000 &&
-        adcValues_[0] > adcValues_[1] + 2000) {
+    if (adcValues_[1] > 4000 && adcValues_[1] < 9000) {
         if (flexorState != POS) {  // Flexion
             robot_->joints.twoDofWrist->setVelFlexor(10.);
             flexorState = POS;
         }
     }
     // EMG8
-    else if (adcValues_[1] > 9000 &&
-             adcValues_[1] > adcValues_[0] + 2000) {
+    else if (adcValues_[1] > 9000) {
         if (flexorState != NEG) {  // Extension
             robot_->joints.twoDofWrist->setVelFlexor(-10.);
             flexorState = NEG;

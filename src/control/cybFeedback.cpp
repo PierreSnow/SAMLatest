@@ -211,6 +211,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
         activationStr += "5";
         if (pronosupState != SUPIN_FLEX_CLOSE) {  // Supination
             robot_->joints.wrist_pronation->forward(127);  // ~ 100°/s
+            robot_->joints.hand_taska->analogOutput(0, 1000);
         }
         pronosupState = SUPIN_FLEX_CLOSE;
     }
@@ -224,12 +225,14 @@ void CybFeedback::loop(double dt, clock::time_point time)
         activationStr += "3";
         if (pronosupState != PRONAT_EXTEND_OPEN) {  // Pronation
             robot_->joints.wrist_pronation->backward(127);
+            robot_->joints.hand_taska->analogOutput(0, 2000);
         }
         pronosupState = PRONAT_EXTEND_OPEN;
     }
     // # STOP WRIST
     else if (pronosupState != STOP) {
         robot_->joints.wrist_pronation->forward(0);
+        robot_->joints.hand_taska->analogOutput(0, 0);
         pronosupState = STOP;
     }
 
@@ -239,8 +242,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
         activationStr += "6";
         colEmg7 = LedStrip::purple;
         if (flexorState != SUPIN_FLEX_CLOSE) {
-            robot_->joints.hand_taska->analogOutput(0, 2000);
-            robot_->joints.hand_taska->analogOutput(1, 0);
+            robot_->joints.hand_taska->analogOutput(1, 1000);
             flexorState = SUPIN_FLEX_CLOSE;
         }
     // # EMG8
@@ -248,7 +250,6 @@ void CybFeedback::loop(double dt, clock::time_point time)
         activationStr += "7";
         colEmg8 = LedStrip::yellow;
         if (flexorState != PRONAT_EXTEND_OPEN) {
-            robot_->joints.hand_taska->analogOutput(0, 0);
             robot_->joints.hand_taska->analogOutput(1, 2000);
             flexorState = PRONAT_EXTEND_OPEN;
         }
@@ -256,7 +257,6 @@ void CybFeedback::loop(double dt, clock::time_point time)
         colEmg7 = LedStrip::none;
         colEmg8 = LedStrip::none;
         if (flexorState != STOP) {
-            robot_->joints.hand_taska->analogOutput(0, 0);
             robot_->joints.hand_taska->analogOutput(1, 0);
             flexorState = STOP;
         }
@@ -282,9 +282,6 @@ void CybFeedback::loop(double dt, clock::time_point time)
 
 void CybFeedback::startSeq(int ind)
 {
-    if (!robot_->joints.elbow_flexion->is_calibrated())
-        robot_->joints.elbow_flexion->calibrate();
-
     seqIndex_ = 0;
     instructSeq_.clear();
     // Load contents of file containing instruction sequence
@@ -316,6 +313,9 @@ void CybFeedback::startSeq(int ind)
 
     std::cout << "Loaded " << instructSeq_.size() << " instructions from " << c_filenameArr[ind] << std::endl;
     std::cout << "Recording data under \"" + logPrefix_ + "\" prefix" << std::endl;
+
+    if (!robot_->joints.elbow_flexion->is_calibrated())
+        robot_->joints.elbow_flexion->calibrate();
 
     start();
 }

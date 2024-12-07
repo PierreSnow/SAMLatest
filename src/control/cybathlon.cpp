@@ -83,7 +83,7 @@ bool Cybathlon::setup()
         robot_->joints.elbow_flexion->calibrate();
 
     if (b_useTwoDofWrist_) {
-        if (!robot_->joints.twoDofWrist->isCalibrated_) {
+        if (!robot_->joints.twoDofWrist->isCalibrated()) {
             robot_->joints.twoDofWrist->calibrateBoth();
         }
     }

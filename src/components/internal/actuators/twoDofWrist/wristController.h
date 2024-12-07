@@ -26,7 +26,7 @@ public:
     void getPositions(bool asJoints);
     bool checkLimitDirection(double vel, bool forPronosup);
 
-    bool isCalibrated_ = false;
+    bool isCalibrated() { return isCalibrated_; }
 
 private:
     static const int c_period = 10;  // [ms]
@@ -51,7 +51,8 @@ private:
     std::shared_ptr<TwoDofWrist::Pronosup> pronosup_;
     std::shared_ptr<TwoDofWrist::Flexor> flexor_;
 
-    bool isLoopActive_ = false,
+    bool isCalibrated_ = false,
+         isLoopActive_ = false,
          isFeedForwardActive = false;
 
     // Joints' current angular positions and speeds
