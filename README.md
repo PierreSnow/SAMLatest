@@ -72,3 +72,4 @@ _Follow the guide [here](https://gitlab.isir.upmc.fr/team-sam/SAM-Lite/-/tree/ma
 * Add instance of this actuator to robot components, in "Joints"
   * sam.h + sam.cpp
   * samanager.cpp fill_menus()
+
