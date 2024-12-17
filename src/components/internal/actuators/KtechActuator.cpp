@@ -1,18 +1,26 @@
 #include "KtechActuator.h"
 #include "utils/log/log.h"
 #include <iostream>
-#include <cmath>
+#include <cmath> 
 
-
-KtechActuator::KtechActuator(std::string name)
-    : RoboClaw::RoboClaw()
-    , MenuUser("", "", [this]() { on_exit(); })
+KtechActuator::KtechActuator(std::string name,uint32_t motor_id) 
+    : MenuUser("", "", [this]() { on_exit(); })
     , _name(name)
-    , _connected(false)
+    , _connected(true)
     , _calibrated(false)
     , _incs_per_deg(0)
     , _acc(0)
+    , _canSocket("can0") // 初始化 CAN socket
+    , _motor_id(motor_id)  // 初始化 motor_id
+    , _cob_id(0x140 + motor_id) // 计算 cob_id
 {
+    uint8_t can_command_encoder[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}; // 转-45度,速度是60 
+    uint8_t can_command_velocity[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}; // 转-45度,速度是60
+
+    if (_canSocket.bind() != 0) {
+        std::cerr << "Failed to bind the CAN socket" << std::endl;
+        _connected = false; 
+    }
     //_menu->add_item("f", "Forward (0-127)", [this](std::string args) { if (args.length() == 0) args = "20"; forward(static_cast<uint8_t>(std::stoi(args))); });
     //_menu->add_item("b", "Backward (0-127)", [this](std::string args) { if (args.length() == 0) args = "20"; backward(static_cast<uint8_t>(std::stoi(args))); });
     //_menu->add_item("c", "Read current", [this](std::string) { info() << "Current: " << read_current() << "A"; });
@@ -21,7 +29,7 @@ KtechActuator::KtechActuator(std::string name)
     //_menu->add_item("s", "Stop", [this](std::string) { forward(0); });
     //_menu->add_item("calib", "Calibrate", [this](std::string) { calibrate(); });
     //_menu->add_item("e", "Read encoder", [this](std::string) { std::cout << "Position: " << read_encoder_position() << " steps" << std::endl; });
-    //_menu->add_item("a", "Read angle", [this](std::string) { std::cout << "Angle: " << pos() << "°" << std::endl; });
+    _menu->add_item("a", "Read angle", [this](std::string) { std::cout << "Angle: " << pos() << "°" << std::endl; });
     //_menu->add_item("g", "Go to", [this](std::string args) { if (args.length() > 0) move_to(std::stod(args), 10); });
 
     //_menu->add_item("v", "Set velocity (deg/s)", [this](std::string args) { if (args.length() == 0) args = "0"; set_velocity_safe(std::stod(args)); });
@@ -43,17 +51,64 @@ KtechActuator::KtechActuator(std::string name)
 //}
 
 
+
 void KtechActuator::set_velocity(double deg_s) //deg_s是啥
 {
 
-    // 加入速度从角度转成二进制的代码
-    uint32_t motor_id = 1;
-    uint32_t cob_id = 0x140 + motor_id;
+    int32_t velocity_valueV2 = abs(static_cast<int32_t>(round(deg_s)));  // 四舍五入为整数
+    uint8_t high_byte = (velocity_valueV2 >> 8) & 0xFF;  // 获取高字节
+    uint8_t low_byte = velocity_valueV2 & 0xFF;          // 获取低字节
+    if (deg_s>=0)
+    {
+        can_command_velocity[4] = low_byte;
+        can_command_velocity[5] = high_byte;  
+        can_command_velocity[6] = 0x00;
+        can_command_velocity[7] = 0x00;             
+    }
+    if (deg_s<0)
+    {
+        can_command_velocity[4] = 0xFF-low_byte;
+        can_command_velocity[5] = 0xFF-high_byte;            
+        can_command_velocity[6] = 0xFF;
+        can_command_velocity[7] = 0xFF;   
+    }
+
 
     // 发送速度指令
-    CANopen::Message Velocity_Message(cob_id, velocity_data, sizeof(velocity_data));         
-    canSocket.send(Velocity_Message); 
+    CANopen::Message Velocity_Message(_cob_id, can_command_velocity, sizeof(can_command_velocity));         
+    _canSocket.send(Velocity_Message); 
 
     //RoboClaw::RoboClaw::set_velocity(static_cast<int32_t>(std::round(deg_s * _incs_per_deg)));
 
 }
+
+double KtechActuator::pos()
+{
+        CANopen::Message Encoder_Message(_cob_id, can_command_encoder, sizeof(can_command_encoder));         
+        _canSocket.send(Encoder_Message); 
+        int32_t combined_value = _canSocket.read(Encoder_Message);
+        // read the current motor position 
+        uint8_t high_byte_c = (combined_value >> 24) & 0xFF;  
+        uint8_t low_byte_c = (combined_value >> 16) & 0xFF;     
+        int32_t angle_data = (high_byte_c << 8) | low_byte_c;
+        //int32_t angle_data = canSocket.read(TorqueControl_Message);      
+        float angle_dataV2 = static_cast<float>(angle_data)*360/(65536*10); 
+
+        return static_cast<double>(angle_dataV2);
+}
+
+
+
+void KtechActuator::on_exit()
+{   
+
+    can_command_velocity[4] = 0x00;
+    can_command_velocity[5] = 0x00;            
+    can_command_velocity[6] = 0x00;
+    can_command_velocity[7] = 0x00;   
+
+    // 发送速度指令
+    CANopen::Message Velocity_Message(_cob_id, can_command_velocity, sizeof(can_command_velocity));         
+    _canSocket.send(Velocity_Message);     
+}
+

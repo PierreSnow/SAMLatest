@@ -1,17 +1,19 @@
 #ifndef KTECHACTUATOR_H
 #define KTECHACTUATOR_H
 
+#include "message.h"
+#include "socket.h"
 #include "utils/interfaces/menu_user.h"
 #include <string>
+#include "roboclaw/roboclaw.h"
 
 class KtechActuator : public MenuUser {
 public:
-    KtechActuator(std::string name);
+    KtechActuator(std::string name, uint32_t motor_id); //构造函数
     virtual ~KtechActuator() {}   // 问一下seb这个的作用
 
     //virtual void calibrate() {}
-
-    //double pos(); 这个速度实现以后做
+    double pos();  
     //using RC::RoboClaw::move_to;
     //virtual void move_to(double deg, double speed, bool block = false);
     void set_velocity(double deg_s);    //这个先做设置速度
@@ -25,7 +27,7 @@ public:
     //uint32_t get_acc();
 
 protected:
-    //virtual void on_exit();
+    virtual void on_exit();
 
     //void calibrate(double velocity_deg_s, double final_pos, double velocity_threshold_deg_s, bool use_velocity_control = true);
     //void set_params_limits(double lower_limit_deg, double upper_limit_deg);
@@ -35,7 +37,7 @@ protected:
 
 private:
     std::string _name;
-
+    CANopen::Socket _canSocket; // 将 CAN socket 移到类中
     bool _connected;
     bool _calibrated;
 
@@ -44,6 +46,11 @@ private:
 
     double _min_angle;
     double _max_angle;
+
+    uint32_t _motor_id;         // 电机 ID
+    uint32_t _cob_id;           // CANopen COB-ID    
+    uint8_t can_command_encoder[8]; // 存储读取编码器命令
+    uint8_t can_command_velocity[8]; // 存储读取编码器命令
 };
 
 #endif // ACTUATOR_H
