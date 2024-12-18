@@ -9,7 +9,7 @@
 
 class KtechActuator : public MenuUser {
 public:
-    KtechActuator(std::string name, uint32_t motor_id); //构造函数
+    KtechActuator(std::string name); //构造函数
     virtual ~KtechActuator() {}   // 问一下seb这个的作用
 
     //virtual void calibrate() {}
@@ -49,8 +49,8 @@ private:
 
     uint32_t _motor_id;         // 电机 ID
     uint32_t _cob_id;           // CANopen COB-ID    
-    uint8_t can_command_encoder[8]; // 存储读取编码器命令
-    uint8_t can_command_velocity[8]; // 存储读取编码器命令
+    //uint8_t can_command_encoder[8]; // 存储读取编码器命令
+    //uint8_t can_command_velocity[8]; // 存储读取编码器命令
 };
 
 #endif // ACTUATOR_H

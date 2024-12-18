@@ -80,5 +80,6 @@
     "mesonbuild.configureOnOpen": true,
     "C_Cpp.default.compileCommands": "/home/lyd/CAN_Meson/yao/SAM/builddir/compile_commands.json",
     "C_Cpp.default.configurationProvider": "mesonbuild.mesonbuild",
-    "C_Cpp.loggingLevel": "Debug"
+    "C_Cpp.loggingLevel": "Debug",
+    "cmake.sourceDirectory": "/home/lyd/CAN_Meson/yao/SAM/src/ux/mosquittopp"
 }

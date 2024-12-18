@@ -151,6 +151,9 @@ Joints::Joints()
         }
     }
 
+    elbow_flexion_Ktech = Components::make_component<KtechActuator>("elbow_flexion_Ktech","snow");
+
+
     hand = Components::make_component<TouchBionicsHand>("touchbionics_hand");
     if (!hand) {
         hand_taska= Components::make_component<TaskaHand>("taska_hand");

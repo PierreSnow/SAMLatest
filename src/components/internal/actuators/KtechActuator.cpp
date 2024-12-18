@@ -3,7 +3,7 @@
 #include <iostream>
 #include <cmath> 
 
-KtechActuator::KtechActuator(std::string name,uint32_t motor_id) 
+KtechActuator::KtechActuator(std::string name) 
     : MenuUser("", "", [this]() { on_exit(); })
     , _name(name)
     , _connected(true)
@@ -11,11 +11,19 @@ KtechActuator::KtechActuator(std::string name,uint32_t motor_id)
     , _incs_per_deg(0)
     , _acc(0)
     , _canSocket("can0") // 初始化 CAN socket
-    , _motor_id(motor_id)  // 初始化 motor_id
-    , _cob_id(0x140 + motor_id) // 计算 cob_id
+    , _motor_id(1)  // 初始化 motor_id
+    , _cob_id(0x141) // 计算 cob_id
 {
-    uint8_t can_command_encoder[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}; // 转-45度,速度是60 
-    uint8_t can_command_velocity[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}; // 转-45度,速度是60
+    //uint8_t can_command_encoder[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}; // 转-45度,速度是60 
+    //uint8_t can_command_velocity[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}; // 转-45度,速度是60
+
+    if (system("ip link set can0 down") != 0) 
+        std::cerr << "Failed to set CAN interface down." << std::endl;
+
+    if (system("ip link set can0 up type can bitrate 1000000") != 0) 
+        std::cerr << "Failed to set CAN interface bitrate and bring it up." << std::endl;
+     
+    //CANopen::Socket _canSocket("can0");
 
     if (_canSocket.bind() != 0) {
         std::cerr << "Failed to bind the CAN socket" << std::endl;
@@ -55,46 +63,42 @@ KtechActuator::KtechActuator(std::string name,uint32_t motor_id)
 void KtechActuator::set_velocity(double deg_s) //deg_s是啥
 {
 
-    int32_t velocity_valueV2 = abs(static_cast<int32_t>(round(deg_s)));  // 四舍五入为整数
-    uint8_t high_byte = (velocity_valueV2 >> 8) & 0xFF;  // 获取高字节
-    uint8_t low_byte = velocity_valueV2 & 0xFF;          // 获取低字节
-    if (deg_s>=0)
-    {
-        can_command_velocity[4] = low_byte;
-        can_command_velocity[5] = high_byte;  
-        can_command_velocity[6] = 0x00;
-        can_command_velocity[7] = 0x00;             
-    }
-    if (deg_s<0)
-    {
-        can_command_velocity[4] = 0xFF-low_byte;
-        can_command_velocity[5] = 0xFF-high_byte;            
-        can_command_velocity[6] = 0xFF;
-        can_command_velocity[7] = 0xFF;   
-    }
-
-
-    // 发送速度指令
-    CANopen::Message Velocity_Message(_cob_id, can_command_velocity, sizeof(can_command_velocity));         
-    _canSocket.send(Velocity_Message); 
-
-    //RoboClaw::RoboClaw::set_velocity(static_cast<int32_t>(std::round(deg_s * _incs_per_deg)));
 
 }
 
 double KtechActuator::pos()
 {
-        CANopen::Message Encoder_Message(_cob_id, can_command_encoder, sizeof(can_command_encoder));         
-        _canSocket.send(Encoder_Message); 
-        int32_t combined_value = _canSocket.read(Encoder_Message);
-        // read the current motor position 
-        uint8_t high_byte_c = (combined_value >> 24) & 0xFF;  
-        uint8_t low_byte_c = (combined_value >> 16) & 0xFF;     
-        int32_t angle_data = (high_byte_c << 8) | low_byte_c;
-        //int32_t angle_data = canSocket.read(TorqueControl_Message);      
-        float angle_dataV2 = static_cast<float>(angle_data)*360/(65536*10); 
+        _cob_id=0x141; 
+        //if (system("ip link set can0 down") != 0) 
+            //std::cerr << "Failed to set CAN interface down." << std::endl;
 
-        return static_cast<double>(angle_dataV2);
+       // if (system("ip link set can0 up type can bitrate 1000000") != 0) 
+           // std::cerr << "Failed to set CAN interface bitrate and bring it up." << std::endl;
+        
+        //CANopen::Socket _canSocket("can0");
+        //if (_canSocket.bind() != 0) {
+            //std::cerr << "Failed to bind the CAN socket" << std::endl;
+            //_connected = false; 
+        //}
+        uint8_t can_command_encoderV2[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+        CANopen::Message Encoder_Message(0x141, can_command_encoderV2, sizeof(can_command_encoderV2));   
+        std::cout << "Sending CAN frame: ";
+        for (size_t i = 0; i < sizeof(can_command_encoderV2); ++i) {
+            std::cout << std::hex << std::uppercase << (int)can_command_encoderV2[i] << " ";
+        }              
+        _canSocket.send(Encoder_Message); 
+        //if (system("cansend can0 141#9C 00 00 00 00 00 00 00") != 0) 
+            //std::cerr << "Failed to set CAN interface bitrate and bring it up." << std::endl;
+        //int32_t combined_value = _canSocket.read(Encoder_Message);
+        //int32_t combined_value = 1;
+        // read the current motor position 
+        //uint8_t high_byte_c = (combined_value >> 24) & 0xFF;  
+        //uint8_t low_byte_c = (combined_value >> 16) & 0xFF;     
+        //int32_t angle_data = (high_byte_c << 8) | low_byte_c;
+        //int32_t angle_data = canSocket.read(TorqueControl_Message);      
+        //float angle_dataV2 = static_cast<float>(angle_data)*360/(65536*10); 
+
+        return static_cast<double>(1);
 }
 
 
@@ -102,13 +106,6 @@ double KtechActuator::pos()
 void KtechActuator::on_exit()
 {   
 
-    can_command_velocity[4] = 0x00;
-    can_command_velocity[5] = 0x00;            
-    can_command_velocity[6] = 0x00;
-    can_command_velocity[7] = 0x00;   
-
-    // 发送速度指令
-    CANopen::Message Velocity_Message(_cob_id, can_command_velocity, sizeof(can_command_velocity));         
-    _canSocket.send(Velocity_Message);     
+    
 }
 

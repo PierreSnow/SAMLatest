@@ -32,6 +32,7 @@
 #include "utils/named_object.h"
 #include "ux/mosquittopp/client.h"
 #include <memory>
+#include "components/internal/actuators/KtechActuator.h"
 
 namespace SAM {
 
@@ -94,7 +95,9 @@ public:
     // for unique_ptr arguments and shared_ptr arguments
     std::shared_ptr<Actuator> wrist_pronation;
     std::shared_ptr<Actuator> wrist_flexion;
+
     std::unique_ptr<TwoDofWristController> twoDofWrist;
+    std::unique_ptr<KtechActuator> elbow_flexion_Ktech;
 
     std::unique_ptr<Actuator> elbow_flexion;
     std::unique_ptr<ShoulderRotator> shoulder_medial_rotation;

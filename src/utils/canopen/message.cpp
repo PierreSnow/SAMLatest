@@ -29,6 +29,7 @@ Message::Message(uint32_t cob_id, const uint8_t *payload, const std::size_t sz)
   if (sz > 8) {
     throw std::runtime_error("Payload is too large");
   }
+  can_dlc = 8;  // 这个不加会出问题
   memcpy(data, payload, sz);
 }
 
