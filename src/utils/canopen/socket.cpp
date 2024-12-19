@@ -99,20 +99,76 @@ namespace CANopen
 		return 0;		
 	}
 
-    int Socket::read(Message & ans)
+	int Socket::read(Message & ans)
 	{
 		int nbytes;
 		struct can_frame frame;
 
 		nbytes = ::read(socket_fd_, &frame, sizeof(struct can_frame));
+		if (nbytes > 0) 
+		
+		{
+			if (nbytes < static_cast<int>(sizeof(struct can_frame))) 
+			
+			{
+				std::cout << "[DEBUG]: CANopen::Socket::receive: incomplete CAN frame" << std::endl;
+			} 
+			
+			else 
+			
+			{
+				// Assuming Message can be assigned a full frame or requires specific data extraction
+				uint32_t can_id = frame.can_id & CAN_SFF_MASK; // Use CAN_SFF_MASK for standard frames
+				//std::cout << "Received: " << std::hex << can_id << std::endl; 
 
-        if (nbytes > 0 && nbytes < static_cast<int>(sizeof(struct can_frame))) {
-            debug("CANopen::Socket::receive: incomplete CAN frame");
-        } else if (nbytes > 0) {
-            ans = frame;
-            info("Received: " + ans.to_string());
-        }
-        return nbytes;
+				//if (frame.data[0] == 0x92) 
+				//{
+					// 反馈MultiAngle
+					//if (frame.data[7] == 0xFF)
+					//{ 
+						//int32_t combined_value_1 = ((~frame.data[3]& 0xFF)<< 16)| ((~frame.data[2]& 0xFF)<< 8)| (~frame.data[1]& 0xFF); // 定义一个变量来存储 combined_value 的十进制表示 
+						// std::cout << "Master Angle Position: " << std::dec << -combined_value_1 << std::endl;
+						//return -combined_value_1;
+					//}
+					//else
+					//{
+						//int32_t combined_value_1 = ((frame.data[3])<< 16)| ((frame.data[2])<< 8)| (frame.data[1]); // 定义一个变量来存储 combined_value 的十进制表示 
+						// std::cout << "Master Angle Position: " << std::dec << combined_value_1 << std::endl;
+						//return combined_value_1;						
+					//}
+				//} 
+				if (frame.data[0] == 0x9C)
+				{
+					//int32_t combined_value_1 =((frame.data[7])<< 8)| (frame.data[6]); // 定义一个变量来存储 combined_value 的十进制表示 
+					//int32_t combined_value_2 =((frame.data[5])<< 8)| (frame.data[4]);
+					//int32_t combined_value = ((frame.data[7])<< 24)|((frame.data[6])<< 16)|((frame.data[5])<< 8)| ((frame.data[4]))| (frame.data[1]);
+					int32_t combined_value = ((frame.data[7])<< 24)|((frame.data[6])<< 16)|((frame.data[5])<< 8)| ((frame.data[4]))| (frame.data[1]);
+					return combined_value; 
+
+				}	
+
+				/* 反馈电流数据 Torque current set to be 100 已验证OK
+				uint16_t combined_value_1 = (frame.data[3] << 8) | frame.data[2]; // 定义一个变量来存储 combined_value 的十进制表示 
+				int decimal_value_1 = static_cast<int>(combined_value_1);
+    			std::cout << "Torque Current: " << std::dec << decimal_value_1 << std::endl;
+				
+				// 反馈速度数据 已验证OK
+				uint16_t combined_value_2 = (frame.data[5] << 8) | frame.data[4]; // 定义一个变量来存储 combined_value 的十进制表示 
+				int decimal_value_2 = static_cast<int>(combined_value_2);
+				std::cout << "Motor speed: " << std::dec << decimal_value_2 << std::endl;
+
+				// 反馈编码器数据 已验证OK
+				uint16_t combined_value_3 = (frame.data[7] << 8) | frame.data[6]; // 定义一个变量来存储 combined_value 的十进制表示 
+				int decimal_value_3 = static_cast<int>(combined_value_3);
+				std::cout << "Encoder: " << std::dec << decimal_value_3 << std::endl;*/
+		
+			}
+		} 
+		else 
+		{
+			std::cout << "Error reading from CAN socket" << std::endl;
+		}
+		return nbytes;
 	}
 
 } // namespace CANopen

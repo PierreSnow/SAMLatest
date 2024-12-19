@@ -66,10 +66,38 @@ _Follow the guide [here](https://gitlab.isir.upmc.fr/team-sam/SAM-Lite/-/tree/ma
 * Implement generic driver "kTechActuator" 
   * Header file .h
   * Source file .cpp
+  nombre de pas 
+  nombre de deg OK
+  stop and no bloqué
+  position control 
+  réinitialiser encodeur 
+  set parameter technical(résolution de l'encodeur)
+  pointer 理解OK
+
 * Implement specific interface for MG4005
   * Header file .h
-  * Source file .cpp
+  * Source file .cpps
 * Add instance of this actuator to robot components, in "Joints"
   * sam.h + sam.cpp
   * samanager.cpp fill_menus()
+
+
+
+关于文件中指针的学习
+robot_ is a reference of pointr
+
+robot_ is a pointer to a compenents objective 
+
+robot_ -> joints 
+ you can not use robot.joints 
+
+
+ std::unique_ptr<KtechActuator> elbow_flexion_Ktech; 定义指向KtechActuator的指针
+
+ 然后可以向这样定义控制程序
+ robot_->joints.wrist_flexion->set_velocity_safe(flexVel);
+ 指针robot_指向component里的joints类中的wrist_flexion指针
+ 
+ 指针wrist_flexion指向Actuator中的set_velocity_safe
+
 

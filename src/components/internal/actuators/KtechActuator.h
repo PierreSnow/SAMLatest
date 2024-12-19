@@ -1,8 +1,8 @@
 #ifndef KTECHACTUATOR_H
 #define KTECHACTUATOR_H
 
-#include "message.h"
-#include "socket.h"
+#include "utils/canopen/message.h"
+#include "utils/canopen/socket.h"
 #include "utils/interfaces/menu_user.h"
 #include <string>
 #include "roboclaw/roboclaw.h"
@@ -17,6 +17,7 @@ public:
     //using RC::RoboClaw::move_to;
     //virtual void move_to(double deg, double speed, bool block = false);
     void set_velocity(double deg_s);    //这个先做设置速度
+    void init_encoder();    //这个先做设置速度
     //virtual void set_velocity_safe(double deg_s);
     //virtual bool is_calibrated() { return _calibrated; }
     //virtual void set_calibrated(bool cal) {_calibrated=cal;}
@@ -49,8 +50,11 @@ private:
 
     uint32_t _motor_id;         // 电机 ID
     uint32_t _cob_id;           // CANopen COB-ID    
-    //uint8_t can_command_encoder[8]; // 存储读取编码器命令
+    uint8_t can_command_encoder[8]; // 存储读取编码器命令
     //uint8_t can_command_velocity[8]; // 存储读取编码器命令
+    float currentDeg;
+    float prevDeg; 
+    float tenthRev; 
 };
 
 #endif // ACTUATOR_H
