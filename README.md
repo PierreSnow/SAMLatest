@@ -101,3 +101,6 @@ robot_ -> joints
  指针wrist_flexion指向Actuator中的set_velocity_safe
 
 
+ 
+
+can 的4个文件被我放在ktech说明的文件夹里
