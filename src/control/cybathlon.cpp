@@ -58,7 +58,7 @@ void Cybathlon::cleanup()
 {
     robot_->joints.elbow_flexion->forward(0);
     if (b_useTwoDofWrist_) {
-        robot_->joints.twoDofWrist->stopBoth();
+        robot_->joints.twoDofWrist->stopActuators();
     } else {
         robot_->joints.wrist_pronation->forward(0);
     }
@@ -211,7 +211,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         b_toggleCccNext_ = false;
         if (b_isWristCccActive_) {
             if (b_useTwoDofWrist_) {  // Stop wrist
-                robot_->joints.twoDofWrist->stopBoth();
+                robot_->joints.twoDofWrist->stopActuators();
             } else {
                 robot_->joints.wrist_pronation->forward(0);
             }

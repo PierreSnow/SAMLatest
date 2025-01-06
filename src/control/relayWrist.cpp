@@ -29,7 +29,7 @@ bool RelayWrist::setup()
 
 void RelayWrist::cleanup()
 {
-    robot_->joints.twoDofWrist->stopBoth();
+    robot_->joints.twoDofWrist->stopActuators();
 }
 
 void RelayWrist::loop(double dt, clock::time_point time)

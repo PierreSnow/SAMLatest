@@ -14,13 +14,14 @@ TwoDofWristController::TwoDofWristController(std::shared_ptr<TwoDofWrist::Pronos
     _menu->set_code("wrist");
 
     //_menu->add_item("calib", "Calibrate", [this](std::string arg) { calibrateBoth(arg != "0"); });
-    _menu->add_item("s", "Stop joints", [this](std::string) { stopBoth(); });
+    _menu->add_item("s", "Stop joints", [this](std::string) { stopActuators(); });
     _menu->add_item("r", "Release", [this](std::string) { releaseActuators(); });
     _menu->add_item("fw", "Send feed-forward commands", [this](std::string args) { sendCommands(args, false); });
     _menu->add_item("vel", "Send velocity commands", [this](std::string args) { sendCommands(args, true); });
     _menu->add_item("setz", "Set encoders zero", [this](std::string) { setEncodersZero(); });
-    _menu->add_item("enc", "Get encoder positions", [this](std::string) { getPositions(false); });
-    _menu->add_item("ang", "Get joint angles", [this](std::string) { getPositions(true); });
+    _menu->add_item("enc", "Get encoder positions", [this](std::string) { printPositions(false); });
+    _menu->add_item("ang", "Get joint angles", [this](std::string) { printPositions(true); });
+    _menu->add_item("l", "Loop status", [this](std::string) { std::cout << isLoopActive_ << std::endl; });
     // Remove these commands so that controller has exclusive management of loop based on joint states
     _menu->removeItem("start");
     _menu->removeItem("stop");
@@ -29,7 +30,7 @@ TwoDofWristController::TwoDofWristController(std::shared_ptr<TwoDofWrist::Pronos
 TwoDofWristController::~TwoDofWristController()
 {
     stop_and_join();
-    // Release actuator load
+    // Release actuator stiffness
     pronosup_->forward(0);
     flexor_->forward(0);
 }
@@ -42,15 +43,6 @@ bool TwoDofWristController::setup()
 
 void TwoDofWristController::cleanup()
 {
-    // Actuators cannot move safely if loop is stopped
-    if (pronosupVel_ != 0. || flexorVel_ != 0.) {
-        pronosup_->stopHere();
-        flexor_->stopHere();
-        pronosupVel_ = 0.;
-        flexorVel_ = 0.;
-    }
-    isLoopActive_ = false;
-    isFeedForwardActive = false;
 }
 
 void TwoDofWristController::loop(double dt, clock::time_point time)
@@ -78,17 +70,124 @@ void TwoDofWristController::loop(double dt, clock::time_point time)
     }
 
     if (pronosupVel_ == 0. && flexorVel_ == 0.) {
+        isLoopActive_ = false;
+        isFeedForwardActive = false;
         pronosup_->stopHere();
         flexor_->stopHere();
         stop();
-    } else if (updateVels && !isFeedForwardActive) {
-        // If one actuator should stop but the other remains active, update velocities
+    } else if (updateVels) {
+        // If one actuator must stop but the other can remain active, update velocities
         setVelocities(pronosupVel_, flexorVel_, true);
     }
 }
 
-bool TwoDofWristController::calibrateBoth(bool moveToZero)  // Reference position: vertical hand, bevel gear at the top
+void TwoDofWristController::stopActuators()
 {
+    isLoopActive_ = false;
+    isFeedForwardActive = false;
+    stop_and_join();
+    pronosup_->stopHere();
+    flexor_->stopHere();
+    pronosupVel_ = 0.;
+    flexorVel_ = 0.;
+}
+
+void TwoDofWristController::releaseActuators()
+{
+    isLoopActive_ = false;
+    isFeedForwardActive = false;
+    stop_and_join();
+    // With a zero speed command, actuators become (somewhat) compliant
+    pronosup_->forward(0);
+    flexor_->forward(0);
+    pronosupVel_ = 0.;
+    flexorVel_ = 0.;
+}
+
+void TwoDofWristController::setVelocities(double velPronosup, double velFlexor, bool fromLoop)
+{
+    if (isCalibrated_) {
+        bool restartLoop = isLoopActive_ && !fromLoop;
+        // If called from outside the loop, thread must be joined
+        if (!fromLoop) {
+            isLoopActive_ = false;
+            stop_and_join();
+        }
+        // If called from loop, thread is already joined and loop can keep running
+
+        updateJointPos();
+        // Check if direction of motion is compatible with current joint positions
+        if (checkLimitDirection(velPronosup, true) &&
+            checkLimitDirection(velFlexor, false))
+        {
+            isFeedForwardActive = false;
+            // Update memory with argument values, expressing desired joint speeds
+            pronosupVel_ = velPronosup;
+            flexorVel_ = velFlexor;
+            // Change sign to account for orientation difference between encoder and DoF
+            // Small non-zero velocity value makes actuator stay stiff in place
+            pronosup_->set_velocity(velPronosup == 0. ? 0.01 : - velPronosup);
+            // Get flexor motor command to account for mechanical coupling between joints
+            double cmdFlexor = velFlexor + velPronosup / c_gearCoupling;
+            flexor_->set_velocity(cmdFlexor == 0. ? 0.01 : cmdFlexor);
+            // If not already running, start background loop checking angular limits
+            if ((pronosupVel_ != 0. || flexorVel_ != 0.) && !isLoopActive_) {
+                start();
+            }
+        } else if (restartLoop) {
+            // If loop was previously active but motor
+            // commands were not updated, restart loop
+            start();
+        }
+    } else {
+        std::cout << "Two-DoF wrist not calibrated!" << std::endl;
+    }
+}
+
+void TwoDofWristController::setFeedForward(int cmdPronosup, int cmdFlexor)
+{
+    if (isCalibrated_) {
+        bool restartLoop = isLoopActive_;
+        // Method is never called from loop so thread should always be joined
+        isLoopActive_ = false;
+        stop_and_join();
+
+        updateJointPos();
+        // Check if direction of motion is compatible with current joint positions
+        // even though actual flexor velocity cannot be determined in feed-forward control
+        if (checkLimitDirection(cmdPronosup, true) &&
+            checkLimitDirection(cmdFlexor, false))
+        {
+            isFeedForwardActive = true;
+            // Apply sign changes so that feed-forward commands and
+            // velocity commands share the same orientation
+            if (cmdPronosup > 0) {
+                pronosup_->backward(static_cast<uint8_t>(cmdPronosup));   // Supination + flexion
+            } else {
+                pronosup_->forward(static_cast<uint8_t>(- cmdPronosup));  // Pronation + extension
+            }
+            if (cmdFlexor > 0) {
+                flexor_->forward(static_cast<uint8_t>(cmdFlexor));     // Flexion
+            } else {
+                flexor_->backward(static_cast<uint8_t>(- cmdFlexor));  // Extension
+            }
+            // Store signs of motor commands in memory for angular limit checks
+            pronosupVel_ = copysign(1., cmdPronosup);
+            flexorVel_ = copysign(1., cmdFlexor);
+            if ((cmdPronosup != 0 || cmdFlexor != 0) && !isLoopActive_) {
+                start();
+            }
+        } else if (restartLoop) {
+            start();
+        }
+    } else {
+        std::cout << "Two-DoF wrist not calibrated!" << std::endl;
+    }
+}
+
+bool TwoDofWristController::calibrateBoth(bool moveToZero)
+{
+    // Reference position: vertical hand, bevel gear at the top
     // @SM rework
     isCalibrated_ = true;
     return true;
@@ -96,7 +195,7 @@ bool TwoDofWristController::calibrateBoth(bool moveToZero)  // Reference positio
 
 bool TwoDofWristController::setEncodersZero()
 {
-    stopBoth();
+    stopActuators();
 
     pronosup_->set_encoder_position(0);
     pronosup_->set_calibrated(true);
@@ -112,115 +211,27 @@ bool TwoDofWristController::setEncodersZero()
 
 void TwoDofWristController::updateJointPos()
 {
-    // Update encoder positions' memory in file
-    int pronEncPos = pronosup_->read_encoder_position(),
-        flexEncPos = flexor_->read_encoder_position();
+    // To avoid conflicts of ownership on serial port to RoboClaw,
+    // make sure that this method is called from an appropriate thread
+    pronEncPos_ = pronosup_->read_encoder_position(),
+    flexEncPos_ = flexor_->read_encoder_position();
 
     // Compute joint positions from raw encoder values
     // Sign changes are applied because encoders' orientations are opposite to joints' senses of rotation
     // Positive value = supination
-    pronosupPos_ = - static_cast<double>(pronEncPos) / TwoDofWrist::Pronosup::c_incsPerDeg;
+    pronosupPos_ = - static_cast<double>(pronEncPos_) / TwoDofWrist::Pronosup::c_incsPerDeg;
     // Positive value = flexion
-    flexorPos_ = static_cast<double>(flexEncPos) / TwoDofWrist::Flexor::c_incsPerDeg - pronosupPos_ / c_gearCoupling;
+    flexorPos_ = static_cast<double>(flexEncPos_) / TwoDofWrist::Flexor::c_incsPerDeg - pronosupPos_ / c_gearCoupling;
 }
 
-void TwoDofWristController::setVelocities(double velPronosup, double velFlexor, bool fromLoop)
+bool TwoDofWristController::checkLimitDirection(double vel, bool forPronosup)
 {
-    if (isCalibrated_) {
-        if (isLoopActive_) {
-            if (fromLoop) {
-                stop();
-            } else {
-                stop_and_join();
-            }
-        } else if (_thread.joinable()) {
-            _thread.join();
-        }
-        updateJointPos();
-        // Check if direction of motion is compatible with current joint positions
-        if (checkLimitDirection(velPronosup, true) &&
-            checkLimitDirection(velFlexor, false))
-        {
-            // Update memory with argument values, which express desired joint speeds
-            pronosupVel_ = velPronosup;
-            flexorVel_ = velFlexor;
-            // Sign change accounts for orientation difference between encoder and DoF
-            // Small non-zero velocity value makes actuator stay stiff in place
-            pronosup_->set_velocity(velPronosup == 0. ? 0.01 : - velPronosup);
-            // Operation accounts for mechanical coupling between joints
-            double cmdFlexor = velFlexor + velPronosup / c_gearCoupling;
-            flexor_->set_velocity(cmdFlexor == 0. ? 0.01 : cmdFlexor);
-            isFeedForwardActive = false;
-            // If not already running, start background loop checking angular limits
-            if ((pronosupVel_ != 0. || flexorVel_ != 0.) && !isLoopActive_) {
-                start();
-            }
-        }
-    // If not calibrated or motion is invalid, skip without stopping actuators. In case joints
-    // were already moving, background loop will stop them when an angular limit is reached.
-    } else {
-        std::cout << "Two-DoF wrist not calibrated!" << std::endl;
-    }
-}
-
-void TwoDofWristController::setFeedForward(int cmdPronosup, int cmdFlexor)
-{
-    if (isCalibrated_) {
-        if (isLoopActive_) {
-            stop_and_join();
-        } else if (_thread.joinable()) {
-            _thread.join();
-        }
-        updateJointPos();
-        // Check if direction of motion is compatible with current joint positions
-        if (checkLimitDirection(cmdPronosup, true) &&
-            checkLimitDirection(cmdFlexor, false))
-        {
-            // Apply sign changes so that feed-forward commands and
-            // velocity commands share the same orientation
-            if (cmdPronosup > 0) {
-                pronosup_->backward(static_cast<uint8_t>(cmdPronosup));   // Supination + flexion
-            } else {
-                pronosup_->forward(static_cast<uint8_t>(- cmdPronosup));  // Pronation + extension
-            }
-            if (cmdFlexor > 0) {
-                flexor_->forward(static_cast<uint8_t>(cmdFlexor));     // Flexion
-            } else {
-                flexor_->backward(static_cast<uint8_t>(- cmdFlexor));  // Extension
-            }
-            pronosupVel_ = copysign(1., cmdPronosup);
-            flexorVel_ = copysign(1., cmdFlexor);
-            isFeedForwardActive = true;
-            if ((cmdPronosup != 0 || cmdFlexor != 0) && !isLoopActive_) {
-                // If at least one motor is put in motion, start limit-checking loop
-                start();
-            }
-        }
-    } else {
-        std::cout << "Two-DoF wrist not calibrated!" << std::endl;
-    }
-}
-
-void TwoDofWristController::stopBoth()
-{
-    // Stopping background loop will stop actuators if needed
-    if (isLoopActive_) {
-        stop_and_join();
-    }
-}
-
-void TwoDofWristController::releaseActuators()
-{
-    if (isLoopActive_) {
-        stop_and_join();
-    } else if (_thread.joinable()) {
-        _thread.join();
-        pronosupVel_ = 0.;
-        flexorVel_ = 0.;
-        isFeedForwardActive = false;
-    }
-    pronosup_->forward(0);
-    flexor_->forward(0);
+    double pos = (forPronosup ? pronosupPos_ : flexorPos_),
+           lim = (forPronosup ? TwoDofWrist::Pronosup::c_maxAbsAngle :
+                                TwoDofWrist::Flexor::c_maxAbsAngle);
+    // Compare velocity sign and position sign to determine if
+    // direction of motion would bring joint further beyond limit
+    return !(fabs(pos) >= lim && pos * vel > 0.);
 }
 
 void TwoDofWristController::sendCommands(std::string args, bool useVelocity)
@@ -255,23 +266,15 @@ void TwoDofWristController::sendCommands(std::string args, bool useVelocity)
     }
 }
 
-void TwoDofWristController::getPositions(bool asJoints)
+void TwoDofWristController::printPositions(bool asJoints)
 {
-    if (asJoints) {
+    // Avoid crashing SAM program if called while background loop is running
+    if (!isLoopActive_) {
         updateJointPos();
+    }
+    if (asJoints) {
         std::cout << pronosupPos_ << "° | " << flexorPos_ << "°\n";
     } else {
-        std::cout << pronosup_->read_encoder_position() << " | ";
-        std::cout << flexor_->read_encoder_position() << std::endl;
+        std::cout << pronEncPos_ << " | " << flexEncPos_ << std::endl;
     }
-}
-
-bool TwoDofWristController::checkLimitDirection(double vel, bool forPronosup)
-{
-    double pos = (forPronosup ? pronosupPos_ : flexorPos_),
-           lim = (forPronosup ? TwoDofWrist::Pronosup::c_maxAbsAngle :
-                                TwoDofWrist::Flexor::c_maxAbsAngle);
-    // Compare velocity sign and position sign to determine if
-    // direction of motion would bring joint further beyond limit
-    return !(fabs(pos) >= lim && pos * vel > 0.);
 }

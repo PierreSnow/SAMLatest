@@ -35,7 +35,6 @@ void ElbowCybathlon::move_to(double deg, double speed, bool block)
     }
 
     Actuator::move_to(deg, speed, block);
-
 }
 
 void ElbowCybathlon::set_max_velocity(double deg_s)

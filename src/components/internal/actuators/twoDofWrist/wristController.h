@@ -1,7 +1,7 @@
 #ifndef TWODOFCONTROLLER_H
 #define TWODOFCONTROLLER_H
 
-#include "components/internal/actuators/actuator.h"
+#include "components/internal/actuators/twoDofWrist/wristActuators.h"
 #include "components/internal/gpio/gpio.h"
 #include "utils/threaded_loop.h"
 #include <fstream>
@@ -12,19 +12,17 @@ public:
                           std::shared_ptr<TwoDofWrist::Flexor> flexor);
     ~TwoDofWristController() override;
 
+    void stopActuators();
+    void releaseActuators();
+    void setVelocities(double velPronosup, double velFlexor, bool fromLoop=false);
+    void setVelPronosup(double vel) { setVelocities(vel, flexorVel_); }
+    void setVelFlexor(double vel) { setVelocities(pronosupVel_, vel); }
+    void setFeedForward(int cmdPronosup, int cmdFlexor);
     bool calibrateBoth(bool moveToZero=true);
     bool setEncodersZero();
-    void stopBoth();
-    void setVelocities(double velPronosup, double velFlexor, bool fromLoop=false);
-    void setVelPronosup(double vel) { setVelocities(vel, flexorVel_); };
-    void setVelFlexor(double vel) { setVelocities(pronosupVel_, vel); };
-    void setFeedForward(int cmdPronosup, int cmdFlexor);
-    void sendCommands(std::string args, bool useVelocity=false);
-    void releaseActuators();
 
-    void updateJointPos();
-    void getPositions(bool asJoints);
-    bool checkLimitDirection(double vel, bool forPronosup);
+    double getPronosupPos() { return pronosupPos_; }
+    double getFlexorPos() { return flexorPos_; }
 
     bool isCalibrated() { return isCalibrated_; }
 
@@ -42,6 +40,14 @@ private:
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
 
+    void updateJointPos();
+    bool checkLimitDirection(double vel, bool forPronosup);
+    void printPositions(bool asJoints);
+    void sendCommands(std::string args, bool useVelocity=true);
+
+    bool isLoopActive_ = false,
+         isFeedForwardActive = false,
+         isCalibrated_ = false;
     // Digital input acting as switch to detect when prono-supination
     // joint reaches reference angle during calibration
     GPIO calibSwitch;
@@ -51,13 +57,15 @@ private:
     std::shared_ptr<TwoDofWrist::Pronosup> pronosup_;
     std::shared_ptr<TwoDofWrist::Flexor> flexor_;
 
-    bool isCalibrated_ = false,
-         isLoopActive_ = false,
-         isFeedForwardActive = false;
-
-    // Joints' current angular positions and speeds
-    double pronosupVel_, pronosupPos_,  // About X axis, positive = supination
-           flexorVel_, flexorPos_;      // About Z axis, positive = flexion
+    // Current encoder positions, and joints' angular positions and speeds
+    // About X axis
+    double pronEncPos_,   // Positive = pronation
+           pronosupPos_,  // Positive = supination
+           pronosupVel_;
+    // About Z axis
+    double flexEncPos_,   // Positive = flexion
+           flexorPos_,    // Positive = flexion
+           flexorVel_;
     // For flexor, joint angle and speed can be different from intrinsic
     // (based on single encoder) values because of DoF coupling
 };
