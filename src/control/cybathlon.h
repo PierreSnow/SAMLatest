@@ -16,7 +16,7 @@ public:
     static const bool c_applyEmgFilter = true;
     static const int c_filterOrder = 3;
     static inline const std::array<uint16_t, SAM::Sensors::c_nElectrodes>
-        c_emgTh = { 5000, 4000, 3000, 2500, 1700, 2500, 2500, 2500 };
+        c_emgTh = { 5000, 4000, 3000, 2500, 1700, 2500, 3000, 3000 };
 
     static inline const std::array<double, c_filterOrder + 1>
         c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
@@ -39,7 +39,7 @@ private:
         bool isCccActive;
     };
 
-    static const bool c_useLedMatrix = false;
+    static const bool c_useLedMatrix = true;
     static const int c_period = 40;  // [ms]
     // With 6V motor, fastest feed-forward command (127) results in rotation speed
     // of about 100°/s, so conversion factor is roughly 127 / 100 = 1.27
@@ -88,7 +88,7 @@ private:
     uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
 
     std::vector<std::string> gripSeq_ = c_gripSeqFast;  // Currently active grip sequence
-    unsigned int gripSeqIndex_;                         // Index of current grip pattern (0-9)
+    unsigned int gripSeqIndex_;                         // Index of current grip pattern [0-9]
     TaskaHand::GRIP currentGrip_;
     std::vector<LedStrip::color> braceletColors_;
     int gripSpeedBase_, gripSpeedAdd_;
@@ -104,7 +104,7 @@ private:
     bool b_useExtImu_,
          b_useTwoDofWrist_ = false,
          b_useWristFlex_ = false,
-         b_elbowPriority_ = true;
+         b_elbowPriority_ = false;
 
     enum ButtonColor {
         NONE,

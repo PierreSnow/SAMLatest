@@ -20,7 +20,7 @@ Une fois générée, l'image disque est située au chemin `sam-imager/buildroot-
 
 ### Avec le script dédié
 
-Le script `flash.sh` effectue une copie de l'image disque sur un support mémoire, dont le chemin « matériel » est passé en argument. Ce chemin, qui commence par `/dev/`, peut être identifié grâce à l'utilitaire de disques d'Ubuntu, qui devrait faire apparaître la carte SD une fois qu'elle est insérée dans le lecteur de l'ordinateur. Dans l'interface de cet utilitaire, lorsque la carte est sélectionnée dans la barre latérale, le chemin correspondant apparaît en gris dans la barre de titre de la fenêtre :
+Le script `flash.sh` effectue une copie de l'image disque sur un support mémoire, dont le chemin « matériel » est passé en argument. Ce chemin, qui commence par `/dev/`, peut être identifié grâce à la commande `lsblk` ou l'utilitaire de disques d'Ubuntu, qui devrait faire apparaître la carte SD une fois qu'elle est insérée dans le lecteur de l'ordinateur. Dans l'interface de cet utilitaire, lorsque la carte est sélectionnée dans la barre latérale, le chemin correspondant apparaît en gris dans la barre de titre de la fenêtre :
 
 ![Chemin « matériel » de la carte SD](/doc/img/SdCardDevPath.png)
 

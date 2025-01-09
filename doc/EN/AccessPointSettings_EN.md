@@ -59,7 +59,7 @@ Modifying the network's SSID can be useful if you want to distinguish it from ot
     * Possible values for the RPi board model 3B+ are `g` (2.4GHz band) and `a` (5GHz) band.
   * `channel` defines the channel, that is to say: the frequency range that the signal will occupy
     * This range is typically 20MHz-wide
-    * The channels in the 2.4GHz band are numbered from 1 to 14.
+    * The channels in the 2.4GHz band are numbered from 1 to 14, but only values from 6 to 11 should be valid for this model of RPi.
     * Those in the 5GHz band are not numbered continuously, starting from 36 (see this [list of channels](https://en.wikipedia.org/wiki/List_of_WLAN_channels#5_GHz_(802.11a/h/n/ac/ax))).
 
 For advanced configuration, other settings such as `beacon_interval` or `dtim_period` are available but not required in most cases.

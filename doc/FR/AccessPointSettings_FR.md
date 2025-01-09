@@ -59,7 +59,7 @@ Ainsi, modifier le *SSID* du réseau peut être utile si vous souhaitez le disti
     * Les valeurs possibles pour la carte RPi modèle 3B+ sont `g` (bande 2,4GHz) et `a` (bande 5GHz).
   * `channel` définit le canal, c'est-à-dire la plage de fréquence que le signal occupera.
     * Cette plage est généralement large de 20MHz.
-    * La numérotation des canaux sur la bande 2,4GHz va de 1 à 14. Seules les jusqu'à
+    * La numérotation des canaux sur la bande 2,4GHz va de 1 à 14, mais seules les valeurs entre 6 et 11 devraient valides pour ce modèle de carte RPi
     * Celle des canaux sur la bande 5GHz est discontinue, et commence à 36 (voir [liste des canaux existants](https://fr.wikipedia.org/wiki/Liste_des_canaux_Wi-Fi#Liste_des_canaux_dans_la_bande_des_5_GHz)).
 
 Pour des réglages plus fins, d'autre paramètres comme `beacon_interval` ou `dtim_period` sont disponibles mais pas indispensables dans le cas général.

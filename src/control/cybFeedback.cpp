@@ -140,7 +140,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
         activationStr += "0";
         colEmg1 = LedStrip::red;
         if (handState != SUPIN_FLEX_CLOSE) {
-            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 3);
+            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 2);
             handState = SUPIN_FLEX_CLOSE;
         }
     // # EMG2
@@ -148,12 +148,11 @@ void CybFeedback::loop(double dt, clock::time_point time)
         activationStr += "1";
         colEmg2 = LedStrip::green;
         if (handState != PRONAT_EXTEND_OPEN) {
-            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 3);
+            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 2);
             handState = PRONAT_EXTEND_OPEN;
         }
-    }
     // # STOP HAND
-    else {
+    } else {
         colEmg1 = LedStrip::none;
         colEmg2 = LedStrip::none;
         if (handState != STOP) {
@@ -177,9 +176,8 @@ void CybFeedback::loop(double dt, clock::time_point time)
                 b_isWristLocked = true;
             }
         }
-    }
     // # EMG5
-    else if (emgValues_[4] > Cybathlon::c_emgTh[4] &&
+    } else if (emgValues_[4] > Cybathlon::c_emgTh[4] &&
                emgValues_[2] < emgValues_[4] &&
                !(b_elbowPriority_ &&
                  !(emgValues_[3] < emgValues_[4] - 500 &&
@@ -192,9 +190,8 @@ void CybFeedback::loop(double dt, clock::time_point time)
                 b_isWristLocked = true;
             }
         }
-    }
     // # STOP ELBOW
-    else if (elbowState != STOP) {
+    } else if (elbowState != STOP) {
         robot_->joints.elbow_flexion->set_velocity_safe(0);
         elbowState = STOP;
         b_isWristLocked = false;
@@ -214,9 +211,8 @@ void CybFeedback::loop(double dt, clock::time_point time)
             robot_->joints.hand_taska->analogOutput(0, 1000);
         }
         pronosupState = SUPIN_FLEX_CLOSE;
-    }
     // # EMG4
-    else if (!b_isWristLocked &&
+    } else if (!b_isWristLocked &&
                 emgValues_[3] > Cybathlon::c_emgTh[3] &&
                 emgValues_[5] < emgValues_[3] - 500 &&
                 !(b_elbowPriority_ &&
@@ -228,9 +224,8 @@ void CybFeedback::loop(double dt, clock::time_point time)
             robot_->joints.hand_taska->analogOutput(0, 2000);
         }
         pronosupState = PRONAT_EXTEND_OPEN;
-    }
     // # STOP WRIST
-    else if (pronosupState != STOP) {
+    } else if (pronosupState != STOP) {
         robot_->joints.wrist_pronation->forward(0);
         robot_->joints.hand_taska->analogOutput(0, 0);
         pronosupState = STOP;
@@ -238,7 +233,8 @@ void CybFeedback::loop(double dt, clock::time_point time)
 
     // ## EXTRA EMG
     // # EMG7
-    if (emgValues_[6] > Cybathlon::c_emgTh[6] && emgValues_[6] > emgValues_[7]) {
+    if (emgValues_[6] > Cybathlon::c_emgTh[6] &&
+        emgValues_[7] < Cybathlon::c_emgTh[7]) {
         activationStr += "6";
         colEmg7 = LedStrip::purple;
         if (flexorState != SUPIN_FLEX_CLOSE) {
@@ -246,7 +242,8 @@ void CybFeedback::loop(double dt, clock::time_point time)
             flexorState = SUPIN_FLEX_CLOSE;
         }
     // # EMG8
-    } else if (emgValues_[7] > Cybathlon::c_emgTh[7] && emgValues_[7] > emgValues_[6]) {
+    } else if (emgValues_[7] > Cybathlon::c_emgTh[7] &&
+               emgValues_[6] < Cybathlon::c_emgTh[6]) {
         activationStr += "7";
         colEmg8 = LedStrip::yellow;
         if (flexorState != PRONAT_EXTEND_OPEN) {

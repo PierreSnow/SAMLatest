@@ -126,6 +126,11 @@ void Cybathlon::loop(double dt, clock::time_point time)
 
     double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count();
 
+    LedStrip::color colEmg1 = LedStrip::none,
+                    colEmg2 = LedStrip::none,
+                    colEmg7 = LedStrip::none,
+                    colEmg8 = LedStrip::none;
+
     // #### PROCESS EMG
     // Read from ADCs
     std::vector<uint32_t> emgLevels(SAM::Sensors::c_nElectrodes, 0);
@@ -168,6 +173,15 @@ void Cybathlon::loop(double dt, clock::time_point time)
     int16_t wristButtonsValue = robot_->sensors.adc0->readADC_SingleEnded(0);
     // ### HAND CONTROL
     processHandMotion(emgValues_[0], emgValues_[1], wristButtonsValue);
+    if (emgValues_[0] > Cybathlon::c_emgTh[0] && emgValues_[0] > emgValues_[1]) {
+        colEmg1 = LedStrip::red;
+    } else if (emgValues_[1] > Cybathlon::c_emgTh[1] && emgValues_[1] > emgValues_[0]) {
+        colEmg2 = LedStrip::green;
+    } else {
+        colEmg1 = LedStrip::none;
+        colEmg2 = LedStrip::none;
+    }
+
 
     // ### ELBOW CONTROL: EMG3 & EMG5
     // ## EMG3 activation
@@ -186,10 +200,10 @@ void Cybathlon::loop(double dt, clock::time_point time)
     }
     // ## EMG5 activation
     else if (emgValues_[4] > c_emgTh[4] &&
-               emgValues_[2] < emgValues_[4] &&
-               !(b_elbowPriority_ &&
-                 !(emgValues_[3] < emgValues_[4] - 500 &&
-                   emgValues_[5] < emgValues_[4]))) {
+             emgValues_[2] < emgValues_[4] &&
+             !(b_elbowPriority_ &&
+               !(emgValues_[3] < emgValues_[4] - 500 &&
+                 emgValues_[5] < emgValues_[4]))) {
         if (elbowState != PRONAT_OR_EXTEND) {  // Extension
             robot_->joints.elbow_flexion->set_velocity_safe(-32);
             elbowState = PRONAT_OR_EXTEND;
@@ -300,35 +314,48 @@ void Cybathlon::loop(double dt, clock::time_point time)
         }
 
         // # FLEXION-EXTENSION
-        if (b_useWristFlex_ && !b_isWristLocked) {
-            // EMG
-            if (true) {  // @SM add thresholds
-                if (flexorState != SUPIN_OR_FLEX) {  // Flexion
-                    robot_->joints.twoDofWrist->setVelFlexor(30);
+        if (!b_isWristLocked) {
+            // EMG7
+            if (emgValues_[6] > Cybathlon::c_emgTh[6] &&
+                emgValues_[7] < Cybathlon::c_emgTh[7]) {
+                colEmg7 = LedStrip::purple;
+                if (b_useWristFlex_ && flexorState != SUPIN_OR_FLEX) {  // Flexion
+                    robot_->joints.twoDofWrist->setVelFlexor(20);
                     flexorState = SUPIN_OR_FLEX;
                 }
             }
-            // EMG
-            else if (false) {  // @SM add thresholds
-                if (flexorState != PRONAT_OR_EXTEND) {  // Extension
-                    robot_->joints.twoDofWrist->setVelFlexor(-30);
+            // EMG8
+            else if (emgValues_[7] > Cybathlon::c_emgTh[7] &&
+                     emgValues_[6] < Cybathlon::c_emgTh[6]) {
+                colEmg8 = LedStrip::yellow;
+                if (b_useWristFlex_ && flexorState != PRONAT_OR_EXTEND) {  // Extension
+                    robot_->joints.twoDofWrist->setVelFlexor(-20);
                     flexorState = PRONAT_OR_EXTEND;
                 }
             }
             // Stop flexion-extension
-            else if (flexorState != STOP) {
-                robot_->joints.twoDofWrist->setVelFlexor(0);
-                flexorState = STOP;
+            else {
+                colEmg7 = LedStrip::none;
+                colEmg8 = LedStrip::none;
+                if (b_useWristFlex_ && flexorState != STOP) {
+                    robot_->joints.twoDofWrist->setVelFlexor(0);
+                    flexorState = STOP;
+                }
             }
         }
     }
 
-    // #### UPDATE LEDS AND SHORT TERM MEMORY
+    // #### UPDATE LEDS
     if (c_useLedMatrix) {
-        updateLeds(emgLevels);
-    } else {
-        updateLeds();
+        std::vector<LedStrip::color> colVec = LedStrip::getMatrix4Strips(colEmg1,
+                                                                         colEmg8,
+                                                                         colEmg7,
+                                                                         colEmg2);
+        colVec.insert(colVec.end(), braceletColors_.begin(), braceletColors_.end());
+        colVec.push_back(LedStrip::none);
+        robot_->user_feedback.leds->set(colVec);
     }
+    // updateLeds(emgLevels);  @SM
 
     // #### SAVE DATA IN FILE
     file_ << timeWithDelta;
@@ -439,9 +466,9 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                             robot_->user_feedback.buzzer->makeNoise(Buzzer::ERROR_BUZZ);
                         }
                         break;
-                    case BLUE:  // Toggle DoF priority lock @SM disabled
-                        // b_elbowPriority_ = !b_elbowPriority_;
-                        // std::cout << (b_elbowPriority_ ? "Lock" : "Unlock") << std::endl;
+                    case BLUE:  // Toggle DoF priority lock
+                        b_elbowPriority_ = !b_elbowPriority_;
+                        std::cout << (b_elbowPriority_ ? "Lock" : "Unlock") << std::endl;
                         break;
                     default:
                         break;
@@ -697,9 +724,9 @@ void Cybathlon::setWristParams(std::string args, bool setGains)
 
 void Cybathlon::updateLeds(std::vector<uint32_t> levels)
 {
-    std::vector<LedStrip::color> colVec = (levels.size() == 0 ?
-                                           std::vector<LedStrip::color>() :
-                                           LedStrip::getMatrixGauges(levels));
+    std::vector<LedStrip::color> colVec = (c_useLedMatrix ?
+                                           LedStrip::getMatrixGauges(levels) :
+                                           std::vector<LedStrip::color>());
 
     colVec.insert(colVec.end(), braceletColors_.begin(), braceletColors_.end());
     colVec.push_back(LedStrip::none);

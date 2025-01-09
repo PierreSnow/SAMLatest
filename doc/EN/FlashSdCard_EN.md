@@ -20,7 +20,7 @@ After building the disk image, it is used to flash an SD card. It is worth notin
 
 ### With the dedicated script
 
-The script `flash.sh` copies the disk image on a memory drive, whose device path is given as argument. This path, beginning with `/dev/`, can be found with Ubuntu's disk utility, which should show an entry for the SD card when it is inserted in the computer's reader. In this utility's interface, when the SD card is selected in the sidebar, the corresponding device path appears in gray in the window's title bar:
+The script `flash.sh` copies the disk image on a memory drive, whose device path is given as argument. This path, beginning with `/dev/`, can be found with the command `lsblk` or Ubuntu's disk utility, which should show an entry for the SD card when it is inserted in the computer's reader. In this utility's interface, when the SD card is selected in the sidebar, the corresponding device path appears in gray in the window's title bar:
 
 ![Device path of the SD card](/doc/img/SdCardDevPath.png)
 
