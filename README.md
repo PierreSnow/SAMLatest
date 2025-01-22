@@ -106,3 +106,21 @@ robot_ -> joints
 
 
 can 的4个文件被我放在ktech说明的文件夹里
+
+
+Ktech电机代码
+	实现Set_param_technical
+  首先创建一个 classe générique KtechActuator.cpp/.h文件  
+  然后为不同型号的电机创建不同的classe spécifique 比如KtechMG型号
+  创建这个类的时候要继承classe générique. 然后修改set params techanical中的
+  所有的变量都在classe génerique中定义，无需在子类中定义
+  在子类中直接调用函数，输入想要的值 比如set_params_technical(incs_per_deg);
+
+
+接下来要干的事情: 
+  新电脑vscode同步一下
+  完善一下MG4005V2，mesonbuild 等等 
+  记录所有的步骤到记事本
+  在实验平台上测试一下MG4005v2
+  加入速度功能MG4005v2
+  再创建一个最大电机的类
