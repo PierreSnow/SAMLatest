@@ -7,7 +7,7 @@
 #include <string>
 #include "roboclaw/roboclaw.h"
 
-class KtechActuator : public MenuUser {
+class KtechActuator : public MenuUser{
 public:
     KtechActuator(std::string name); //构造函数
     virtual ~KtechActuator() {}   // 问一下seb这个的作用
