@@ -18,6 +18,7 @@ public:
     //virtual void move_to(double deg, double speed, bool block = false);
     void set_velocity(double deg_s);    //这个先做设置速度
     void init_encoder();    //这个先做设置速度
+    void set_params_technical(unsigned int incs_per_deg, unsigned int reduc); 
     //virtual void set_velocity_safe(double deg_s);
     //virtual bool is_calibrated() { return _calibrated; }
     //virtual void set_calibrated(bool cal) {_calibrated=cal;}
@@ -43,6 +44,7 @@ private:
     bool _calibrated;
 
     uint32_t _incs_per_deg;
+    uint32_t _reduc;
     uint32_t _acc;
 
     double _min_angle;

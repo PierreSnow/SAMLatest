@@ -66,13 +66,17 @@ _Follow the guide [here](https://gitlab.isir.upmc.fr/team-sam/SAM-Lite/-/tree/ma
 * Implement generic driver "kTechActuator" 
   * Header file .h
   * Source file .cpp
-  nombre de pas 
+  nombre de pas buyiding 
   nombre de deg OK
   stop and no bloqué
   position control 
   réinitialiser encodeur 
-  set parameter technical(résolution de l'encodeur)
+  set parameter technical(résolution de l'encodeur) Ok 
+  pid parameret
   pointer 理解OK
+  torque control 
+
+
 
 * Implement specific interface for MG4005
   * Header file .h
@@ -100,7 +104,5 @@ robot_ -> joints
  
  指针wrist_flexion指向Actuator中的set_velocity_safe
 
-
- 
 
 can 的4个文件被我放在ktech说明的文件夹里
