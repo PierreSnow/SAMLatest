@@ -9,9 +9,7 @@
 
 class KtechMG4005v2 : public KtecActuator{
 public:
-    KtechMG4005v2(std::string name); 
-    virtual ~KtechMG4005v2() {}   
-
+    KtechMG4005v2(); 
 
 protected:
 
