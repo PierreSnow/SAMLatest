@@ -138,3 +138,4 @@ Ktech电机代码
 std::unique_ptr<KtechMG4005v2> elbow_flexion_KtechMG4005v2;
 然后在cpp文件中创建这个类的对象elbow_flexion_KtechMG4005v2，使得指针直接指向这个对象
 elbow_flexion_KtechMG4005v2 = Components::make_component<KtechMG4005v2>("elbow_flexion_KtechMG4005v2");
+
