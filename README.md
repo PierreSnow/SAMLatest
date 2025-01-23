@@ -85,7 +85,23 @@ _Follow the guide [here](https://gitlab.isir.upmc.fr/team-sam/SAM-Lite/-/tree/ma
   * sam.h + sam.cpp
   * samanager.cpp fill_menus()
 
+### Variables
 
+  * cobId = motorId + 0x140
+  * canSocket can be common to multiple motors, so store it as static variable and bind only once
+  * Regroup reduc + incsPerDeg
+  * tenthRev counts the (integer) number of full revolutions
+
+### Current features
+
+  * Set velocity: needs to be validated
+  * Read position OK
+  * Reset encoder: needs to be validated
+
+### Additional features
+
+  * Set torque (impedance/admittance control)
+  * Embedded PID only works with discrete motor goals ("step")
 
 关于文件中指针的学习
 robot_ is a reference of pointr
