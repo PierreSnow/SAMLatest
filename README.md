@@ -94,7 +94,7 @@ _Follow the guide [here](https://gitlab.isir.upmc.fr/team-sam/SAM-Lite/-/tree/ma
 
 ### Current features
 
-  * Set velocity: needs to be validated
+  * Set velocity: needs to be validated OK it has been validated
   * Read position OK
   * Reset encoder: needs to be validated
 

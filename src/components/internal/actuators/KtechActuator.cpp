@@ -113,14 +113,15 @@ double KtechActuator::pos()
         _canSocket.send(Encoder_message); 
         //if (system("cansend can0 141#9C 00 00 00 00 00 00 00") != 0) 
             //std::cerr << "Failed to set CAN interface bitrate and bring it up." << std::endl;
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));    
         int32_t combined_value = _canSocket.read(Encoder_message);
         //int32_t combined_value = 1;
         // read the current motor position 
         uint8_t low_byte_c = (combined_value >> 16) & 0xFF;     
-        uint8_t high_byte_c = (combined_value >> 24) & 0xFF;  
+        uint8_t high_byte_c = (combined_value >> 24) & 0xFaF;  
         int32_t angle_data = (high_byte_c << 8) | low_byte_c;      
-        //float angle_dataV2 = static_cast<float>(angle_data)*360/(65536*10); 
-        float angle_dataV2 = static_cast<float>(angle_data)/(_incs_per_deg*_reduc); 
+        float angle_dataV2 = static_cast<float>(angle_data)*360/(65536*10); 
+        //float angle_dataV2 = static_cast<float>(angle_data)/(_incs_per_deg*_reduc); 
 
         currentDeg = tenthRev*36.0 + angle_dataV2;
         if (currentDeg-prevDeg<-20)
@@ -142,16 +143,20 @@ double KtechActuator::pos()
 void KtechActuator::init_encoder()
 {
 
-        uint8_t set_zero_command[8] = {0x95, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+        uint8_t set_zero_command[8] = {0x19, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
         CANopen::Message Init_encoder_message(_cob_id, set_zero_command, sizeof(set_zero_command));               
         _canSocket.send(Init_encoder_message);  
+        prevDeg = 0;
+        currentDeg = 0;
+        tenthRev = 0;
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
 }
 
 
 
 void KtechActuator::on_exit()
 {   
-
+    std::cerr << "YEEEEEES" << std::endl;
     
 }
 
