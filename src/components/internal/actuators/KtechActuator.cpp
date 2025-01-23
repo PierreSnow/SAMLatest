@@ -51,29 +51,6 @@ KtechActuator::KtechActuator(std::string name)
     //_menu->add_item("v", "Set velocity (deg/s)", [this](std::string args) { if (args.length() == 0) args = "0"; set_velocity_safe(std::stod(args)); });
     _menu->add_item("v", "Set velocity (deg/s)", [this](std::string args) { if (args.length() == 0) args = "0"; set_velocity(std::stod(args)); });
 
-    _menu->add_item("t", "Set technical parameters (incs/deg, reduc)", [this](std::string args) {
-        if (args.empty()) {
-            std::cerr << "Error: Please provide two parameters (incs_per_deg and reduc)." << std::endl;
-            return;
-        }
-        
-        std::istringstream iss(args);
-        unsigned int args1 = 0, args2 = 0;
-
-        // 尝试解析输入参数
-        if (!(iss >> args1 >> args2)) {
-            std::cerr << "Error: Invalid input format. Use: <incs_per_deg> <reduc>" << std::endl;
-            return;
-        }
-
-        // 调用设置函数
-        set_params_technical(args1, args2);
-
-        std::cout << "Technical parameters set: incs_per_deg = " << args1
-                << ", reduc = " << args2 << std::endl;
-    });
-
-
     //_menu->add_item("z", "Set encoder zero", [this](std::string) { set_encoder_position(0); });
 }
 
@@ -94,7 +71,6 @@ void KtechActuator::set_params_technical(unsigned int incs_per_deg, unsigned int
 {
     _incs_per_deg = incs_per_deg;
     _reduc = reduc; 
-
 }
 
 

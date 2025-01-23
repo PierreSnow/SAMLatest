@@ -5,10 +5,9 @@
 
 KtechMG4005v2::KtechMG4005v2(std::string name) 
     :KtechActuator(name)
-    //, _name(name)
     //, _connected(true)
     //, _calibrated(false)
-    , _incs_per_deg(0)
+    //, _incs_per_deg(0)  不可访问
     //, _acc(0)
     //, _canSocket("can0") // 初始化 CAN socket
     //, _motor_id(1)  // 初始化 motor_id-
@@ -18,7 +17,7 @@ KtechMG4005v2::KtechMG4005v2(std::string name)
     //, currentDeg(0)
 
 {
-    set_params_technical(incs_per_deg);
+    set_params_technical(63500/360,10);
     
 }
 

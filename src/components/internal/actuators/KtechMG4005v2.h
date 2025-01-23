@@ -6,15 +6,14 @@
 #include "utils/interfaces/menu_user.h"
 #include <string>
 #include "roboclaw/roboclaw.h"
+#include "KtechActuator.h"
 
-class KtechMG4005v2 : public KtecActuator{
+class KtechMG4005v2 : public KtechActuator{
 public:
     KtechMG4005v2(std::string name); 
     virtual ~KtechMG4005v2() {}   
 
-
 protected:
-
 
 private:
 
