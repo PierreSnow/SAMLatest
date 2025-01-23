@@ -3,8 +3,9 @@
 #include <iostream>
 #include <cmath> 
 
-KtechMG4005v2::KtechMG4005v2(std::string name) 
-    :KtechActuator(name)
+KtechMG4005v2::KtechMG4005v2() 
+    :KtechActuator("elbow_Ktech_MG4005v2")
+    //, _name(name)
     //, _connected(true)
     //, _calibrated(false)
     //, _incs_per_deg(0)  不可访问
