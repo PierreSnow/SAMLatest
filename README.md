@@ -118,9 +118,13 @@ Ktech电机代码
 
 
 接下来要干的事情: 
-  新电脑vscode同步一下
-  完善一下MG4005V2，mesonbuild 等等 
-  记录所有的步骤到记事本
+  新电脑vscode同步一下 OK
+  完善一下MG4005V2，mesonbuild 等等 OK
+  记录所有的步骤到记事本 OK
+    1. 修改meson build 
+    2. sam.cpp
+    3. sam.h
+    4. sammanager.cpp
   在实验平台上测试一下MG4005v2
   加入速度功能MG4005v2
   再创建一个最大电机的类
