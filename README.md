@@ -129,3 +129,8 @@ Ktech电机代码
 
 类中的虚函数，类的继承和指针，三者有很强的联系
 虚函数只能借助于指针或者引用来达到多态的效果。
+
+这句话的意思是创建一个KtechMG4005v2类型的指针elbow_flexion_KtechMG4005v2
+std::unique_ptr<KtechMG4005v2> elbow_flexion_KtechMG4005v2;
+然后在cpp文件中创建这个类的对象elbow_flexion_KtechMG4005v2，使得指针直接指向这个对象
+elbow_flexion_KtechMG4005v2 = Components::make_component<KtechMG4005v2>("elbow_flexion_KtechMG4005v2");

@@ -124,6 +124,7 @@ sam_src = [
     'src/ux/mosquittopp/subscription_factory.cpp',
     'src/ux/mosquittopp/subscription.cpp',
     'src/components/internal/actuators/KtechActuator.cpp',
+    'src/components/internal/actuators/KtechMG4005v2.cpp',
 
 ]
 

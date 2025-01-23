@@ -76,7 +76,32 @@ void KtechActuator::set_params_technical(unsigned int incs_per_deg, unsigned int
 
 void KtechActuator::set_velocity(double deg_s) //deg_s是啥
 {
+    uint8_t can_command_velocity[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    CANopen::Message Encoder_message(_cob_id, can_command_velocity, sizeof(can_command_velocity));  
 
+    //double velocity_value = 45000*sin(2*M_PI*0.25*time);  
+    double velocity_value = 1000*deg_s;  
+    int32_t velocity_valueV2 = abs(static_cast<int32_t>(round(velocity_value)));  // 四舍五入为整数
+    uint8_t high_byte = (velocity_valueV2 >> 8) & 0xFF;  // 获取高字节
+    uint8_t low_byte = velocity_valueV2 & 0xFF;          // 获取低字节
+    if (velocity_value>=0)
+    {
+        can_command_velocity[4] = low_byte;
+        can_command_velocity[5] = high_byte;  
+        can_command_velocity[6] = 0x00;
+        can_command_velocity[7] = 0x00;             
+    }
+    if (velocity_value<0)
+    {
+        can_command_velocity[4] = 0xFF-low_byte;
+        can_command_velocity[5] = 0xFF-high_byte;            
+        can_command_velocity[6] = 0xFF;
+        can_command_velocity[7] = 0xFF;   
+    }               
+
+    // 发送速度控制指令
+    CANopen::Message VelocityControl_Message(_cob_id, can_command_velocity, sizeof(can_command_velocity));         
+    _canSocket.send(VelocityControl_Message);
 
 }
 
