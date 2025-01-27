@@ -103,6 +103,7 @@ void KtechActuator::set_velocity(double deg_s) //deg_s是啥
     CANopen::Message VelocityControl_Message(_cob_id, can_command_velocity, sizeof(can_command_velocity));         
     _canSocket.send(VelocityControl_Message);
 
+
 }
 
 double KtechActuator::pos()
