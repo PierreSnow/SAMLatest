@@ -57,6 +57,8 @@ private:
     float currentDeg;
     float prevDeg; 
     float tenthRev; 
+    float _offset;
+
 };
 
 #endif // ACTUATOR_H

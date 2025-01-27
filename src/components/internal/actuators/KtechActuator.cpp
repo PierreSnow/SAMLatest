@@ -17,6 +17,7 @@ KtechActuator::KtechActuator(std::string name)
     , tenthRev(0)
     , prevDeg(0)
     , currentDeg(0)
+    , _offset(0)
 {
     //uint8_t can_command_encoder[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}; // 转-45度,速度是60 
     //uint8_t can_command_velocity[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}; // 转-45度,速度是60
@@ -119,21 +120,21 @@ double KtechActuator::pos()
         //int32_t combined_value = 1;
         // read the current motor position 
         uint8_t low_byte_c = (combined_value >> 16) & 0xFF;     
-        uint8_t high_byte_c = (combined_value >> 24) & 0xFaF;  
+        uint8_t high_byte_c = (combined_value >> 24) & 0xFF;  
         int32_t angle_data = (high_byte_c << 8) | low_byte_c;      
         float angle_dataV2 = static_cast<float>(angle_data)*360/(65536*10); 
         //float angle_dataV2 = static_cast<float>(angle_data)/(_incs_per_deg*_reduc); 
 
-        currentDeg = tenthRev*36.0 + angle_dataV2;
+        currentDeg = tenthRev*36.0 + angle_dataV2 - _offset;
         if (currentDeg-prevDeg<-20)
         {
             tenthRev++;
-            currentDeg = tenthRev*36.0 + angle_dataV2;
+            currentDeg = tenthRev*36.0 + angle_dataV2 - _offset;
         }
         if (currentDeg-prevDeg>20)
         {
             tenthRev--;
-            currentDeg = tenthRev*36.0 + angle_dataV2;
+            currentDeg = tenthRev*36.0 + angle_dataV2 - _offset;
         }
         prevDeg = currentDeg;
 
@@ -144,20 +145,36 @@ double KtechActuator::pos()
 void KtechActuator::init_encoder()
 {
 
-        uint8_t set_zero_command[8] = {0x19, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-        CANopen::Message Init_encoder_message(_cob_id, set_zero_command, sizeof(set_zero_command));               
-        _canSocket.send(Init_encoder_message);  
+        //uint8_t set_zero_command[8] = {0x19, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+        //CANopen::Message Init_encoder_message(_cob_id, set_zero_command, sizeof(set_zero_command));               
+        //_canSocket.send(Init_encoder_message);  
         prevDeg = 0;
         currentDeg = 0;
         tenthRev = 0;
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        //std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+        //get the _offset
+        uint8_t can_command_encoder[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+        CANopen::Message Encoder_message(_cob_id, can_command_encoder, sizeof(can_command_encoder));               
+        _canSocket.send(Encoder_message); 
+
+        int32_t combined_value = _canSocket.read(Encoder_message);
+        uint8_t low_byte_c = (combined_value >> 16) & 0xFF;     
+        uint8_t high_byte_c = (combined_value >> 24) & 0xFF;  
+        int32_t angle_data = (high_byte_c << 8) | low_byte_c;      
+        float _offset = static_cast<float>(angle_data)*360/(65536*10); 
+ 
+
 }
 
 
 
 void KtechActuator::on_exit()
 {   
-    std::cerr << "YEEEEEES" << std::endl;
+    uint8_t can_command_stop[8] = {0x81, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    CANopen::Message stop_message(_cob_id, can_command_stop, sizeof(can_command_stop));               
+    _canSocket.send(stop_message); 
+    std::cerr << "STOP" << std::endl;
     
 }
 
