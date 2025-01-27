@@ -98,7 +98,7 @@ public:
     std::shared_ptr<Actuator> wrist_flexion;
 
     std::unique_ptr<TwoDofWristController> twoDofWrist;
-    std::unique_ptr<KtechActuator> elbow_flexion_Ktech;
+    //std::unique_ptr<KtechActuator> elbow_flexion_Ktech;
     std::unique_ptr<KtechMG4005v2> elbow_flexion_KtechMG4005v2;
 
     std::unique_ptr<Actuator> elbow_flexion;
