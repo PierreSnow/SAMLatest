@@ -157,7 +157,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
         std::cout << (int) regRead << " ";
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
-    std::cout << std::endl;
+    std::cout << std::endl;k 
 
     return true;
 }
