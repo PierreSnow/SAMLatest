@@ -125,7 +125,7 @@ sam_src = [
     'src/ux/mosquittopp/subscription.cpp',
     'src/components/internal/actuators/KtechActuator.cpp',
     'src/components/internal/actuators/KtechMG4005v2.cpp',
-
+    'src/components/internal/actuators/KtechMG4010i36.cpp',
 ]
 
 i2c_dep = declare_dependency(link_args : ['-li2c'])

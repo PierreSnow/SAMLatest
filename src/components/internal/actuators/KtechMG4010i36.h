@@ -8,7 +8,7 @@
 #include "roboclaw/roboclaw.h"
 #include "KtechActuator.h"
 
-class KtechMG4010I36 : public KtechActuator{
+class KtechMG4010i36 : public KtechActuator{
 public:
     KtechMG4010i36(); 
 

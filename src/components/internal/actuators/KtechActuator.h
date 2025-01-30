@@ -18,7 +18,7 @@ public:
     //virtual void move_to(double deg, double speed, bool block = false);
     void set_velocity(double deg_s);    //这个先做设置速度
     void init_encoder();    //这个先做设置速度
-    void set_params_technical(unsigned int incs_per_deg); 
+    void set_params_technical(unsigned int incs_per_deg, float _full_resolution_degree); 
     void stop_motor();
     //virtual void set_velocity_safe(double deg_s);
     //virtual bool is_calibrated() { return _calibrated; }
@@ -40,7 +40,7 @@ protected:
 
 private:
     std::string _name;
-    CANopen::Socket _canSocket; // 将 CAN socket 移到类中
+    static CANopen::Socket _canSocket; // 将 CAN socket 移到类中
     bool _connected;
     bool _calibrated;
 
@@ -55,11 +55,13 @@ private:
     uint32_t _cob_id;           // CANopen COB-ID    
     uint8_t can_command_encoder[8]; // 存储读取编码器命令
     //uint8_t can_command_velocity[8]; // 存储读取编码器命令
-    float currentDeg;
-    float prevDeg; 
-    float tenthRev; 
+    float _currentDeg;
+    float _prevDeg; 
+    float _tenthRev; 
     float _offset;
-
+    float _full_resolution_degree;
+    
+    static bool _initialized;           // 标记是否已初始化
 };
 
 #endif // ACTUATOR_H

@@ -3,6 +3,9 @@
 #include <iostream>
 #include <cmath> 
 
+bool KtechActuator::_initialized = false;      // 默认未初始化
+CANopen::Socket KtechActuator::_canSocket("can0");  // CAN socket 共享
+
 KtechActuator::KtechActuator(std::string name) 
     : MenuUser("", "", [this]() { on_exit(); })
     , _name(name)
@@ -10,32 +13,54 @@ KtechActuator::KtechActuator(std::string name)
     , _calibrated(false)
     , _incs_per_deg(0)
     , _acc(0)
-    , _canSocket("can0") // 初始化 CAN socket
     , _motor_id(1)  // 初始化 motor_id
     , _cob_id(0x141) // 计算 cob_id
-    , tenthRev(0)
-    , prevDeg(0)
-    , currentDeg(0)
+    , _tenthRev(0)
+    , _prevDeg(0)
+    , _currentDeg(0)
     , _offset(0)
+    , _full_resolution_degree(0)
+
+
 {
     //uint8_t can_command_encoder[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}; // 转-45度,速度是60 
     //uint8_t can_command_velocity[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}; // 转-45度,速度是60
 
-    if (system("ip link set can0 down") != 0) 
-        std::cerr << "Failed to set CAN interface down." << std::endl;
+    //if (system("ip link set can0 down") != 0) 
+        //std::cerr << "Failed to set CAN interface down." << std::endl;
 
-    if (system("ip link set can0 up type can bitrate 1000000") != 0) 
-        std::cerr << "Failed to set CAN interface bitrate and bring it up." << std::endl;
+    //if (system("ip link set can0 up type can bitrate 1000000") != 0) 
+        //std::cerr << "Failed to set CAN interface bitrate and bring it up." << std::endl;
 
     //CANopen::Socket _canSocket("can0");
 
-    if (_canSocket.bind() != 0) {
-        std::cerr << "Failed to bind the CAN socket" << std::endl;
-        _connected = false; 
-    }
+    //if (_canSocket.bind() != 0) {
+        //std::cerr << "Failed to bind the CAN socket" << std::endl;
+        //_connected = false; 
+    //}
+        if (!_initialized) {  // 仅第一个实例执行 CAN 初始化
+            if (system("ip link set can0 down") != 0) {
+                std::cerr << "Failed to set CAN interface down." << std::endl;
+            }
 
-    _menu->set_description("KtecActuator"); // 主菜单中加入按钮
-    _menu->set_code("ktech");
+            if (system("ip link set can0 up type can bitrate 1000000") != 0) {
+                std::cerr << "Failed to set CAN interface bitrate and bring it up." << std::endl;
+            }
+
+            // 绑定 CAN socket
+            if (_canSocket.bind() != 0) {
+                std::cerr << "Failed to bind the CAN socket" << std::endl;
+                _connected = false;
+            } else {
+                _connected = true;
+                _initialized = true;  // 标记初始化完成
+            }
+        } else {
+            _connected = true;  // 复用已初始化的 CAN socket
+        }
+    _menu->set_description(name); // 主菜单中加入按钮
+    _menu->set_code(name);
+    //_menu->set_code(name);
 
     //_menu->add_item("f", "Forward (0-127)", [this](std::string args) { if (args.length() == 0) args = "20"; forward(static_cast<uint8_t>(std::stoi(args))); });
     //_menu->add_item("b", "Backward (0-127)", [this](std::string args) { if (args.length() == 0) args = "20"; backward(static_cast<uint8_t>(std::stoi(args))); });
@@ -68,9 +93,10 @@ KtechActuator::KtechActuator(std::string name)
 //}
 
 
-void KtechActuator::set_params_technical(unsigned int incs_per_deg)
+void KtechActuator::set_params_technical(unsigned int incs_per_deg, float full_resolution_degree)
 {
     _incs_per_deg = incs_per_deg;
+    _full_resolution_degree = full_resolution_degree;
 }
 
 
@@ -116,27 +142,27 @@ double KtechActuator::pos()
         uint8_t high_byte_c = (inverse_encoder_value >> 24) & 0xFF;  
         int32_t encoder_value = (high_byte_c << 8) | low_byte_c;      
         float degree_value = static_cast<float>(encoder_value-_offset)/_incs_per_deg; 
-        currentDeg = tenthRev*36.0 + degree_value;
-        if (currentDeg-prevDeg<-20)
+        _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
+        if (_currentDeg-_prevDeg<-_full_resolution_degree/2)
         {
-            tenthRev++;
-            currentDeg = tenthRev*36.0 + degree_value;
+            _tenthRev++;
+            _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
         }
-        if (currentDeg-prevDeg>20)
+        if (_currentDeg-_prevDeg>_full_resolution_degree/2)
         {
-            tenthRev--;
-            currentDeg = tenthRev*36.0 + degree_value;
+            _tenthRev--;
+            _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
         }
-        prevDeg = currentDeg;
-        return static_cast<double>(currentDeg);
+        _prevDeg = _currentDeg;
+        return static_cast<double>(_currentDeg);
 }
 
 
 void KtechActuator::init_encoder()
 {
-        prevDeg = 0;
-        currentDeg = 0;
-        tenthRev = 0;
+        _prevDeg = 0;
+        _currentDeg = 0;
+        _tenthRev = 0;
         //get the _offset          
         uint8_t can_command[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
         CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));               
@@ -146,6 +172,7 @@ void KtechActuator::init_encoder()
         uint8_t high_byte_c = (inverse_encoder_value >> 24) & 0xFF; 
         //set the _offset        
         _offset = (high_byte_c << 8) | low_byte_c; 
+        std::cout << _offset << std::endl;
 }
 
 

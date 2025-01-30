@@ -34,6 +34,7 @@
 #include <memory>
 #include "components/internal/actuators/KtechActuator.h"
 #include "components/internal/actuators/KtechMG4005v2.h"
+#include "components/internal/actuators/KtechMG4010i36.h"
 
 namespace SAM {
 
@@ -99,7 +100,7 @@ public:
 
     std::unique_ptr<TwoDofWristController> twoDofWrist;
     //std::unique_ptr<KtechActuator> elbow_flexion_Ktech;
-    //std::unique_ptr<KtechMG4005v2> elbow_flexion_KtechMG4005v2;
+    std::unique_ptr<KtechMG4005v2> elbow_flexion_KtechMG4005v2;
     std::unique_ptr<KtechMG4010i36> elbow_flexion_KtechMG4010i36;
 
     std::unique_ptr<Actuator> elbow_flexion;
