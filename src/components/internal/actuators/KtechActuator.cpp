@@ -77,6 +77,8 @@ KtechActuator::KtechActuator(std::string name)
     _menu->add_item("v", "Set velocity (deg/s)", [this](std::string args) { if (args.length() == 0) args = "0"; set_velocity(std::stod(args)); });
 
     _menu->add_item("s", "Stop motor", [this](std::string) { stop_motor(); });
+
+    _menu->add_item("c", "Set current (ma)", [this](std::string args) { if (args.length() == 0) args = "0"; set_current(std::stod(args)); });
     //_menu->add_item("z", "Set encoder zero", [this](std::string) { set_encoder_position(0); });
 }
 
@@ -181,6 +183,33 @@ void KtechActuator::stop_motor()
     uint8_t can_command[8] = {0x81, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));               
     _canSocket.send(can_message); 
+    
+}
+
+
+void KtechActuator::set_current(int32_t ma)
+{   
+
+    uint8_t can_command[8] = {0xA1, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    int32_t ma_abs = abs(static_cast<int32_t>(round(ma)));
+
+    uint8_t high_byte = (ma_abs >> 8) & 0xFF;  
+    uint8_t low_byte = ma_abs & 0xFF;          
+
+    if (ma>=0)
+    {
+        can_command[4] = low_byte;
+        can_command[5] = high_byte;             
+    }
+    if (ma<0)
+    {
+        can_command[4] = 0xFF-low_byte;
+        can_command[5] = 0xFF-high_byte;             
+    }               
+
+    // send the velocity control command to the motor
+    CANopen::Message TorqueControl_Message(_cob_id, can_command, sizeof(can_command));         
+    _canSocket.send(TorqueControl_Message); 
     
 }
 
