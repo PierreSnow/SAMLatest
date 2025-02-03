@@ -61,7 +61,6 @@ KtechActuator::KtechActuator(std::string name)
     _menu->set_description(name); // 主菜单中加入按钮
     _menu->set_code(name);
     //_menu->set_code(name);
-
     //_menu->add_item("f", "Forward (0-127)", [this](std::string args) { if (args.length() == 0) args = "20"; forward(static_cast<uint8_t>(std::stoi(args))); });
     //_menu->add_item("b", "Backward (0-127)", [this](std::string args) { if (args.length() == 0) args = "20"; backward(static_cast<uint8_t>(std::stoi(args))); });
     //_menu->add_item("c", "Read current", [this](std::string) { info() << "Current: " << read_current() << "A"; });
@@ -80,6 +79,7 @@ KtechActuator::KtechActuator(std::string name)
 
     _menu->add_item("c", "Set current (ma)", [this](std::string args) { if (args.length() == 0) args = "0"; set_current(std::stod(args)); });
     //_menu->add_item("z", "Set encoder zero", [this](std::string) { set_encoder_position(0); });
+
 }
 
 

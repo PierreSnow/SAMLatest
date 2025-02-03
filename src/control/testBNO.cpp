@@ -39,4 +39,5 @@ void TestBNO::loop(double dt, clock::time_point time)
     double quat[4];
     robot_->sensors.bnoImu->getQuat(quat);
     printf("%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3]);
+    
 }
