@@ -1,6 +1,7 @@
 #ifndef SAMANAGER_H
 #define SAMANAGER_H
 
+#include "control/ankle_control.h"
 #include "control/compensation_imu.h"
 #include "control/compensation_optitrack.h"
 #include "control/cybathlon.h"
@@ -71,6 +72,7 @@ private:
     std::unique_ptr<TestBNO> _testBno;
     std::unique_ptr<ReadEmg> _read;
     std::unique_ptr<SocketReceiver> _sr;
+    std::unique_ptr<AnkleControl> _ankle;
 
     // Older control sub-programs
     std::unique_ptr<VoluntaryControl> _vc;

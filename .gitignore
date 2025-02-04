@@ -8,3 +8,4 @@ builddir/
 **__pycache__/
 
 src/utils/*.txt
+*.idea

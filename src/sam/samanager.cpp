@@ -121,8 +121,13 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
             std::cout << "Autostart: train>" << std::endl;
             _main_menu->activate_item("train");
             _train->start();
-        }
-        else {
+        }else if (_ankle) {
+            returnValue_ = 2;
+            // flashLedStrip(LedStrip::blue);
+            std::cout << "Autostart: ankle" << std::endl;
+            _main_menu->activate_item("AnkleControl");
+            _ankle->start();
+        } else {
             std::cout << "Found no item to autostart" << std::endl;
             returnValue_ = 3;
             flashLedStrip(LedStrip::purple);
@@ -257,6 +262,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_read);
     _main_menu->add_submenu_from_user(_testBno);
     _main_menu->add_submenu_from_user(_drillCcc);
+    _main_menu->add_submenu_from_user(_ankle);
 
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
@@ -330,6 +336,10 @@ void SAManager::instantiate_controllers()
     }
     try {
         _testBno = std::make_unique<TestBNO>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _ankle = std::make_unique<AnkleControl>(_robot);
     } catch (std::exception&) {
     }
 

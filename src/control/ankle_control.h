@@ -1,0 +1,44 @@
+//
+// Created by apolline on 2/4/25.
+//
+
+#ifndef ANKLE_CONTROL_H
+#define ANKLE_CONTROL_H
+
+#include "sam/sam.h"
+#include "utils/threaded_loop.h"
+#include "components/internal/actuators/KtechMG4010i36.h"
+#include <iostream>
+#include <termios.h>
+#include <unistd.h>
+
+class AnkleControl : public ThreadedLoop {
+public:
+    explicit AnkleControl(std::shared_ptr<SAM::Components> robot);
+    ~AnkleControl() override;
+
+private:
+    bool setup() override;
+    void loop(double dt, clock::time_point time) override;
+    void cleanup() override;
+    char getKeyPress();
+
+    std::shared_ptr<SAM::Components> robot_;
+    clock::time_point startTime_;
+
+    int16_t force_back_;
+    int16_t force_front_;
+    int16_t initFSR_back_;
+    int16_t initFSR_front_;
+
+    float angle_max_ = 30.0; // degree
+    float angle_min_ = -30.0; // degree
+
+    float error_angle_;
+    float current_angle_;
+    float objectif_angle_;
+    int16_t epsilon = 100;
+};
+
+
+#endif //ANKLE_CONTROL_H
