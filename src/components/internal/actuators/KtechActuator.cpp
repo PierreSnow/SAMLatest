@@ -102,7 +102,7 @@ void KtechActuator::set_params_technical(unsigned int incs_per_deg, float full_r
 }
 
 
-void KtechActuator::set_velocity(double deg_s) //deg_s是啥
+double KtechActuator::set_velocity(double deg_s) //deg_s是啥
 {
     uint8_t can_command[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     //CANopen::Message Encoder_message(_cob_id, can_command, sizeof(can_command));  
@@ -131,6 +131,25 @@ void KtechActuator::set_velocity(double deg_s) //deg_s是啥
     CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));         
     _canSocket.send(can_message);
 
+    int32_t inverse_encoder_value = _canSocket.read(can_message);
+    uint8_t low_byte_c = (inverse_encoder_value >> 16) & 0xFF;     
+    uint8_t high_byte_c = (inverse_encoder_value >> 24) & 0xFF;  
+    int32_t encoder_value = (high_byte_c << 8) | low_byte_c;      
+    float degree_value = static_cast<float>(encoder_value-_offset)/_incs_per_deg; 
+    _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
+    if (_currentDeg-_prevDeg<-_full_resolution_degree/2)
+    {
+        _tenthRev++;
+        _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
+    }
+    if (_currentDeg-_prevDeg>_full_resolution_degree/2)
+    {
+        _tenthRev--;
+        _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
+    }
+    _prevDeg = _currentDeg;
+
+    return static_cast<double>(_currentDeg);
 
 }
 
