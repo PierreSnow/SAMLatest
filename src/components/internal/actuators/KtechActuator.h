@@ -16,7 +16,7 @@ public:
     double pos();  
     //using RC::RoboClaw::move_to;
     //virtual void move_to(double deg, double speed, bool block = false);
-    void set_velocity(double deg_s);    //这个先做设置速度
+    double set_velocity(double deg_s);    //这个先做设置速度
     void init_encoder();    //这个先做设置速度
     void set_params_technical(unsigned int incs_per_deg, float _full_resolution_degree); 
     void stop_motor();
