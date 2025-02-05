@@ -36,7 +36,7 @@ private:
 
     float error_angle_;
     float current_angle_;
-    float objectif_angle_;
+    float objectif_angle_ = 0.0; // degree
     int16_t epsilon = 100;
 };
 

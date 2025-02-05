@@ -145,8 +145,16 @@ namespace CANopen
 					int32_t combined_value = ((frame.data[7])<< 24)|((frame.data[6])<< 16)|((frame.data[5])<< 8)| ((frame.data[4]))| (frame.data[1]);
 					return combined_value; 
 
-				}	
+				}
+				if (frame.data[0] == 0xA2)
+				{
+					//int32_t combined_value_1 =((frame.data[7])<< 8)| (frame.data[6]); // 定义一个变量来存储 combined_value 的十进制表示
+					//int32_t combined_value_2 =((frame.data[5])<< 8)| (frame.data[4]);
+					//int32_t combined_value = ((frame.data[7])<< 24)|((frame.data[6])<< 16)|((frame.data[5])<< 8)| ((frame.data[4]))| (frame.data[1]);
+					int32_t combined_value = ((frame.data[7])<< 24)|((frame.data[6])<< 16)|((frame.data[5])<< 8)| ((frame.data[4]))| (frame.data[1]);
+					return combined_value;
 
+				}
 				/* 反馈电流数据 Torque current set to be 100 已验证OK
 				uint16_t combined_value_1 = (frame.data[3] << 8) | frame.data[2]; // 定义一个变量来存储 combined_value 的十进制表示 
 				int decimal_value_1 = static_cast<int>(combined_value_1);

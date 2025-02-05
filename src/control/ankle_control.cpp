@@ -42,6 +42,8 @@ bool AnkleControl::setup()
     initFSR_back_ = robot_->sensors.adc3->readADC_SingleEnded(0);
     initFSR_front_ = robot_->sensors.adc3->readADC_SingleEnded(2);
 
+    std::cout << "Calibration part: FSR back init = " << initFSR_back_ << " FSR front init = " << initFSR_front_ << std::endl;
+
     std::cout << "Calibration part: put ankle in the init pos and press s" << std::endl;
     while (true){
       char ch = getKeyPress();
@@ -70,9 +72,12 @@ bool AnkleControl::setup()
       }
     }
     std::cout << "Calibration part: replacement à 0°" << std::endl;
-    robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(20.0);
-    sleep(-angle_min_/20);
-    robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
+    current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
+    while(current_angle_ < 0){
+      current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(20.0);
+      //std::cout << "Current Angle : " << current_angle_ << std::endl;
+    }
+    current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(0.0);
     std::cout << "Ready to go" << std::endl;
     return true;
 }
@@ -86,38 +91,38 @@ void AnkleControl::loop(double dt, clock::time_point time)
     // Read FSR values
     force_back_ = robot_->sensors.adc3->readADC_SingleEnded(0) - initFSR_back_;
     force_front_ = robot_->sensors.adc3->readADC_SingleEnded(2) - initFSR_front_;
-    current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
+    //current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
     std::cout << "Force back: " << force_back_ << " Force front: " << force_front_ << std::endl;
     std::cout << "Current angle: " << current_angle_ << std::endl;
 
     // Compute the angle objectif
     // If we are on the heel
     if (abs(force_back_) > abs(force_front_) + epsilon){
-      objectif_angle_ = current_angle_ + 1.0;
+      objectif_angle_ = objectif_angle_ + 1.0;
       if(objectif_angle_ > angle_max_){
         objectif_angle_ = angle_max_;}
       }
     else if (abs(force_front_) > abs(force_back_) + epsilon + 700){
-      objectif_angle_ = current_angle_ - 1.0;
+      objectif_angle_ = objectif_angle_ - 1.0;
       if(objectif_angle_ < angle_min_){
         objectif_angle_ = angle_min_;}
       }
     else{
-      objectif_angle_ = 0;
+      objectif_angle_ = 0.0;
       }
     std::cout << "Objectif angle = " << objectif_angle_ << std::endl;
 
       // Set the velocity to reach the objectif angle
       error_angle_ = objectif_angle_ - current_angle_;
       std::cout << "Error angle: " << error_angle_ << std::endl;
-      if (error_angle_ > 5){
-        robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(10.0);
+      if (error_angle_ > 1){
+        current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(10.0);
       }
-      else if (error_angle_ < -5){
-        robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(-10.0);
+      else if (error_angle_ < -1){
+        current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(-10.0);
       }
       else{
-        robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(0.0);
+        current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(0.0);
       }
 
     char ch = getKeyPress();
