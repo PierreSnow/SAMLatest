@@ -12,23 +12,24 @@
 #include "control/demo_imu.h"
 #include "control/demo_imu_2dof.h"
 #include "control/drillCCC.h"
-#include "control/manipCCC.h"
-#include "control/optiCCC.h"
-#include "control/jf_opti.h"
+#include "control/hololens.h"
 #include "control/jfoptiorientation.h"
+#include "control/jf_opti.h"
+#include "control/manipCCC.h"
 #include "control/matlab_optimization.h"
 #include "control/matlab_receiver.h"
-#include "control/socketReceiver.h"
 #include "control/myo_2electrodes.h"
+#include "control/optiCCC.h"
 #include "control/pushbuttons.h"
 #include "control/readEmg.h"
-#include "control/relayWrist.h"
 #include "control/recorddata.h"
+#include "control/recordArmband.h"
+#include "control/relayWrist.h"
 #include "control/remote_computer_control.h"
+#include "control/socketReceiver.h"
 #include "control/test.h"
 #include "control/testBNO.h"
 #include "control/training_box.h"
-#include "control/hololens.h"
 #include "control/voluntary_control.h"
 #include "sam/sam.h"
 #include "sam/system_monitor.h"
@@ -70,6 +71,7 @@ private:
     std::unique_ptr<ReadEmg> _read;
     std::unique_ptr<TestBNO> _testBno;
 
+    std::unique_ptr<RecordArmband> _recArm;
     std::unique_ptr<ManipCCC> _manipCcc;
     std::unique_ptr<OptiCCC> _optiCcc;
     std::unique_ptr<TrainingBox> _train;

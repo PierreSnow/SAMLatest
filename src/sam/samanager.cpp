@@ -245,7 +245,6 @@ void SAManager::fill_menus()
     // Main controls
     _main_menu->add_submenu_from_user(_cyb);
     _main_menu->add_submenu_from_user(_cybf);
-    _main_menu->add_submenu_from_user(_rw);
     _main_menu->add_submenu_from_user(_demofds);
     _main_menu->add_submenu_from_user(_demofds2);
     _main_menu->add_submenu_from_user(_drillCcc);
@@ -254,6 +253,8 @@ void SAManager::fill_menus()
 
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
+    misc_submenu->add_submenu_from_user(_recArm);
+    misc_submenu->add_submenu_from_user(_rw);
     misc_submenu->add_submenu_from_user(_manipCcc);
     misc_submenu->add_submenu_from_user(_optiCcc);
     misc_submenu->add_submenu_from_user(_train);
@@ -292,10 +293,6 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) {
     }
     try {
-        _rw = std::make_unique<RelayWrist>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
         _demofds = std::make_unique<DemoFDS>(_robot);
     } catch (std::exception&) {
     }
@@ -317,6 +314,14 @@ void SAManager::instantiate_controllers()
     }
 
     // Rarely used control sub-programs
+    try {
+        _recArm = std::make_unique<RecordArmband>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _rw = std::make_unique<RelayWrist>(_robot);
+    } catch (std::exception&) {
+    }
     try {
         _manipCcc = std::make_unique<ManipCCC>(_robot);
     } catch (std::exception&) {

@@ -79,6 +79,7 @@ sam_src = [
     'src/control/optiCCC.cpp',
     'src/control/pushbuttons.cpp',
     'src/control/readEmg.cpp',
+    'src/control/recordArmband.cpp',
     'src/control/recorddata.cpp',
     'src/control/relayWrist.cpp',
     'src/control/remote_computer_control.cpp',

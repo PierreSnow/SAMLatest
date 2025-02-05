@@ -70,7 +70,7 @@ void Sensors::readEmgChannels(uint16_t* values)
                                    ADS1015_REG_CONFIG_CMODE_TRAD |    // Traditional comparator (default)
                                    ADS1015_REG_CONFIG_DR_3300SPS |    // 3300 samples per second (ie 860sps for ADS1115)
                                    ADS1015_REG_CONFIG_MODE_SINGLE |   // Single-shot mode (default)
-                                   adc0->getGain() |  // Set PGA/voltage range
+                                   adc0->getGain() |                  // Set PGA/voltage range
                                    ADS1015_REG_CONFIG_OS_SINGLE;      // Set 'start single-conversion' bit
 
     const uint16_t config_c0 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_0; // Channel 0
