@@ -298,7 +298,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
                 if (b_useTwoDofWrist_) {
                     robot_->joints.twoDofWrist->setVelPronosup(-100.);
                 } else {
-                    robot_->joints.wrist_pronation->backward(127);  // ~ 100°/s
+                    robot_->joints.wrist_pronation->backward(127);
                 }
             }
             pronosupState = PRONAT_OR_EXTEND;

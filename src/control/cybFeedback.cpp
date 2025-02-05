@@ -17,9 +17,10 @@ CybFeedback::CybFeedback(std::shared_ptr<SAM::Components> robot)
     _menu->set_code("cybf");
     _menu->add_item("n", "Next instruction", [this](std::string arg) { stop_and_join(); start(); });
     _menu->add_item("sing", "Single-site sequence", [this](std::string arg) { startSeq(0); });
-    _menu->add_item("comb", "Combined-site sequence", [this](std::string arg) { startSeq(1); });
-    _menu->add_item("uap", "Upper arm pairs sequence", [this](std::string arg) { startSeq(2); });
-    _menu->add_item("uat", "Upper arm trios sequence", [this](std::string arg) { startSeq(3); });
+//    _menu->add_item("comb", "Combined-site sequence", [this](std::string arg) { startSeq(1); });
+    _menu->add_item("uas", "Upper arm single-site sequence", [this](std::string arg) { startSeq(2); });
+    _menu->add_item("uap", "Upper arm pairs sequence", [this](std::string arg) { startSeq(3); });
+    _menu->add_item("abort", "Abort sequence", [this](std::string arg) { abortSeq(); });
     _menu->add_item("t", "Toggle priority lock", [this](std::string arg) { b_elbowPriority_ = !b_elbowPriority_; });
 
     _menu->add_item(robot_->joints.elbow_flexion->menu());
@@ -315,6 +316,14 @@ void CybFeedback::startSeq(int ind)
         robot_->joints.elbow_flexion->calibrate();
 
     start();
+}
+
+void CybFeedback::abortSeq()
+{
+    stop_and_join();  // This also stops actuators and closes file
+    seqIndex_ = 0;
+    instructSeq_.clear();
+    std::cout << "Current sequence aborted" << std::endl;
 }
 
 std::string CybFeedback::getInstruction(std::string code)

@@ -7,10 +7,11 @@
 #include "utils/threaded_loop.h"
 #include <fstream>
 #include <array>
-#include <random>
 
 class CybFeedback : public ThreadedLoop, public MqttUser {
 public:
+    static std::string getInstruction(std::string code);
+
     explicit CybFeedback(std::shared_ptr<SAM::Components> robot);
     ~CybFeedback() override;
 
@@ -34,12 +35,11 @@ private:
     static inline const std::array<std::string, 4>
         c_filenameArr = {"seqSingle",
                          "seqComb",
-                         "seqUAPairs",
-                         "seqUATrios"};
-
-    static std::string getInstruction(std::string code);
+                         "seqUASingle",
+                         "seqUAPairs"};
 
     void startSeq(int ind);
+    void abortSeq();
 
     clock::time_point startTime_;
 

@@ -104,7 +104,7 @@ private:
     bool b_useExtImu_,
          b_useTwoDofWrist_ = false,
          b_useWristFlex_ = false,
-         b_elbowPriority_ = false;
+         b_elbowPriority_ = true;
 
     enum ButtonColor {
         NONE,

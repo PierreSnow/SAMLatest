@@ -21,7 +21,7 @@ def generate_single(n_blocks):
     assert(n_blocks > 0)
 
     base = [(n, ) for n in range(N_EMG)]
-    seq = base.copy()
+    seq = [(8, )] + base.copy()
     shuffle(seq)
 
     curr_blocks = 1
@@ -53,13 +53,13 @@ def generate_comb(n_blocks):
             seq.extend(block)
             curr_blocks += 1
 
-    return seq[2:]  # Remove mock first element and first break
+    return seq[1:]  # Remove mock first element
 
 def generate_bic_tric(n_blocks):
     assert(n_blocks > 0)
 
-    # Include only upper arm: single sites and same-side combined sites
-    base = [(0, ), (1, ), (6, ), (7, ), (0, 7), (1, 6)]
+    # Include only upper arm (single sites without same-side combined sites)
+    base = [(0, ), (1, ), (6, ), (7, )]  # , (0, 7), (1, 6)]
 
     seq = [(-1, )]
     curr_blocks = 0
@@ -71,7 +71,7 @@ def generate_bic_tric(n_blocks):
             seq.extend(block)
             curr_blocks += 1
 
-    return seq[2:]
+    return seq[1:]
 
 def check_block(b):
     for ind in range(len(b) - 2):
@@ -96,14 +96,14 @@ def write_to_file(seq, filename):
 # %% MAIN
 if __name__ == "__main__":
     # Sequences are generated as lists of tuples
-    s = generate_single(5)
-    print("Single\n", s, "\n")
+    #s = generate_single(5)
+    #print("Single\n", s, "\n")
+    #write_to_file(s, "seqSingle")
+
+    #s = generate_comb(3)
+    #print("Combined\n", s, "\n")
+    #write_to_file(s, "seqComb")
+
+    s = generate_bic_tric(10)
+    print("Bic-tric\n", s, "\n")
     write_to_file(s, "seqSingle")
-
-    s = generate_comb(3)
-    print("Combined\n", s, "\n")
-    write_to_file(s, "seqComb")
-
-    #s = generate_bic_tric(3)
-    #print("Bic-tric\n", s, "\n")
-    #write_to_file(s, "seqBicTric3")
