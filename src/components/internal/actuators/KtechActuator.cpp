@@ -250,6 +250,7 @@ double KtechActuator::set_current(int32_t ma)
 
     return static_cast<double>(_currentDeg);    
     
+    
 }
 
 
