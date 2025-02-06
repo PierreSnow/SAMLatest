@@ -45,7 +45,11 @@ private:
 
     std::shared_ptr<SAM::Components> robot_;
     uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
-    bool b_elbowPriority_ = true;
+    bool b_elbowPriority_ = true,
+         b_useElbow_ = false,
+         b_useOneDofWrist_ = false,
+         b_useTwoDofWrist_ = false,
+         b_useHand_ = false;
 
     // Sequence of instructions, as a vector of strings
     // Each instruction is coded as a one- or two-digit number indicating site(s) to contract
