@@ -91,6 +91,8 @@ void AnkleControl::loop(double dt, clock::time_point time)
     // Read FSR values
     force_back_ = robot_->sensors.adc3->readADC_SingleEnded(0) - initFSR_back_;
     force_front_ = robot_->sensors.adc3->readADC_SingleEnded(2) - initFSR_front_;
+    if (force_back_<0){force_back_=0;}
+    if (force_front_<0){force_front_=0;}
     //current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
     std::cout << "Force back: " << force_back_ << " Force front: " << force_front_ << std::endl;
     std::cout << "Current angle: " << current_angle_ << std::endl;
@@ -102,7 +104,7 @@ void AnkleControl::loop(double dt, clock::time_point time)
       if(objectif_angle_ > angle_max_){
         objectif_angle_ = angle_max_;}
       }
-    else if (abs(force_front_) > abs(force_back_) + epsilon + 700){
+    else if (abs(force_front_) > abs(force_back_) + epsilon){
       objectif_angle_ = objectif_angle_ - 1.0;
       if(objectif_angle_ < angle_min_){
         objectif_angle_ = angle_min_;}

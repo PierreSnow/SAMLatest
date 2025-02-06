@@ -31,12 +31,12 @@ private:
     int16_t initFSR_back_;
     int16_t initFSR_front_;
 
-    float angle_max_ = 30.0; // degree
-    float angle_min_ = -30.0; // degree
+    double angle_max_ = 30.0; // degree
+    double angle_min_ = -30.0; // degree
 
-    float error_angle_;
-    float current_angle_;
-    float objectif_angle_ = 0.0; // degree
+    double error_angle_;
+    double current_angle_;
+    double objectif_angle_ = 0.0; // degree
     int16_t epsilon = 100;
 };
 
