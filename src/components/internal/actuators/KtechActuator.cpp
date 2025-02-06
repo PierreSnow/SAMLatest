@@ -206,7 +206,7 @@ void KtechActuator::stop_motor()
 }
 
 
-void KtechActuator::set_current(int32_t ma)
+double KtechActuator::set_current(int32_t ma)
 {   
 
     uint8_t can_command[8] = {0xA1, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
