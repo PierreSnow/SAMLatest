@@ -21,8 +21,9 @@ def generate_single(n_blocks):
     assert(n_blocks > 0)
 
     base = [(n, ) for n in range(N_EMG)]
-    seq = [(8, )] + base.copy()
+    seq = base.copy()
     shuffle(seq)
+    seq.insert(0, (8, ))
 
     curr_blocks = 1
     while curr_blocks < n_blocks:
@@ -96,9 +97,9 @@ def write_to_file(seq, filename):
 # %% MAIN
 if __name__ == "__main__":
     # Sequences are generated as lists of tuples
-    #s = generate_single(5)
-    #print("Single\n", s, "\n")
-    #write_to_file(s, "seqSingle")
+    s = generate_single(5)
+    print("Single\n", s, "\n")
+    write_to_file(s, "seqSingle")
 
     #s = generate_comb(3)
     #print("Combined\n", s, "\n")
@@ -106,4 +107,4 @@ if __name__ == "__main__":
 
     s = generate_bic_tric(10)
     print("Bic-tric\n", s, "\n")
-    write_to_file(s, "seqSingle")
+    write_to_file(s, "seqUASingle")

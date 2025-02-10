@@ -67,7 +67,7 @@ void CybFeedback::cleanup()
     }
 
     if (b_useTwoDofWrist_) {
-        robot_->joints.twoDofWrist->stopActuators();
+        robot_->joints.twoDofWrist->releaseActuators();
     } else if (b_useOneDofWrist_) {
         robot_->joints.wrist_pronation->forward(0);
     }
@@ -194,7 +194,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
           !(emgValues_[3] < emgValues_[2] + 500 &&
             emgValues_[5] < emgValues_[2] + 500))) {
         activationStr += "2";
-        if (elbowState != SUPIN_FLEX_CLOSE && b_useElbow_) {  // Flexion
+        if (elbowState != SUPIN_FLEX_CLOSE && b_useElbow_ && !robot_->btn2) {  // Flexion
             robot_->joints.elbow_flexion->set_velocity_safe(32);
             elbowState = SUPIN_FLEX_CLOSE;
             if (b_elbowPriority_) {
@@ -208,7 +208,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
                  !(emgValues_[3] < emgValues_[4] - 500 &&
                    emgValues_[5] < emgValues_[4]))) {
         activationStr += "4";
-        if (elbowState != PRONAT_EXTEND_OPEN && b_useElbow_) {  // Extension
+        if (elbowState != PRONAT_EXTEND_OPEN && b_useElbow_ && !robot_->btn2) {  // Extension
             robot_->joints.elbow_flexion->set_velocity_safe(-32);
             elbowState = PRONAT_EXTEND_OPEN;
             if (b_elbowPriority_) {
@@ -369,8 +369,16 @@ void CybFeedback::startSeq(int ind)
     std::cout << "Loaded " << instructSeq_.size() << " instructions from " << c_filenameArr[ind] << std::endl;
     std::cout << "Recording data under \"" + logPrefix_ + "\" prefix" << std::endl;
 
-    if (!robot_->joints.elbow_flexion->is_calibrated()) {
-        robot_->joints.elbow_flexion->calibrate();
+    if (b_useElbow_) {
+        if (!robot_->joints.elbow_flexion->is_calibrated()) {
+            robot_->joints.elbow_flexion->calibrate();
+        }
+    }
+
+    if (b_useTwoDofWrist_) {
+        if (!robot_->joints.twoDofWrist->isCalibrated()) {
+            robot_->joints.twoDofWrist->setEncodersZero();
+        }
     }
 
     start();
