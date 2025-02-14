@@ -38,6 +38,10 @@ private:
     double current_angle_;
     double objectif_angle_ = 0.0; // degree
     int16_t epsilon = 100;
+
+    Eigen::Quaterniond qTibias_, qFoot_;
+    float acc_tibias_[3];
+    float acc_foot_[3];
 };
 
 

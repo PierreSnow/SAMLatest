@@ -94,8 +94,8 @@ void AnkleControl::loop(double dt, clock::time_point time)
     if (force_back_<0){force_back_=0;}
     if (force_front_<0){force_front_=0;}
     //current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
-    std::cout << "Force back: " << force_back_ << " Force front: " << force_front_ << std::endl;
-    std::cout << "Current angle: " << current_angle_ << std::endl;
+    // std::cout << "Force back: " << force_back_ << " Force front: " << force_front_ << std::endl;
+    // std::cout << "Current angle: " << current_angle_ << std::endl;
 
     // Compute the angle objectif
     // If we are on the heel
@@ -112,11 +112,11 @@ void AnkleControl::loop(double dt, clock::time_point time)
     else{
       objectif_angle_ = 0.0;
       }
-    std::cout << "Objectif angle = " << objectif_angle_ << std::endl;
+    // std::cout << "Objectif angle = " << objectif_angle_ << std::endl;
 
       // Set the velocity to reach the objectif angle
       error_angle_ = objectif_angle_ - current_angle_;
-      std::cout << "Error angle: " << error_angle_ << std::endl;
+      // std::cout << "Error angle: " << error_angle_ << std::endl;
       if (error_angle_ > 1){
         current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(10.0);
       }
@@ -127,11 +127,48 @@ void AnkleControl::loop(double dt, clock::time_point time)
         current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(0.0);
       }
 
+    // Stop the motor
     char ch = getKeyPress();
     if (ch == 's'){
       std::cout << "Stop motor" << std::endl;
       robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
       stop_and_join();
     }
+
+    // Read NGIMU
+    // Tibias
+    std::cout << "read NGIMU : " << std::endl;
+    float acc_tibias[3];
+    float qTibias[4];
+    if (robot_->sensors.tibias_ngimu) {
+        robot_->sensors.tibias_ngimu->get_acc(acc_tibias);
+        acc_tibias_[0] = acc_tibias[0];
+        acc_tibias_[1] = acc_tibias[1];
+        acc_tibias_[2] = acc_tibias[2];
+        robot_->sensors.tibias_ngimu->get_quat(qTibias);
+        qTibias_.w() = qTibias[0];
+        qTibias_.x() = qTibias[1];
+        qTibias_.y() = qTibias[2];
+        qTibias_.z() = qTibias[3];
+        std::cout << "Tibias acceleration :  x :" << acc_tibias[0] << " y :" << acc_tibias[1] << " z :" << acc_tibias[2] << std::endl;
+        std::cout << "Tibias quaternion : w :" << qTibias[0] << " x :" << qTibias[1] << " y :" << qTibias[2] << " z :" << qTibias[3] << std::endl;
+    }
+    // Foot
+    float acc_foot[3];
+    float qFoot[4];
+    if (robot_->sensors.foot_ngimu) {
+        robot_->sensors.foot_ngimu->get_acc(acc_foot);
+        acc_foot_[0] = acc_foot[0];
+        acc_foot_[1] = acc_foot[1];
+        acc_foot_[2] = acc_foot[2];
+        robot_->sensors.tibias_ngimu->get_quat(qFoot);
+        qFoot_.w() = qFoot[0];
+        qFoot_.x() = qFoot[1];
+        qFoot_.y() = qFoot[2];
+        qFoot_.z() = qFoot[3];
+        std::cout << "Foot acceleration :  x :" << acc_foot[0] << " y :" << acc_foot[1] << " z :" << acc_foot[2] << std::endl;
+        std::cout << "Foot quaternion : w :" << qFoot[0] << " x :" << qFoot[1] << " y :" << qFoot[2] << " z :" << qFoot[3] << std::endl;
+    }
+
 
 }

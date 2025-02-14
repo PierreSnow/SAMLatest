@@ -42,12 +42,15 @@ Sensors::Sensors()
     adc2 = Components::make_component<Adafruit_ADS1115>("adc2", "/dev/i2c-1", 0x4B);
     adc3 = Components::make_component<Adafruit_ADS1115>("adc3", "/dev/i2c-1", 0x4A);
 
-    optitrack = Components::make_component<OptiListener>("optitrack");
-    if (optitrack) {
-        optitrack->begin(1511);
-    }
+    // optitrack = Components::make_component<OptiListener>("optitrack");
+    // if (optitrack) {
+    //     optitrack->begin(1511);
+    // }
 
     touchsensor = Components::make_component<AT42QT1070>("touch", "/dev/i2c-1");
+
+    tibias_ngimu = Components::make_component<NGIMU_WIFI>("tibias_ngimu","tibias_ngimu", "10.0.0.1", 8005);
+    foot_ngimu = Components::make_component<NGIMU_WIFI>("foot_ngimu","foot_ngimu", "10.0.0.1", 8004);
 }
 
 void Sensors::readEmgChannels(uint16_t* values)
