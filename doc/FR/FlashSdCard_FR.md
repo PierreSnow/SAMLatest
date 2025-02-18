@@ -6,7 +6,7 @@ Afin de faciliter leur déploiement et leur reproduction, nos prototypes sont to
 
 ## Générer une image disque
 
-Le système embarqué est pré-configuré et généré à l'aide de Buildroot, un utilitaire de création de systèmes Linux embarqués. Pour faciliter l'emploi de cet utilitaire dans notre cas de figure, un environnement de configuration a été créé et versionné dans le dépôt [SAM Imager](https://gitlab.isir.upmc.fr/team-sam/sam-imager/-/tree/master?ref_type=heads)). Outre une structure de dossiers reprenant celle d'un projet Buildroot, cet environnement inclut :
+Le système embarqué est pré-configuré et généré à l'aide de Buildroot, un utilitaire de création de systèmes Linux embarqués. Pour faciliter l'emploi de cet utilitaire dans notre cas de figure, un environnement de configuration a été créé et versionné dans le dépôt [SAM Imager](https://gitlab.isir.upmc.fr/team-sam/sam-imager/)). Outre une structure de dossiers reprenant celle d'un projet Buildroot, cet environnement inclut :
 
   * des fichiers de configuration correspondant aux réglages habituels du système embarqué
   * des modifications (*patches*) appliquées au noyau Linux

@@ -30,7 +30,7 @@
     * "Proto Cyb v3.8": Technical documentation and resources for the Cybathlon prosthesis's current iteration (06/2024)
       * CAD files (in STEP and SolidWorks file formats)
       * Datasheets of components: DC motors, prosthetic hands, sensors, electronic parts etc.
-    * [IMG Buildroot](https://cloud.isir.upmc.fr/apps/files/?dir=/SAM_DOC/Logiciels/IMG%20Buildroot&fileid=28315137): Disk image of the embedded OS
+    * [IMG Buildroot](https://cloud.isir.upmc.fr/apps/files/files/32680795?dir=/SAM%20Team/SAM_DOC/Logiciels/IMG%20Buildroot): Disk image of the embedded OS
 
 ### Websites hosted on the lab's domain
 
@@ -40,13 +40,13 @@
 
 ### Websites hosted on third-party services
 
-  * [Google Drive space](https://drive.google.com/drive/folders/1JecWjB8HtYunJbNEMlGj4gUkT0g6xSDk): our Cybathlon team's shared folder for planning training sessions and race strategies
-    * Written in French
-  * [ClickUp](https://app.clickup.com/36893433/v/l/t/36893433): a collaborative workspace for sharing tutorials and keeping a history of previous training sessions
-    * Written in French
-    * The category « Tutos et infos générales » contains pages documenting SAM and the Cybathlon prosthesis, in the style of wiki articles
-    * Several of these pages are relevant to all prototypes, not only the Cybathlon prosthesis
   * Our team's [official Instagram account](https://www.instagram.com/team_smart_arm)
     * Written in English
   * Our cybathletic club's [page on HelloAsso](https://www.helloasso.com/associations/paris-cybathletique-club)
     * Written in French
+  * [Google Drive space](https://drive.google.com/drive/folders/1JecWjB8HtYunJbNEMlGj4gUkT0g6xSDk): our Cybathlon team's shared folder for planning training sessions and race strategies
+    * Written in French
+  * *[Inactive]* [ClickUp](https://app.clickup.com/36893433/v/l/t/36893433): a collaborative workspace for sharing tutorials and keeping a history of previous training sessions
+    * Written in French
+    * The category « Tutos et infos générales » contains pages documenting SAM and the Cybathlon prosthesis, in the style of wiki articles
+    * Several of these pages are relevant to all prototypes, not only the Cybathlon prosthesis

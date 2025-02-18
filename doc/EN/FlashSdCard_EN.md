@@ -6,7 +6,7 @@ In order to make them easier to deploy and reproduce, all our prototypes are bas
 
 ## Generate a disk image
 
-The embedded system is pre-configured and built with Buildroot, a utility for creating embedded Linux systems. In order to make this utility easier to employ, a configuration environment was created and versioned in the repository [SAM Imager](https://gitlab.isir.upmc.fr/team-sam/sam-imager/-/tree/master?ref_type=heads)). In addition to a folder structure following that of a Buildroot project, this environment includes:
+The embedded system is pre-configured and built with Buildroot, a utility for creating embedded Linux systems. In order to make this utility easier to employ, a configuration environment was created and versioned in the repository [SAM Imager](https://gitlab.isir.upmc.fr/team-sam/sam-imager/)). In addition to a folder structure following that of a Buildroot project, this environment includes:
 
   * configuration files corresponding to the embedded system's usual settings
   * patches applied to the Linux kernel
