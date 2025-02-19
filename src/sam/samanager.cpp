@@ -95,6 +95,12 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
             std::cout << "Autostart: cyb" << std::endl;
             _main_menu->activate_item("cyb");
             _cyb->start();
+        } else if (_demoEmgPot) {
+            returnValue_ = 2;
+            flashLedStrip(LedStrip::blue);
+            std::cout << "Autostart: demoEmgPot" << std::endl;
+            _main_menu->activate_item("emgpot");
+            _demoEmgPot->start();
         } else if (_demofds) {
             returnValue_ = 2;
             flashLedStrip(LedStrip::blue);
@@ -102,14 +108,6 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
             _main_menu->activate_item("demofds");
             _demofds->start();
         } else if (_demofds2) {
-            if (!_robot->joints.hand_taska->isconnected()) {
-                _main_menu->activate_item("taska");
-                _robot->joints.hand_taska->menu()->activate_item("connect");
-                std::cout << "Wait..." << std::endl;
-                std::this_thread::sleep_for(std::chrono::milliseconds(2000));
-                _robot->joints.hand_taska->menu()->activate_item("exit");
-                std::this_thread::sleep_for(std::chrono::milliseconds(100));
-            }
             returnValue_ = 2;
             flashLedStrip(LedStrip::blue);
             std::cout << "Autostart: demofds2" << std::endl;
@@ -245,6 +243,7 @@ void SAManager::fill_menus()
     // Main controls
     _main_menu->add_submenu_from_user(_cyb);
     _main_menu->add_submenu_from_user(_cybf);
+    _main_menu->add_submenu_from_user(_demoEmgPot);
     _main_menu->add_submenu_from_user(_demofds);
     _main_menu->add_submenu_from_user(_demofds2);
     _main_menu->add_submenu_from_user(_drillCcc);
@@ -290,6 +289,10 @@ void SAManager::instantiate_controllers()
     }
     try {
         _cybf = std::make_unique<CybFeedback>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _demoEmgPot = std::make_unique<DemoEmgPot>(_robot);
     } catch (std::exception&) {
     }
     try {

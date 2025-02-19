@@ -7,6 +7,7 @@
 #include "control/cybathlon.h"
 #include "control/cybFeedback.h"
 #include "control/demo.h"
+#include "control/demoEmgPot.h"
 #include "control/demoFds.h"
 #include "control/demoFds2.h"
 #include "control/demo_imu.h"
@@ -65,6 +66,7 @@ private:
     std::unique_ptr<Cybathlon> _cyb;
     std::unique_ptr<CybFeedback> _cybf;
     std::unique_ptr<RelayWrist> _rw;
+    std::unique_ptr<DemoEmgPot> _demoEmgPot;
     std::unique_ptr<DemoFDS> _demofds;
     std::unique_ptr<DemoFDS2> _demofds2;
     std::unique_ptr<DrillCCC> _drillCcc;

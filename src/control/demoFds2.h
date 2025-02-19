@@ -2,7 +2,7 @@
 #define DEMOFDS2_H
 
 #include "sam/sam.h"
-#include <components/internal/gpio/gpio.h>
+#include "components/internal/gpio/gpio.h"
 #include "utils/threaded_loop.h"
 #include <array>
 
