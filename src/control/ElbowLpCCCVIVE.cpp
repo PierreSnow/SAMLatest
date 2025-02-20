@@ -9,7 +9,7 @@
 #include <string>
 #include <cmath> 
 #include <algorithm>   
-#define samplingPeriod 0.05
+#define samplingPeriod 0.03
 
 ElbowLpCCCVIVE::ElbowLpCCCVIVE(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("ElbowLpCCCVIVE.cpp", samplingPeriod)
@@ -60,7 +60,9 @@ ElbowLpCCCVIVE::ElbowLpCCCVIVE(std::shared_ptr<SAM::Components> robot)
     });
     _menu->add_item("mode", "Set control mode (1: translation, 2: orientation, 3: combined, 4: button control)", [this](std::string arg) { 
         controlMode_ = std::stoi(arg); 
-        std::cout << "controlMode set to " << controlMode_ << std::endl;
+        if (controlMode_==1) controlGain_=-350, deadzoneElbow_=0.01;
+        if (controlMode_==3) controlGain_=-450, deadzoneElbow_=0.01;
+        std::cout << "controlMode set to " << controlMode_ << " with Gain: " << controlGain_ << " and Deadzone: " << deadzoneElbow_ << std::endl;
     });
 
 
@@ -109,40 +111,68 @@ void ElbowLpCCCVIVE::cleanup()
 
 void ElbowLpCCCVIVE::loop(double dt, clock::time_point time)
 {
-    handleButtons(); // Always handle buttons
-    CheckLimitElbow();
-    switch (controlMode_)
-    {
-        case 1:
-            CCC_control_Mode1();
-            break;
-        case 2:
-            CCC_control_Mode2();
-            break;
-        case 3:
-            CCC_control_Mode3();
-            break;
-        case 4:
-            CCC_control_Mode4();
-            break;
-        default:
-            CCC_control_Mode2();
-            break;
-    }
+    try {
+        //handleButtons();
+        CheckLimitElbow();
+        
+        // Add VIVE health check
+        static int consecutive_errors = 0;
+        static const int MAX_CONSECUTIVE_ERRORS = 5;
+        
+        try {
+            switch (controlMode_) {
+                case 1:
+                    CCC_control_Mode1();
+                    break;
+                case 2:
+                    CCC_control_Mode2();
+                    break;
+                case 3:
+                    CCC_control_Mode3();
+                    break;
+                case 4:
+                    CCC_control_Mode4();
+                    break;
+                default:
+                    CCC_control_Mode2();
+                    break;
+            }
+            consecutive_errors = 0;  // Reset on success
+            
+        } catch (const std::runtime_error& e) {
+            consecutive_errors++;
+            std::cerr << "VIVE error: " << e.what() << " (attempt " << consecutive_errors << ")" << std::endl;
+            
+            if (consecutive_errors >= MAX_CONSECUTIVE_ERRORS) {
+                robot_->joints.elbow_flexion->forward(0);  // Safety stop
+                robot_->joints.wrist_pronation->forward(0);
+                robot_->user_feedback.leds->set(LedStrip::red, 11);
+                throw std::runtime_error("Multiple consecutive VIVE errors - stopping for safety");
+            }
+            // Continue with last known good values
+        }
 
-    exec_time = std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count();
-    SendDataMqtt();
-    startTime_ = clock::now();
+        elbow_pos_ = robot_->joints.elbow_flexion->pos();
+        exec_time = std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count();
+        SendDataMqtt();
+        startTime_ = clock::now();
+        
+    } catch (const std::exception& e) {
+        std::cerr << "Critical error at time " << exec_time << "us: " << e.what() << std::endl;
+        robot_->joints.elbow_flexion->forward(0);  // Emergency stop
+        robot_->joints.wrist_pronation->forward(0);
+        throw;  // Re-throw for proper program termination
+    }
 }
 
 
 void ElbowLpCCCVIVE::InitReferencePositions()
 {
     // Determine required number of trackers
-    int requiredTrackers = 0;
-    if (controlMode_ == 1 || controlMode_ == 3)
+    unsigned int requiredTrackers = 0;
+    if (controlMode_ == 3)
         requiredTrackers = 2;
-    else if (controlMode_ == 2)
+    else if (controlMode_ == 1 ||controlMode_ == 2)
         requiredTrackers = 1;
     else
         requiredTrackers = 0; // Mode 4
@@ -169,56 +199,67 @@ void ElbowLpCCCVIVE::InitReferencePositions()
     }
 
     // Initialize reference positions based on control mode
-    if (controlMode_ == 1 || controlMode_ == 3) {
-        // Compute the relative transformation
-        Eigen::Vector3d vector_12;
-        ComputeRelativeTransformation(data, vector_12);
-
-        // Set reference positions in cm
-        x_ref_ = vector_12.x() * 100.0;
-        y_ref_ = vector_12.y() * 100.0;
-        z_dist_trackers_ = std::abs(data.rigidBodies[0].y - data.rigidBodies[1].y) * 100.0;
-
-        // Initialize reference orientations
-        computePitchRollYaw(data, 1, pitch_reference_, roll_reference_, yaw_reference_);
+    if (controlMode_ == 3) {
+        // Initialize reference positions using the first two trackers
+        ComputeRelativeTransformation(x_ref_, y_ref_, z_ref_);  
+        initial_y_reference_=y_ref_;
+        std::cout << "Initial y_ref reference: " << initial_y_reference_ <<". (initial y-Distance between tracker 1 and 2)"<< std::endl;
     } else if (controlMode_ == 2) {
         // Initialize reference orientation using the first tracker
-        computePitchRollYaw(data, 0, pitch_reference_, roll_reference_, yaw_reference_);
+        computeRollPitchYaw(0, pitch_reference_, roll_reference_, yaw_reference_);
+        initial_roll_reference_ = roll_reference_;
+        std::cout << "Initial roll reference: " << roll_reference_ << std::endl;
+    } else if (controlMode_ == 1)
+    {
+        // Get VIVE data using existing method
+        getVIVEData();
+        // Store initial transformation
+        T_initial_ = Eigen::Isometry3d::Identity();
+        T_initial_.linear() = q_control.normalized().toRotationMatrix();
+        T_initial_.translation() = t_control;
+        initial_y_reference_=y_ref_;
+        std::cout << "Reference Frame set! Dont move your feet now!"<< std::endl;
     }
     // Mode 4 does not require initialization
+
+    // Initialize the initial roll reference
+    initial_roll_reference_ = roll_reference_;
 }
 
 
 void ElbowLpCCCVIVE::CCC_control_Mode1()
 {
-    // Update VIVE data
-    robot_->sensors.vive->update();
-    VIVE_data_t data = robot_->sensors.vive->get_last_data();
+    computeRollPitchYaw(0, pitch_, roll_, yaw_);    
 
-    if (data.rigidBodies.size() < 2)
+    Eigen::Isometry3d T_current = Eigen::Isometry3d::Identity();
+    T_current.linear() = q_control.normalized().toRotationMatrix();
+    T_current.translation() = t_control;
+
+    // Transform current position to initial coordinate system
+    Eigen::Isometry3d T_relative = T_initial_.inverse() * T_current;
+    
+    // Extract z-coordinate in initial local frame
+    x_t_= T_relative.translation().x();
+    y_t_ = T_relative.translation().y();
+    z_t_ = T_relative.translation().z();
+    
+    // Only update reference if z is positive
+    if (y_ref_ <= 0)
     {
-        std::cerr << "Not enough trackers detected from VIVE data" << std::endl;
-        return;
+        LowPassFilter(cutoffFrequencyElbow_, y_t_, y_ref_);
     }
-
-    // Compute the relative transformation
-    Eigen::Vector3d vector_12;
-    ComputeRelativeTransformation(data, vector_12);
-
-    // Calculate forward bend angle
-    y_t_ = vector_12.y() * 100.0; 
-    LowPassFilter(cutoffFrequencyElbow_,y_t_, y_ref_);
-    forwardBend_ = atan2(y_t_,z_dist_trackers_);
-    forwardBend_ref_ = atan2(y_ref_,z_dist_trackers_); // distance is lowpassed
-    LowPassFilter(cutoffFrequencyElbow_, forwardBend_,forwardBend_ref2_); // angle is lowpassed    
-
+    else
+    {
+        y_ref_ = 0;
+    }
+    // std::cout << "x_t:" << x_t_ << "y_t:" << y_t_ <<"z_t: " << z_t_ << std::endl;
     // Calculate and set elbow speed
     double epsilonElbow = y_t_ - y_ref_;
-    //double epsilonElbow = forwardBend_ - forwardBend_ref2_;
+
     if (std::abs(epsilonElbow) > deadzoneElbow_)
     {
         elbowVelocity_ = controlGain_ * (epsilonElbow - copysign(deadzoneElbow_, epsilonElbow));
-        if(flex_limit_||ext_limit_)
+        if(flex_limit_ || ext_limit_)
         {
             robot_->user_feedback.leds->set(LedStrip::purple, 11);
         }
@@ -226,64 +267,33 @@ void ElbowLpCCCVIVE::CCC_control_Mode1()
         {
             robot_->user_feedback.leds->set(LedStrip::green, 11);
         }
-
     }
     else
     {
         elbowVelocity_ = 0;
         robot_->user_feedback.leds->set(LedStrip::red, 11);
     }
+
     robot_->joints.elbow_flexion->set_velocity_safe(elbowVelocity_);
     elbowVelocityRead_ = elbowVelocity_;
     
-    // Calculate sideways bend angle
-    x_t_ = vector_12.x() * 100.0;
-    LowPassFilter(cutoffFrequencyWrist_,x_t_, x_ref_);
-    sidewaysBend_ = atan2(x_t_,z_dist_trackers_);
-    sidewaysBend_ref_ = atan2(x_ref_,z_dist_trackers_); // distance is lowpassed
-    LowPassFilter(cutoffFrequencyElbow_, sidewaysBend_,sidewaysBend_ref2_); // angle is lowpassed    
-
-    // Calculate and set wrist speed
-    double epsilonWrist = x_t_ - x_ref_;
-    //double epislonWrist = sidewaysBend_-sidewaysBend_ref2_;
-    if (std::abs(epsilonWrist) > deadzoneWrist_)
-    {
-        wristVelocity_ = controlGainWrist_ * (epsilonWrist - copysign(deadzoneWrist_, epsilonWrist));
-        uint8_t absVelWrist = static_cast<uint8_t>(std::min(127., std::abs(wristVelocity_) * 1.27));
-        if (wristVelocity_ > 0)
-            robot_->joints.wrist_pronation->forward(absVelWrist);
-        else
-            robot_->joints.wrist_pronation->backward(absVelWrist);
-    }
-    else
-    {
-        robot_->joints.wrist_pronation->forward(0);
-    }
+    // Disable wrist control in this mode
+    robot_->joints.wrist_pronation->forward(0);
 }
 
 void ElbowLpCCCVIVE::CCC_control_Mode2()
 {
-    // Update VIVE data
-    robot_->sensors.vive->update();
-    VIVE_data_t data = robot_->sensors.vive->get_last_data();
-
-    if (data.rigidBodies.size() < 1)
-    {
-        std::cerr << "Not enough trackers detected from VIVE data" << std::endl;
-        return;
-    }
-
     // Use the first tracker (index 0)
-    computePitchRollYaw(data, 0, pitch_, roll_, yaw_);    
-    //computePitchRoll(data, 0, pitch_, roll_);
-    //yaw_=0;
-
-    // Low-pass filter the rotations
+    computeRollPitchYaw(0, pitch_, roll_, yaw_);    
     LowPassFilter(cutoffFrequencyElbow_, roll_, roll_reference_);
+    // Ensure the reference posture does not go beyond the initial posture
+    if (roll_reference_ <= initial_roll_reference_) roll_reference_ = initial_roll_reference_;
+    //std::cout << "Roll: " << roll_ << "Roll reference: " << roll_reference_ << "Initial roll reference: " << initial_roll_reference_ << std::endl;
     LowPassFilter(cutoffFrequencyWrist_, yaw_, yaw_reference_);
 
     // Calculate and set elbow speed
     double epsilonElbow = roll_ - roll_reference_;
+
     if (std::abs(epsilonElbow) > deadzoneElbow_)
     {
         elbowVelocity_ = controlGain_ * (epsilonElbow - copysign(deadzoneElbow_, epsilonElbow));
@@ -324,33 +334,24 @@ void ElbowLpCCCVIVE::CCC_control_Mode2()
 
 void ElbowLpCCCVIVE::CCC_control_Mode3()
 {
-        // Update VIVE data
-    robot_->sensors.vive->update();
-    VIVE_data_t data = robot_->sensors.vive->get_last_data();
+    ComputeRelativeTransformation(x_t_,y_t_,z_t_);  
+    // computeRollPitchYaw(0, pitch_, roll_, yaw_);   
+    // problem: getViveData will be here used twice... 
 
-    if (data.rigidBodies.size() < 2)
-    {
-        std::cerr << "Not enough trackers detected from VIVE data" << std::endl;
-        return;
-    }
-    computePitchRollYaw(data,0, pitch_, roll_,yaw_);
-    // Compute the relative transformation
-    Eigen::Vector3d vector_12;
-    ComputeRelativeTransformation(data, vector_12);
+    // Update references with low-pass filter
+    LowPassFilter(cutoffFrequencyElbow_, y_t_, y_ref_);
+    LowPassFilter(cutoffFrequencyWrist_, x_t_, x_ref_);
+    if (y_ref_ >= initial_y_reference_) y_ref_ = initial_y_reference_;
 
-    // Calculate forward bend angle
-    y_t_ = vector_12.y() * 100.0; 
-    
-    LowPassFilter(cutoffFrequencyElbow_,y_t_, y_ref_);
-    forwardBend_ = atan2(y_t_,z_dist_trackers_);
-    forwardBend_ = forwardBend_*0.8+yaw_*0.2;
-    LowPassFilter(cutoffFrequencyElbow_, forwardBend_,forwardBend_ref2_); // angle is lowpassed    
+    //std::cout << "x: " << x_t_ << ", y: " << y_t_ << ", z: " << z_t_ << std::endl;
+    // Control elbow based on y-coordinate
+    double epsilonElbow = y_t_ - y_ref_;
+    //std::cout << "y: " << y_t_ << ", y_ref: " << y_ref_ << ", error: " << epsilonElbow << std::endl;
 
-    double epsilonElbow = forwardBend_ - forwardBend_ref2_;
     if (std::abs(epsilonElbow) > deadzoneElbow_)
     {
         elbowVelocity_ = controlGain_ * (epsilonElbow - copysign(deadzoneElbow_, epsilonElbow));
-        if(flex_limit_||ext_limit_)
+        if(flex_limit_ || ext_limit_)
         {
             robot_->user_feedback.leds->set(LedStrip::purple, 11);
         }
@@ -366,73 +367,28 @@ void ElbowLpCCCVIVE::CCC_control_Mode3()
     }
     robot_->joints.elbow_flexion->set_velocity_safe(elbowVelocity_);
     elbowVelocityRead_ = elbowVelocity_;
-    
-    // Calculate sideways bend angle
-    x_t_ = vector_12.x() * 100.0;
-    LowPassFilter(cutoffFrequencyWrist_,x_t_, x_ref_);
-    sidewaysBend_ = atan2(x_t_,z_dist_trackers_);
-    sidewaysBend_ = sidewaysBend_*0.2+0.8*roll_; 
-    LowPassFilter(cutoffFrequencyElbow_, sidewaysBend_,sidewaysBend_ref2_); // angle is lowpassed    
 
-    // Calculate and set wrist speed
-    double epsilonWrist = sidewaysBend_-sidewaysBend_ref2_;
-    if (std::abs(epsilonWrist) > deadzoneWrist_)
-    {
-        wristVelocity_ = controlGainWrist_ * (epsilonWrist - copysign(deadzoneWrist_, epsilonWrist));
-        uint8_t absVelWrist = static_cast<uint8_t>(std::min(127., std::abs(wristVelocity_) * 1.27));
-        if (wristVelocity_ > 0)
-            robot_->joints.wrist_pronation->forward(absVelWrist);
-        else
-            robot_->joints.wrist_pronation->backward(absVelWrist);
-    }
-    else
-    {
-        robot_->joints.wrist_pronation->forward(0);
-    }
+    // Control wrist based on x-coordinate
+    // double epsilonWrist = x_t_ - x_ref_;
+    // if (std::abs(epsilonWrist) > deadzoneWrist_)
+    // {
+    //     wristVelocity_ = controlGainWrist_ * (epsilonWrist - copysign(deadzoneWrist_, epsilonWrist));
+    //     uint8_t absVelWrist = static_cast<uint8_t>(std::min(127., std::abs(wristVelocity_) * 1.27));
+    //     if (wristVelocity_ > 0)
+    //         robot_->joints.wrist_pronation->forward(absVelWrist);
+    //     else
+    //         robot_->joints.wrist_pronation->backward(absVelWrist);
+    // }
+    // else
+    // {
+    //     robot_->joints.wrist_pronation->forward(0);
+    // }
 }
 
-// elbow control by buttons
+// EMG button control
 void ElbowLpCCCVIVE::CCC_control_Mode4()
 {
-    int btn1Value = robot_->btn1;
-    int btn2Value = robot_->btn2;
-
-    static int prevBtn1Value = 1;
-    static int prevBtn2Value = 1;
-
-    // Detect falling edges (button press)
-    bool btn1Pressed = (btn1Value == 0 && prevBtn1Value == 1);
-    bool btn2Pressed = (btn2Value == 0 && prevBtn2Value == 1);
-    // Detect rising edges (button release)
-    bool btn1Released = (btn1Value == 1 && prevBtn1Value == 0);
-    bool btn2Released = (btn2Value == 1 && prevBtn2Value == 0);
-
-    // Move elbow based on button states
-    if (btn1Value == 0 && btn2Value == 1) {
-        // Button 1 is held down
-        elbowVelocity_ = 30; // Adjust speed as needed
-        if (btn1Pressed) {
-            std::cout << "Button 1 pressed: Elbow moving forward" << std::endl;
-        }
-    } else if (btn1Value == 1 && btn2Value == 0) {
-        // Button 2 is held down
-        elbowVelocity_ = -30;
-        if (btn2Pressed) {
-            std::cout << "Button 2 pressed: Elbow moving backward" << std::endl;
-        }
-    } else {
-        // No buttons are held down
-        elbowVelocity_ = 0;
-        if (btn1Released || btn2Released) {
-            std::cout << "Buttons released: Elbow stopped" << std::endl;
-        }
-    }
-
-    robot_->joints.elbow_flexion->set_velocity_safe(elbowVelocity_);
-
-    // Update previous button states
-    prevBtn1Value = btn1Value;
-    prevBtn2Value = btn2Value;
+    std::cout << "Control mode: " << controlMode_ << ". Not yet coded..." <<std::endl;
 }
 
 
@@ -506,20 +462,6 @@ void ElbowLpCCCVIVE::handleButtons()
                 } else if ((btn1Released || btn2Released) && btn1Value == 1 && btn2Value == 1) {
                     handActions_[2](); // Stop hand
                     std::cout << "Buttons released: Stop hand" << std::endl;
-                }
-                // Continuously update reference positions while btn3 is pressed
-                if (btn3Value == 0) {
-                    // Update reference positions continuously
-                    x_ref_ = x_t_;
-                    y_ref_ = y_t_;
-                    roll_reference_ = roll_;
-                    yaw_reference_ = yaw_;
-                    // Optionally print message only on falling edge
-                    if (btn3Pressed) {
-                        std::cout << "Button 3 pressed: Start updating reference positions and orientations" << std::endl;
-                    }
-                } else if (btn3Released) {
-                    std::cout << "Button 3 released: Stop updating reference positions and orientations" << std::endl;
                 }
                 break;
 
@@ -610,141 +552,179 @@ void ElbowLpCCCVIVE::handleButtons()
         }
     }
 
+    // Continuously update reference positions while btn3 is pressed (applies to all modes)
+    if (btn3Value == 0) {
+        // Update reference positions continuously
+        x_ref_ = x_t_;
+        y_ref_ = y_t_;
+        roll_reference_ = roll_;
+        yaw_reference_ = yaw_;
+        initial_roll_reference_ = roll_reference_;
+        // Optionally print message only on falling edge
+        if (btn3Pressed) {
+            std::cout << "Button 3 pressed: Start updating reference positions and orientations" << std::endl;
+        }
+    } else if (btn3Released) {
+        std::cout << "Button 3 released: Stop updating reference positions and orientations" << std::endl;
+    }
+
     // Update previous button states
     prevBtn1Value = btn1Value;
     prevBtn2Value = btn2Value;
     prevBtn3Value = btn3Value;
 }
 
-void ElbowLpCCCVIVE::ComputeRelativeTransformation(const VIVE_data_t& data, Eigen::Vector3d& vector_12)
+void ElbowLpCCCVIVE::getVIVEData()
 {
-    if (data.rigidBodies.size() < 2)
-    {
-        std::cerr << "Not enough trackers to compute relative transformation." << std::endl;
-        return;
+    static const int MAX_RETRIES = 10;
+    static const auto RETRY_DELAY = std::chrono::milliseconds(10);
+    static auto last_successful_update = std::chrono::steady_clock::now();
+    static const auto MIN_UPDATE_INTERVAL = std::chrono::milliseconds(16);
+    
+    // Store last valid data as static to persist between calls
+    static bool has_valid_data = false;
+    static VIVE_data_t last_valid_data;
+    static Eigen::Quaterniond last_q_control;
+    static Eigen::Vector3d last_t_control;
+    static Eigen::Quaterniond last_q_ref;
+    static Eigen::Vector3d last_t_ref;
+
+    auto now = std::chrono::steady_clock::now();
+    if (now - last_successful_update < MIN_UPDATE_INTERVAL) {
+        return; // Skip update if called too frequently
     }
-    // Extract quaternions and positions for both trackers
-    Eigen::Quaterniond q1(
-        data.rigidBodies[0].qw,
-        data.rigidBodies[0].qx,
-        data.rigidBodies[0].qy,
-        data.rigidBodies[0].qz
-    );
-    Eigen::Vector3d t1(
-        data.rigidBodies[0].x,
-        data.rigidBodies[0].y,
-        data.rigidBodies[0].z
-    );
 
-    Eigen::Quaterniond q2(
-        data.rigidBodies[1].qw,
-        data.rigidBodies[1].qx,
-        data.rigidBodies[1].qy,
-        data.rigidBodies[1].qz
-    );
-    Eigen::Vector3d t2(
-        data.rigidBodies[1].x,
-        data.rigidBodies[1].y,
-        data.rigidBodies[1].z
-    );
+    for (int retry = 0; retry < MAX_RETRIES; retry++) {
+        try {
+            robot_->sensors.vive->update();
+            auto data = robot_->sensors.vive->get_last_data();
 
-    // Construct transformation matrices
-    Eigen::Isometry3d T_global_1 = Eigen::Isometry3d::Identity();
-    T_global_1.linear() = q1.normalized().toRotationMatrix();
-    T_global_1.translation() = t1;
+            if (data.rigidBodies.size() < 1) {
+                if (retry < MAX_RETRIES - 1) {
+                    std::this_thread::sleep_for(RETRY_DELAY);
+                    continue;
+                }
+                if (has_valid_data) {
+                    // Use last known good values
+                    q_control = last_q_control;
+                    t_control = last_t_control;
+                    q_ref = last_q_ref;
+                    t_ref = last_t_ref;
+                    return;
+                }
+                std::cerr << "No trackers detected and no valid previous data" << std::endl;
+                return;
+            }
 
-    Eigen::Isometry3d T_global_2 = Eigen::Isometry3d::Identity();
-    T_global_2.linear() = q2.normalized().toRotationMatrix();
-    T_global_2.translation() = t2;
+            // Process primary tracker (index 0)
+            Eigen::Quaterniond new_q_control(
+                data.rigidBodies[0].qw,
+                data.rigidBodies[0].qx,
+                data.rigidBodies[0].qy,
+                data.rigidBodies[0].qz
+            );
+            
+            Eigen::Vector3d new_t_control(
+                data.rigidBodies[0].x,
+                data.rigidBodies[0].y,
+                data.rigidBodies[0].z
+            );
 
-    // Compute T_1_global (inverse of T_global_1)
-    Eigen::Isometry3d T_1_global = T_global_1.inverse();
+            // Update primary tracker data
+            q_control = new_q_control.normalized();
+            t_control = new_t_control;
+            last_q_control = q_control;
+            last_t_control = t_control;
 
-    // Compute T_1_2 (transformation from tracker 1 to tracker 2)
-    Eigen::Isometry3d T_1_2 = T_1_global * T_global_2;
+            // Process secondary tracker if available (index 1)
+            if (data.rigidBodies.size() > 1) {
+                Eigen::Quaterniond new_q_ref(
+                    data.rigidBodies[1].qw,
+                    data.rigidBodies[1].qx,
+                    data.rigidBodies[1].qy,
+                    data.rigidBodies[1].qz
+                );
+                
+                Eigen::Vector3d new_t_ref(
+                    data.rigidBodies[1].x,
+                    data.rigidBodies[1].y,
+                    data.rigidBodies[1].z
+                );
 
-    // Extract the translation components
-    vector_12 = T_1_2.translation();
+                q_ref = new_q_ref.normalized();
+                t_ref = new_t_ref;
+                last_q_ref = q_ref;
+                last_t_ref = t_ref;
+            }
 
-    // Optionally, you can also return the rotation component if needed
+            has_valid_data = true;
+            last_successful_update = now;
+            last_valid_data = data;
+            return;
+
+        } catch (const std::runtime_error& e) {
+            if (retry == MAX_RETRIES - 1) {
+                if (has_valid_data) {
+                    // Use last known good values
+                    q_control = last_q_control;
+                    t_control = last_t_control;
+                    q_ref = last_q_ref;
+                    t_ref = last_t_ref;
+                    std::cerr << "VIVE communication error, using last valid data" << std::endl;
+                    return;
+                }
+                throw; // Re-throw if we have no valid data to fall back on
+            }
+            std::this_thread::sleep_for(RETRY_DELAY);
+        }
+    }
 }
-void ElbowLpCCCVIVE::computePitchRollYaw(const VIVE_data_t& data, int trackerIndex, double &pitch_output, double &roll_output, double &yaw_output)
+void ElbowLpCCCVIVE::ComputeRelativeTransformation(double &x, double &y, double &z)    
 {
-    // Check if trackerIndex is valid
-    if (trackerIndex >= data.rigidBodies.size())
-    {
-        std::cerr << "Invalid tracker index: " << trackerIndex << std::endl;
-        return;
-    }
+    getVIVEData();
+    // Create transformation matrices
+    Eigen::Isometry3d T_ref = Eigen::Isometry3d::Identity();
+    T_ref.linear() = q_ref.normalized().toRotationMatrix();
+    T_ref.translation() = t_ref;
 
-    double qw = data.rigidBodies[trackerIndex].qw;
-    double qx = data.rigidBodies[trackerIndex].qx;
-    double qy = data.rigidBodies[trackerIndex].qy;
-    double qz = data.rigidBodies[trackerIndex].qz;
+    Eigen::Isometry3d T_control = Eigen::Isometry3d::Identity();
+    T_control.linear() = q_control.normalized().toRotationMatrix();
+    T_control.translation() = t_control;
 
-    // Normalize the quaternion
-    double norm = std::sqrt(qw * qw + qx * qx + qy * qy + qz * qz);
-    qw /= norm;
-    qx /= norm;
-    qy /= norm;
-    qz /= norm;
+    // Express control tracker in reference tracker's frame
+    Eigen::Isometry3d T_relative = T_ref.inverse() * T_control;
+    
+    // Extract coordinates in reference frame
+    x = T_relative.translation().x();
+    y = T_relative.translation().y();
+    z = T_relative.translation().z();
+}
+void ElbowLpCCCVIVE::computeRollPitchYaw(int trackerIndex, double &pitch_output, double &roll_output, double &yaw_output)
+{
+    // Get VIVE data using existing method
+    getVIVEData();
+
+    // Use q_control directly (already normalized in getVIVEData)
+    Eigen::Quaterniond q = (trackerIndex == 0) ? q_control : q_ref;
 
     // Compute Euler angles in XYZ sequence (roll, pitch, yaw)
-    double t0 = 2.0 * (qw * qx + qy * qz);
-    double t1 = 1.0 - 2.0 * (qx * qx + qy * qy);
+    double t0 = 2.0 * (q.w() * q.x() + q.y() * q.z());
+    double t1 = 1.0 - 2.0 * (q.x() * q.x() + q.y() * q.y());
     double roll = std::atan2(t0, t1);
 
-    double t2 = 2.0 * (qw * qy - qz * qx);
+    double t2 = 2.0 * (q.w() * q.y() - q.z() * q.x());
     t2 = std::clamp(t2, -1.0, 1.0);
     double pitch = std::asin(t2);
 
-    double t3 = 2.0 * (qw * qz + qx * qy);
-    double t4 = 1.0 - 2.0 * (qy * qy + qz * qz);
+    double t3 = 2.0 * (q.w() * q.z() + q.x() * q.y());
+    double t4 = 1.0 - 2.0 * (q.y() * q.y() + q.z() * q.z());
     double yaw = std::atan2(t3, t4);
 
     // Convert radians to degrees
-    roll_output = roll * (180.0 / M_PI);   // Roll (X-axis rotation)
-    pitch_output = pitch * (180.0 / M_PI); // Pitch (Y-axis rotation)
-    yaw_output = yaw * (180.0 / M_PI);     // Yaw (Z-axis rotation)
+    roll_output = -roll * (180.0 / M_PI);   // Roll (X-axis rotation)
+    pitch_output = pitch * (180.0 / M_PI);   // Pitch (Y-axis rotation)
+    yaw_output = yaw * (180.0 / M_PI);      // Yaw (Z-axis rotation)
 }
-void ElbowLpCCCVIVE::computePitchRoll(const VIVE_data_t& data, int trackerIndex, double &pitch_output, double &roll_output)
-{
-    // Check if trackerIndex is valid
-    if (trackerIndex >= data.rigidBodies.size())
-    {
-        std::cerr << "Invalid tracker index: " << trackerIndex << std::endl;
-        return;
-    }
-
-    double qw = data.rigidBodies[trackerIndex].qw;
-    double qx = data.rigidBodies[trackerIndex].qx;
-    double qy = data.rigidBodies[trackerIndex].qy;
-    double qz = data.rigidBodies[trackerIndex].qz;
-
-    // Normalize the quaternion
-    double norm = std::sqrt(qw * qw + qx * qx + qy * qy + qz * qz);
-    qw /= norm;
-    qx /= norm;
-    qy /= norm;
-    qz /= norm;
-
-    // Compute the elements of the rotation matrix's third column (gravity vector in sensor frame)
-    // These are the direction cosines between the sensor's axes and the global Z-axis
-    double R_02 = 2.0 * (qx * qz + qw * qy);
-    double R_12 = 2.0 * (qy * qz - qw * qx);
-    double R_22 = qw * qw - qx * qx - qy * qy + qz * qz;
-
-    // Compute roll (rotation around X-axis)
-    double roll = std::atan2(R_12, R_22);
-
-    // Compute pitch (rotation around Y-axis)
-    double pitch = std::atan2(-R_02, std::sqrt(R_12 * R_12 + R_22 * R_22));
-
-    // Convert radians to degrees
-    roll_output = roll * (180.0 / M_PI);
-    pitch_output = pitch * (180.0 / M_PI);
-}
-
 void ElbowLpCCCVIVE::CheckLimitElbow()
 {
     //std::cout << "Elbow angle: " << robot_->joints.elbow_flexion->pos() << std::endl;
@@ -768,29 +748,38 @@ void ElbowLpCCCVIVE::CheckLimitElbow()
 
 void ElbowLpCCCVIVE::SendDataMqtt()
 {
-    _mqtt.publish("sam/wristVelocity_", std::to_string(wristVelocity_));
+    _mqtt.publish("sam/elbowPosition",std::to_string(elbow_pos_));
     _mqtt.publish("sam/elbowVelocity", std::to_string(elbowVelocity_));
-    _mqtt.publish("sam/ElbowVelocityRead", std::to_string(elbowVelocityRead_));
     _mqtt.publish("sam/execTime", std::to_string(exec_time));
     _mqtt.publish("sam/deadzoneElbow", std::to_string(deadzoneElbow_));
-    _mqtt.publish("sam/deadzoneWrist", std::to_string(deadzoneWrist_));
     _mqtt.publish("sam/cutoffElbow", std::to_string(cutoffFrequencyElbow_));
-    _mqtt.publish("sam/cutoffWrist", std::to_string(cutoffFrequencyWrist_));
     _mqtt.publish("sam/gain", std::to_string(controlGain_));
-    _mqtt.publish("sam/gainWrist", std::to_string(controlGainWrist_));
-    _mqtt.publish("sam/reference_y", std::to_string(y_ref_));
-    _mqtt.publish("sam/y_t", std::to_string(y_t_));
-    _mqtt.publish("sam/reference_x", std::to_string(x_ref_));
-    _mqtt.publish("sam/x_t", std::to_string(x_t_));
-    _mqtt.publish("sam/forwardBend", std::to_string(forwardBend_));
-    _mqtt.publish("sam/forwardBend_ref", std::to_string(forwardBend_ref_));
-    _mqtt.publish("sam/forwardBend_ref2", std::to_string(forwardBend_ref2_));
-    _mqtt.publish("sam/sidewaysBend", std::to_string(sidewaysBend_));
-    _mqtt.publish("sam/sidewaysBend_ref", std::to_string(sidewaysBend_ref_));
-    _mqtt.publish("sam/sidewaysBend_ref2", std::to_string(sidewaysBend_ref2_));
-    _mqtt.publish("sam/yaw",std::to_string(yaw_));
+    _mqtt.publish("sam/y_t",std::to_string(y_t_));
+    _mqtt.publish("sam/y_ref",std::to_string(y_ref_));
     _mqtt.publish("sam/roll",std::to_string(roll_));
-    _mqtt.publish("sam/yaw_reference",std::to_string(yaw_reference_));
     _mqtt.publish("sam/roll_reference",std::to_string(roll_reference_));   
-    _mqtt.publish("sam/mode",std::to_string(controlMode_)); 
+    _mqtt.publish("sam/mode",std::to_string(controlMode_));
+    _mqtt.publish("sam/t1_q1",std::to_string(x_t_));   
+
+    // Add quaternion components
+    _mqtt.publish("sam/q_control/w", std::to_string(q_control.w()));
+    _mqtt.publish("sam/q_control/x", std::to_string(q_control.x()));
+    _mqtt.publish("sam/q_control/y", std::to_string(q_control.y()));
+    _mqtt.publish("sam/q_control/z", std::to_string(q_control.z()));
+    
+    // Add translation components
+    _mqtt.publish("sam/t_control/x", std::to_string(t_control.x()));
+    _mqtt.publish("sam/t_control/y", std::to_string(t_control.y()));
+    _mqtt.publish("sam/t_control/z", std::to_string(t_control.z()));
+
+    // Add reference quaternion components
+    _mqtt.publish("sam/q_ref/w", std::to_string(q_ref.w()));
+    _mqtt.publish("sam/q_ref/x", std::to_string(q_ref.x()));
+    _mqtt.publish("sam/q_ref/y", std::to_string(q_ref.y()));
+    _mqtt.publish("sam/q_ref/z", std::to_string(q_ref.z()));
+
+    // Add reference translation components
+    _mqtt.publish("sam/t_ref/x", std::to_string(t_ref.x()));
+    _mqtt.publish("sam/t_ref/y", std::to_string(t_ref.y()));
+    _mqtt.publish("sam/t_ref/z", std::to_string(t_ref.z()));
 }
