@@ -4,7 +4,7 @@
 #include <numeric>
 
 DemoEmgPot::DemoEmgPot(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("Demo EMG + pot", 0.01)
+    : ThreadedLoop("Demo EMG pot", 0.01)
     , robot_(robot)
 {
     if (!(check_ptr(robot_->joints.wrist_pronation) &&

@@ -8,7 +8,6 @@
 #include "utils/threaded_loop.h"
 #include <array>
 
-
 class DemoFDS : public ThreadedLoop {
 public:
     explicit DemoFDS(std::shared_ptr<SAM::Components> robot);

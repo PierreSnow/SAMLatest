@@ -46,7 +46,6 @@
     * Written in French
   * [Google Drive space](https://drive.google.com/drive/folders/1JecWjB8HtYunJbNEMlGj4gUkT0g6xSDk): our Cybathlon team's shared folder for planning training sessions and race strategies
     * Written in French
-  * *[Inactive]* [ClickUp](https://app.clickup.com/36893433/v/l/t/36893433): a collaborative workspace for sharing tutorials and keeping a history of previous training sessions
+  * *[Inactive since mid 2024]* [ClickUp](https://app.clickup.com/36893433/v/l/t/36893433): a collaborative workspace for sharing tutorials and keeping a history of previous training sessions
     * Written in French
-    * The category « Tutos et infos générales » contains pages documenting SAM and the Cybathlon prosthesis, in the style of wiki articles
-    * Several of these pages are relevant to all prototypes, not only the Cybathlon prosthesis
+    * The category « Tutos et infos générales » contains pages documenting SAM and the Cybathlon prosthesis *[Since then, copied to the lab's wiki or the repository's doc pages]*

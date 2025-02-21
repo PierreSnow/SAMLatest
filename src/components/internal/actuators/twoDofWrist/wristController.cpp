@@ -47,7 +47,7 @@ void TwoDofWristController::cleanup()
 
 void TwoDofWristController::loop(double dt, clock::time_point time)
 {
-    // Loop is not involved in coupled control but performs angular limit checks
+    // Loop is not involved in motor commands but performs angular limit checks
     updateJointPos();
     bool updateVels = false;
 
@@ -217,7 +217,7 @@ void TwoDofWristController::updateJointPos()
     flexEncPos_ = flexor_->read_encoder_position();
 
     // Compute joint positions from raw encoder values
-    // Sign changes are applied because encoders' orientations are opposite to joints' senses of rotation
+    // Sign changes are applied when encoder's orientation is opposite to joint's direction of rotation
     // Positive value = supination
     pronosupPos_ = - static_cast<double>(pronEncPos_) / TwoDofWrist::Pronosup::c_incsPerDeg;
     // Positive value = flexion

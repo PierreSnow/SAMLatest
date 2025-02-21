@@ -35,7 +35,7 @@ Il en résulte les sens de rotation suivants :
 
 Ce dispositif de poignet bi-articulé est actionné par deux moteurs à courant continu Maxon alimentés en 12V (modèles DCX16L EB SL pour le moteur rotateur et DCX16S EB SL pour le moteur fléchisseur). Chaque moteur est associé à un bloc réducteur GPX16HP et muni d'un encodeur incrémental ENX16 EASY d'une résolution de 4096 pas par tour. En termes de séquence de rotations, le mécanisme produit d'abord la prono-supination (autour de X) puis la flexion-extension (autour de Z).
 
-L'arbre de sortie du réducteur du moteur rotateur est muni d'une roue dentée entraînant une couronne à denture intérieure, coaxiale à X. C'est cette roue dentée qui guide la prono-supination en rotation continue (*i.e.* sans limite articulaire), et fait également pivoter l'arbre de la flexion-extension.
+L'arbre de sortie du réducteur du moteur rotateur est muni d'une roue dentée entraînant une couronne à denture intérieure, coaxiale à X. C'est cette roue dentée qui réalise le mouvement de prono-supination en rotation continue (*i.e.* sans limite articulaire), et fait également pivoter l'arbre de la flexion-extension.
 
 L'arbre de sortie du réducteur du moteur fléchisseur est muni d'une roue dentée entraînant un arbre intermédiaire coaxial à X et traversant l'intérieur de la couronne dentée. À son extrémité distale, cet arbre entraîne un système de deux engrenages spiro-coniques assurant le renvoi d'angle pour réaliser la rotation autour de Z (flexion-extension).
 
@@ -67,6 +67,8 @@ Pour le second DdL, les limites articulaires sont indépendantes de l'angle arti
 
 ## Branchements
 
+### Moteurs et encodeurs
+
 Le branchement d'un moteur à la RoboClaw requiert 6 fils :
 
   * 2 pour l'alimentation du moteur
@@ -83,6 +85,19 @@ En effet, seuls 4 fils sont utiles parmi les 10 qui forment la nappe sortant de 
 ![Numérotation des fils de la nappe de l'encodeur](/doc/img/MaxonEncoderWiring.png)
 
 Contrairement aux autres, les fils correspondant à l'alimentation du moteur sont intervertibles. Cependant, il est préférable de choisir leur polarité de façon à ce que le sens des commandes motrices en boucle ouverte corresponde au sens de mesure de l'encodeur (*i.e.* cette mesure augmente pendant une commande `forward()`). Ici, le moteur rotateur a son pôle positif relié à la borne M1A et la mesure de son encodeur augmente lors d'un mouvement de pronation. Le moteur fléchisseur, quant à lui, a son pôle positif relié à la borne M2A et la mesure de son encodeur augmente lors d'un mouvement de flexion.
+
+### Connecteur coaxial
+
+À l'extrémité distale du poignet est monté un dispositif de fixation de main prothétique conforme au standard *Quick Disconnect Wrist* (plus de détails [ici](/doc/FR/WristConnector_FR.md)). Les quatre pôles du connecteur coaxial situé en son centre doivent être reliés électriquement à la batterie alimentant la main d'une part, aux sorties analogiques de la *shield* d'autre part. Ainsi, la liaison électrique entre l'avant-bras et le connecteur coaxial doit « traverser » le poignet sans obstruer les rotations de celui-ci, ni risquer d'être interrompue (par exemple en cas de déchirure d'un fil).
+
+Au sein du mécanisme du poignet, cette liaison est assurée par une nappe de 4 fils et un connecteur tournant. Ce dernier repose sur un circuit imprimé en forme de disque percé, installé autour de l'arbre intermédiaire et lié à la couronne réalisant la prono-supination. Sa face proximale expose 4 pistes circulaires concentriques, tandis que sa face distale expose 4 points de contact connectés à ces pistes par des *vias*. Contre sa face proximale, 4 contacts à ressorts fixés à la base du poignet sont maintenus en pression sur les pistes circulaires, assurant ainsi la continuité de la liaison électrique à 360° autour de l'axe de prono-supination. Le code couleur de la nappe reliant ces contacts à l'avant-bras est le suivant :
+
+  * GND - Jaune
+  * VCC - Vert
+  * EMG1 - Bleu
+  * EMG2 - Violet
+
+**ATTENTION** - Ce code couleur est inversé pour la nappe à l'intérieur du poignet, reliant le connecteur coaxial à la face distale du connecteur tournant.
 
 ## Interface logicielle
 

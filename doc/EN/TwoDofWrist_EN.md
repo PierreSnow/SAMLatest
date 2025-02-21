@@ -63,6 +63,8 @@ This wrist assembly can perform a pure prono-supination motion, that is to say: 
 
 ## Wiring
 
+### Motors and encoders
+
 It takes 6 wires to connect a motor and its encoder to the RoboClaw board:
 
   * 2 to power the motor
@@ -79,6 +81,8 @@ Indeed, only 4 wires are used out of the 10-wire strip fitted to the encoder. Fo
 ![Numbering convention of the encoder's wire strip](/doc/img/MaxonEncoderWiring.png)
 
 Unlike with other functions, the motor power supply's polarity is invertible. However, it is recommended to chose the polarity so that the motor's direction of rotation corresponds with the encoder's direction of measure (i.e. this measure increases with a `forward()` command. Here, the rotator motor's positive pole is wired to the M1A screw terminal and its encoder's measure increases during a pronation motion. The flexor motor's positive pole is wired to the M2A screw terminal and its encoder's measure increases during a flexion motion.
+
+### Coaxial plug
 
 ## Software interface
 
