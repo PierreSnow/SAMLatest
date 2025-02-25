@@ -6,6 +6,8 @@
 DemoEmgPot::DemoEmgPot(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Demo EMG pot", 0.01)
     , robot_(robot)
+    , lightBtn1_(13, GPIO::DIR_OUTPUT, GPIO::PULL_NONE)  // Replace btn3
+    , lightBtn2_(16, GPIO::DIR_OUTPUT, GPIO::PULL_NONE)   // Replace DIP 9
 {
     if (!(check_ptr(robot_->joints.wrist_pronation) &&
           check_ptr(robot_->joints.hand_rsl))) {
@@ -17,6 +19,9 @@ DemoEmgPot::DemoEmgPot(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
     _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "4"; handSpeed_ = std::stoi(arg); });
+
+    // Turn off button lights
+    updateBtnLights(false, false);
 
     wristActions_ = { [this]() { robot_->joints.wrist_pronation->backward(80); },  // Turn right (supination)
                       [this]() { robot_->joints.wrist_pronation->forward(80); },   // Turn left (pronation)
@@ -49,57 +54,70 @@ void DemoEmgPot::cleanup()
     // Stop all actuators
     wristActions_[2]();
     handActions_[2]();
-    activeJointState_ = STOP;
+    activeJointState_ = Cybathlon::STOP;
 }
 
 void DemoEmgPot::loop(double dt, clock::time_point time)
 {
     // Short-term memory
-    static std::list<int> prevConsecStates(c_nPrevCocontract);  // Store multiple previous co-contraction states
+    static std::list<int> prevStates(c_nPrevCocontract);  // Store multiple previous co-contraction states
     static bool b_waitForRelease = false;  // Flag to wait for both signals to be released after co-contraction
 
+    // Read button inputs
+    int valBtn1 = robot_->btn1,
+        valBtn2 = robot_->btn2;
     // Read analog inputs and compare EMG to thresholds
-    // @SM TODO
-    bool stateCh1 = true,
-         stateCh2 = false;
+    readAdc(adcValues_);
+    bool stateCh1 = valBtn1 == 0 || adcValues_[0] > adcValues_[2],
+         stateCh2 = valBtn2 == 0 || adcValues_[1] > adcValues_[3];
+    // Update button lights accordingly
+    updateBtnLights(stateCh1, stateCh2);
     // Update co-contraction detection
-    prevConsecStates.pop_front();  // Remove oldest element
-    prevConsecStates.push_back(stateCh1 && stateCh2);
-    bool b_cocontractReached = (std::accumulate(prevConsecStates.begin(), prevConsecStates.end(), 0) >= c_nPrevCocontract);
+    prevStates.pop_front();  // Remove oldest element
+    prevStates.push_back(stateCh1 && stateCh2);
+    bool b_cocontractReached = (std::accumulate(prevStates.begin(), prevStates.end(), 0) >= c_nPrevCocontract);
 
-    if (b_cocontractReached && !b_waitForRelease){  // Toggle active joint
+    // New co-contraction was just registered
+    if (b_cocontractReached && !b_waitForRelease){
         actionsArray_[activeJoint_][2]();  // Stop previously active joint
-        activeJoint_ = 1 - activeJoint_;   // Change to next active joint
-        activeJointState_ = STOP;          // New active joint should not be moving already
+        activeJoint_ = 1 - activeJoint_;   // Toggle joint index
+        activeJointState_ = Cybathlon::STOP;          // New active joint should not be moving already
         // Reset short-term memory
-        std::fill(prevConsecStates.begin(), prevConsecStates.end(), 0);
+        std::fill(prevStates.begin(), prevStates.end(), 0);
         b_waitForRelease = true;
         // Indicate co-contraction detection 
         robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     } else {
+        // Both signals must be released before resuming control
         if (b_waitForRelease) {
-            // Both EMG channels must fall under thresholds before resuming control
             b_waitForRelease = stateCh1 || stateCh2;
         } else {
+            // Two-way direct control
             if (stateCh1 && !stateCh2) {
-                if (activeJointState_ != SUPIN_OR_OPEN) {
-                    activeJointState_ = SUPIN_OR_OPEN;
+                if (activeJointState_ != Cybathlon::SUPIN_FLEX_OPEN) {
+                    activeJointState_ = Cybathlon::SUPIN_FLEX_OPEN;
                     actionsArray_[activeJoint_][0]();
                 }
             } else if (stateCh2 && !stateCh1) {
-                if (activeJointState_ != PRONAT_OR_CLOSE) {
-                    activeJointState_ = PRONAT_OR_CLOSE;
+                if (activeJointState_ != Cybathlon::PRONAT_EXTEND_CLOSE) {
+                    activeJointState_ = Cybathlon::PRONAT_EXTEND_CLOSE;
                     actionsArray_[activeJoint_][1]();
                 }
             } else {
-                if (activeJointState_ != STOP) {
-                    activeJointState_ = STOP;
+                if (activeJointState_ != Cybathlon::STOP) {
+                    activeJointState_ = Cybathlon::STOP;
                     actionsArray_[activeJoint_][2]();
                 }
             }
         }
     }
+}
+
+void DemoEmgPot::updateBtnLights(bool light1, bool light2)
+{
+    lightBtn1_ = static_cast<int>(light1);
+    lightBtn2_ = static_cast<int>(light2);
 }
 
 void DemoEmgPot::readAdc(uint16_t* values)
@@ -116,18 +134,23 @@ void DemoEmgPot::readAdc(uint16_t* values)
     const uint16_t config_c0 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_0; // Channel 0
     const uint16_t config_c2 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_2; // Channel 2
 
-    robot_->sensors.adc0->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);  // @SM check channels
+    robot_->sensors.adc0->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
     robot_->sensors.adc1->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
-    robot_->sensors.adc2->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
-    robot_->sensors.adc3->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
 
     while (!(robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONFIG) >> 15))
         ;
 
     values[0] = robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONVERT);
     values[1] = robot_->sensors.adc1->readRegister(ADS1015_REG_POINTER_CONVERT);
-    values[2] = robot_->sensors.adc2->readRegister(ADS1015_REG_POINTER_CONVERT);
-    values[3] = robot_->sensors.adc3->readRegister(ADS1015_REG_POINTER_CONVERT);
+
+    robot_->sensors.adc0->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c0);
+    robot_->sensors.adc1->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c0);
+
+    while (!(robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONFIG) >> 15))
+        ;
+
+    values[2] = robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONVERT);
+    values[3] = robot_->sensors.adc1->readRegister(ADS1015_REG_POINTER_CONVERT);
 
     for (int i = 0; i < 4; i++) {
         if (values[i] > 60000) {

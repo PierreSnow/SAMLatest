@@ -57,12 +57,18 @@ Cybathlon::~Cybathlon()
 void Cybathlon::cleanup()
 {
     robot_->joints.elbow_flexion->forward(0);
+    elbowState_ = STOP;
+
     if (b_useTwoDofWrist_) {
         robot_->joints.twoDofWrist->stopActuators();
     } else {
         robot_->joints.wrist_pronation->forward(0);
     }
+    pronosupState_ = STOP;
+    flexorState_ = STOP;
+
     robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
+    handState_ = STOP;
 
     if (c_useLedMatrix) {
         robot_->user_feedback.leds->setRange(LedStrip::none, 0, 32);  // Turn off matrix
@@ -120,9 +126,6 @@ void Cybathlon::loop(double dt, clock::time_point time)
     static uint16_t tmpEmg[SAM::Sensors::c_nElectrodes][c_filterOrder + 1] = { {0} },
                     emgFilt[SAM::Sensors::c_nElectrodes] = {0};
     static bool b_isWristLocked = false;
-    static ActuatorState elbowState = STOP,
-                         pronosupState = STOP,
-                         flexorState = STOP;
 
     double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count();
 
@@ -190,9 +193,9 @@ void Cybathlon::loop(double dt, clock::time_point time)
         !(b_elbowPriority_ &&
           !(emgValues_[3] < emgValues_[2] + 500 &&
             emgValues_[5] < emgValues_[2] + 500))) {
-        if (elbowState != SUPIN_OR_FLEX) {  // Flexion
+        if (elbowState_ != SUPIN_FLEX_OPEN) {  // Flexion
             robot_->joints.elbow_flexion->set_velocity_safe(32);
-            elbowState = SUPIN_OR_FLEX;
+            elbowState_ = SUPIN_FLEX_OPEN;
             if (b_elbowPriority_) {
                 b_isWristLocked = true;
             }
@@ -204,18 +207,18 @@ void Cybathlon::loop(double dt, clock::time_point time)
              !(b_elbowPriority_ &&
                !(emgValues_[3] < emgValues_[4] - 500 &&
                  emgValues_[5] < emgValues_[4]))) {
-        if (elbowState != PRONAT_OR_EXTEND) {  // Extension
+        if (elbowState_ != PRONAT_EXTEND_CLOSE) {  // Extension
             robot_->joints.elbow_flexion->set_velocity_safe(-32);
-            elbowState = PRONAT_OR_EXTEND;
+            elbowState_ = PRONAT_EXTEND_CLOSE;
             if (b_elbowPriority_) {
                 b_isWristLocked = true;
             }
         }
     }
     // ## Stop elbow
-    else if (elbowState != STOP) {
+    else if (elbowState_ != STOP) {
         robot_->joints.elbow_flexion->set_velocity_safe(0);
-        elbowState = STOP;
+        elbowState_ = STOP;
         b_isWristLocked = false;
     }
 
@@ -278,14 +281,14 @@ void Cybathlon::loop(double dt, clock::time_point time)
             !(b_elbowPriority_ &&
               !(emgValues_[2] < emgValues_[5] &&
                 emgValues_[4] < emgValues_[5]))) {
-            if (pronosupState != SUPIN_OR_FLEX) {  // Supination
+            if (pronosupState_ != SUPIN_FLEX_OPEN) {  // Supination
                 if (b_useTwoDofWrist_) {
                     robot_->joints.twoDofWrist->setVelPronosup(100.);
                 } else {
                     robot_->joints.wrist_pronation->forward(127);  // ~ 100°/s
                 }
             }
-            pronosupState = SUPIN_OR_FLEX;
+            pronosupState_ = SUPIN_FLEX_OPEN;
         }
         // EMG4 activation
         else if (!b_isWristLocked &&
@@ -294,23 +297,23 @@ void Cybathlon::loop(double dt, clock::time_point time)
                    !(b_elbowPriority_ &&
                      !(emgValues_[2] < emgValues_[3] &&
                        emgValues_[4] < emgValues_[3]))) {
-            if (pronosupState != PRONAT_OR_EXTEND) {  // Pronation
+            if (pronosupState_ != PRONAT_EXTEND_CLOSE) {  // Pronation
                 if (b_useTwoDofWrist_) {
                     robot_->joints.twoDofWrist->setVelPronosup(-100.);
                 } else {
                     robot_->joints.wrist_pronation->backward(127);
                 }
             }
-            pronosupState = PRONAT_OR_EXTEND;
+            pronosupState_ = PRONAT_EXTEND_CLOSE;
         }
         // Stop prono-supination
-        else if (pronosupState != STOP) {
+        else if (pronosupState_ != STOP) {
             if (b_useTwoDofWrist_) {
                 robot_->joints.twoDofWrist->setVelPronosup(0.);
             } else {
                 robot_->joints.wrist_pronation->forward(0);
             }
-            pronosupState = STOP;
+            pronosupState_ = STOP;
         }
 
         // # FLEXION-EXTENSION
@@ -319,27 +322,27 @@ void Cybathlon::loop(double dt, clock::time_point time)
             if (emgValues_[6] > Cybathlon::c_emgTh[6] &&
                 emgValues_[7] < Cybathlon::c_emgTh[7]) {
                 colEmg7 = LedStrip::purple;
-                if (b_useWristFlex_ && flexorState != SUPIN_OR_FLEX) {  // Flexion
+                if (b_useWristFlex_ && flexorState_ != SUPIN_FLEX_OPEN) {  // Flexion
                     robot_->joints.twoDofWrist->setVelFlexor(20);
-                    flexorState = SUPIN_OR_FLEX;
+                    flexorState_ = SUPIN_FLEX_OPEN;
                 }
             }
             // EMG8
             else if (emgValues_[7] > Cybathlon::c_emgTh[7] &&
                      emgValues_[6] < Cybathlon::c_emgTh[6]) {
                 colEmg8 = LedStrip::yellow;
-                if (b_useWristFlex_ && flexorState != PRONAT_OR_EXTEND) {  // Extension
+                if (b_useWristFlex_ && flexorState_ != PRONAT_EXTEND_CLOSE) {  // Extension
                     robot_->joints.twoDofWrist->setVelFlexor(-20);
-                    flexorState = PRONAT_OR_EXTEND;
+                    flexorState_ = PRONAT_EXTEND_CLOSE;
                 }
             }
             // Stop flexion-extension
             else {
                 colEmg7 = LedStrip::none;
                 colEmg8 = LedStrip::none;
-                if (b_useWristFlex_ && flexorState != STOP) {
+                if (b_useWristFlex_ && flexorState_ != STOP) {
                     robot_->joints.twoDofWrist->setVelFlexor(0);
-                    flexorState = STOP;
+                    flexorState_ = STOP;
                 }
             }
         }
@@ -514,6 +517,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         // Closing speed is based on contraction intensity and grip-specific settings
                         intensity = gripSpeedBase_ + gripSpeedAdd_ * (emgBiceps > c_emgTh[0] * 2.);
                         robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity);
+                        handState_ = PRONAT_EXTEND_CLOSE;
                         break;
                     default:
                         currState = NEUTRAL;
@@ -552,6 +556,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     case TRIC_HELD_CONTRACT:
                         intensity = gripSpeedBase_ + gripSpeedAdd_ * (emgTriceps > c_emgTh[1] * 1.6);
                         robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, intensity);
+                        handState_ = SUPIN_FLEX_OPEN;
                         break;
                     default:
                         currState = NEUTRAL;
@@ -566,7 +571,10 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     case TRIC_HELD_CONTRACT:
                         currState = NEUTRAL;  // Go back to neutral state
                         currStateDuration = 0;
-                        robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
+                        if (handState_ != STOP) {
+                            robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
+                            handState_ = STOP;
+                        }
                         break;
                     // Contraction just stopped (first, second or third)
                     case BIC_FIRST_CONTRACT: case TRIC_FIRST_CONTRACT:

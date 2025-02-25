@@ -19,15 +19,12 @@ public:
     void cleanup() override;
 
 private:
-    enum ActuatorState {
-        STOP,
-        POS,
-        NEG
-    };
-
     static const int c_period = 40;  // [ms]
 
     std::shared_ptr<SAM::Components> robot_;
+    Cybathlon::ActuatorState pronosupState_,
+                             flexorState_;
+
     uint16_t adcValues_[2] = {0, 0};
 };
 

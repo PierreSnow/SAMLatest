@@ -13,7 +13,7 @@ namespace TwoDofWrist {
 
 class Pronosup : public Actuator {
 public:
-    static constexpr double c_maxAbsAngle = 180.,
+    static constexpr double c_maxAbsAngle = 1800.,
                             c_gearRatio = 5175. / 247. * 8.,
                             c_incsPerDeg = c_gearRatio * 4096. / 360.;
     static const unsigned int c_quadPulsesPerSecond = 492750;

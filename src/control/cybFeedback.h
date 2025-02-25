@@ -44,6 +44,11 @@ private:
     clock::time_point startTime_;
 
     std::shared_ptr<SAM::Components> robot_;
+    Cybathlon::ActuatorState elbowState_ = Cybathlon::STOP,
+                             pronosupState_ = Cybathlon::STOP,
+                             flexorState_ = Cybathlon::STOP,
+                             handState_ = Cybathlon::STOP;
+
     uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
     bool b_elbowPriority_ = true,
          b_useElbow_ = false,
@@ -59,12 +64,6 @@ private:
 
     // Logfile where EMG values and instructions are recorded
     std::ofstream file_;
-
-    enum ActuatorState {
-        STOP,
-        SUPIN_FLEX_CLOSE,
-        PRONAT_EXTEND_OPEN
-    };
 };
 
 #endif // CYBFEEDBACK_H

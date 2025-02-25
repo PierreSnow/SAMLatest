@@ -12,6 +12,12 @@
 
 class Cybathlon : public ThreadedLoop, public MqttUser {
 public:
+    enum ActuatorState {
+        STOP,
+        SUPIN_FLEX_OPEN,
+        PRONAT_EXTEND_CLOSE
+    };
+
     // Parameters for EMG acquisition
     static const bool c_applyEmgFilter = true;
     static const int c_filterOrder = 3;
@@ -106,17 +112,16 @@ private:
          b_useWristFlex_ = false,
          b_elbowPriority_ = true;
 
+    ActuatorState elbowState_ = STOP,
+                  pronosupState_ = STOP,
+                  flexorState_ = STOP,
+                  handState_ = STOP;
+
     enum ButtonColor {
         NONE,
         BLUE,
         WHITE,
         RED
-    };
-
-    enum ActuatorState {
-        STOP,
-        SUPIN_OR_FLEX,
-        PRONAT_OR_EXTEND
     };
 
     enum HandMachineState {

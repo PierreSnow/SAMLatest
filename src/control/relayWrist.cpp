@@ -34,8 +34,6 @@ void RelayWrist::cleanup()
 
 void RelayWrist::loop(double dt, clock::time_point time)
 {
-    static ActuatorState pronosupState, flexorState;
-
     // Read command signals from analog inputs
     adcValues_[0] = robot_->sensors.adc0->readADC_SingleEnded(2);
     adcValues_[1] = robot_->sensors.adc0->readADC_SingleEnded(3);
@@ -44,41 +42,41 @@ void RelayWrist::loop(double dt, clock::time_point time)
 
     // EMG6
     if (adcValues_[0] > 4000 && adcValues_[0] < 9000) {
-        if (pronosupState != POS) {  // Supination
+        if (pronosupState_ != Cybathlon::SUPIN_FLEX_OPEN) {  // Supination
             robot_->joints.twoDofWrist->setVelPronosup(20.);
-            pronosupState = POS;
+            pronosupState_ = Cybathlon::SUPIN_FLEX_OPEN;
         }
     }
     // EMG4
     else if (adcValues_[0] > 9000) {
-        if (pronosupState != NEG) {  // Pronation
+        if (pronosupState_ != Cybathlon::PRONAT_EXTEND_CLOSE) {  // Pronation
             robot_->joints.twoDofWrist->setVelPronosup(-20.);
-            pronosupState = NEG;
+            pronosupState_ = Cybathlon::PRONAT_EXTEND_CLOSE;
         }
     }
     // Stop prono-supination
-    else if (pronosupState != STOP) {
+    else if (pronosupState_ != Cybathlon::STOP) {
         robot_->joints.twoDofWrist->setVelPronosup(0.);
-        pronosupState = STOP;
+        pronosupState_ = Cybathlon::STOP;
     }
 
     // EMG7
     if (adcValues_[1] > 4000 && adcValues_[1] < 9000) {
-        if (flexorState != POS) {  // Flexion
+        if (flexorState_ != Cybathlon::SUPIN_FLEX_OPEN) {  // Flexion
             robot_->joints.twoDofWrist->setVelFlexor(10.);
-            flexorState = POS;
+            flexorState_ = Cybathlon::SUPIN_FLEX_OPEN;
         }
     }
     // EMG8
     else if (adcValues_[1] > 9000) {
-        if (flexorState != NEG) {  // Extension
+        if (flexorState_ != Cybathlon::PRONAT_EXTEND_CLOSE) {  // Extension
             robot_->joints.twoDofWrist->setVelFlexor(-10.);
-            flexorState = NEG;
+            flexorState_ = Cybathlon::PRONAT_EXTEND_CLOSE;
         }
     }
     // Stop flexion-extension
-    else if (flexorState != STOP) {
+    else if (flexorState_ != Cybathlon::STOP) {
         robot_->joints.twoDofWrist->setVelFlexor(0.);
-        flexorState = STOP;
+        flexorState_ = Cybathlon::STOP;
     }
 }
