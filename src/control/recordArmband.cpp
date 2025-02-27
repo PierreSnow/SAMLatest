@@ -106,7 +106,7 @@ void RecordArmband::loop(double dt, clock::time_point time)
         file_ << "\t" << emgValues_[i];
     }
     std::string payload = std::to_string(emgValues_[0]) + "," + std::to_string(emgValues_[1]);
-    payload += ",0,0,0,0,";  // Pad to eight values so that HTML interface still works
+    payload += ",0,0,0,0,";  // Pad to eight values so that Web interface and PacSam still work
     payload += std::to_string(emgValues_[2]) + "," + std::to_string(emgValues_[3]);
     _mqtt.publish("sam/emg/values1to8", payload);
     int* vMax = std::max_element(emgValues_.begin(), emgValues_.end());
