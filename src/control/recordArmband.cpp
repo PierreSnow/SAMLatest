@@ -73,13 +73,13 @@ bool RecordArmband::setup()
 void RecordArmband::loop(double dt, clock::time_point time)
 {
     static double tmpEmgFilt[c_nElectrodes] = {0.};
-    static uint16_t tmpEmg[c_nElectrodes][Cybathlon::c_filterOrder + 1] = { {0} },
-                    emgFilt[c_nElectrodes] = {0};
+    static int tmpEmg[c_nElectrodes][Cybathlon::c_filterOrder + 1] = { {0} },
+               emgFilt[c_nElectrodes] = {0};
 
     double timeWithDelta = std::chrono::duration_cast<std::chrono::milliseconds>(time - startTime_).count();
 
     // Read and filter EMG signal
-    readEmgChannels(emgValues_);
+    readEmgChannels();
     for (int i = 0; i < c_nElectrodes; i++) {
         for (int j = Cybathlon::c_filterOrder; j > 0; j--) {
             tmpEmg[i][j] = tmpEmg[i][j - 1];
@@ -92,7 +92,7 @@ void RecordArmband::loop(double dt, clock::time_point time)
         for (int j = 0; j < Cybathlon::c_filterOrder + 1; j++) {
             tmpEmgFilt[i] = tmpEmgFilt[i] + static_cast<double>(tmpEmg[i][j]) * Cybathlon::c_filterCoef[j];
         }
-        emgFilt[i] = static_cast<uint16_t>(tmpEmgFilt[i]);
+        emgFilt[i] = static_cast<int>(tmpEmgFilt[i]);
     }
     if (Cybathlon::c_applyEmgFilter) {
         for (int i = 0; i < c_nElectrodes; i++) {
@@ -109,6 +109,10 @@ void RecordArmband::loop(double dt, clock::time_point time)
     payload += ",0,0,0,0,";  // Pad to eight values so that HTML interface still works
     payload += std::to_string(emgValues_[2]) + "," + std::to_string(emgValues_[3]);
     _mqtt.publish("sam/emg/values1to8", payload);
+    int* vMax = std::max_element(emgValues_.begin(), emgValues_.end());
+    int iMax = std::distance(emgValues_.begin(), vMax);
+    std::string act = *vMax > c_emgTh[iMax] ? std::to_string(iMax) : "";
+    _mqtt.publish("sam/emg/act", act);
 }
 
 void RecordArmband::startSeq(int ind)
@@ -151,7 +155,7 @@ void RecordArmband::startSeq(int ind)
     start();
 }
 
-void RecordArmband::readEmgChannels(uint16_t* values)
+void RecordArmband::readEmgChannels()
 {
     const uint16_t config_global = ADS1015_REG_CONFIG_CQUE_NONE |     // Disable comparator (default)
                                    ADS1015_REG_CONFIG_CLAT_NONLAT |   // Non-latching (default)
@@ -162,7 +166,6 @@ void RecordArmband::readEmgChannels(uint16_t* values)
                                    robot_->sensors.adc0->getGain() |  // Set PGA/voltage range
                                    ADS1015_REG_CONFIG_OS_SINGLE;      // Set 'start single-conversion' bit
 
-    const uint16_t config_c0 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_0; // Channel 0
     const uint16_t config_c2 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_2; // Channel 2
 
     robot_->sensors.adc0->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);  // @SM check channels
@@ -173,14 +176,14 @@ void RecordArmband::readEmgChannels(uint16_t* values)
     while (!(robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONFIG) >> 15))
         ;
 
-    values[0] = robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONVERT);
-    values[1] = robot_->sensors.adc1->readRegister(ADS1015_REG_POINTER_CONVERT);
-    values[2] = robot_->sensors.adc2->readRegister(ADS1015_REG_POINTER_CONVERT);
-    values[3] = robot_->sensors.adc3->readRegister(ADS1015_REG_POINTER_CONVERT);
+    emgValues_[0] = robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONVERT);
+    emgValues_[1] = robot_->sensors.adc1->readRegister(ADS1015_REG_POINTER_CONVERT);
+    emgValues_[2] = robot_->sensors.adc2->readRegister(ADS1015_REG_POINTER_CONVERT);
+    emgValues_[3] = robot_->sensors.adc3->readRegister(ADS1015_REG_POINTER_CONVERT);
 
     for (int i = 0; i < 4; i++) {
-        if (values[i] > 60000) {
-            values[i] = 0;
+        if (emgValues_[i] > 60000) {
+            emgValues_[i] = 0;
         }
     }
 }

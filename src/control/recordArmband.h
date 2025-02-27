@@ -23,18 +23,20 @@ private:
                                     c_seqFile = "Single";
 
     static const int c_nElectrodes = 4;
+    static inline const std::array<int, c_nElectrodes>
+        c_emgTh = {4000, 4000, 4000, 4000};
     static inline const std::array<std::string, c_nElectrodes + 1>
         c_instructArr = {"Fermer main (rouge)", "Ouvrir main (vert)",
                          "Allumer violet (triceps latéral)", "Allumer jaune (biceps latéral)",
                          "Repos"};
 
     void startSeq(int ind);
-    void readEmgChannels(uint16_t* values);
+    void readEmgChannels();
 
     clock::time_point startTime_;
 
     std::shared_ptr<SAM::Components> robot_;
-    uint16_t emgValues_[c_nElectrodes];
+    std::array<int, c_nElectrodes> emgValues_;
 
     // Sequence of instructions, as a vector of strings
     // Each instruction is coded as a one- or two-digit number indicating site(s) to contract
