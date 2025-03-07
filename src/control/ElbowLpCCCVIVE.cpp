@@ -9,7 +9,7 @@
 #include <string>
 #include <cmath> 
 #include <algorithm>   
-#define samplingPeriod 0.03
+#define samplingPeriod 0.05
 
 ElbowLpCCCVIVE::ElbowLpCCCVIVE(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("ElbowLpCCCVIVE.cpp", samplingPeriod)
@@ -18,15 +18,15 @@ ElbowLpCCCVIVE::ElbowLpCCCVIVE(std::shared_ptr<SAM::Components> robot)
     // Initialize VIVE listener
     checkVIVE = check_ptr(robot_->sensors.vive);
     if(!checkVIVE) throw std::runtime_error("VIVE Listener not working!");
-    if (!(check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl)) || robot_->joints.elbow_flexion->address() == 0x83) 
-    {
-        throw std::runtime_error("ElbowLpCCCVIVE is missing components");
-    }
+    // if (!(check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl)) || robot_->joints.elbow_flexion->address() == 0x83) 
+    // {
+    //     throw std::runtime_error("ElbowLpCCCVIVE is missing components");
+    // }
 
     _menu->set_code("ElCCC");
     _menu->set_description("ElbowLpCCCVIVE control mode");
-    _menu->add_item(robot_->joints.wrist_pronation->menu());
-    _menu->add_item(robot_->joints.hand_rsl->menu());
+    //_menu->add_item(robot_->joints.wrist_pronation->menu());
+    //_menu->add_item(robot_->joints.hand_rsl->menu());
     _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.empty()) arg = "1"; handSpeed_ = std::stoi(arg); });
     _menu->add_item("g", "Set gain CCC ELBOW", [this](std::string arg){double temp = std::stod(arg); controlGain_ = temp;});
     _menu->add_item("gw", "Set gain CCC WRIST", [this](std::string arg){double temp = std::stod(arg); controlGainWrist_ = temp;});
@@ -67,12 +67,12 @@ ElbowLpCCCVIVE::ElbowLpCCCVIVE(std::shared_ptr<SAM::Components> robot)
 
 
     // Initialize actions for wrist and hand
-    wristActions_ = { [this]() { robot_->joints.wrist_pronation->backward(40); },  // Turn right (supination)
-                      [this]() { robot_->joints.wrist_pronation->forward(40); },   // Turn left (pronation)
-                      [this]() { robot_->joints.wrist_pronation->forward(0); } };  // Stop
-    handActions_ = { [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, handSpeed_); },  // Open
-                     [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, handSpeed_); },  // Close
-                     [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::STOP); } };                      // Stop
+    // wristActions_ = { [this]() { robot_->joints.wrist_pronation->backward(40); },  // Turn right (supination)
+    //                   [this]() { robot_->joints.wrist_pronation->forward(40); },   // Turn left (pronation)
+    //                   [this]() { robot_->joints.wrist_pronation->forward(0); } };  // Stop
+    // handActions_ = { [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, handSpeed_); },  // Open
+    //                  [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, handSpeed_); },  // Close
+    //                  [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::STOP); } };                      // Stop
 
     actionsArray_ = { wristActions_, handActions_ };
 }
@@ -88,6 +88,7 @@ bool ElbowLpCCCVIVE::setup()
     robot_->joints.wrist_pronation->set_calibrated(true);
     if (!robot_->joints.elbow_flexion->is_calibrated())
         robot_->joints.elbow_flexion->calibrate();
+    //robot_->joints.elbow_flexion->set_calibrated(true);
     //robot_->joints.elbow_flexion->move_to(90, 30, true);
     robot_->sensors.vive->begin(5005); 
 
@@ -102,8 +103,8 @@ bool ElbowLpCCCVIVE::setup()
 void ElbowLpCCCVIVE::cleanup()
 {
     // Stop all actuators
-    wristActions_[2]();
-    handActions_[2]();
+    // wristActions_[2]();
+    // handActions_[2]();
     robot_->joints.elbow_flexion->forward(0);
     robot_->user_feedback.leds->set(LedStrip::white, 11);
     _output_file.close();
@@ -118,7 +119,8 @@ void ElbowLpCCCVIVE::loop(double dt, clock::time_point time)
         // Add VIVE health check
         static int consecutive_errors = 0;
         static const int MAX_CONSECUTIVE_ERRORS = 5;
-        
+        // std::cout<<"Trunk angle: "<<roll_<<std::endl;
+        // std::cout<<"ELbow velocity command: "<<elbowVelocity_<<std::endl;
         try {
             switch (controlMode_) {
                 case 1:
@@ -310,6 +312,10 @@ void ElbowLpCCCVIVE::CCC_control_Mode2()
     {
         elbowVelocity_ = 0;
         robot_->user_feedback.leds->set(LedStrip::red, 11);
+    }
+    if (abs(elbowVelocity_)>35)
+    {
+        elbowVelocity_=copysign(35,elbowVelocity_);
     }
     robot_->joints.elbow_flexion->set_velocity_safe(elbowVelocity_);
     elbowVelocityRead_ = elbowVelocity_;
@@ -737,7 +743,7 @@ void ElbowLpCCCVIVE::CheckLimitElbow()
     else if(robot_->joints.elbow_flexion->pos()>=-1.0)//robot_->joints.elbow_flexion->get_min_angle())
     {
         ext_limit_ = true;
-        //std::cout << "Flexion LIMIT !!!" << std::endl;
+        std::cout << "Flexion LIMIT !!!" << std::endl;
     }
     else
     {
