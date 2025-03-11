@@ -86,6 +86,7 @@ sam_src = [
     'src/control/testBNO.cpp',
     'src/control/training_box.cpp',
     'src/control/voluntary_control.cpp',
+    'src/control/impedance_bowden.cpp',
     'src/sam/sam.cpp',
     'src/sam/samanager.cpp',
     'src/sam/system_monitor.cpp',
