@@ -80,16 +80,16 @@ void TestBNO::loop(double dt, clock::time_point time)
     double roll, pitch, yaw;
     quaternionToEulerAngles(qw, qx, qy, qz, roll, pitch, yaw);
 
-    double kp = 2;
+    double kp = 3;
     int32_t motor_current = (int32_t)(kp*(pitch - theta_d));
     std::cerr << motor_current << std::endl;
 
-    robot_->joints.elbow_flexion_KtechMG4010i36->set_current(0);
-
+    robot_->joints.elbow_flexion_KtechMG4010i36->set_current(motor_current);
 
     printf("%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3], roll, pitch, yaw);
     outputFile_ << std::fixed << std::setprecision(3) << qw << ' '<< qx << ' ' << qy <<  ' ' << qz << ' '<< roll << ' ' << pitch <<  ' ' << yaw << ' '<<std::endl; 
 
 
+    
 }
 

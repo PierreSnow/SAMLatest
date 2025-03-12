@@ -30,6 +30,7 @@
 #include "control/training_box.h"
 #include "control/hololens.h"
 #include "control/voluntary_control.h"
+#include "control/impedance_bowden.h"
 #include "sam/sam.h"
 #include "sam/system_monitor.h"
 #include "ui/menu/menu_console.h"
@@ -93,6 +94,7 @@ private:
     std::unique_ptr<Test> _test;
     std::unique_ptr<ControleBretelles> _bretelles;
     std::unique_ptr<Hololens> _hololens;
+    std::unique_ptr<ImpedanceBowden> _impendancebowden;
 
     // Menu
     std::unique_ptr<MenuBackend> _main_menu;

@@ -263,6 +263,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_testBno);
     _main_menu->add_submenu_from_user(_drillCcc);
     _main_menu->add_submenu_from_user(_ankle);
+    _main_menu->add_submenu_from_user(_impendancebowden);
 
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
@@ -410,6 +411,10 @@ void SAManager::instantiate_controllers()
     }
     try {
         _bretelles = std::make_unique<ControleBretelles>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _impendancebowden = std::make_unique<ImpedanceBowden>(_robot);
     } catch (std::exception&) {
     }
 }

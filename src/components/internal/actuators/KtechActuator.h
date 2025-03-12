@@ -30,6 +30,10 @@ public:
     //double get_min_angle();
     //uint32_t get_acc();
 
+    //添加的线程
+    void start_threads();  // 启动多线程
+    void stop_threads();   // 停止多线程
+    void position_loop();
 protected:
     virtual void on_exit();
 
@@ -63,6 +67,17 @@ private:
     float _full_resolution_degree;
     
     static bool _initialized;           // 标记是否已初始化
+
+
+    //添加的线程
+    std::atomic<bool> _running; // 控制线程运行状态
+    std::thread _pos_thread;
+    std::thread _vel_thread;
+    std::mutex _can_mutex;  // 互斥锁，防止 CAN 访问冲突
+
+    double _target_velocity; // 存储目标速度
+    void pos_loop();
+    void velocity_loop();    
 };
 
 #endif // ACTUATOR_H
