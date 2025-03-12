@@ -168,6 +168,13 @@ Joints::Joints()
         }
     }
 
+    if (!elbow_flexion && !wrist_pronation) {
+        bowden = Components::make_component<MG4005Bowden>("MG4005Bowden");
+        if (bowden) {
+            bowden->start();
+        }
+    }
+
     // Motors for drill prototype
     wormGearPan = Components::make_component<Worm::WormGearPan>("WormGearPan");
     wormGearTilt = Components::make_component<Worm::WormGearTilt>("WormGearTilt");

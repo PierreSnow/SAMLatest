@@ -9,10 +9,12 @@ LKTechActuator::LKTechActuator(std::string name,
                                uint8_t motorId)
     : ThreadedLoop(name, c_period / 1000.)
     , cobId_(0x140 + motorId)
+    , sockName_(socketName)
 {
     sock_ = getSocket(socketName);
 
-    _menu->add_exit([this](std::string) { onExit(); });
+    _menu->add_item("cmd", "Send command", [this](std::string arg) { sendCmdRaw(arg); });
+    _menu->add_item("on", "Turn on", [this](std::string) { turnOn(); });
     _menu->add_item("s", "Stop", [this](std::string) { stopActuator(); });
     _menu->add_item("r", "Release", [this](std::string) { release(); });
     _menu->add_item("z", "Set encoder zero", [this](std::string) { setEncoderZero(); });
@@ -26,15 +28,19 @@ LKTechActuator::LKTechActuator(std::string name,
     _menu->removeItem("stop");
 }
 
+LKTechActuator::~LKTechActuator()
+{
+    stop_and_join();
+}
+
 bool LKTechActuator::setup()
 {
-    isLoopActive_ = true;
+    setEncoderZero();
     return true;
 }
 
 void LKTechActuator::cleanup()
 {
-    isLoopActive_ = false;
 }
 
 void LKTechActuator::loop(double dt, clock::time_point time)
@@ -45,55 +51,48 @@ void LKTechActuator::loop(double dt, clock::time_point time)
     }
 }
 
-void LKTechActuator::setParamsEncoder(double resolution, double gearRatio)
+void LKTechActuator::turnOn()
 {
-    incsPerDeg_ = resolution * gearRatio / 360.;
-    degsPerRev_ = 360. / gearRatio;
+    uint8_t byteSeq[8] = {0x88, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    sendCommand(byteSeq);
 }
 
 void LKTechActuator::setEncoderZero()
 {
-    if (isLoopActive_) {
-        stopActuator();
-    }
     pos_ = 0.;
     revCounter_ = 0.;
     // Read current encoder value
     uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    CANopen::Message canMsg(cobId_, byteSeq, sizeof(byteSeq));
-    sock_->send(canMsg);
-    int ans = sock_->read(canMsg);
-    uint8_t lowByte = (ans >> 16) & 0xFF;
-    uint8_t highByte = (ans >> 24) & 0xFF;
+    int ans = sendCommand(byteSeq);
     // Set it as offset
-    encOffset_ = (highByte << 8) | lowByte;
+    encOffset_ = (ans >> 16) & 0xFFFF;;
+    prevEncVal_ = encOffset_;
 
     isCalibrated_ = true;
 }
 
 void LKTechActuator::updatePosition()
 {
-    uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    CANopen::Message canMsg(cobId_, byteSeq, sizeof(byteSeq));
-    sock_->send(canMsg);
-    int ans = sock_->read(canMsg);
-    uint8_t lowByte = (ans >> 16) & 0xFF;
-    uint8_t highByte = (ans >> 24) & 0xFF;
-    int encoderVal = (highByte << 8) | lowByte;
-    double rawPos = static_cast<double>(encoderVal - encOffset_) / incsPerDeg_;
-    double newPos = revCounter_ * degsPerRev_ + rawPos;
-    double posDiff = newPos - pos_;
+    if (isCalibrated_) {
+        uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+        int ans = sendCommand(byteSeq);
+        int encVal = (ans >> 16) & 0xFFFF;
+        int encDiff = encVal - prevEncVal_;
+        prevEncVal_ = encVal;
 
-    // Internal encoder resets after each motor shaft revolution.
-    // So computing actual angular position requires to count
-    // complete revolutions (since latest calibration).
-    // A complete revolution is detected when a value jump happens
-    // between current and previous angular positions.
-    // Revolution counter is incremented or decremented depending
-    // on sign of value jump.
-    if (abs(posDiff) > degsPerRev_ / 2.) {
-        revCounter_ += (posDiff > 0 ? 1 : -1);
-        pos_ = revCounter_ * degsPerRev_ + rawPos;
+        // Internal encoder resets after each motor shaft revolution.
+        // So computing actual angular position requires to count
+        // complete revolutions (since latest calibration).
+        // A complete revolution is detected when a value jump happens
+        // between current and previous encoder measurements .
+        // Revolution counter is incremented or decremented depending
+        // on sign of value jump.
+        if (abs(encDiff) > halfResolution_) {
+            std::cout << "Rev " << encDiff << std::endl;
+            revCounter_ += (encDiff > 0 ? -1 : 1);
+        }
+
+        pos_ = revCounter_ * degsPerRev_ + (encVal - encOffset_) / incsPerDeg_;
     }
 }
 
@@ -113,15 +112,10 @@ void LKTechActuator::setVelocity(double vel)  // [°/s]
         byteSeq[7] = 0xFF;
     }
 
-    CANopen::Message canMsg(cobId_, byteSeq, sizeof(byteSeq));
-    sock_->send(canMsg);
-
-    if (!isLoopActive_ && vel != 0.) {
-        start();
-    }
+    sendCommand(byteSeq);
 }
 
-void LKTechActuator::setCurrent(int curr)
+void LKTechActuator::setCurrent(double curr)
 {
     uint8_t byteSeq[8] = {0xA1, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     int absCurr = abs(static_cast<int>(round(curr)));  // [mA]
@@ -136,36 +130,51 @@ void LKTechActuator::setCurrent(int curr)
         byteSeq[5] = 0xFF - highByte;
     }
 
-    // send the velocity control command to the motor
-    CANopen::Message canMsg(cobId_, byteSeq, sizeof(byteSeq));
-    sock_->send(canMsg);
-
-    if (!isLoopActive_ && curr != 0.) {
-        start();
-    }
-}
-
-void LKTechActuator::stopActuator()  // @SM TODO
-{
-    uint8_t byteSeq[8] = {0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    CANopen::Message canMsg(cobId_, byteSeq, sizeof(byteSeq));
-    sock_->send(canMsg);
-    if (isLoopActive_) {
-        stop_and_join();
-    }
+    sendCommand(byteSeq);
 }
 
 void LKTechActuator::release()
 {
     uint8_t byteSeq[8] = {0x81, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    CANopen::Message canMsg(cobId_, byteSeq, sizeof(byteSeq));
-    sock_->send(canMsg);
+    sendCommand(byteSeq);
 }
 
-void LKTechActuator::onExit()  // @SM check
+void LKTechActuator::stopActuator()
 {
-    release();
-    std::cerr << "STOP" << std::endl;
+    setVelocity(0.);
+}
+
+void LKTechActuator::setParamsEncoder(int resolution, double gearRatio)
+{
+    halfResolution_ = resolution / 2;
+    incsPerDeg_ = resolution * gearRatio / 360.;
+    degsPerRev_ = 360. / gearRatio;
+}
+
+int LKTechActuator::sendCommand(uint8_t frame[])
+{
+    CANopen::Message canMsg(cobId_, frame, 8);
+    canMsg.can_dlc = 8;
+    bool res = sock_->send(canMsg);
+    sock_->read(canMsg);
+    if (frame[0] == 0x9C) {
+        int ans = (canMsg.data[7] << 24 |
+                   canMsg.data[6] << 16 |
+                   canMsg.data[5] <<  8 |
+                   canMsg.data[4]       |
+                   canMsg.data[1]);
+        return ans;
+    } else {
+        return static_cast<int>(res);
+    }
+}
+
+void LKTechActuator::sendCmdRaw(std::string byteSeqStr)
+{
+    const std::string cmdBase = std::string("cansend ") + sockName_ + " ";
+    std::ostringstream cmd(cmdBase);
+    cmd << std::hex << cobId_ << "#" << byteSeqStr;
+    system(cmd.str().c_str());
 }
 
 
@@ -186,13 +195,15 @@ std::shared_ptr<CANopen::Socket> LKTechActuator::getSocket(std::string name)
         // Finally, bind CAN socket
         std::shared_ptr<CANopen::Socket> sock = std::make_shared<CANopen::Socket>(name);
         if (sock->bind() != 0) {
-            throw std::runtime_error("Failed to bind CAN socket at " + name);
+            throw std::runtime_error("Failed to bind CAN socket to " + name);
         } else {
             // Add newly opened socket to shared map
             openSocketsMap.emplace(name, sock);
+            std::cout << "CAN - Socket bound to " << name << std::endl;
             return sock;
         }
     } else {
+        std::cout << "CAN - Reusing " << name << std::endl;
         return openSocketsMap.at(name);
     }
 }

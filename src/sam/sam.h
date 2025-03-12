@@ -5,7 +5,6 @@
 #include "components/external/optitrack/optitrack_listener.h"
 #include "components/external/ximu/ximu.h"
 #include "components/external/ngimu/ngimu.h"
-#include "components/internal/actuators/actuator.h"
 #include "components/internal/actuators/custom_elbow.h"
 #include "components/internal/actuators/elbow_cybathlon.h"
 #include "components/internal/actuators/hosmer_elbow.h"
@@ -15,9 +14,10 @@
 #include "components/internal/actuators/wrist_flexor.h"
 #include "components/internal/actuators/wrist_rotator.h"
 #include "components/internal/actuators/epos/moteur_test.h"
-#include "components/internal/actuators/wormGear.h"
+#include "components/internal/actuators/lktech/MG4005Bowden.h"
 #include "components/internal/actuators/twoDofWrist/wristActuators.h"
 #include "components/internal/actuators/twoDofWrist/wristController.h"
+#include "components/internal/actuators/wormGear.h"
 #include "components/internal/adc/adafruit_ads1115.h"
 #include "components/internal/touchsensor/at42qt1070.h"
 #include "components/internal/gpio/gpio.h"
@@ -103,11 +103,13 @@ public:
     std::unique_ptr<QuantumHand> hand_quantum;
     std::unique_ptr<TaskaHand> hand_taska;
     std::unique_ptr<RSLHand> hand_rsl;
-    
-    std::unique_ptr<MoteurTest> moteur_test;
+
+    std::unique_ptr<LKTechActuator> bowden;
 
     std::unique_ptr<Worm::WormGearPan> wormGearPan;
     std::unique_ptr<Worm::WormGearTilt> wormGearTilt;
+    
+    std::unique_ptr<MoteurTest> moteur_test;
 };
 
 class Components {

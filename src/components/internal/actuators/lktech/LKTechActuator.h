@@ -3,7 +3,6 @@
 
 #include "utils/canopen/message.h"
 #include "utils/canopen/socket.h"
-#include "utils/interfaces/menu_user.h"
 #include "utils/threaded_loop.h"
 #include <string>
 #include <map>
@@ -11,27 +10,30 @@
 class LKTechActuator : public ThreadedLoop{
 public:
     LKTechActuator(std::string name, std::string socketName, uint8_t motorId);
-    virtual ~LKTechActuator() {}
+    virtual ~LKTechActuator();
 
     bool setup() override;
     void cleanup() override;
     void loop(double dt, clock::time_point time) override;
 
     virtual void calibrate() { isCalibrated_ = true; }
+
+    int sendCommand(uint8_t frame[]);
+    void sendCmdRaw(std::string cmd);
+
+    void turnOn();
     void setEncoderZero();
     void updatePosition();
     void setVelocity(double vel);  // [°/s]
-    void setCurrent(int curr);     // [mA]
-    void stopActuator();
+    void setCurrent(double curr);  // [mA]
     void release();
-    void setParamsEncoder(double resolution, double gearRatio);
+    void stopActuator();
+
+    void setParamsEncoder(int resolution, double gearRatio);
     void setLimits(double minAngle, double maxAngle) { minAngle_ = minAngle;
                                                        maxAngle_ = maxAngle; }
     bool isCalibrated() { return isCalibrated_; }
-    bool getPosition() { return pos_; }
-
-protected:
-    void onExit();
+    double getPosition() { return pos_; }
 
 private:
     static std::shared_ptr<CANopen::Socket> getSocket(std::string name);
@@ -40,20 +42,21 @@ private:
     static inline std::map<std::string, std::shared_ptr<CANopen::Socket>>
         openSocketsMap = {};
 
-    std::string name_;
-    std::shared_ptr<CANopen::Socket> sock_;
     uint32_t cobId_;
+    std::string sockName_;
+    std::shared_ptr<CANopen::Socket> sock_;
 
-    bool isCalibrated_ = false,
-         isLoopActive_ = false;
+    bool isCalibrated_ = false;
 
     double minAngle_,
            maxAngle_;
     double incsPerDeg_,
            degsPerRev_;
-    double encOffset_;
+    int encOffset_,
+        halfResolution_;
 
     double pos_;
+    int prevEncVal_;
     int revCounter_;
 };
 

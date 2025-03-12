@@ -20,7 +20,7 @@ namespace CANopen
 			throw std::runtime_error("Error while opening socket");
 		}
 
-        struct timeval timeout;      
+        struct timeval timeout;
         timeout.tv_sec = 0;
         timeout.tv_usec = 500000;
         if (setsockopt (socket_fd_, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof timeout) < 0)
@@ -96,7 +96,7 @@ namespace CANopen
 			debug(err_msg);
 			throw std::runtime_error(err_msg);
 		}
-		return 0;		
+		return 0;
 	}
 
     int Socket::read(Message & ans)
