@@ -16,13 +16,23 @@ class AnkleControl : public ThreadedLoop {
 public:
     explicit AnkleControl(std::shared_ptr<SAM::Components> robot);
     ~AnkleControl() override;
+    int Mode_ = 0;
+    bool send_mode_ = false;
+    double initial_torque = 0.0;
 
 private:
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
     char getKeyPress();
+    void control_speed_and_fsr();
+    void motor_calibration();
+    void start_send_data();
+    void control_impedance_mass();
 
+    Socket data_socket_;
+    char buffer_[128];
+    struct sockaddr_in clientAddr_;
     std::shared_ptr<SAM::Components> robot_;
     clock::time_point startTime_;
 
@@ -34,14 +44,28 @@ private:
     double angle_max_ = 30.0; // degree
     double angle_min_ = -30.0; // degree
 
-    double error_angle_;
-    double current_angle_;
+    double error_angle_; // degree
+    double current_angle_; // degree
     double objectif_angle_ = 0.0; // degree
     int16_t epsilon = 100;
+
+    double error_torque_; // Nm
+    double current_torque_; // Nm
+    double objectif_torque_; // Nm
+    double mass_torque_; // Nm
+    double current_current_; // mA
+    double objectif_current_; // mA
+    double error_current_; // mA
+
 
     Eigen::Quaterniond qTibias_, qFoot_;
     float acc_tibias_[3];
     float acc_foot_[3];
+
+    double l_ = 0.265; // m
+    double m_ = 2; // kg
+    double g_ = 9.81; // m/s^2
+    double kc_ = 2.58 / 1e-3; // N.m/mA (Ktech MG4010i36 and set current in mA)
 };
 
 
