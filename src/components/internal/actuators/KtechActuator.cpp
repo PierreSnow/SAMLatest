@@ -82,7 +82,7 @@ KtechActuator::KtechActuator(std::string name)
     _menu->add_item("l", "Read angle loop", [this](std::string) { 
         while (true) {
             std::cout << "Angle: " << pos() << "°" << std::endl;
-            set_velocity(5);
+            //set_velocity(5);
             std::this_thread::sleep_for(std::chrono::milliseconds(10)); 
         }
     });
