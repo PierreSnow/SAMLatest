@@ -18,10 +18,6 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("calib_motor", "Calibrate the motor", [this](std::string) {
         this->motor_calibration();
       });
-    _menu->add_item("init_torque", "Set initial torque value", [this](std::string arg) {
-      initial_torque = std::stod(arg);
-      std::cout << "Initial torque value set to " << initial_torque << std::endl;
-    });
     _menu->add_item("mode", "Select the control mode : 1 = speed and FSR, 2 = impedance and mass", [this](std::string arg) {
       Mode_ = std::stoi(arg);
       std::cout << "Mode selected : " << Mode_ << std::endl;
@@ -49,6 +45,7 @@ char AnkleControl::getKeyPress() {
 }
 
 void AnkleControl::motor_calibration() {
+  robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
   std::cout << "Calibration part: put ankle in the init pos and press s" << std::endl;
   while (true){
     char ch = getKeyPress();
@@ -102,6 +99,7 @@ bool AnkleControl::setup()
     initFSR_back_ = robot_->sensors.adc3->readADC_SingleEnded(0);
     initFSR_front_ = robot_->sensors.adc3->readADC_SingleEnded(2);
     std::cout << "Calibration part: FSR back init = " << initFSR_back_ << " FSR front init = " << initFSR_front_ << std::endl;
+  return true;
 }
 
 void AnkleControl::cleanup()
@@ -132,7 +130,7 @@ void AnkleControl::control_speed_and_fsr(){
   if (force_front_<0){force_front_=0;}
   //current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
   if (send_mode_) {
-    snprintf(buffer_, sizeof(buffer_), "{\"fsr_back\": %.2f, \"fsr_front\": %.2f}", force_back_, force_front_);
+    snprintf(buffer_, sizeof(buffer_), "{\"fsr_back\": %.2hd, \"fsr_front\": %.2hd}", force_back_, force_front_);
     data_socket_.send(buffer_, strlen(buffer_), clientAddr_);
   }
   // std::cout << "Force back: " << force_back_ << " Force front: " << force_front_ << std::endl;
@@ -140,12 +138,12 @@ void AnkleControl::control_speed_and_fsr(){
 
   // Compute the angle objectif
   // If we are on the heel
-  if (abs(force_back_) > abs(force_front_) + epsilon){
+  if (abs(force_back_) > abs(force_front_) + epsilon_){
     objectif_angle_ = objectif_angle_ + 1.0;
     if(objectif_angle_ > angle_max_){
       objectif_angle_ = angle_max_;}
   }
-  else if (abs(force_front_) > abs(force_back_) + epsilon){
+  else if (abs(force_front_) > abs(force_back_) + epsilon_){
     objectif_angle_ = objectif_angle_ - 1.0;
     if(objectif_angle_ < angle_min_){
       objectif_angle_ = angle_min_;}
@@ -197,7 +195,7 @@ void AnkleControl::control_speed_and_fsr(){
     qTibias_.y() = qTibias[2];
     qTibias_.z() = qTibias[3];
     if (send_mode_){
-      snprintf(buffer_, sizeof(buffer_), "{\"acc_tibias_x\": %.2f, \"acc_tibias_y\": %.2f, \"acc_tibias_z\": %.2f, \"q_tibias_w\": %.2f, , \"q_tibias_x\": %.2f, , \"q_tibias_y\": %.2f, , \"q_tibias_z\": %.2f}", acc_tibias_[0], acc_tibias_[1], acc_tibias_[2], qTibias_.w(), qTibias_.x(), qTibias_.y(), qTibias_.z());
+      snprintf(buffer_, sizeof(buffer_), "{\"acc_tibias_x\": %.2f, \"acc_tibias_y\": %.2f, \"acc_tibias_z\": %.2f, \"q_tibias_w\": %.2f, \"q_tibias_x\": %.2f, \"q_tibias_y\": %.2f, \"q_tibias_z\": %.2f}", acc_tibias_[0], acc_tibias_[1], acc_tibias_[2], qTibias_.w(), qTibias_.x(), qTibias_.y(), qTibias_.z());
       data_socket_.send(buffer_, strlen(buffer_), clientAddr_);
     }
     //std::cout << "Tibias acceleration :  x :" << acc_tibias[0] << " y :" << acc_tibias[1] << " z :" << acc_tibias[2] << std::endl;
@@ -217,7 +215,7 @@ void AnkleControl::control_speed_and_fsr(){
     qFoot_.y() = qFoot[2];
     qFoot_.z() = qFoot[3];
     if (send_mode_) {
-      snprintf(buffer_, sizeof(buffer_), "{\"acc_foot_x\": %.2f, \"acc_foot_y\": %.2f, \"acc_foot_z\": %.2f, \"q_foot_w\": %.2f, , \"q_foot_x\": %.2f, , \"q_foot_y\": %.2f, , \"q_foot_z\": %.2f}", acc_foot_[0], acc_foot_[1], acc_foot_[2], qFoot_.w(), qFoot_.x(), qFoot_.y(), qFoot_.z());
+      snprintf(buffer_, sizeof(buffer_), "{\"acc_foot_x\": %.2f, \"acc_foot_y\": %.2f, \"acc_foot_z\": %.2f, \"q_foot_w\": %.2f, \"q_foot_x\": %.2f, \"q_foot_y\": %.2f, \"q_foot_z\": %.2f}", acc_foot_[0], acc_foot_[1], acc_foot_[2], qFoot_.w(), qFoot_.x(), qFoot_.y(), qFoot_.z());
       data_socket_.send(buffer_, strlen(buffer_), clientAddr_);
     }
     //std::cout << "Foot acceleration :  x :" << acc_foot[0] << " y :" << acc_foot[1] << " z :" << acc_foot[2] << std::endl;
@@ -226,14 +224,31 @@ void AnkleControl::control_speed_and_fsr(){
 }
 
 void AnkleControl::control_impedance_mass() {
-  mass_torque_ = l_ * m_ * g_ * sin(current_angle_*M_PI/180);
-  objectif_torque_ = initial_torque + mass_torque_;
-  objectif_current_ = objectif_torque_ / kc_;
-  // TODO : obtenir le courant actuel
-  error_current_ = objectif_current_ - current_current_;
-  if (abs(error_current_)>0.1) {
-    current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_current(objectif_current_);
+  // Stop the motor
+  char ch = getKeyPress();
+  if (ch == 's'){
+    std::cout << "Stop motor" << std::endl;
+    robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
+    stop_and_join();
   }
-  // TODO : actualiser angle et couple actuel
-  // TODO : envoyer les données
+
+  // Observation and error
+  force_back_ = robot_->sensors.adc3->readADC_SingleEnded(0) - initFSR_back_;
+  force_front_ = robot_->sensors.adc3->readADC_SingleEnded(2) - initFSR_front_;
+  error_angle_ = objectif_angle_ - current_angle_;
+
+  // Compute speed
+  old_angle_ = current_angle_;
+  speed_angle_ = current_angle_ - old_angle_/ dt_;
+
+  // Compute torque and current
+  mass_torque_ = l_ * m_ * g_ * sin(current_angle_*M_PI/180); // for babyfoot prototype only
+  objectif_torque_ = mass_torque_ + k_ * error_angle_ + b_ * speed_angle_; // impedance control from culver 2018 + gravitation correction torque
+  objectif_current_ = objectif_torque_ / kc_; // current in mA, cst from datasheet of Ktech MG4010i36
+  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_current(objectif_current_);
+
+  if (send_mode_) {
+    snprintf(buffer_, sizeof(buffer_), "{\"fsr_back\": %.2hd, \"fsr_front\": %.2hd, \"mass_torque\": %.2f, \"obj_torque\": %.2f , \"obj_current\": %.2f , \"obj_angle\": %.2f , \"curr_angle\": %.2f , \"err_angle\": %.2f, \"speed_angle\": %.2f}", force_back_, force_front_, mass_torque_, objectif_torque_, objectif_current_, current_angle_, error_angle_, speed_angle_);
+    data_socket_.send(buffer_, strlen(buffer_), clientAddr_);
+  }
 }

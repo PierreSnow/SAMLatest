@@ -18,7 +18,6 @@ public:
     ~AnkleControl() override;
     int Mode_ = 0;
     bool send_mode_ = false;
-    double initial_torque = 0.0;
 
 private:
     bool setup() override;
@@ -47,7 +46,9 @@ private:
     double error_angle_; // degree
     double current_angle_; // degree
     double objectif_angle_ = 0.0; // degree
-    int16_t epsilon = 100;
+    double old_angle_; // degree
+    int16_t epsilon_ = 100;
+    double dt_ = 0.05; // s (loop period)
 
     double error_torque_; // Nm
     double current_torque_; // Nm
@@ -57,6 +58,10 @@ private:
     double objectif_current_; // mA
     double error_current_; // mA
 
+    double speed_angle_; // degree/s
+
+    double k_ = 5; // Nm/degree (proportional gain form Culver 2018)
+    double b_ = 0.5; // Nm.s/degree (derivative gain from Culver 2018)
 
     Eigen::Quaterniond qTibias_, qFoot_;
     float acc_tibias_[3];
