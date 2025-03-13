@@ -168,10 +168,16 @@ Joints::Joints()
         }
     }
 
-    if (!elbow_flexion && !wrist_pronation) {
-        bowden = Components::make_component<MG4005Bowden>("MG4005Bowden");
-        if (bowden) {
-            bowden->start();
+    if (!elbow_flexion) {
+        lkTechElbow = Components::make_component<MG4010Elbow>("MG4010Elbow");
+        if (lkTechElbow) {
+            lkTechElbow->start();
+        }
+        if (!wrist_pronation) {
+            bowden = Components::make_component<MG4005Bowden>("MG4005Bowden");
+            if (bowden) {
+                bowden->start();
+            }
         }
     }
 
