@@ -41,7 +41,7 @@ private:
     std::array<std::function<void(void)>, 3> handActions_;    // Hand: open, close, stop
     std::array<std::array<std::function<void(void)>, 3>, 2> actionsArray_;
     // Intensity for hand closing speed
-    uint16_t handSpeed_ = 4;
+    uint16_t handSpeed_ = 5;
 };
 
 #endif // DEMOEMGPOT_H

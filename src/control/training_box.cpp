@@ -61,7 +61,7 @@ void TrainingBox::cleanup()
     start_ = 1;
 }
 
-void TrainingBox::loop(double, clock::time_point time)
+void TrainingBox::loop(double dt, clock::time_point time)
 {
     static int mode = 0;  // 0: Hand state machine. 1: single EMG prompt. 2: EMG sequence prompt
     static bool prevBtnPress = true;
@@ -73,7 +73,7 @@ void TrainingBox::loop(double, clock::time_point time)
     static double tmpEmgFilt[SAM::Sensors::c_nElectrodes] = {0.};
     static uint16_t emgFilt[SAM::Sensors::c_nElectrodes] = {0};
 
-    double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count();
+    double timeWithDelta = std::chrono::duration_cast<std::chrono::milliseconds>(time - startTime_).count();
 
     // Read and filter EMG signal
     robot_->sensors.readEmgChannels(emgValues_);

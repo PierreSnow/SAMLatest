@@ -18,7 +18,7 @@ DemoEmgPot::DemoEmgPot(std::shared_ptr<SAM::Components> robot)
     _menu->set_description("Demo EMG + pot");
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
-    _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "4"; handSpeed_ = std::stoi(arg); });
+    _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "5"; handSpeed_ = std::stoi(arg); });
 
     // Turn off button lights
     updateBtnLights(false, false);
@@ -55,6 +55,7 @@ void DemoEmgPot::cleanup()
     wristActions_[2]();
     handActions_[2]();
     activeJointState_ = Cybathlon::STOP;
+    updateBtnLights(false, false);
 }
 
 void DemoEmgPot::loop(double dt, clock::time_point time)
@@ -112,6 +113,11 @@ void DemoEmgPot::loop(double dt, clock::time_point time)
             }
         }
     }
+
+    for (int i = 0; i < 4; i++) {
+        std::cout << adcValues_[i] << "\t";
+    }
+    std::cout << stateCh1 << "\t" << stateCh2 << std::endl;
 }
 
 void DemoEmgPot::updateBtnLights(bool light1, bool light2)
@@ -122,34 +128,39 @@ void DemoEmgPot::updateBtnLights(bool light1, bool light2)
 
 void DemoEmgPot::readAdc(uint16_t* values)
 {
+    /* Channel allocation
+       EMG1 = A2C2
+       EMG2 = A2C0
+       POT1 = A1C2
+       POT2 = A1C0 */
     const uint16_t config_global = ADS1015_REG_CONFIG_CQUE_NONE |     // Disable comparator (default)
                                    ADS1015_REG_CONFIG_CLAT_NONLAT |   // Non-latching (default)
                                    ADS1015_REG_CONFIG_CPOL_ACTVLOW |  // Alert/Rdy active low (default)
                                    ADS1015_REG_CONFIG_CMODE_TRAD |    // Traditional comparator (default)
                                    ADS1015_REG_CONFIG_DR_3300SPS |    // 3300 samples per second (ie 860sps for ADS1115)
                                    ADS1015_REG_CONFIG_MODE_SINGLE |   // Single-shot mode (default)
-                                   robot_->sensors.adc0->getGain() |  // Set PGA/voltage range
+                                   robot_->sensors.adc1->getGain() |  // Set PGA/voltage range
                                    ADS1015_REG_CONFIG_OS_SINGLE;      // Set 'start single-conversion' bit
 
     const uint16_t config_c0 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_0; // Channel 0
     const uint16_t config_c2 = config_global | ADS1015_REG_CONFIG_MUX_SINGLE_2; // Channel 2
 
-    robot_->sensors.adc0->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
+    robot_->sensors.adc2->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
     robot_->sensors.adc1->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c2);
 
-    while (!(robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONFIG) >> 15))
+    while (!(robot_->sensors.adc1->readRegister(ADS1015_REG_POINTER_CONFIG) >> 15))
         ;
 
-    values[0] = robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONVERT);
-    values[1] = robot_->sensors.adc1->readRegister(ADS1015_REG_POINTER_CONVERT);
+    values[0] = robot_->sensors.adc2->readRegister(ADS1015_REG_POINTER_CONVERT);
+    values[2] = robot_->sensors.adc1->readRegister(ADS1015_REG_POINTER_CONVERT);
 
-    robot_->sensors.adc0->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c0);
+    robot_->sensors.adc2->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c0);
     robot_->sensors.adc1->writeRegister(ADS1015_REG_POINTER_CONFIG, config_c0);
 
-    while (!(robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONFIG) >> 15))
+    while (!(robot_->sensors.adc1->readRegister(ADS1015_REG_POINTER_CONFIG) >> 15))
         ;
 
-    values[2] = robot_->sensors.adc0->readRegister(ADS1015_REG_POINTER_CONVERT);
+    values[1] = robot_->sensors.adc2->readRegister(ADS1015_REG_POINTER_CONVERT);
     values[3] = robot_->sensors.adc1->readRegister(ADS1015_REG_POINTER_CONVERT);
 
     for (int i = 0; i < 4; i++) {
