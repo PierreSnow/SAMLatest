@@ -17,7 +17,8 @@ public:
     explicit AnkleControl(std::shared_ptr<SAM::Components> robot);
     ~AnkleControl() override;
     int Mode_ = 0;
-    bool send_mode_ = false;
+    double k_ = 0.1; // Nm/degree (proportional gain form Culver 2018) 5
+    double b_ = 0.0; // Nm.s/degree (derivative gain from Culver 2018) 0.5
 
 private:
     bool setup() override;
@@ -30,7 +31,9 @@ private:
     void control_impedance_mass();
 
     Socket data_socket_;
+    bool send_mode_ = true;
     char buffer_[128];
+    std::string json_data_;
     struct sockaddr_in clientAddr_;
     std::shared_ptr<SAM::Components> robot_;
     clock::time_point startTime_;
@@ -60,15 +63,13 @@ private:
 
     double speed_angle_; // degree/s
 
-    double k_ = 5; // Nm/degree (proportional gain form Culver 2018)
-    double b_ = 0.5; // Nm.s/degree (derivative gain from Culver 2018)
 
     Eigen::Quaterniond qTibias_, qFoot_;
     float acc_tibias_[3];
     float acc_foot_[3];
 
     double l_ = 0.265; // m
-    double m_ = 2; // kg
+    double m_ = 2.0; // kg
     double g_ = 9.81; // m/s^2
     double kc_ = 2.58 / 1e-3; // N.m/mA (Ktech MG4010i36 and set current in mA)
 };

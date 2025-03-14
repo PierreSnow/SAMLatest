@@ -13,10 +13,23 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
         throw std::runtime_error("FSR are missing components");
     }
 
+    clientAddr_.sin_family = AF_INET;
+    clientAddr_.sin_port = htons(static_cast<in_port_t>(12345));
+    clientAddr_.sin_addr.s_addr = htonl(inet_addr("10.0.0.21"));
+
     _menu->set_code("AnkleControl");
     _menu->set_description("Control for the ankle");
+    _menu->add_item("s", "Stop motor", [this](std::string) { robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor(); });
     _menu->add_item("calib_motor", "Calibrate the motor", [this](std::string) {
         this->motor_calibration();
+      });
+    _menu->add_item("k", "Set the proportional gain", [this](std::string arg) {
+        k_ = std::stod(arg);
+        std::cout << "Proportional gain set to : " << k_ << std::endl;
+      });
+    _menu->add_item("b", "Set the derivative gain", [this](std::string arg) {
+        b_ = std::stod(arg);
+        std::cout << "Derivative gain set to : " << b_ << std::endl;
       });
     _menu->add_item("mode", "Select the control mode : 1 = speed and FSR, 2 = impedance and mass", [this](std::string arg) {
       Mode_ = std::stoi(arg);
@@ -59,7 +72,7 @@ void AnkleControl::motor_calibration() {
   while (true){
     char ch = getKeyPress();
     if (ch == 's'){
-      angle_max_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
+      angle_max_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_current(1);
       std::cout << "max angle = " << angle_max_ << std::endl;
       break;
     }
@@ -68,7 +81,7 @@ void AnkleControl::motor_calibration() {
   while (true){
     char ch = getKeyPress();
     if (ch == 's'){
-      angle_min_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
+      angle_min_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_current(1);
       std::cout << "min angle = " << angle_min_ << std::endl;
       break;
     }
@@ -85,20 +98,12 @@ void AnkleControl::motor_calibration() {
   std::cout << "Calibration finish" << std::endl;
 }
 
-void AnkleControl::start_send_data() {
-  clientAddr_.sin_family = AF_INET;
-  clientAddr_.sin_port = htons(12345);
-  clientAddr_.sin_addr.s_addr = inet_addr("127.0.0.1");
-  data_socket_.bind("127.0.0.1", 12345);
-  send_mode_ = true;
-}
-
 bool AnkleControl::setup()
 {
     startTime_ = clock::now();
     initFSR_back_ = robot_->sensors.adc3->readADC_SingleEnded(0);
     initFSR_front_ = robot_->sensors.adc3->readADC_SingleEnded(2);
-    std::cout << "Calibration part: FSR back init = " << initFSR_back_ << " FSR front init = " << initFSR_front_ << std::endl;
+    // std::cout << "Calibration part: FSR back init = " << initFSR_back_ << " FSR front init = " << initFSR_front_ << std::endl;
   return true;
 }
 
@@ -242,13 +247,30 @@ void AnkleControl::control_impedance_mass() {
   speed_angle_ = current_angle_ - old_angle_/ dt_;
 
   // Compute torque and current
-  mass_torque_ = l_ * m_ * g_ * sin(current_angle_*M_PI/180); // for babyfoot prototype only
+  // mass_torque_ = l_ * m_ * g_ * sin(current_angle_*M_PI/180); // for babyfoot prototype only
+  mass_torque_ = 0;
   objectif_torque_ = mass_torque_ + k_ * error_angle_ + b_ * speed_angle_; // impedance control from culver 2018 + gravitation correction torque
   objectif_current_ = objectif_torque_ / kc_; // current in mA, cst from datasheet of Ktech MG4010i36
-  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_current(objectif_current_);
+  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_current(static_cast<int>(objectif_current_));
 
   if (send_mode_) {
-    snprintf(buffer_, sizeof(buffer_), "{\"fsr_back\": %.2hd, \"fsr_front\": %.2hd, \"mass_torque\": %.2f, \"obj_torque\": %.2f , \"obj_current\": %.2f , \"obj_angle\": %.2f , \"curr_angle\": %.2f , \"err_angle\": %.2f, \"speed_angle\": %.2f}", force_back_, force_front_, mass_torque_, objectif_torque_, objectif_current_, current_angle_, error_angle_, speed_angle_);
-    data_socket_.send(buffer_, strlen(buffer_), clientAddr_);
+    // std::cout << "Send data to " << (struct sockaddr*)&clientAddr_ << std::endl;
+    // json data;
+    // data["fsr_back"] = force_back_;
+    // data["fsr_front"] = force_front_;
+    // data["mass_torque"] = mass_torque_;
+    // data["obj_torque"] = objectif_torque_;
+    // data["obj_current"] = objectif_current_;
+    // data["obj_angle"] = objectif_angle_;
+    // data["curr_angle"] = current_angle_;
+    // data["err_angle"] = error_angle_;
+    // data["speed_angle"] = speed_angle_;
+//
+    // // Convert JSON to string
+    // json_data_ = data.dump();
+//
+    // // Send JSON data
+    // data_socket_.send(json_data_.c_str(), json_data_.size(), clientAddr_);
+    // std::cout << "Data sent" << std::endl;
   }
 }
