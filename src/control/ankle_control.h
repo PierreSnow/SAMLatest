@@ -11,6 +11,10 @@
 #include <iostream>
 #include <termios.h>
 #include <unistd.h>
+#include "utils/json/json.hpp"
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
 
 class AnkleControl : public ThreadedLoop {
 public:
@@ -30,11 +34,11 @@ private:
     void start_send_data();
     void control_impedance_mass();
 
-    Socket data_socket_;
+    int sockfd_data_;
     bool send_mode_ = true;
-    char buffer_[128];
+    char buffer_[1024];
     std::string json_data_;
-    struct sockaddr_in clientAddr_;
+    struct sockaddr_in serverAddr_;
     std::shared_ptr<SAM::Components> robot_;
     clock::time_point startTime_;
 

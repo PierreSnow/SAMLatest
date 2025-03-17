@@ -13,9 +13,16 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
         throw std::runtime_error("FSR are missing components");
     }
 
-    clientAddr_.sin_family = AF_INET;
-    clientAddr_.sin_port = htons(static_cast<in_port_t>(12345));
-    clientAddr_.sin_addr.s_addr = htonl(inet_addr("10.0.0.21"));
+    // Create the UDP socket server
+    if((sockfd_data_ = socket(AF_INET, SOCK_DGRAM,0))<0){
+      throw std::runtime_error("UDP server creation failed");
+    }
+
+    // Configure server address
+    memset(&serverAddr_, 0, sizeof(serverAddr_));
+    serverAddr_.sin_family = AF_INET;
+    serverAddr_.sin_port = htons(8080);
+    inet_pton(AF_INET, "10.0.0.21", &serverAddr_.sin_addr);
 
     _menu->set_code("AnkleControl");
     _menu->set_description("Control for the ankle");
@@ -42,6 +49,7 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
 AnkleControl::~AnkleControl()
 {
     robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
+    close(sockfd_data_);
     stop_and_join();
 }
 
@@ -58,21 +66,21 @@ char AnkleControl::getKeyPress() {
 }
 
 void AnkleControl::motor_calibration() {
-  robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
-  std::cout << "Calibration part: put ankle in the init pos and press s" << std::endl;
-  while (true){
-    char ch = getKeyPress();
-    if (ch == 's'){
-      robot_->joints.elbow_flexion_KtechMG4010i36->init_encoder();
-      break;
-    }
-  }
+  // robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
+  // std::cout << "Calibration part: put ankle in the init pos and press s" << std::endl;
+  // while (true){
+  //   char ch = getKeyPress();
+  //   if (ch == 's'){
+  //     robot_->joints.elbow_flexion_KtechMG4010i36->init_encoder();
+  //     break;
+  //   }
+  // }
 
   std::cout << "Calibration part: put max angle positive and press s" << std::endl;
   while (true){
     char ch = getKeyPress();
     if (ch == 's'){
-      angle_max_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_current(1);
+      angle_max_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
       std::cout << "max angle = " << angle_max_ << std::endl;
       break;
     }
@@ -81,7 +89,7 @@ void AnkleControl::motor_calibration() {
   while (true){
     char ch = getKeyPress();
     if (ch == 's'){
-      angle_min_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_current(1);
+      angle_min_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
       std::cout << "min angle = " << angle_min_ << std::endl;
       break;
     }
@@ -136,7 +144,7 @@ void AnkleControl::control_speed_and_fsr(){
   //current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
   if (send_mode_) {
     snprintf(buffer_, sizeof(buffer_), "{\"fsr_back\": %.2hd, \"fsr_front\": %.2hd}", force_back_, force_front_);
-    data_socket_.send(buffer_, strlen(buffer_), clientAddr_);
+    //data_socket_.send(buffer_, strlen(buffer_), clientAddr_);
   }
   // std::cout << "Force back: " << force_back_ << " Force front: " << force_front_ << std::endl;
   // std::cout << "Current angle: " << current_angle_ << std::endl;
@@ -173,7 +181,7 @@ void AnkleControl::control_speed_and_fsr(){
 
   if (send_mode_) {
     snprintf(buffer_, sizeof(buffer_), "{\"obj_angle\": %.2f, \"curr_angle\": %.2f, \"err_angle\": %.2f}", objectif_angle_, current_angle_, error_angle_);
-    data_socket_.send(buffer_, strlen(buffer_), clientAddr_);
+    //data_socket_.send(buffer_, strlen(buffer_), clientAddr_);
   }
 
   // Stop the motor
@@ -201,7 +209,7 @@ void AnkleControl::control_speed_and_fsr(){
     qTibias_.z() = qTibias[3];
     if (send_mode_){
       snprintf(buffer_, sizeof(buffer_), "{\"acc_tibias_x\": %.2f, \"acc_tibias_y\": %.2f, \"acc_tibias_z\": %.2f, \"q_tibias_w\": %.2f, \"q_tibias_x\": %.2f, \"q_tibias_y\": %.2f, \"q_tibias_z\": %.2f}", acc_tibias_[0], acc_tibias_[1], acc_tibias_[2], qTibias_.w(), qTibias_.x(), qTibias_.y(), qTibias_.z());
-      data_socket_.send(buffer_, strlen(buffer_), clientAddr_);
+      //data_socket_.send(buffer_, strlen(buffer_), clientAddr_);
     }
     //std::cout << "Tibias acceleration :  x :" << acc_tibias[0] << " y :" << acc_tibias[1] << " z :" << acc_tibias[2] << std::endl;
     //std::cout << "Tibias quaternion : w :" << qTibias[0] << " x :" << qTibias[1] << " y :" << qTibias[2] << " z :" << qTibias[3] << std::endl;
@@ -221,7 +229,7 @@ void AnkleControl::control_speed_and_fsr(){
     qFoot_.z() = qFoot[3];
     if (send_mode_) {
       snprintf(buffer_, sizeof(buffer_), "{\"acc_foot_x\": %.2f, \"acc_foot_y\": %.2f, \"acc_foot_z\": %.2f, \"q_foot_w\": %.2f, \"q_foot_x\": %.2f, \"q_foot_y\": %.2f, \"q_foot_z\": %.2f}", acc_foot_[0], acc_foot_[1], acc_foot_[2], qFoot_.w(), qFoot_.x(), qFoot_.y(), qFoot_.z());
-      data_socket_.send(buffer_, strlen(buffer_), clientAddr_);
+      //data_socket_.send(buffer_, strlen(buffer_), clientAddr_);
     }
     //std::cout << "Foot acceleration :  x :" << acc_foot[0] << " y :" << acc_foot[1] << " z :" << acc_foot[2] << std::endl;
     //std::cout << "Foot quaternion : w :" << qFoot[0] << " x :" << qFoot[1] << " y :" << qFoot[2] << " z :" << qFoot[3] << std::endl;
@@ -231,7 +239,7 @@ void AnkleControl::control_speed_and_fsr(){
 void AnkleControl::control_impedance_mass() {
   // Stop the motor
   char ch = getKeyPress();
-  if (ch == 's'){
+  if (ch == 'q'){
     std::cout << "Stop motor" << std::endl;
     robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
     stop_and_join();
@@ -254,23 +262,27 @@ void AnkleControl::control_impedance_mass() {
   current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_current(static_cast<int>(objectif_current_));
 
   if (send_mode_) {
-    // std::cout << "Send data to " << (struct sockaddr*)&clientAddr_ << std::endl;
-    // json data;
-    // data["fsr_back"] = force_back_;
-    // data["fsr_front"] = force_front_;
-    // data["mass_torque"] = mass_torque_;
-    // data["obj_torque"] = objectif_torque_;
-    // data["obj_current"] = objectif_current_;
-    // data["obj_angle"] = objectif_angle_;
-    // data["curr_angle"] = current_angle_;
-    // data["err_angle"] = error_angle_;
-    // data["speed_angle"] = speed_angle_;
-//
-    // // Convert JSON to string
-    // json_data_ = data.dump();
-//
-    // // Send JSON data
-    // data_socket_.send(json_data_.c_str(), json_data_.size(), clientAddr_);
-    // std::cout << "Data sent" << std::endl;
+     // std::cout << "Send data to " << (struct sockaddr*)&serverAddr_ << std::endl;
+     nlohmann::json_abi_v3_11_3::json data;
+     data["fsr_back"] = force_back_;
+     data["fsr_front"] = force_front_;
+     data["mass_torque"] = mass_torque_;
+     data["obj_torque"] = objectif_torque_;
+     data["obj_current"] = objectif_current_;
+     data["obj_angle"] = objectif_angle_;
+     data["curr_angle"] = current_angle_;
+     data["err_angle"] = error_angle_;
+     data["speed_angle"] = speed_angle_;
+
+    // std::cout << "Data to send : " << data.dump().c_str() << std::endl;
+    // std::cout << "len data : " << json_data_.size() << std::endl;
+
+     // Convert JSON to string
+     json_data_ = data.dump();
+
+     // Send JSON data
+     int err;
+     err = sendto(sockfd_data_, json_data_.c_str(), json_data_.size(), 0, (const struct sockaddr *)&serverAddr_, sizeof(serverAddr_));
+     // std::cout << "Data sent : " << err << std::endl;
   }
 }
