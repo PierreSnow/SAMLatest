@@ -117,11 +117,12 @@ bool AnkleControl::setup()
 
 void AnkleControl::cleanup()
 {
-  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(0.0);
+  std::cout << "Clean" << std::endl;
+  robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
+  // stop_and_join();
 }
 
 void AnkleControl::loop(double dt, clock::time_point time) {
-  try {
     switch (Mode_) {
       case 0:
         control_speed_and_fsr();
@@ -130,9 +131,6 @@ void AnkleControl::loop(double dt, clock::time_point time) {
         control_impedance_mass();
         break;
     }
-  } catch (const std::exception& e) {
-    std::cerr << "AnkleControl: " << e.what() << std::endl;
-  }
 }
 
 void AnkleControl::control_speed_and_fsr(){
@@ -238,12 +236,12 @@ void AnkleControl::control_speed_and_fsr(){
 
 void AnkleControl::control_impedance_mass() {
   // Stop the motor
-  char ch = getKeyPress();
-  if (ch == 'q'){
-    std::cout << "Stop motor" << std::endl;
-    robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
-    stop_and_join();
-  }
+  // char ch = getKeyPress();
+  // if (ch == 'q'){
+  //   std::cout << "Stop motor" << std::endl;
+  //   robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
+  //   stop_and_join();
+  // }
 
   // Observation and error
   force_back_ = robot_->sensors.adc3->readADC_SingleEnded(0) - initFSR_back_;
@@ -259,7 +257,8 @@ void AnkleControl::control_impedance_mass() {
   mass_torque_ = 0;
   objectif_torque_ = mass_torque_ + k_ * error_angle_ + b_ * speed_angle_; // impedance control from culver 2018 + gravitation correction torque
   objectif_current_ = objectif_torque_ / kc_; // current in mA, cst from datasheet of Ktech MG4010i36
-  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_current(static_cast<int>(objectif_current_));
+  robot_->joints.elbow_flexion_KtechMG4010i36->set_current(static_cast<int>(objectif_current_)); // set current in mA
+  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos(); // read the current angle
 
   if (send_mode_) {
      // std::cout << "Send data to " << (struct sockaddr*)&serverAddr_ << std::endl;
@@ -273,6 +272,8 @@ void AnkleControl::control_impedance_mass() {
      data["curr_angle"] = current_angle_;
      data["err_angle"] = error_angle_;
      data["speed_angle"] = speed_angle_;
+     data["k_"] = k_;
+     data["b_"] = b_;
 
     // std::cout << "Data to send : " << data.dump().c_str() << std::endl;
     // std::cout << "len data : " << json_data_.size() << std::endl;
@@ -281,8 +282,7 @@ void AnkleControl::control_impedance_mass() {
      json_data_ = data.dump();
 
      // Send JSON data
-     int err;
-     err = sendto(sockfd_data_, json_data_.c_str(), json_data_.size(), 0, (const struct sockaddr *)&serverAddr_, sizeof(serverAddr_));
+     sendto(sockfd_data_, json_data_.c_str(), json_data_.size(), 0, (const struct sockaddr *)&serverAddr_, sizeof(serverAddr_));
      // std::cout << "Data sent : " << err << std::endl;
   }
 }
