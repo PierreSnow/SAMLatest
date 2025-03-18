@@ -119,6 +119,7 @@ void AnkleControl::cleanup()
 {
   std::cout << "Clean" << std::endl;
   robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
+  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos(); // read the current angle
   // stop_and_join();
 }
 
@@ -244,6 +245,8 @@ void AnkleControl::control_impedance_mass() {
   // }
 
   // Observation and error
+  robot_->joints.elbow_flexion_KtechMG4010i36->pos();
+  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos(); // read the current angle
   force_back_ = robot_->sensors.adc3->readADC_SingleEnded(0) - initFSR_back_;
   force_front_ = robot_->sensors.adc3->readADC_SingleEnded(2) - initFSR_front_;
   error_angle_ = objectif_angle_ - current_angle_;
@@ -258,7 +261,7 @@ void AnkleControl::control_impedance_mass() {
   objectif_torque_ = mass_torque_ + k_ * error_angle_ + b_ * speed_angle_; // impedance control from culver 2018 + gravitation correction torque
   objectif_current_ = objectif_torque_ / kc_; // current in mA, cst from datasheet of Ktech MG4010i36
   robot_->joints.elbow_flexion_KtechMG4010i36->set_current(static_cast<int>(objectif_current_)); // set current in mA
-  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos(); // read the current angle
+
 
   if (send_mode_) {
      // std::cout << "Send data to " << (struct sockaddr*)&serverAddr_ << std::endl;
