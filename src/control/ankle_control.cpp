@@ -256,9 +256,8 @@ void AnkleControl::control_impedance_mass() {
   speed_angle_ = (current_angle_ - old_angle_)/ dt_;
 
   // Compute torque and current
-  // mass_torque_ = l_ * m_ * g_ * sin(current_angle_*M_PI/180); // for babyfoot prototype only
-  mass_torque_ = 0;
-  objectif_torque_ = mass_torque_ + k_ * error_angle_ + b_ * speed_angle_; // impedance control from culver 2018 + gravitation correction torque
+  mass_torque_ = -l_ * m_ * g_ * sin(current_angle_*M_PI/180); // for babyfoot prototype only
+  objectif_torque_ = mass_torque_*0.0 + k_ * error_angle_ + b_ * speed_angle_; // impedance control from culver 2018 + gravitation correction torque
   objectif_current_ = objectif_torque_ / kc_; // current in mA, cst from datasheet of Ktech MG4010i36
   robot_->joints.elbow_flexion_KtechMG4010i36->set_current(static_cast<int>(objectif_current_)); // set current in mA
 
