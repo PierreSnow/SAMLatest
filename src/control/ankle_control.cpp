@@ -244,7 +244,8 @@ void AnkleControl::control_impedance_mass() {
   //   stop_and_join();
   // }
 
-  // Observation and error
+  // Observations and error
+  old_angle_ = current_angle_;
   robot_->joints.elbow_flexion_KtechMG4010i36->pos();
   current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos(); // read the current angle
   force_back_ = robot_->sensors.adc3->readADC_SingleEnded(0) - initFSR_back_;
@@ -252,8 +253,7 @@ void AnkleControl::control_impedance_mass() {
   error_angle_ = objectif_angle_ - current_angle_;
 
   // Compute speed
-  old_angle_ = current_angle_;
-  speed_angle_ = current_angle_ - old_angle_/ dt_;
+  speed_angle_ = (current_angle_ - old_angle_)/ dt_;
 
   // Compute torque and current
   // mass_torque_ = l_ * m_ * g_ * sin(current_angle_*M_PI/180); // for babyfoot prototype only
