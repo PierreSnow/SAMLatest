@@ -91,8 +91,8 @@ void ImpedanceBowden::loop(double dt, clock::time_point time)
     //发出力矩控制
 
     //robot_->joints.elbow_flexion_KtechMG4010i36->set_current(adc0Value_/200);
-    double act_current = robot_->joints.elbow_flexion_KtechMG4010i36->set_current(motor_current);
-
+    robot_->joints.elbow_flexion_KtechMG4010i36->set_current(motor_current);
+    double act_current = robot_->joints.elbow_flexion_KtechMG4010i36->get_current();
     std::cout << "_elbowangle : " <<_elbowangle << std::endl;
     std::cout << "motor_current : " <<motor_current << std::endl;
     std::cout << "adcValue : " << act_current << std::endl;    
