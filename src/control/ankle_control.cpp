@@ -260,7 +260,8 @@ void AnkleControl::control_impedance_mass() {
   objectif_torque_ = mass_torque_*0.0 + k_ * error_angle_ + b_ * speed_angle_; // impedance control from culver 2018 + gravitation correction torque
   objectif_current_ = objectif_torque_ / kc_; // current in mA, cst from datasheet of Ktech MG4010i36
   robot_->joints.elbow_flexion_KtechMG4010i36->set_current(static_cast<int>(objectif_current_)); // set current in mA
-
+  double current = robot_->joints.elbow_flexion_KtechMG4010i36->get_current(); // read current in mA
+  std::cout << "Current : " << current << std::endl;
 
   if (send_mode_) {
      // std::cout << "Send data to " << (struct sockaddr*)&serverAddr_ << std::endl;
