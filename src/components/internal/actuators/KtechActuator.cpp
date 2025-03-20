@@ -182,7 +182,28 @@ double KtechActuator::pos()
             _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
         }
         _prevDeg = _currentDeg;
+
+
         return static_cast<double>(_currentDeg);
+}
+
+
+double KtechActuator::get_current()
+{
+        uint8_t can_command[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+        CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));               
+        _canSocket.send(can_message);     
+        int32_t inverse_encoder_value = _canSocket.read(can_message);
+        uint8_t low_byte_c = (inverse_encoder_value >> 0) & 0xFF;     
+        uint8_t high_byte_c = (inverse_encoder_value >> 8) & 0xFF;  
+        int32_t act_current = (high_byte_c << 8) | low_byte_c;      
+        if (act_current>60000)
+        {
+            act_current = act_current-65536;
+        }
+
+        
+        return static_cast<double>(act_current);
 }
 
 
