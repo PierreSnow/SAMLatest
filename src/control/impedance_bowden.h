@@ -21,6 +21,7 @@ private:
     float _sign_e1;
     float _sign_e2;
     int adc0Value_; 
+    float _thetad;
     std::ofstream outputFile_;  
     std::shared_ptr<SAM::Components> robot_;
 };

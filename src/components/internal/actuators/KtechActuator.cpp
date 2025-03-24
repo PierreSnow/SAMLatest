@@ -20,6 +20,7 @@ KtechActuator::KtechActuator(std::string name)
     , _currentDeg(0)
     , _offset(0)
     , _full_resolution_degree(0)
+    , _reduction_ratio(0)
 
 
 {
@@ -101,10 +102,11 @@ KtechActuator::KtechActuator(std::string name)
 //}
 
 
-void KtechActuator::set_params_technical(unsigned int incs_per_deg, float full_resolution_degree)
+void KtechActuator::set_params_technical(unsigned int incs_per_deg, float full_resolution_degree, int reduction_ratio)
 {
     _incs_per_deg = incs_per_deg;
     _full_resolution_degree = full_resolution_degree;
+    _reduction_ratio = reduction_ratio;
 }
 
 
@@ -193,9 +195,9 @@ double KtechActuator::get_current()
         uint8_t can_command[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
         CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));               
         _canSocket.send(can_message);     
-        int32_t inverse_encoder_value = _canSocket.read(can_message);
-        uint8_t low_byte_c = (inverse_encoder_value >> 0) & 0xFF;     
-        uint8_t high_byte_c = (inverse_encoder_value >> 8) & 0xFF;  
+        int32_t torque_value = _canSocket.read(can_message);
+        uint8_t low_byte_c = (torque_value >> 0) & 0xFF;     
+        uint8_t high_byte_c = (torque_value >> 8) & 0xFF;  
         int32_t act_current = (high_byte_c << 8) | low_byte_c;      
         if (act_current>60000)
         {
@@ -204,6 +206,29 @@ double KtechActuator::get_current()
 
         
         return static_cast<double>(act_current);
+}
+
+
+double KtechActuator::get_velocity()
+{
+        uint8_t can_command[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+        CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));               
+        _canSocket.send(can_message);     
+        int32_t mixed_value = _canSocket.read(can_message);
+        uint8_t high_byte = (mixed_value >> 8) & 0xFF;  
+        uint8_t low_byte = mixed_value & 0xFF;    
+        int32_t act_velocity = (high_byte << 8) | low_byte;
+        if (act_velocity>30000)
+        {
+            act_velocity = act_velocity-65535;
+        }
+        else
+        {
+            act_velocity = act_velocity;
+        }
+        act_velocity = act_velocity/_reduction_ratio;
+        
+        return static_cast<double>(act_velocity);
 }
 
 
