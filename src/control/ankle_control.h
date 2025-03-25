@@ -23,6 +23,7 @@ public:
     int Mode_ = 0;
     double k_ = 0.005; // Nm/degree (proportional gain form Culver 2018) 5
     double b_ = 0.00015; // Nm.s/degree (derivative gain from Culver 2018) 0.5
+    double km_ = 0.0 // Permet d'incorporer la masse du pied au fur et à mesure
 
 private:
     bool setup() override;
