@@ -18,10 +18,11 @@ public:
     //virtual void move_to(double deg, double speed, bool block = false);
     double set_velocity(double deg_s);    //这个先做设置速度
     void init_encoder();    //这个先做设置速度
-    void set_params_technical(unsigned int incs_per_deg, float _full_resolution_degree); 
+    void set_params_technical(unsigned int incs_per_deg, float full_resolution_degree, int reduction_ratio); 
     void stop_motor();
     double set_current(int32_t ma);    //这个先做设置速度
     double get_current();
+    double get_velocity();
     //virtual void set_velocity_safe(double deg_s);
     //virtual bool is_calibrated() { return _calibrated; }
     //virtual void set_calibrated(bool cal) {_calibrated=cal;}
@@ -68,7 +69,7 @@ private:
     float _full_resolution_degree;
     
     static bool _initialized;           // 标记是否已初始化
-
+    int _reduction_ratio;
 
     //添加的线程
     std::atomic<bool> _running; // 控制线程运行状态
