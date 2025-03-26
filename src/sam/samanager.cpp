@@ -142,66 +142,6 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
     return ret;
 }
 
-void SAManager::flashLedStrip(LedStrip::color col)
-{
-    if (_robot->user_feedback.leds)
-    {
-        _robot->user_feedback.leds->setBracelet(col);
-        std::this_thread::sleep_for(std::chrono::milliseconds(500));
-        _robot->user_feedback.leds->setBracelet(LedStrip::none);
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    }
-}
-
-void SAManager::changeLedColorCli(std::string args)
-{
-    // Parse command-line arguments to find three to five integers
-    uint8_t ledValues[3] = {50, 50, 50};  // Short-term memory arrays are
-    int rangeValues[2] = {-1, 0};         // initialized with default values
-    std::string substring = args;
-    int argIndex = 0, parsedVal;
-
-    bool keepParsing = true;
-    while (keepParsing) {
-        uint32_t nextPos = substring.find_first_of(' ');  // Arguments are separated by spaces
-        try {
-            parsedVal = stoi(substring.substr(0, nextPos));
-        } catch (std::invalid_argument&) {
-            nextPos = std::string::npos;
-        }
-        // Store parsed argument value in appropriate array
-        if (argIndex < 3) {
-            ledValues[argIndex] = parsedVal;
-        } else {
-            rangeValues[argIndex - 3] = parsedVal;
-        }
-        // Keep parsing until fifth argument or invalid argument is found
-        if ((++argIndex < 5) && (nextPos < substring.size())) {
-            substring = substring.substr(nextPos + 1, std::string::npos);
-        } else {
-            keepParsing = false;
-        }
-    }
-
-    // Update LED color
-    LedStrip::color newColor(ledValues[0], ledValues[1], ledValues[2], 1);
-    // If only three arguments were given, only update bracelet color 
-    if (rangeValues[0] < 0) {
-        _robot->user_feedback.leds->setBracelet(newColor);
-    } else  // All five arguments are needed to update range of LEDs
-    if (rangeValues[1] > 0) {
-        _robot->user_feedback.leds->setRange(newColor, rangeValues[0], rangeValues[1]);
-    }
-}
-
-void SAManager::testButtons()
-{
-    int val1 = _robot->btn1,
-        val2 = _robot->btn2,
-        val3 = _robot->btn3;
-    std::cout << val1 << "\t" << val2 << "\t" << val3 << std::endl;
-}
-
 void SAManager::fill_menus()
 {
     // Joints
@@ -412,4 +352,64 @@ void SAManager::instantiate_controllers()
         _bretelles = std::make_unique<ControleBretelles>(_robot);
     } catch (std::exception&) {
     }*/
+}
+
+void SAManager::flashLedStrip(LedStrip::color col)
+{
+    if (_robot->user_feedback.leds)
+    {
+        _robot->user_feedback.leds->setBracelet(col);
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        _robot->user_feedback.leds->setBracelet(LedStrip::none);
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+}
+
+void SAManager::changeLedColorCli(std::string args)
+{
+    // Parse command-line arguments to find three to five integers
+    uint8_t ledValues[3] = {50, 50, 50};  // Short-term memory arrays are
+    int rangeValues[2] = {-1, 0};         // initialized with default values
+    std::string substring = args;
+    int argIndex = 0, parsedVal;
+
+    bool keepParsing = true;
+    while (keepParsing) {
+        uint32_t nextPos = substring.find_first_of(' ');  // Arguments are separated by spaces
+        try {
+            parsedVal = stoi(substring.substr(0, nextPos));
+        } catch (std::invalid_argument&) {
+            nextPos = std::string::npos;
+        }
+        // Store parsed argument value in appropriate array
+        if (argIndex < 3) {
+            ledValues[argIndex] = parsedVal;
+        } else {
+            rangeValues[argIndex - 3] = parsedVal;
+        }
+        // Keep parsing until fifth argument or invalid argument is found
+        if ((++argIndex < 5) && (nextPos < substring.size())) {
+            substring = substring.substr(nextPos + 1, std::string::npos);
+        } else {
+            keepParsing = false;
+        }
+    }
+
+    // Update LED color
+    LedStrip::color newColor(ledValues[0], ledValues[1], ledValues[2], 1);
+    // If only three arguments were given, only update bracelet color 
+    if (rangeValues[0] < 0) {
+        _robot->user_feedback.leds->setBracelet(newColor);
+    } else  // All five arguments are needed to update range of LEDs
+    if (rangeValues[1] > 0) {
+        _robot->user_feedback.leds->setRange(newColor, rangeValues[0], rangeValues[1]);
+    }
+}
+
+void SAManager::testButtons()
+{
+    int val1 = _robot->btn1,
+        val2 = _robot->btn2,
+        val3 = _robot->btn3;
+    std::cout << val1 << "\t" << val2 << "\t" << val3 << std::endl;
 }

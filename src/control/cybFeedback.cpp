@@ -314,10 +314,12 @@ void CybFeedback::loop(double dt, clock::time_point time)
     }
 
     // Update feedback on LED matrix
-    robot_->user_feedback.leds->set(LedStrip::getMatrix4Strips(colEmg1,
-                                                               colEmg8,
-                                                               colEmg7,
-                                                               colEmg2), 0);
+    if (c_useLedMatrix) {
+        robot_->user_feedback.leds->set(LedStrip::getMatrix4Strips(colEmg1,
+                                                                   colEmg8,
+                                                                   colEmg7,
+                                                                   colEmg2), 0);
+    }
 
     // Write to logfile, publish EMG values with MQTT and show gauges
     std::string payload = "";

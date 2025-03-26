@@ -13,9 +13,9 @@
 class Cybathlon : public ThreadedLoop, public MqttUser {
 public:
     enum ActuatorState {
-        STOP,
-        SUPIN_FLEX_OPEN,
-        PRONAT_EXTEND_CLOSE
+        STOP = 0,
+        SUPIN_FLEX_OPEN = 1,
+        PRONAT_EXTEND_CLOSE = -1
     };
 
     // Parameters for EMG acquisition
@@ -73,8 +73,7 @@ private:
                           "sweep" };                    // Clean sweep
     static inline const std::vector<std::string>
         c_gripSeqShow = { "pincer",
-                          "thumb"
-                        };
+                          "thumb" };
 
     void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
     void changeGripPattern(std::string gripCode);
@@ -91,7 +90,12 @@ private:
 
     std::shared_ptr<SAM::Components> robot_;
 
+
+
     uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
+    std::string activationStr_;
+
+    double elbowVel_ = 32.;
 
     std::vector<std::string> gripSeq_ = c_gripSeqFast;  // Currently active grip sequence
     unsigned int gripSeqIndex_;                         // Index of current grip pattern [0-9]

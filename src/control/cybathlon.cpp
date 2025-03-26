@@ -19,9 +19,10 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
 
     _menu->set_description("Cybathlon");
     _menu->set_code("cyb");
-    _menu->add_item("setg", "Set CCC gain", [this](std::string arg) { if (arg.length() > 0) setWristParams(arg, true); });
-    _menu->add_item("setdz", "Set CCC dead zone", [this](std::string arg) { if (arg.length() > 0) setWristParams(arg, false); });
-    _menu->add_item("setlp", "Set low-pass alpha", [this](std::string arg) { if (arg.length() > 0) lowPassAlpha_ = std::stod(arg); });
+    _menu->add_item("elbvel", "Set elbow velocity", [this](std::string arg) { if (arg.length() > 0) elbowVel_ = abs(std::stod(arg)); });
+    //_menu->add_item("setg", "Set CCC gain", [this](std::string arg) { if (arg.length() > 0) setWristParams(arg, true); });
+    //_menu->add_item("setdz", "Set CCC dead zone", [this](std::string arg) { if (arg.length() > 0) setWristParams(arg, false); });
+    //_menu->add_item("setlp", "Set low-pass alpha", [this](std::string arg) { if (arg.length() > 0) lowPassAlpha_ = std::stod(arg); });
     _menu->add_item("seq", "Toggle grip sequence", [this](std::string arg) { gripSeq_ = (gripSeq_ == c_gripSeqFast ? c_gripSeqShow : c_gripSeqFast); });
 
     _menu->add_item(robot_->joints.elbow_flexion->menu());
@@ -100,7 +101,6 @@ bool Cybathlon::setup()
     changeGripPattern(gripSeq_[0]);
 
     // Record myo data in txt file
-    std::string filename("myo_cybathlon");
     std::string extension(".txt");
     std::string suffix, path;
     int cntfile_ = 0;
@@ -127,12 +127,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
                     emgFilt[SAM::Sensors::c_nElectrodes] = {0};
     static bool b_isWristLocked = false;
 
-    double timeWithDelta = std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count();
-
-    LedStrip::color colEmg1 = LedStrip::none,
-                    colEmg2 = LedStrip::none,
-                    colEmg7 = LedStrip::none,
-                    colEmg8 = LedStrip::none;
+    double timeWithDelta = std::chrono::duration_cast<std::chrono::milliseconds>(time - startTime_).count();
 
     // #### PROCESS EMG
     // Read from ADCs
@@ -160,31 +155,14 @@ void Cybathlon::loop(double dt, clock::time_point time)
             emgLevels[i] = std::min(4, (4 * emgValues_[i]) / c_emgTh[i]);
         }
     }
-    // Publish EMG values with MQTT
-    std::string payload = "";
-    for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
-        // _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
-        payload += std::to_string(emgValues_[i]) + ",";
-        std::cout << emgValues_[i] << "\t";
-    }
-    _mqtt.publish("sam/emg/values1to8", payload);
-    std::cout << std::endl;
 
     // #### ACTUATORS
+    activationStr_ = "";
     // The channel labeled "EMGn" corresponds to emgValues_[n-1]
     // Hand control: EMG1 (biceps) and EMG2 (triceps)
     int16_t wristButtonsValue = robot_->sensors.adc0->readADC_SingleEnded(0);
     // ### HAND CONTROL
     processHandMotion(emgValues_[0], emgValues_[1], wristButtonsValue);
-    if (emgValues_[0] > Cybathlon::c_emgTh[0] && emgValues_[0] > emgValues_[1]) {
-        colEmg1 = LedStrip::red;
-    } else if (emgValues_[1] > Cybathlon::c_emgTh[1] && emgValues_[1] > emgValues_[0]) {
-        colEmg2 = LedStrip::green;
-    } else {
-        colEmg1 = LedStrip::none;
-        colEmg2 = LedStrip::none;
-    }
-
 
     // ### ELBOW CONTROL: EMG3 & EMG5
     // ## EMG3 activation
@@ -193,8 +171,9 @@ void Cybathlon::loop(double dt, clock::time_point time)
         !(b_elbowPriority_ &&
           !(emgValues_[3] < emgValues_[2] + 500 &&
             emgValues_[5] < emgValues_[2] + 500))) {
+        activationStr_ += "2";
         if (elbowState_ != SUPIN_FLEX_OPEN) {  // Flexion
-            robot_->joints.elbow_flexion->set_velocity_safe(32);
+            robot_->joints.elbow_flexion->set_velocity_safe(elbowVel_);
             elbowState_ = SUPIN_FLEX_OPEN;
             if (b_elbowPriority_) {
                 b_isWristLocked = true;
@@ -207,8 +186,9 @@ void Cybathlon::loop(double dt, clock::time_point time)
              !(b_elbowPriority_ &&
                !(emgValues_[3] < emgValues_[4] - 500 &&
                  emgValues_[5] < emgValues_[4]))) {
+        activationStr_ += "4";
         if (elbowState_ != PRONAT_EXTEND_CLOSE) {  // Extension
-            robot_->joints.elbow_flexion->set_velocity_safe(-32);
+            robot_->joints.elbow_flexion->set_velocity_safe(- elbowVel_);
             elbowState_ = PRONAT_EXTEND_CLOSE;
             if (b_elbowPriority_) {
                 b_isWristLocked = true;
@@ -281,14 +261,15 @@ void Cybathlon::loop(double dt, clock::time_point time)
             !(b_elbowPriority_ &&
               !(emgValues_[2] < emgValues_[5] &&
                 emgValues_[4] < emgValues_[5]))) {
+            activationStr_ += "5";
             if (pronosupState_ != SUPIN_FLEX_OPEN) {  // Supination
                 if (b_useTwoDofWrist_) {
                     robot_->joints.twoDofWrist->setVelPronosup(100.);
                 } else {
                     robot_->joints.wrist_pronation->forward(127);  // ~ 100°/s
                 }
+                pronosupState_ = SUPIN_FLEX_OPEN;
             }
-            pronosupState_ = SUPIN_FLEX_OPEN;
         }
         // EMG4 activation
         else if (!b_isWristLocked &&
@@ -297,14 +278,15 @@ void Cybathlon::loop(double dt, clock::time_point time)
                    !(b_elbowPriority_ &&
                      !(emgValues_[2] < emgValues_[3] &&
                        emgValues_[4] < emgValues_[3]))) {
+            activationStr_ += "3";
             if (pronosupState_ != PRONAT_EXTEND_CLOSE) {  // Pronation
                 if (b_useTwoDofWrist_) {
                     robot_->joints.twoDofWrist->setVelPronosup(-100.);
                 } else {
                     robot_->joints.wrist_pronation->backward(127);
                 }
+                pronosupState_ = PRONAT_EXTEND_CLOSE;
             }
-            pronosupState_ = PRONAT_EXTEND_CLOSE;
         }
         // Stop prono-supination
         else if (pronosupState_ != STOP) {
@@ -321,7 +303,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
             // EMG7
             if (emgValues_[6] > Cybathlon::c_emgTh[6] &&
                 emgValues_[7] < Cybathlon::c_emgTh[7]) {
-                colEmg7 = LedStrip::purple;
+                activationStr_ += "6";
                 if (b_useWristFlex_ && flexorState_ != SUPIN_FLEX_OPEN) {  // Flexion
                     robot_->joints.twoDofWrist->setVelFlexor(20);
                     flexorState_ = SUPIN_FLEX_OPEN;
@@ -330,7 +312,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
             // EMG8
             else if (emgValues_[7] > Cybathlon::c_emgTh[7] &&
                      emgValues_[6] < Cybathlon::c_emgTh[6]) {
-                colEmg8 = LedStrip::yellow;
+                activationStr_ += "7";
                 if (b_useWristFlex_ && flexorState_ != PRONAT_EXTEND_CLOSE) {  // Extension
                     robot_->joints.twoDofWrist->setVelFlexor(-20);
                     flexorState_ = PRONAT_EXTEND_CLOSE;
@@ -338,8 +320,6 @@ void Cybathlon::loop(double dt, clock::time_point time)
             }
             // Stop flexion-extension
             else {
-                colEmg7 = LedStrip::none;
-                colEmg8 = LedStrip::none;
                 if (b_useWristFlex_ && flexorState_ != STOP) {
                     robot_->joints.twoDofWrist->setVelFlexor(0);
                     flexorState_ = STOP;
@@ -348,17 +328,18 @@ void Cybathlon::loop(double dt, clock::time_point time)
         }
     }
 
-    // #### UPDATE LEDS
-    if (c_useLedMatrix) {
-        std::vector<LedStrip::color> colVec = LedStrip::getMatrix4Strips(colEmg1,
-                                                                         colEmg8,
-                                                                         colEmg7,
-                                                                         colEmg2);
-        colVec.insert(colVec.end(), braceletColors_.begin(), braceletColors_.end());
-        colVec.push_back(LedStrip::none);
-        robot_->user_feedback.leds->set(colVec);
+    // Publish EMG values with MQTT
+    std::string payload = "";
+    for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
+        payload += std::to_string(emgValues_[i]) + ",";
+        std::cout << emgValues_[i] << "\t";
     }
-    // updateLeds(emgLevels);  @SM
+    std::cout << std::endl;
+    _mqtt.publish("sam/emg/values1to8", payload);
+    _mqtt.publish("sam/emg/act", activationStr_);
+
+    // #### UPDATE LEDS
+    updateLeds(emgLevels);
 
     // #### SAVE DATA IN FILE
     file_ << timeWithDelta;
@@ -517,6 +498,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         // Closing speed is based on contraction intensity and grip-specific settings
                         intensity = gripSpeedBase_ + gripSpeedAdd_ * (emgBiceps > c_emgTh[0] * 2.);
                         robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity);
+                        activationStr_ += "0";
                         handState_ = PRONAT_EXTEND_CLOSE;
                         break;
                     default:
@@ -556,6 +538,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     case TRIC_HELD_CONTRACT:
                         intensity = gripSpeedBase_ + gripSpeedAdd_ * (emgTriceps > c_emgTh[1] * 1.6);
                         robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, intensity);
+                        activationStr_ += "1";
                         handState_ = SUPIN_FLEX_OPEN;
                         break;
                     default:
@@ -732,9 +715,14 @@ void Cybathlon::setWristParams(std::string args, bool setGains)
 
 void Cybathlon::updateLeds(std::vector<uint32_t> levels)
 {
-    std::vector<LedStrip::color> colVec = (c_useLedMatrix ?
-                                           LedStrip::getMatrixGauges(levels) :
-                                           std::vector<LedStrip::color>());
+    LedStrip::color c1 = activationStr_.find("0") < 2 ? LedStrip::red : LedStrip::none,
+                    c2 = activationStr_.find("1") < 2 ? LedStrip::green : LedStrip::none,
+                    c7 = activationStr_.find("6") < 2 ? LedStrip::purple : LedStrip::none,
+                    c8 = activationStr_.find("7") < 2 ? LedStrip::yellow : LedStrip::none;
+    std::vector<LedStrip::color> colVec = (!c_useLedMatrix ?
+                                           std::vector<LedStrip::color>() :
+                                           LedStrip::getMatrix4Strips(c1, c8, c7, c2));
+    // LedStrip::getMatrixGauges(levels)
 
     colVec.insert(colVec.end(), braceletColors_.begin(), braceletColors_.end());
     colVec.push_back(LedStrip::none);
