@@ -29,6 +29,7 @@ bool SystemMonitor::setup()
 void SystemMonitor::loop(double, clock::time_point)
 {
     static bool b_isBatteryLow = false;
+    static double voltage = 8.;
 
     // VideoCore-based monitors publish CPU data through MQTT
     _load_mon.update();
@@ -42,7 +43,7 @@ void SystemMonitor::loop(double, clock::time_point)
 
     // Battery level monitor checks voltage if a Roboclaw is available
     if (b_isRCAvailable && !b_isBatteryLow) {
-        double voltage = availableRC_.read_main_battery_voltage();
+        voltage = availableRC_.read_main_battery_voltage();
         if (voltage < c_lowBatteryThreshold) {
             b_isBatteryLow = true;
             // LED strip is changed to alternating red-yellow
@@ -53,7 +54,7 @@ void SystemMonitor::loop(double, clock::time_point)
     // Audio cue repeats until SAM exits: five-beep burst every second
     if (b_isBatteryLow) {
         robot_->user_feedback.buzzer->makeNoise(Buzzer::ERROR_BUZZ);
-        std::cout << "LOW BATTERY!" << std::endl;
+        printf("LOW BATTERY! %.1f V\n", voltage);
     }
 }
 

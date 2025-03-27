@@ -18,7 +18,7 @@ DemoEmgPot::DemoEmgPot(std::shared_ptr<SAM::Components> robot)
     _menu->set_description("Demo EMG + pot");
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
-    _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "5"; handSpeed_ = std::stoi(arg); });
+    _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "4"; handSpeed_ = std::stoi(arg); });
 
     // Turn off button lights
     updateBtnLights(false, false);
@@ -69,8 +69,8 @@ void DemoEmgPot::loop(double dt, clock::time_point time)
         valBtn2 = robot_->btn2;
     // Read analog inputs and compare EMG to thresholds
     readAdc(adcValues_);
-    bool stateCh1 = valBtn1 == 0 || adcValues_[0] > adcValues_[2],
-         stateCh2 = valBtn2 == 0 || adcValues_[1] > adcValues_[3];
+    bool stateCh1 = valBtn1 == 0 || adcValues_[0] > adcValues_[2] * c_potGain,  // Gain scales down threshold
+         stateCh2 = valBtn2 == 0 || adcValues_[1] > adcValues_[3] * c_potGain;  // between 0 and 16000
     // Update button lights accordingly
     updateBtnLights(stateCh1, stateCh2);
     // Update co-contraction detection
@@ -114,9 +114,8 @@ void DemoEmgPot::loop(double dt, clock::time_point time)
         }
     }
 
-    for (int i = 0; i < 4; i++) {
-        std::cout << adcValues_[i] << "\t";
-    }
+    std::cout << adcValues_[0] << "\t" << round(adcValues_[2] * c_potGain) << "\t";
+    std::cout << adcValues_[1] << "\t" << round(adcValues_[3] * c_potGain) << "\t";
     std::cout << stateCh1 << "\t" << stateCh2 << std::endl;
 }
 

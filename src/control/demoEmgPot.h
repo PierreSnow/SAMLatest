@@ -16,6 +16,7 @@ private:
     // Toggling active joint is done by contracting both
     // muscles (co-contration) for 20 consecutive timesteps
     static const int c_nPrevCocontract = 20;
+    static constexpr double c_potGain = 0.6;
 
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
@@ -41,7 +42,7 @@ private:
     std::array<std::function<void(void)>, 3> handActions_;    // Hand: open, close, stop
     std::array<std::array<std::function<void(void)>, 3>, 2> actionsArray_;
     // Intensity for hand closing speed
-    uint16_t handSpeed_ = 5;
+    uint16_t handSpeed_ = 4;
 };
 
 #endif // DEMOEMGPOT_H
