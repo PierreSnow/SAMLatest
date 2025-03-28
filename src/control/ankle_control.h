@@ -23,7 +23,7 @@ public:
     int Mode_ = 0;
     double k_ = 0.005; // Nm/degree (proportional gain form Culver 2018) 5
     double b_ = 0.00015; // Nm.s/degree (derivative gain from Culver 2018) 0.5
-    double km_ = 0.0 // Permet d'incorporer la masse du pied au fur et à mesure
+    double km_ = 0.5; // Permet d'incorporer la masse du pied au fur et à mesure
 
 private:
     bool setup() override;
@@ -53,7 +53,7 @@ private:
 
     double error_angle_; // degree
     double current_angle_; // degree
-    double objectif_angle_ = 0.0; // degree
+    double objectif_angle_ = 5.0; // degree
     double old_angle_; // degree
     int16_t epsilon_ = 100;
     double dt_ = 0.05; // s (loop period)
@@ -62,6 +62,7 @@ private:
     double current_torque_; // Nm
     double objectif_torque_; // Nm
     double mass_torque_; // Nm
+    double impedance_torque_; // Nm
     double current_current_; // mA
     double objectif_current_; // mA
     double error_current_; // mA
@@ -74,7 +75,7 @@ private:
     float acc_foot_[3];
 
     double l_ = 0.265; // m
-    double m_ = 2.0; // kg
+    double m_ = 1.0; // kg
     double g_ = 9.81; // m/s^2
     double kc_ = 2.58 * 1e-3; // N.m/mA (Ktech MG4010i36 and set current in mA)
 };

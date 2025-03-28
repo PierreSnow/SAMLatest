@@ -275,12 +275,14 @@ void AnkleControl::control_impedance_mass() {
   speed_angle_ = (current_angle_ - old_angle_)/ dt_;
 
   // Compute torque and current
-  mass_torque_ = -l_ * m_ * g_ * sin(current_angle_*M_PI/180); // for babyfoot prototype only
-  objectif_torque_ = mass_torque_*km_ + k_ * error_angle_ + b_ * speed_angle_; // impedance control from culver 2018 + gravitation correction torque
+  mass_torque_ = -l_ * m_ * g_ * sin(current_angle_*M_PI/180 - objectif_angle_*M_PI/180); // for babyfoot prototype only
+  impedance_torque_ = k_ * error_angle_ + b_ * speed_angle_;
+  objectif_torque_ = mass_torque_*km_ + impedance_torque_; // impedance control from culver 2018 + gravitation correction torque
   objectif_current_ = objectif_torque_ / kc_; // current in mA, cst from datasheet of Ktech MG4010i36
   robot_->joints.elbow_flexion_KtechMG4010i36->set_current(static_cast<int>(objectif_current_)); // set current in mA
-  double current = robot_->joints.elbow_flexion_KtechMG4010i36->get_current(); // read current in mA
-  std::cout << "Current : " << current << std::endl;
+  if (objectif_current_>=1000) {
+    objectif_current_ = 500;
+  }
 
   if (send_mode_) {
      // std::cout << "Send data to " << (struct sockaddr*)&serverAddr_ << std::endl;
@@ -288,6 +290,7 @@ void AnkleControl::control_impedance_mass() {
      data["fsr_back"] = force_back_;
      data["fsr_front"] = force_front_;
      data["mass_torque"] = mass_torque_;
+     data["impedance_torque"] = impedance_torque_;
      data["obj_torque"] = objectif_torque_;
      data["obj_current"] = objectif_current_;
      data["obj_angle"] = objectif_angle_;
