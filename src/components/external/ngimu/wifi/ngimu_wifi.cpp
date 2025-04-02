@@ -9,7 +9,7 @@
 #include <unistd.h>
 
 NGIMU_WIFI::NGIMU_WIFI(std::string filename, const char* DEST_IP, int PORT, int level)
-    : ThreadedLoop(filename, 0.05)  // Loop period of 0.05s = 20Hz
+    : ThreadedLoop(filename, 0.02)  // Loop period of 0.02s = 50Hz
 {
     if((sockfd = socket(AF_INET, SOCK_DGRAM,0))<0){
         throw std::runtime_error("UDP server creation failed");

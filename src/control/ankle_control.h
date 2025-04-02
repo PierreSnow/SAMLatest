@@ -23,8 +23,7 @@ public:
     int Mode_ = 0;
     double k_ = 0.005; // Nm/degree (proportional gain form Culver 2018) 5
     double b_ = 0.00015; // Nm.s/degree (derivative gain from Culver 2018) 0.5
-    double km_ = 0.5; // Permet d'incorporer la masse du pied au fur et à mesure
-
+    double km_ = 0.265; // Permet d'incorporer la masse du pied au fur et à mesure
 private:
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
@@ -56,7 +55,7 @@ private:
     double objectif_angle_ = 5.0; // degree
     double old_angle_; // degree
     int16_t epsilon_ = 100;
-    double dt_ = 0.05; // s (loop period)
+    double dt_ = 0.02; // s (loop period)
 
     double error_torque_; // Nm
     double current_torque_; // Nm

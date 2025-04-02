@@ -6,7 +6,7 @@
 #include "utils/check_ptr.h"
 
 AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("Ankle control", 0.05)  // Loop period of 0.05s = 20Hz
+    : ThreadedLoop("Ankle control", 0.02)  // Loop period of 0.02s = 50Hz
     , robot_(robot)
 {
     if (!check_ptr(robot_->sensors.adc3) ){
@@ -32,15 +32,15 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
       });
     _menu->add_item("k", "Set the proportional gain", [this](std::string arg) {
         k_ = std::stod(arg);
-        std::cout << "Proportional gain set to : " << k_ << std::endl;
+        std::cout << "Proportional gain k_ set to : " << k_ << std::endl;
       });
     _menu->add_item("b", "Set the derivative gain", [this](std::string arg) {
         b_ = std::stod(arg);
-        std::cout << "Derivative gain set to : " << b_ << std::endl;
+        std::cout << "Derivative gain b_ set to : " << b_ << std::endl;
       });
   _menu->add_item("km", "Set the weigth of gravity compensation", [this](std::string arg) {
       km_ = std::stod(arg);
-      std::cout << "Gain set to : " << km_ << std::endl;
+      std::cout << "Gain km_ set to : " << km_ << std::endl;
     });
     _menu->add_item("mode", "Select the control mode : 1 = speed and FSR, 2 = impedance and mass", [this](std::string arg) {
       Mode_ = std::stoi(arg);
@@ -275,9 +275,9 @@ void AnkleControl::control_impedance_mass() {
   speed_angle_ = (current_angle_ - old_angle_)/ dt_;
 
   // Compute torque and current
-  mass_torque_ = -l_ * m_ * g_ * sin(current_angle_*M_PI/180 - objectif_angle_*M_PI/180); // for babyfoot prototype only
+  mass_torque_ = km_ * (-l_ * m_ * g_ * sin(current_angle_*M_PI/180)); // for babyfoot prototype only
   impedance_torque_ = k_ * error_angle_ + b_ * speed_angle_;
-  objectif_torque_ = mass_torque_*km_ + impedance_torque_; // impedance control from culver 2018 + gravitation correction torque
+  objectif_torque_ = mass_torque_ + impedance_torque_; // impedance control from culver 2018 + gravitation correction torque
   objectif_current_ = objectif_torque_ / kc_; // current in mA, cst from datasheet of Ktech MG4010i36
   robot_->joints.elbow_flexion_KtechMG4010i36->set_current(static_cast<int>(objectif_current_)); // set current in mA
   if (objectif_current_>=1000) {
