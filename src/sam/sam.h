@@ -89,6 +89,12 @@ class Joints {
 public:
     Joints();
 
+    enum State {
+        STOP = 0,
+        SUPIN_FLEX_OPEN = 1,
+        PRONAT_EXTEND_CLOSE = -1
+    };
+
     // Wrist pronation and flexion actuators are stored as shared pointers so that
     // 2-DoF wrist controller can access them and be declared as a member of Joints.
     // N.B. This makes it necessary to use separate calls to check_ptr

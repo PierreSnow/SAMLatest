@@ -6,6 +6,7 @@
 #include "control/controle_bretelles.h"
 #include "control/cybathlon.h"
 #include "control/cybFeedback.h"
+#include "control/cyb39.h"
 #include "control/demo.h"
 #include "control/demoEmgPot.h"
 #include "control/demoFds.h"
@@ -65,6 +66,7 @@ private:
     // Control sub-programs
     std::unique_ptr<Cybathlon> _cyb;
     std::unique_ptr<CybFeedback> _cybf;
+    std::unique_ptr<Cyb39> _cyb39;
     std::unique_ptr<RelayWrist> _rw;
     std::unique_ptr<DemoEmgPot> _demoEmgPot;
     std::unique_ptr<DemoFDS> _demofds;

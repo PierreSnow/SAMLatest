@@ -66,6 +66,7 @@ sam_src = [
     'src/control/controle_bretelles.cpp',
     'src/control/cybathlon.cpp',
     'src/control/cybFeedback.cpp',
+    'src/control/cyb39.cpp',
     'src/control/demo.cpp',
     'src/control/demoEmgPot.cpp',
     'src/control/demoFds.cpp',
