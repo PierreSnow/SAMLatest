@@ -2,7 +2,6 @@
 #include "utils/check_ptr.h"
 #include <filesystem>
 #include "ui/visual/ledstrip.h"
-#include "algo/myocontrol.h"
 
 Test::Test(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Test", .25)

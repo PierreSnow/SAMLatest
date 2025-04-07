@@ -1,5 +1,4 @@
 #include "compensation_imu.h"
-#include "algo/myocontrol.h"
 #include "utils/check_ptr.h"
 #include <filesystem>
 

@@ -1,5 +1,4 @@
 #include "readEmg.h"
-#include "algo/myocontrol.h"
 #include "ui/visual/ledstrip.h"
 #include "utils/check_ptr.h"
 

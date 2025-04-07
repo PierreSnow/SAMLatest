@@ -21,8 +21,9 @@ public:
 
     void computeDiffMat(Eigen::Quaterniond quatForearm);
     void computeJointAngles(double currAngPronoSup = 0., std::string seq = "xz");
-    void computeJointVelocities(double lambdaToVel, double angThresh);
-    void computeJointVelocities() { computeJointVelocities(lambdaToVel_, angThresh_); }
+    void computeJointVelocity(double lambdaToVel, double angThresh, bool isPronoSup=true);
+    void computeJointVelocities() { computeJointVelocity(lambdaToVel_, angThresh_, true);
+                                    computeJointVelocity(lambdaToVel_, angThresh_, false); }
 
     void printDiffQuat();
     void printDiffQuat(Eigen::Quaterniond refQuat, Eigen::Quaterniond quat);

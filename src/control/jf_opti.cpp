@@ -1,5 +1,4 @@
 #include "jf_opti.h"
-#include "algo/myocontrol.h"
 #include "components/internal/hand/touch_bionics_hand.h"
 #include "utils/check_ptr.h"
 #include <filesystem>
