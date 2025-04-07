@@ -22,8 +22,8 @@ private:
     static const int c_period = 40;  // [ms]
 
     std::shared_ptr<SAM::Components> robot_;
-    Cybathlon::ActuatorState pronosupState_,
-                             flexorState_;
+    SAM::Joints::State pronosupState_ = SAM::Joints::STOP,
+                       flexorState_ = SAM::Joints::STOP;
 
     uint16_t adcValues_[2] = {0, 0};
 };

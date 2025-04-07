@@ -36,7 +36,7 @@ private:
 
     // Which joint to put in motion
     int activeJoint_;  // 0: wrist, 1: hand
-    Cybathlon::ActuatorState activeJointState_ = Cybathlon::STOP;
+    SAM::Joints::State activeJointState_ = SAM::Joints::STOP;
     // Possible actions for each actuator
     std::array<std::function<void(void)>, 3> wristActions_;   // Wrist: turn right, turn left, stop
     std::array<std::function<void(void)>, 3> handActions_;    // Hand: open, close, stop

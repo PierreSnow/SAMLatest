@@ -2,7 +2,6 @@
 #define CYBFEEDBACK_H
 
 #include "sam/sam.h"
-#include "control/cybathlon.h"
 #include "utils/interfaces/mqtt_user.h"
 #include "utils/threaded_loop.h"
 #include <fstream>
@@ -44,10 +43,10 @@ private:
     clock::time_point startTime_;
 
     std::shared_ptr<SAM::Components> robot_;
-    Cybathlon::ActuatorState elbowState_ = Cybathlon::STOP,
-                             pronosupState_ = Cybathlon::STOP,
-                             flexorState_ = Cybathlon::STOP,
-                             handState_ = Cybathlon::STOP;
+    SAM::Joints::State elbowState_ = SAM::Joints::STOP,
+                       pronosupState_ = SAM::Joints::STOP,
+                       flexorState_ = SAM::Joints::STOP,
+                       handState_ = SAM::Joints::STOP;
 
     uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
     bool b_elbowPriority_ = true,

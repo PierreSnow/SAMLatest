@@ -42,41 +42,41 @@ void RelayWrist::loop(double dt, clock::time_point time)
 
     // EMG6
     if (adcValues_[0] > 4000 && adcValues_[0] < 9000) {
-        if (pronosupState_ != Cybathlon::SUPIN_FLEX_OPEN) {  // Supination
+        if (pronosupState_ != SAM::Joints::SUPIN_FLEX_OPEN) {  // Supination
             robot_->joints.twoDofWrist->setVelPronosup(20.);
-            pronosupState_ = Cybathlon::SUPIN_FLEX_OPEN;
+            pronosupState_ = SAM::Joints::SUPIN_FLEX_OPEN;
         }
     }
     // EMG4
     else if (adcValues_[0] > 9000) {
-        if (pronosupState_ != Cybathlon::PRONAT_EXTEND_CLOSE) {  // Pronation
+        if (pronosupState_ != SAM::Joints::PRONAT_EXTEND_CLOSE) {  // Pronation
             robot_->joints.twoDofWrist->setVelPronosup(-20.);
-            pronosupState_ = Cybathlon::PRONAT_EXTEND_CLOSE;
+            pronosupState_ = SAM::Joints::PRONAT_EXTEND_CLOSE;
         }
     }
     // Stop prono-supination
-    else if (pronosupState_ != Cybathlon::STOP) {
+    else if (pronosupState_ != SAM::Joints::STOP) {
         robot_->joints.twoDofWrist->setVelPronosup(0.);
-        pronosupState_ = Cybathlon::STOP;
+        pronosupState_ = SAM::Joints::STOP;
     }
 
     // EMG7
     if (adcValues_[1] > 4000 && adcValues_[1] < 9000) {
-        if (flexorState_ != Cybathlon::SUPIN_FLEX_OPEN) {  // Flexion
+        if (flexorState_ != SAM::Joints::SUPIN_FLEX_OPEN) {  // Flexion
             robot_->joints.twoDofWrist->setVelFlexor(10.);
-            flexorState_ = Cybathlon::SUPIN_FLEX_OPEN;
+            flexorState_ = SAM::Joints::SUPIN_FLEX_OPEN;
         }
     }
     // EMG8
     else if (adcValues_[1] > 9000) {
-        if (flexorState_ != Cybathlon::PRONAT_EXTEND_CLOSE) {  // Extension
+        if (flexorState_ != SAM::Joints::PRONAT_EXTEND_CLOSE) {  // Extension
             robot_->joints.twoDofWrist->setVelFlexor(-10.);
-            flexorState_ = Cybathlon::PRONAT_EXTEND_CLOSE;
+            flexorState_ = SAM::Joints::PRONAT_EXTEND_CLOSE;
         }
     }
     // Stop flexion-extension
-    else if (flexorState_ != Cybathlon::STOP) {
+    else if (flexorState_ != SAM::Joints::STOP) {
         robot_->joints.twoDofWrist->setVelFlexor(0.);
-        flexorState_ = Cybathlon::STOP;
+        flexorState_ = SAM::Joints::STOP;
     }
 }

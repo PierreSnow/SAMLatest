@@ -12,12 +12,6 @@
 
 class Cybathlon : public ThreadedLoop, public MqttUser {
 public:
-    enum ActuatorState {
-        STOP = 0,
-        SUPIN_FLEX_OPEN = 1,
-        PRONAT_EXTEND_CLOSE = -1
-    };
-
     // Parameters for EMG acquisition
     static const bool c_applyEmgFilter = true;
     static const int c_filterOrder = 3;
@@ -33,8 +27,6 @@ public:
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
-
-    void initIMU();
 
 private:
     struct GripSetting {
@@ -77,10 +69,10 @@ private:
 
     void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
     void changeGripPattern(std::string gripCode);
-    void setWristParams(std::string args, bool setGains);
     void updateLeds(std::vector<uint32_t> levels = {});
     void getQuat();
     void tareImu();
+    void initIMU();
 
     // CAPACITIVE SENSORS [deprecated 09/2022]
     void processTouch();
@@ -89,37 +81,28 @@ private:
     std::ofstream file_;
 
     std::shared_ptr<SAM::Components> robot_;
-
-
+    std::vector<LedStrip::color> braceletColors_;
 
     uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
+    // The activation string stores the indices (as digit characters) of all
+    // currently active muscle sites, according to EMG thresholds and margins.
+    // N.B. muscle sites can be active even if corresponding joints are not moving
     std::string activationStr_;
 
-    double elbowVel_ = 32.;
+    bool b_elbowPriority_ = true;
+    SAM::Joints::State elbowState_ = SAM::Joints::STOP,
+                       pronosupState_ = SAM::Joints::STOP,
+                       handState_ = SAM::Joints::STOP;
 
     std::vector<std::string> gripSeq_ = c_gripSeqFast;  // Currently active grip sequence
     unsigned int gripSeqIndex_;                         // Index of current grip pattern [0-9]
     TaskaHand::GRIP currentGrip_;
-    std::vector<LedStrip::color> braceletColors_;
     int gripSpeedBase_, gripSpeedAdd_;
 
     bool b_isWristCccActive_ = false,
          b_toggleCccNext_ = false;
     Eigen::Quaterniond quatForearm_;
     LawImu2Dof lawImu_;
-    double gainPronat_ = 4., gainSupin_ = 4.,
-           threshPronat_ = 3., threshSupin_ = 3.,  // [°]
-           lowPassAlpha_ = 0.;
-
-    bool b_useExtImu_,
-         b_useTwoDofWrist_ = false,
-         b_useWristFlex_ = false,
-         b_elbowPriority_ = true;
-
-    ActuatorState elbowState_ = STOP,
-                  pronosupState_ = STOP,
-                  flexorState_ = STOP,
-                  handState_ = STOP;
 
     enum ButtonColor {
         NONE,

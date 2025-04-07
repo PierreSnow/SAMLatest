@@ -1,5 +1,4 @@
 #include "cybathlon.h"
-#include "algo/myocontrol.h"
 #include "ui/visual/ledstrip.h"
 #include "utils/check_ptr.h"
 #include <filesystem>
@@ -8,36 +7,19 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Cybathlon", c_period / 1000.)
     , robot_(robot)
 {
-    bool b_imuOk = check_ptr(robot_->sensors.ng_imu) || check_ptr(robot_->sensors.bnoImu);
-    b_useExtImu_ = b_imuOk && check_ptr(robot_->sensors.ng_imu);
-
-    if (!(check_ptr(robot_->joints.elbow_flexion, robot_->joints.hand_taska) &&
-          check_ptr(robot_->joints.wrist_pronation) && b_imuOk) ||
+    if (!(check_ptr(robot_->joints.elbow_flexion, robot_->joints.hand_taska, robot_->sensors.ng_imu) &&
+          check_ptr(robot_->joints.wrist_pronation)) ||
         robot_->joints.elbow_flexion->address() != 0x83) {
         throw std::runtime_error("Cybathlon prototype is missing components");
     }
 
     _menu->set_description("Cybathlon");
     _menu->set_code("cyb");
-    _menu->add_item("elbvel", "Set elbow velocity", [this](std::string arg) { if (arg.length() > 0) elbowVel_ = abs(std::stod(arg)); });
-    //_menu->add_item("setg", "Set CCC gain", [this](std::string arg) { if (arg.length() > 0) setWristParams(arg, true); });
-    //_menu->add_item("setdz", "Set CCC dead zone", [this](std::string arg) { if (arg.length() > 0) setWristParams(arg, false); });
-    //_menu->add_item("setlp", "Set low-pass alpha", [this](std::string arg) { if (arg.length() > 0) lowPassAlpha_ = std::stod(arg); });
-    _menu->add_item("seq", "Toggle grip sequence", [this](std::string arg) { gripSeq_ = (gripSeq_ == c_gripSeqFast ? c_gripSeqShow : c_gripSeqFast); });
-
     _menu->add_item(robot_->joints.elbow_flexion->menu());
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_taska->menu());
-
-    if (check_ptr(robot_->joints.twoDofWrist)) {
-        b_useTwoDofWrist_ = true;
-        _menu->add_item(robot_->joints.twoDofWrist->menu());
-        _menu->add_item("setflex", "Toggle wrist flexion", [this](std::string) { b_useWristFlex_ = !b_useWristFlex_; });
-    }
-
-    if (b_useExtImu_) {
-        _menu->add_item("init", "Initialize NG IMU", [this](std::string) { this->initIMU(); });
-    }
+    _menu->add_item("seq", "Toggle grip sequence", [this](std::string arg) { gripSeq_ = (gripSeq_ == c_gripSeqFast ? c_gripSeqShow : c_gripSeqFast); });
+    _menu->add_item("init", "Initialize NG IMU", [this](std::string) { this->initIMU(); });
 
     if (c_useLedMatrix) {
         // 8x4 matrix + 10-LED bracelet + 1 "mock" Led to avoid edge effects
@@ -58,18 +40,13 @@ Cybathlon::~Cybathlon()
 void Cybathlon::cleanup()
 {
     robot_->joints.elbow_flexion->forward(0);
-    elbowState_ = STOP;
+    elbowState_ = SAM::Joints::STOP;
 
-    if (b_useTwoDofWrist_) {
-        robot_->joints.twoDofWrist->stopActuators();
-    } else {
-        robot_->joints.wrist_pronation->forward(0);
-    }
-    pronosupState_ = STOP;
-    flexorState_ = STOP;
+    robot_->joints.wrist_pronation->forward(0);
+    pronosupState_ = SAM::Joints::STOP;
 
     robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
-    handState_ = STOP;
+    handState_ = SAM::Joints::STOP;
 
     if (c_useLedMatrix) {
         robot_->user_feedback.leds->setRange(LedStrip::none, 0, 32);  // Turn off matrix
@@ -82,18 +59,10 @@ bool Cybathlon::setup()
 {
     if (!robot_->joints.hand_taska->isconnected()) {
         robot_->joints.hand_taska->connect(TaskaHand::c_TaskaRight);
-        if (!robot_->joints.hand_taska->isconnected())
-            robot_->joints.hand_taska->connect(TaskaHand::c_TaskaLeft);
     }
 
     if (!robot_->joints.elbow_flexion->is_calibrated())
         robot_->joints.elbow_flexion->calibrate();
-
-    if (b_useTwoDofWrist_) {
-        if (!robot_->joints.twoDofWrist->isCalibrated()) {
-            robot_->joints.twoDofWrist->calibrateBoth();
-        }
-    }
 
     // Cybathlon program begins at start of "fast tactic" grip sequence,
     // with grip ready for first task
@@ -101,8 +70,9 @@ bool Cybathlon::setup()
     changeGripPattern(gripSeq_[0]);
 
     // Record myo data in txt file
-    std::string extension(".txt");
-    std::string suffix, path;
+    std::string filename = "myo_cybathlon_",
+                extension = ".txt",
+                suffix, path;
     int cntfile_ = 0;
     do {
         ++cntfile_;
@@ -165,40 +135,40 @@ void Cybathlon::loop(double dt, clock::time_point time)
     processHandMotion(emgValues_[0], emgValues_[1], wristButtonsValue);
 
     // ### ELBOW CONTROL: EMG3 & EMG5
-    // ## EMG3 activation
-    if (emgValues_[2] > c_emgTh[2] &&
-        emgValues_[4] < emgValues_[2] &&
+    // ## EMG3
+    if (emgValues_[2] > c_emgTh[2] &&               // Threshold
+        emgValues_[4] < emgValues_[2] &&            // Margin to antagonist site
         !(b_elbowPriority_ &&
-          !(emgValues_[3] < emgValues_[2] + 500 &&
+          !(emgValues_[3] < emgValues_[2] + 500 &&  // Margins to nearby sites
             emgValues_[5] < emgValues_[2] + 500))) {
         activationStr_ += "2";
-        if (elbowState_ != SUPIN_FLEX_OPEN) {  // Flexion
-            robot_->joints.elbow_flexion->set_velocity_safe(elbowVel_);
-            elbowState_ = SUPIN_FLEX_OPEN;
+        if (elbowState_ != SAM::Joints::SUPIN_FLEX_OPEN) {  // Flexion
+            robot_->joints.elbow_flexion->set_velocity_safe(32.);
+            elbowState_ = SAM::Joints::SUPIN_FLEX_OPEN;
             if (b_elbowPriority_) {
                 b_isWristLocked = true;
             }
         }
     }
-    // ## EMG5 activation
+    // ## EMG5
     else if (emgValues_[4] > c_emgTh[4] &&
              emgValues_[2] < emgValues_[4] &&
              !(b_elbowPriority_ &&
                !(emgValues_[3] < emgValues_[4] - 500 &&
                  emgValues_[5] < emgValues_[4]))) {
         activationStr_ += "4";
-        if (elbowState_ != PRONAT_EXTEND_CLOSE) {  // Extension
-            robot_->joints.elbow_flexion->set_velocity_safe(- elbowVel_);
-            elbowState_ = PRONAT_EXTEND_CLOSE;
+        if (elbowState_ != SAM::Joints::PRONAT_EXTEND_CLOSE) {  // Extension
+            robot_->joints.elbow_flexion->set_velocity_safe(-32.);
+            elbowState_ = SAM::Joints::PRONAT_EXTEND_CLOSE;
             if (b_elbowPriority_) {
                 b_isWristLocked = true;
             }
         }
     }
     // ## Stop elbow
-    else if (elbowState_ != STOP) {
+    else if (elbowState_ != SAM::Joints::STOP) {
         robot_->joints.elbow_flexion->set_velocity_safe(0);
-        elbowState_ = STOP;
+        elbowState_ = SAM::Joints::STOP;
         b_isWristLocked = false;
     }
 
@@ -207,11 +177,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
     if (b_toggleCccNext_) {
         b_toggleCccNext_ = false;
         if (b_isWristCccActive_) {
-            if (b_useTwoDofWrist_) {  // Stop wrist
-                robot_->joints.twoDofWrist->stopActuators();
-            } else {
-                robot_->joints.wrist_pronation->forward(0);
-            }
+            robot_->joints.wrist_pronation->forward(0);
         } else {
             tareImu();
         }
@@ -224,107 +190,47 @@ void Cybathlon::loop(double dt, clock::time_point time)
         getQuat();
         lawImu_.computeDiffMat(quatForearm_);
         lawImu_.computeJointAngles();
-
-        // # Compute angular velocities with asymmetrical gains and thresholds
-        if (lawImu_.getPronoSupAng() < 0) {  // Pronation
-            lawImu_.computeJointVelocities(gainPronat_, threshPronat_);
-        } else {
-            lawImu_.computeJointVelocities(gainSupin_, threshSupin_);
-        }
+        lawImu_.computeJointVelocities();
         double pronoSupVel = lawImu_.getPronoSupVel();
-
-        // # Move wrist accordingly
-        if (b_useTwoDofWrist_) {
-            double flexVel = (b_useWristFlex_ ? lawImu_.getFlexExtVel() : 0);
-            robot_->joints.twoDofWrist->setVelocities(pronoSupVel, flexVel);
-        } else {  // Without encoder, only feed-forward motor commands are available
-            uint8_t absVel = static_cast<uint8_t>(std::min(127., abs(pronoSupVel) * c_velPronoSupGain));
-            if (pronoSupVel < 0) {  // Pronation
-                robot_->joints.wrist_pronation->backward(absVel);
-            } else {                // Supination
-                robot_->joints.wrist_pronation->forward(absVel);
-            }
-        }
-
-        // # Update reference posture with spherical linear interpolation
-        if (lowPassAlpha_ > 0.) {
-            lawImu_.slerpRefQuat(quatForearm_, lowPassAlpha_);
+        // Without encoder, only feed-forward motor commands are available
+        uint8_t absVel = static_cast<uint8_t>(std::min(127., abs(pronoSupVel) * c_velPronoSupGain));
+        if (pronoSupVel < 0) {  // Pronation
+            robot_->joints.wrist_pronation->backward(absVel);
+        } else {                // Supination
+            robot_->joints.wrist_pronation->forward(absVel);
         }
 
     // ## EMG-BASED
     } else {
         // # PRONO-SUPINATION
-        // EMG6 activation
-        if (!b_isWristLocked &&
-            emgValues_[5] > c_emgTh[5] &&
+        // EMG6
+        if (emgValues_[5] > c_emgTh[5] &&
             emgValues_[3] < emgValues_[5] - 500 &&
             !(b_elbowPriority_ &&
               !(emgValues_[2] < emgValues_[5] &&
                 emgValues_[4] < emgValues_[5]))) {
             activationStr_ += "5";
-            if (pronosupState_ != SUPIN_FLEX_OPEN) {  // Supination
-                if (b_useTwoDofWrist_) {
-                    robot_->joints.twoDofWrist->setVelPronosup(100.);
-                } else {
-                    robot_->joints.wrist_pronation->forward(127);  // ~ 100°/s
-                }
-                pronosupState_ = SUPIN_FLEX_OPEN;
+            if (!b_isWristLocked && pronosupState_ != SAM::Joints::SUPIN_FLEX_OPEN) {  // Supination
+                robot_->joints.wrist_pronation->forward(127);  // ~ 100°/s
+                pronosupState_ = SAM::Joints::SUPIN_FLEX_OPEN;
             }
         }
-        // EMG4 activation
-        else if (!b_isWristLocked &&
-                   emgValues_[3] > c_emgTh[3] &&
-                   emgValues_[5] < emgValues_[3] - 500 &&
-                   !(b_elbowPriority_ &&
-                     !(emgValues_[2] < emgValues_[3] &&
-                       emgValues_[4] < emgValues_[3]))) {
+        // EMG4
+        else if (emgValues_[3] > c_emgTh[3] &&
+                 emgValues_[5] < emgValues_[3] - 500 &&
+                 !(b_elbowPriority_ &&
+                   !(emgValues_[2] < emgValues_[3] &&
+                     emgValues_[4] < emgValues_[3]))) {
             activationStr_ += "3";
-            if (pronosupState_ != PRONAT_EXTEND_CLOSE) {  // Pronation
-                if (b_useTwoDofWrist_) {
-                    robot_->joints.twoDofWrist->setVelPronosup(-100.);
-                } else {
-                    robot_->joints.wrist_pronation->backward(127);
-                }
-                pronosupState_ = PRONAT_EXTEND_CLOSE;
+            if (!b_isWristLocked && pronosupState_ != SAM::Joints::PRONAT_EXTEND_CLOSE) {  // Pronation
+                robot_->joints.wrist_pronation->backward(127);
+                pronosupState_ = SAM::Joints::PRONAT_EXTEND_CLOSE;
             }
         }
         // Stop prono-supination
-        else if (pronosupState_ != STOP) {
-            if (b_useTwoDofWrist_) {
-                robot_->joints.twoDofWrist->setVelPronosup(0.);
-            } else {
-                robot_->joints.wrist_pronation->forward(0);
-            }
-            pronosupState_ = STOP;
-        }
-
-        // # FLEXION-EXTENSION
-        if (!b_isWristLocked) {
-            // EMG7
-            if (emgValues_[6] > Cybathlon::c_emgTh[6] &&
-                emgValues_[7] < Cybathlon::c_emgTh[7]) {
-                activationStr_ += "6";
-                if (b_useWristFlex_ && flexorState_ != SUPIN_FLEX_OPEN) {  // Flexion
-                    robot_->joints.twoDofWrist->setVelFlexor(20);
-                    flexorState_ = SUPIN_FLEX_OPEN;
-                }
-            }
-            // EMG8
-            else if (emgValues_[7] > Cybathlon::c_emgTh[7] &&
-                     emgValues_[6] < Cybathlon::c_emgTh[6]) {
-                activationStr_ += "7";
-                if (b_useWristFlex_ && flexorState_ != PRONAT_EXTEND_CLOSE) {  // Extension
-                    robot_->joints.twoDofWrist->setVelFlexor(-20);
-                    flexorState_ = PRONAT_EXTEND_CLOSE;
-                }
-            }
-            // Stop flexion-extension
-            else {
-                if (b_useWristFlex_ && flexorState_ != STOP) {
-                    robot_->joints.twoDofWrist->setVelFlexor(0);
-                    flexorState_ = STOP;
-                }
-            }
+        else if (pronosupState_ != SAM::Joints::STOP) {
+            robot_->joints.wrist_pronation->forward(0);
+            pronosupState_ = SAM::Joints::STOP;
         }
     }
 
@@ -499,7 +405,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         intensity = gripSpeedBase_ + gripSpeedAdd_ * (emgBiceps > c_emgTh[0] * 2.);
                         robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity);
                         activationStr_ += "0";
-                        handState_ = PRONAT_EXTEND_CLOSE;
+                        handState_ = SAM::Joints::PRONAT_EXTEND_CLOSE;
                         break;
                     default:
                         currState = NEUTRAL;
@@ -539,7 +445,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         intensity = gripSpeedBase_ + gripSpeedAdd_ * (emgTriceps > c_emgTh[1] * 1.6);
                         robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, intensity);
                         activationStr_ += "1";
-                        handState_ = SUPIN_FLEX_OPEN;
+                        handState_ = SAM::Joints::SUPIN_FLEX_OPEN;
                         break;
                     default:
                         currState = NEUTRAL;
@@ -554,9 +460,9 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     case TRIC_HELD_CONTRACT:
                         currState = NEUTRAL;  // Go back to neutral state
                         currStateDuration = 0;
-                        if (handState_ != STOP) {
+                        if (handState_ != SAM::Joints::STOP) {
                             robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
-                            handState_ = STOP;
+                            handState_ = SAM::Joints::STOP;
                         }
                         break;
                     // Contraction just stopped (first, second or third)
@@ -625,16 +531,10 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
 void Cybathlon::getQuat()
 {
     double quat[4];
-    if (b_useExtImu_) {
-        robot_->sensors.ng_imu->get_quat(quat);
-    } else {
-        robot_->sensors.bnoImu->getQuat(quat);
-    }
+    robot_->sensors.ng_imu->get_quat(quat);
 
     quatForearm_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized();
-    if (b_useExtImu_) {
-        quatForearm_ = quatForearm_.conjugate();
-    }
+    quatForearm_ = quatForearm_.conjugate();
 }
 
 void Cybathlon::tareImu()
@@ -676,40 +576,6 @@ void Cybathlon::changeGripPattern(std::string gripCode)
             robot_->joints.hand_taska->setGripPattern(keyVal->second.grip);
             currentGrip_ = keyVal->second.grip;
         }
-    }
-}
-
-void Cybathlon::setWristParams(std::string args, bool setGains)
-{
-    // Parse command-line arguments to find one or two integers
-    int paramValues[2] = {4, 4};  // Short-term memory arrays are initialized with default values
-    std::string substring = args;
-    int argIndex = 0, parsedVal;
-
-    bool keepParsing = true;
-    while (keepParsing) {
-        uint32_t nextPos = substring.find_first_of(' ');
-        try {
-            parsedVal = stoi(substring.substr(0, nextPos));
-        } catch (std::invalid_argument&) {
-            nextPos = std::string::npos;
-        }
-        paramValues[argIndex] = parsedVal;
-        // Keep parsing until fifth argument or invalid argument is found
-        if ((++argIndex < 2) && (nextPos < substring.size())) {
-            substring = substring.substr(nextPos + 1, std::string::npos);
-        } else {
-            keepParsing = false;
-        }
-    }
-
-    // Update corresponding parameters depending on number of arguments
-    if (setGains) {
-        gainPronat_ = paramValues[0];
-        gainSupin_ = (argIndex == 2 ? paramValues[1] : paramValues[0]);
-    } else {
-        threshPronat_ = paramValues[0];
-        threshSupin_ = (argIndex == 2 ? paramValues[1] : paramValues[0]);
     }
 }
 

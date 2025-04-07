@@ -54,7 +54,7 @@ void DemoEmgPot::cleanup()
     // Stop all actuators
     wristActions_[2]();
     handActions_[2]();
-    activeJointState_ = Cybathlon::STOP;
+    activeJointState_ = SAM::Joints::STOP;
     updateBtnLights(false, false);
 }
 
@@ -82,7 +82,7 @@ void DemoEmgPot::loop(double dt, clock::time_point time)
     if (b_cocontractReached && !b_waitForRelease){
         actionsArray_[activeJoint_][2]();  // Stop previously active joint
         activeJoint_ = 1 - activeJoint_;   // Toggle joint index
-        activeJointState_ = Cybathlon::STOP;          // New active joint should not be moving already
+        activeJointState_ = SAM::Joints::STOP;          // New active joint should not be moving already
         // Reset short-term memory
         std::fill(prevStates.begin(), prevStates.end(), 0);
         b_waitForRelease = true;
@@ -96,18 +96,18 @@ void DemoEmgPot::loop(double dt, clock::time_point time)
         } else {
             // Two-way direct control
             if (stateCh1 && !stateCh2) {
-                if (activeJointState_ != Cybathlon::SUPIN_FLEX_OPEN) {
-                    activeJointState_ = Cybathlon::SUPIN_FLEX_OPEN;
+                if (activeJointState_ != SAM::Joints::SUPIN_FLEX_OPEN) {
+                    activeJointState_ = SAM::Joints::SUPIN_FLEX_OPEN;
                     actionsArray_[activeJoint_][0]();
                 }
             } else if (stateCh2 && !stateCh1) {
-                if (activeJointState_ != Cybathlon::PRONAT_EXTEND_CLOSE) {
-                    activeJointState_ = Cybathlon::PRONAT_EXTEND_CLOSE;
+                if (activeJointState_ != SAM::Joints::PRONAT_EXTEND_CLOSE) {
+                    activeJointState_ = SAM::Joints::PRONAT_EXTEND_CLOSE;
                     actionsArray_[activeJoint_][1]();
                 }
             } else {
-                if (activeJointState_ != Cybathlon::STOP) {
-                    activeJointState_ = Cybathlon::STOP;
+                if (activeJointState_ != SAM::Joints::STOP) {
+                    activeJointState_ = SAM::Joints::STOP;
                     actionsArray_[activeJoint_][2]();
                 }
             }
