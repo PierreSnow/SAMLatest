@@ -55,7 +55,8 @@ private:
     int encOffset_,
         halfResolution_;
 
-    double pos_;
+    double pos_,
+           dirVel_;
     int prevEncVal_;
     int revCounter_;
 };

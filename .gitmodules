@@ -1,3 +1,4 @@
 [submodule "src/ux/mosquittopp"]
 	path = src/ux/mosquittopp
 	url = https://gitlab.isir.upmc.fr/team-sam/mosquittopp.git
+	shallow = true

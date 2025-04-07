@@ -80,7 +80,7 @@
         "future": "cpp"
     },
     "mesonbuild.configureOnOpen": true,
-    "C_Cpp.default.compileCommands": "/home/charlotte/SAM/Repositories/SAM/builddir/compile_commands.json",
+    "C_Cpp.default.compileCommands": "/home/sam/SAM/Repositories/SAM/builddir/compile_commands.json",
     "C_Cpp.default.configurationProvider": "mesonbuild.mesonbuild",
     "C_Cpp.loggingLevel": "Debug"
 }

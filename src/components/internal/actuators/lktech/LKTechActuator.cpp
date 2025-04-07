@@ -46,7 +46,7 @@ void LKTechActuator::cleanup()
 void LKTechActuator::loop(double dt, clock::time_point time)
 {
     updatePosition();
-    if ((pos_ <= minAngle_) || (pos_ >= maxAngle_)) {
+    if ((pos_ <= minAngle_ && dirVel_ < 0.) || (pos_ >= maxAngle_ && dirVel_ > 0.)) {
         stopActuator();
     }
 }
@@ -112,6 +112,7 @@ void LKTechActuator::setVelocity(double vel)  // [°/s]
         byteSeq[7] = 0xFF;
     }
 
+    dirVel_ = vel == 0. ? 0. : copysign(1., vel);
     sendCommand(byteSeq);
 }
 
@@ -130,6 +131,7 @@ void LKTechActuator::setCurrent(double curr)
         byteSeq[5] = 0xFF - highByte;
     }
 
+    dirVel_ = curr == 0. ? 0. : copysign(1., curr);
     sendCommand(byteSeq);
 }
 
