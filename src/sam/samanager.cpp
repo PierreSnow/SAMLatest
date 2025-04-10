@@ -220,7 +220,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_CccRefBtn);
     _main_menu->add_submenu_from_user(_AutoTestLpRef);
     _main_menu->add_submenu_from_user(_ElbowLpCCC);
-    _main_menu->add_submenu_from_user(_ElbowLpCCCVIVE);
+    _main_menu->add_submenu_from_user(_CEAC);
 
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
@@ -255,7 +255,7 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) {
     }   
     try {
-        _ElbowLpCCCVIVE = std::make_unique<ElbowLpCCCVIVE>(_robot);
+        _CEAC = std::make_unique<CEAC>(_robot);
     } catch (std::exception&) {
     }   
     try {
