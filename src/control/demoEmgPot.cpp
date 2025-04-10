@@ -7,7 +7,7 @@ DemoEmgPot::DemoEmgPot(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Demo EMG pot", 0.01)
     , robot_(robot)
     , lightBtn1_(13, GPIO::DIR_OUTPUT, GPIO::PULL_NONE)  // Replace btn3
-    , lightBtn2_(16, GPIO::DIR_OUTPUT, GPIO::PULL_NONE)   // Replace DIP 9
+    , lightBtn2_(16, GPIO::DIR_OUTPUT, GPIO::PULL_NONE)  // Replace DIP 9
 {
     if (!(check_ptr(robot_->joints.wrist_pronation) &&
           check_ptr(robot_->joints.hand_rsl))) {
@@ -42,8 +42,8 @@ bool DemoEmgPot::setup()
 {
     robot_->joints.wrist_pronation->set_calibrated(true);
 
-    // Always start with wrist as active joint
-    activeJoint_ = 0;
+    // Always start with hand as active joint
+    activeJoint_ = 1;
     startTime_ = clock::now();
 
     return true;
@@ -61,7 +61,7 @@ void DemoEmgPot::cleanup()
 void DemoEmgPot::loop(double dt, clock::time_point time)
 {
     // Short-term memory
-    static std::list<int> prevStates(c_nPrevCocontract);  // Store multiple previous co-contraction states
+    static std::list<int> prevStates(c_nPrevCocontract, 1);  // Store multiple previous co-contraction states
     static bool b_waitForRelease = false;  // Flag to wait for both signals to be released after co-contraction
 
     // Read button inputs
@@ -69,14 +69,14 @@ void DemoEmgPot::loop(double dt, clock::time_point time)
         valBtn2 = robot_->btn2;
     // Read analog inputs and compare EMG to thresholds
     readAdc(adcValues_);
-    bool stateCh1 = valBtn1 == 0 || adcValues_[0] > adcValues_[2] * c_potGain,  // Gain scales down threshold
-         stateCh2 = valBtn2 == 0 || adcValues_[1] > adcValues_[3] * c_potGain;  // between 0 and 16000
+    bool stateCh1 = valBtn1 == 0 || adcValues_[0] > adcValues_[2] * c_potGain,
+         stateCh2 = valBtn2 == 0 || adcValues_[1] > adcValues_[3] * c_potGain;
     // Update button lights accordingly
     updateBtnLights(stateCh1, stateCh2);
     // Update co-contraction detection
-    prevStates.pop_front();  // Remove oldest element
-    prevStates.push_back(stateCh1 && stateCh2);
-    bool b_cocontractReached = (std::accumulate(prevStates.begin(), prevStates.end(), 0) >= c_nPrevCocontract);
+    /*prevStates.pop_front();  // Remove oldest element
+    prevStates.push_back(stateCh1 && stateCh2);*/
+    bool b_cocontractReached = false;  // (std::accumulate(prevStates.begin(), prevStates.end(), 0) >= c_nPrevCocontract);
 
     // New co-contraction was just registered
     if (b_cocontractReached && !b_waitForRelease){

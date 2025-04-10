@@ -16,7 +16,8 @@ private:
     // Toggling active joint is done by contracting both
     // muscles (co-contration) for 20 consecutive timesteps
     static const int c_nPrevCocontract = 20;
-    static constexpr double c_potGain = 0.6;
+    // Gain to scale down threshold between 0 and 8000
+    static constexpr double c_potGain = 0.3;
 
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
