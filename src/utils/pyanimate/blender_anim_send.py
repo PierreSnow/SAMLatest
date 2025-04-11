@@ -20,17 +20,13 @@ import paho.mqtt.client as mqtt
 UDP_HOST = "0.0.0.0"
 UDP_PORT = 45888
 
-MQTT_ADDRESS = "10.0.0.1"
+MQTT_ADDRESS = "127.0.0.1"#"10.0.0.1"
 MQTT_PORT = 1883
+MQTT_TOPIC = "sam/joints/angles3dof"
 
-MIN_ELBOW = 0
-MAX_ELBOW = 123
-MIN_WRIST = -180
-MAX_WRIST = 180
-
-# Joint angle variation in degrees per timestep
-ELBOW_STEP = 1
-WRIST_STEP = 4
+ANG_LIMITS = [(0, 123),
+              (-180, 180),
+              (-50, 50)]
 
 
 # %% METHODS
@@ -43,46 +39,34 @@ class MqttSubscriber(object):
     def __init__(self):
         self.is_running = False
         self.client = mqtt.Client()
-        self.posture = [0, 0]  # Elbow and wrist angular positions
+        self.posture = [0, 0, 0]  # Elbow and wrist angular positions
 
         # Connect to local UDP socket
         addr = (UDP_HOST, UDP_PORT)
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.connect(addr)
-        print("Socket connected to", addr)
+        print("Sender socket connected to", addr)
 
         self.thread = Thread(target=self.client.loop_forever, daemon=True)
 
     def on_connect(self):
-        self.client.subscribe("sam/emg/act")
+        self.client.subscribe(MQTT_TOPIC)
 
     def on_message(self, msg):
-        if msg.topic.split("/")[-1] == "act":
+        if msg.topic == MQTT_TOPIC:
             cmd = msg.payload.decode()
-            print("Msg:", cmd)
             if cmd == "stop":
                 self.stop()
             else:
-                self.update_posture(cmd)
-                val = (self.posture[0] << 8) + self.posture[1]
+                self.posture = [float(q) for q in cmd.split(",")]
                 self.sock.send(self.posture_as_bytes())
 
-    def update_posture(self, act_str):
-        if "2" in act_str or "4" in act_str:  # Flexion-extension
-            new_pos = self.posture[0] + ELBOW_STEP * (1 if "2" in act_str else -1)
-            self.posture[0] = max(MIN_ELBOW, min(MAX_ELBOW, new_pos))
-        if "3" in act_str or "5" in act_str:  # Prono-supination
-            new_pos = self.posture[1] + WRIST_STEP * (1 if "5" in act_str else -1)
-            # Allow continuous rotation of wrist but
-            # restrict angular positions to [-180, 180]
-            self.posture[1] = (new_pos + 180) % 360 - 180
-    
     def posture_as_bytes(self):
-        msb = scale_to_byte(self.posture[0], MIN_ELBOW, MAX_ELBOW)
-        lsb = scale_to_byte(self.posture[1], MIN_WRIST, MAX_WRIST)
-        val = (msb << 8) + lsb
+        byte_vals = (scale_to_byte(ang, *minmax)
+                     for ang, minmax in zip(self.posture, ANG_LIMITS))
+        res = b''.join((v.to_bytes(1) for v in byte_vals))
 
-        return val.to_bytes(2, "big")
+        return res
 
     def start(self):
         self.client.on_connect = (lambda client,
@@ -96,10 +80,10 @@ class MqttSubscriber(object):
         self.is_running = True
 
     def stop(self):
-        print("Stopping subscriber")
+        print("Stopping subscriber\n>>> ")
         self.client.disconnect()
         del self.thread  # Daemon thread cannot be stopped gracefully
-        self.sock.send(b'\xff\xff')  # Stop code for Blender-side script
+        self.sock.send(b'\xff\xff\xff')  # Stop code for Blender-side script
         self.sock.shutdown(2)
         self.sock.close()
         self.is_running = False
@@ -111,9 +95,11 @@ class MqttPublisher(object):
         self.client = mqtt.Client()
         self.thread = Thread(target=self.publish,
                              daemon=True)
-        self.msg = ""
+        self.posture = [90., 20., 15.]
+        self.keep_running = False
 
     def start(self):
+        self.keep_running = True
         self.client.connect(MQTT_ADDRESS, MQTT_PORT)
         self.thread.start()
 
@@ -123,14 +109,23 @@ class MqttPublisher(object):
         del self.thread
 
     def publish(self):
-        while self.msg != "stop":
-            self.client.publish("sam/emg/act", self.msg)
+        while self.keep_running:
+            msg = ",".join((str(q) for q in self.posture))
+            self.client.publish(MQTT_TOPIC, msg)
             sleep(0.04)
-        self.client.publish("sam/emg/act", "stop")
+        self.client.publish(MQTT_TOPIC, "stop")
         self.stop()
 
     def update(self, msg):
-        self.msg = msg
+        if msg == "stop":
+            self.keep_running = False
+        else:
+            try:
+                self.posture = [max(minv, min(float(a), maxv))
+                                for a, (minv, maxv) in zip(msg.split(" "),
+                                                           ANG_LIMITS)]
+            except:
+                pass
 
 
 # %% MAIN

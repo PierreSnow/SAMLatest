@@ -12,6 +12,7 @@ import socket
 # - Third-party
 import bpy
 from bpy.app.handlers import persistent
+from mathutils import Euler
 # - Local
 
 
@@ -19,10 +20,10 @@ from bpy.app.handlers import persistent
 UDP_HOST = "0.0.0.0"
 UDP_PORT = 45888
 
-MIN_ELBOW = 0
-MAX_ELBOW = 123
-MIN_WRIST = -180
-MAX_WRIST = 180
+ANG_LIMITS = [(0, 123),
+              (-180, 180),
+              (-50, 50)]
+RADIAL_DEV = - 19. * pi / 180.
 
 ARM_NAME = "GEO-arm_lower_male_primitive_realistic.R"
 HAND_NAME = "GEO-hand_male_primitive_realistic.R"
@@ -32,27 +33,29 @@ HAND_NAME = "GEO-hand_male_primitive_realistic.R"
 def scale_from_byte(val, vmin, vmax):
     return val * (vmax - vmin) / 255 + vmin
 
-def update_posture(elbow, wrist):
-    forearm.rotation_euler.z = (-5 - elbow) * pi / 180.
-    hand.rotation_euler.x = - wrist * pi / 180.
+def update_posture(ang_seq):
+    forearm.rotation_euler.z = (-5 - ang_seq[0]) * pi / 180.
+    wrist_rot = [- ang_seq[1] * pi / 180.,   # X
+                 ang_seq[2] * pi / 180.,     # Y
+                 RADIAL_DEV]                 # Z
+    hand.rotation_euler = Euler(wrist_rot)
 
 def loop():
     try:
-        buf = s.recv(2)  # Receive two bytes at a time
+        buf = s.recv(3)  # Receive 3 bytes at a time
     except TimeoutError:
         buf = ""
-    if len(buf) == 2:
-        msb = int.from_bytes(buf[:1], "big")
-        lsb = int.from_bytes(buf[1:], "big")
-        print(msb, lsb)
+    if len(buf) == 3:
         # Exit condition
-        if msb == 255 and lsb == 255:
+        if min(buf) == 255:
             s.close()
             print("Socket closed")
             return None # Stop timer
         else:
-            update_posture(scale_from_byte(msb, MIN_ELBOW, MAX_ELBOW),
-                           scale_from_byte(lsb, MIN_WRIST, MAX_WRIST))
+            angles = [scale_from_byte(int(b), *minmax)
+                      for b, minmax in zip(buf, ANG_LIMITS)]
+            print(angles)
+            update_posture(angles)
 
     # Keep looping even if arm posture was not updated
     return 0.005
@@ -63,11 +66,12 @@ def register_loop(filename):
     forearm = bpy.data.objects[ARM_NAME]
     if forearm is not None:
         hand = bpy.data.objects[HAND_NAME]
+        hand.rotation_mode = "YXZ"
         addr = (UDP_HOST, UDP_PORT)
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.settimeout(0.03)
         s.bind(addr)
-        print("Socket bound to", addr)
+        print("Listener socket bound to", addr)
         bpy.app.timers.register(loop)
     else:
         print("Arm model not found")

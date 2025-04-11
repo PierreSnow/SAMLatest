@@ -15,15 +15,15 @@ gnome-terminal -- blender --python blender_anim_receive.py
 #   accessible from the Python script.
 sleep 10s
 
-### Open network bridge
-#   This ties a new terminal window to a Python process relaying
-#   joint angles from SAM to Blender. The input is managed by an
-#   MQTT client connected to SAM's broker. The output is managed
-#   by sending bytes through a UDP socket.
-gnome-terminal -- python3 blender_anim_send.py sub
-
 ### Emulate SAM publishing messages on MQTT
 #   This ties a new terminal window to a Python process publishing
 #   joint activation data on MQTT, as SAM would do when a Cybathlon
 #   control is running.
 gnome-terminal -- python3 -i blender_anim_send.py pub
+
+### Open network bridge
+#   This ties a new terminal window to a Python process relaying
+#   joint angles from SAM to Blender. The input is managed by an
+#   MQTT client connected to SAM's broker. The output is managed
+#   by sending bytes through a UDP socket.
+python3 blender_anim_send.py sub

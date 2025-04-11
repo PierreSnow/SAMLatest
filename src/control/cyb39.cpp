@@ -275,6 +275,11 @@ void Cyb39::loop(double dt, clock::time_point time)
     _mqtt.publish("sam/emg/values1to8", payload);
     _mqtt.publish("sam/emg/act", activationStr_);
 
+    payload = std::to_string(robot_->joints.lkTechElbow->getPosition()) + ",";
+    payload += std::to_string(robot_->joints.twoDofWrist->getPronosupPos()) + ",";
+    payload += std::to_string(robot_->joints.twoDofWrist->getFlexorPos());
+    _mqtt.publish("sam/joints/angles3dof", payload);
+
     // #### SAVE DATA IN FILE
     file_ << timeWithDelta;
     for (int iEmg = 0; iEmg < 6; iEmg++)
