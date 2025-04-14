@@ -34,10 +34,13 @@ def scale_from_byte(val, vmin, vmax):
     return val * (vmax - vmin) / 255 + vmin
 
 def update_posture(ang_seq):
-    forearm.rotation_euler.z = (-5 - ang_seq[0]) * pi / 180.
-    wrist_rot = [- ang_seq[1] * pi / 180.,   # X
-                 ang_seq[2] * pi / 180.,     # Y
-                 RADIAL_DEV]                 # Z
+    # Elbow flexion-extension
+    forearm.rotation_euler.z = (-5 - ang_seq[0]) * pi / 180.7
+    # Wrist rotation sequence
+    wrist_rot = [- ang_seq[1] * pi / 180.,   # X prono-supination
+                 ang_seq[2] * pi / 180.,     # Y flexion-extension
+                 RADIAL_DEV]                 # Z radial-ulnar deviation
+    # Euler rotation order is previously set to YXZ instead of default XYZ
     hand.rotation_euler = Euler(wrist_rot)
 
 def loop():
@@ -46,7 +49,7 @@ def loop():
     except TimeoutError:
         buf = ""
     if len(buf) == 3:
-        # Exit condition
+        # Exit condition: all 3 bytes set at 255
         if min(buf) == 255:
             s.close()
             print("Socket closed")
@@ -54,19 +57,21 @@ def loop():
         else:
             angles = [scale_from_byte(int(b), *minmax)
                       for b, minmax in zip(buf, ANG_LIMITS)]
-            print(angles)
             update_posture(angles)
 
     # Keep looping even if arm posture was not updated
-    return 0.005
+    return 0.005  # Loop is actually slower due to socket timeout
 
 @persistent
 def register_loop(filename):
+    # Variables that need to be accessed in loop() and update_posture()
     global s, forearm, hand
+
     forearm = bpy.data.objects[ARM_NAME]
     if forearm is not None:
         hand = bpy.data.objects[HAND_NAME]
         hand.rotation_mode = "YXZ"
+        # Configure local UDP socket as receiving end of bridge
         addr = (UDP_HOST, UDP_PORT)
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.settimeout(0.03)
