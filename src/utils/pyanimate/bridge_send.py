@@ -128,6 +128,7 @@ if __name__ == "__main__":
     assert(len(argv) > 2)
     # Unpack command-line arguments
     mode, address = argv[1:3]
+    print(address)
 
     if mode == "sub":
         sub = MqttSubscriber()
