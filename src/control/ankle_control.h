@@ -23,7 +23,7 @@ public:
     int Mode_ = 0;
     double k_ = 0.005; // Nm/degree (proportional gain form Culver 2018) 5
     double b_ = 0.00015; // Nm.s/degree (derivative gain from Culver 2018) 0.5
-    double km_ = 0.1; // Permet d'incorporer la masse du pied au fur et à mesure
+    double km_ = 1.0; // Permet d'incorporer la masse du pied au fur et à mesure
 private:
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
@@ -77,7 +77,7 @@ private:
     double m_ = 1.0; // kg
     double g_ = 9.81; // m/s^2
 	double reduction_ratio_ = 1.0/36.0; // reduction ratio of the motor
-    double kc_ = 2.58; // N.m/A (Ktech MG4010i36)
+    double kc_ = 10.4/1.01; // N.m/A (Ktech MG4010i36 cf YAO DONG)
 };
 
 

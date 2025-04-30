@@ -20,8 +20,8 @@ public:
     void init_encoder();    //这个先做设置速度
     void set_params_technical(unsigned int incs_per_deg, float full_resolution_degree, int reduction_ratio); 
     void stop_motor();
-    double set_current(int32_t ma);    //这个先做设置速度
-    double get_current();
+    double set_current(int32_t ma);    //这个先做设置速度A
+	double get_current();
     double get_velocity();
     //virtual void set_velocity_safe(double deg_s);
     //virtual bool is_calibrated() { return _calibrated; }

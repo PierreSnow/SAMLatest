@@ -277,12 +277,16 @@ void AnkleControl::control_impedance_mass() {
   // Compute torque and current
   mass_torque_ = km_ * (-l_ * m_ * g_ * sin(current_angle_*M_PI/180)); // for babyfoot prototype only
   impedance_torque_ = k_ * error_angle_ + b_ * speed_angle_;
-  objectif_torque_ = mass_torque_ + 0 * impedance_torque_; // impedance control from culver 2018 + gravitation correction torque
-  objectif_current_ = 1000 * (objectif_torque_) / kc_; // current in mA, cst from datasheet of Ktech MG4010i36
-  robot_->joints.elbow_flexion_KtechMG4010i36->set_current(static_cast<int>(objectif_current_)); // set current in mA
-  if (objectif_current_>=1000) {
-    objectif_current_ = 500;
+  objectif_torque_ = mass_torque_ + impedance_torque_; // impedance control from culver 2018 + gravitation correction torque
+  objectif_current_ =  1000 * objectif_torque_ / kc_; // current in mA, cst from datasheet of Ktech MG4010i36
+  // Max torque is 18N.m so max current is 18N.m * 1000 / 9 = 2000mA
+  if (objectif_current_ > 2000){
+    objectif_current_ = 2000;
   }
+    if (objectif_current_ < -2000){
+        objectif_current_ = -2000;
+    }
+  robot_->joints.elbow_flexion_KtechMG4010i36->set_current(static_cast<int>(objectif_current_)); // set current in mA
 
   if (send_mode_) {
      // std::cout << "Send data to " << (struct sockaddr*)&serverAddr_ << std::endl;

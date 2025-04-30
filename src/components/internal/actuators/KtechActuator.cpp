@@ -80,7 +80,7 @@ KtechActuator::KtechActuator(std::string name)
 
     _menu->add_item("c", "Set current (ma)", [this](std::string args) { if (args.length() == 0) args = "0"; set_current(std::stod(args)); });
     //_menu->add_item("z", "Set encoder zero", [this](std::string) { set_encoder_position(0); });
-    _menu->add_item("l", "Read angle loop", [this](std::string) { 
+    _menu->add_item("l", "Read angle loop", [this](std::string) {
         while (true) {
             std::cout << "Angle: " << pos() << "°" << std::endl;
             //set_velocity(5);
@@ -311,7 +311,6 @@ double KtechActuator::set_current(int32_t ma)
     return static_cast<double>(act_current);    
 
 }
-
 
 void KtechActuator::on_exit()
 {   
