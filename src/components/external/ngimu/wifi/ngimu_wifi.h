@@ -30,6 +30,7 @@ public:
     bool get_gyro(float* g);
     bool get_mag(float* m);
     bool get_baro(float* b);
+    bool get_euler(float* e);
 
     enum NGIMU_LOGLEVEL {
         NGIMU_LOGLEVEL_NONE,
@@ -54,6 +55,7 @@ private:
     float imudata_gyro[3]; // x, y, z
     float imudata_mag[3]; // x, y, z
     float imudata_baro; // pressure
+    float imudata_euler[3]; // roll, pitch, yaw
     int loglevel;
     int port_;
     const char* dest_ip_;

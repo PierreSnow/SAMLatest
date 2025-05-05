@@ -30,6 +30,9 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("calib_motor", "Calibrate the motor", [this](std::string) {
         this->motor_calibration();
       });
+    _menu->add_item("calib_foot", "Calibrate the angle foot", [this](std::string) {
+            this->angle_foot_calibration();
+      });
     _menu->add_item("k", "Set the proportional gain", [this](std::string arg) {
         k_ = std::stod(arg);
         std::cout << "Proportional gain k_ set to : " << k_ << std::endl;
@@ -45,6 +48,10 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("mode", "Select the control mode : 1 = speed and FSR, 2 = impedance and mass", [this](std::string arg) {
       Mode_ = std::stoi(arg);
       std::cout << "Mode selected : " << Mode_ << std::endl;
+    });
+    _menu->add_item("consigne", "Set the consigne angle", [this](std::string arg) {
+      consigne_angle_ = std::stod(arg);
+      std::cout << "Consigne angle set to : " << consigne_angle_ << std::endl;
     });
 
 
@@ -67,6 +74,21 @@ char AnkleControl::getKeyPress() {
   ch = getchar(); // Get key press
   tcsetattr(STDIN_FILENO, TCSANOW, &oldt); // Restore terminal settings
   return ch;
+}
+
+void AnkleControl::angle_foot_calibration(){
+std::cout << "Calibration angle foot: press s to set initial angle." << std::endl;
+while (true){
+    char ch = getKeyPress();
+    if (ch == 's'){
+      float eulerFoot[3];
+  if (robot_->sensors.foot_ngimu) {
+    robot_->sensors.foot_ngimu->get_euler(eulerFoot);
+    theta_foot_init_= eulerFoot[1];}
+      std::cout << "Calibration angle foot done." << std::endl;
+      break;
+    }
+  }
 }
 
 void AnkleControl::motor_calibration() {
@@ -108,6 +130,11 @@ void AnkleControl::motor_calibration() {
     }
   }
   std::cout << "Calibration finish" << std::endl;
+}
+
+void AnkleControl::set_consigne_angle(double consigne_angle){
+  consigne_angle_ = consigne_angle;
+  std::cout << "Consigne angle set to : " << consigne_angle_ << std::endl;
 }
 
 bool AnkleControl::setup()
@@ -207,7 +234,7 @@ void AnkleControl::control_speed_and_fsr(){
     acc_foot_[0] = acc_foot[0];
     acc_foot_[1] = acc_foot[1];
     acc_foot_[2] = acc_foot[2];
-    robot_->sensors.tibias_ngimu->get_quat(qFoot);
+    robot_->sensors.foot_ngimu->get_quat(qFoot);
     qFoot_.w() = qFoot[0];
     qFoot_.x() = qFoot[1];
     qFoot_.y() = qFoot[2];
@@ -269,13 +296,23 @@ void AnkleControl::control_impedance_mass() {
   current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos(); // read the current angle
   force_back_ = robot_->sensors.adc3->readADC_SingleEnded(0) - initFSR_back_;
   force_front_ = robot_->sensors.adc3->readADC_SingleEnded(2) - initFSR_front_;
-  error_angle_ = objectif_angle_ - current_angle_;
+
+  // Find slope of the ground
+  float eulerFoot[3];
+  if (robot_->sensors.foot_ngimu) {
+    robot_->sensors.foot_ngimu->get_euler(eulerFoot);
+    theta_slope_ = eulerFoot[1] - theta_foot_init_; // angle of the slope
+	}
 
   // Compute speed
   speed_angle_ = (current_angle_ - old_angle_)/ dt_;
 
+  // Compute objectif angle with slope
+  objectif_angle_ = consigne_angle_ - theta_slope_;
+  error_angle_ = objectif_angle_ - current_angle_;
+
   // Compute torque and current
-  mass_torque_ = km_ * (-l_ * m_ * g_ * sin(current_angle_*M_PI/180)); // for babyfoot prototype only
+  mass_torque_ = km_ * (-l_ * m_ * g_ * sin((current_angle_+theta_slope_)*M_PI/180)); // for babyfoot prototype only
   impedance_torque_ = k_ * error_angle_ + b_ * speed_angle_;
   objectif_torque_ = mass_torque_ + impedance_torque_; // impedance control from culver 2018 + gravitation correction torque
   objectif_current_ =  1000 * objectif_torque_ / kc_; // current in mA, cst from datasheet of Ktech MG4010i36
@@ -303,6 +340,7 @@ void AnkleControl::control_impedance_mass() {
      data["speed_angle"] = speed_angle_;
      data["k_"] = k_;
      data["b_"] = b_;
+     data["slope"] = theta_slope_;
 
     // std::cout << "Data to send : " << data.dump().c_str() << std::endl;
     // std::cout << "len data : " << json_data_.size() << std::endl;

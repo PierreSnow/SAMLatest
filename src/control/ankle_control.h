@@ -21,8 +21,8 @@ public:
     explicit AnkleControl(std::shared_ptr<SAM::Components> robot);
     ~AnkleControl() override;
     int Mode_ = 0;
-    double k_ = 0.05; // Nm/degree (proportional gain form Culver 2018) 5
-    double b_ = 0.0004; // Nm.s/degree (derivative gain from Culver 2018) 0.5
+    double k_ = 0.025; // Nm/degree (proportional gain form Culver 2018) 5
+    double b_ = 0.001; // Nm.s/degree (derivative gain from Culver 2018) 0.5
     double km_ = 1.0; // Permet d'incorporer la masse du pied au fur et à mesure
 private:
     bool setup() override;
@@ -30,9 +30,11 @@ private:
     void cleanup() override;
     char getKeyPress();
     void control_speed_and_fsr();
+    void angle_foot_calibration();
     void motor_calibration();
     void start_send_data();
     void control_impedance_mass();
+    void set_consigne_angle(double consigne_angle);
 
     int sockfd_data_;
     bool send_mode_ = true;
@@ -49,10 +51,12 @@ private:
 
     double angle_max_ = 30.0; // degree
     double angle_min_ = -30.0; // degree
+	float theta_slope_ = 0.0; // degree
 
     double error_angle_; // degree
     double current_angle_; // degree
-    double objectif_angle_ = 5.0; // degree
+    double objectif_angle_; // degree
+    double consigne_angle_= 5.0; // degree
     double old_angle_; // degree
     int16_t epsilon_ = 100;
     double dt_ = 0.02; // s (loop period)
@@ -69,9 +73,12 @@ private:
     double speed_angle_; // degree/s
 
 
-    Eigen::Quaterniond qTibias_, qFoot_;
+    Eigen::Quaterniond qTibias_, qFoot_, qTibias_init_, qFoot_init_;
     float acc_tibias_[3];
     float acc_foot_[3];
+    float acc_tibias_init_[3];
+    float acc_foot_init_[3];
+    float theta_foot_init_ = 0.0;
 
     double l_ = 0.265; // m
     double m_ = 1.0; // kg

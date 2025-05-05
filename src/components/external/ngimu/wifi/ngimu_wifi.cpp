@@ -57,7 +57,7 @@ void NGIMU_WIFI::init()
 bool NGIMU_WIFI::get_quat(float* q)
 {
     std::lock_guard scoped_lock(_mutex); //will be freed on function exit
-
+    // std::cout << "Received /quaternion: [" << imudata_quat[3] << ", " << imudata_quat[2] << ", " << imudata_quat[1] << ", " << imudata_quat[0] << "]\n";
     //access data
     q[0] = imudata_quat[0];
     q[1] = imudata_quat[1];
@@ -113,17 +113,34 @@ bool NGIMU_WIFI::get_baro(float* b)
     return true;
 }
 
+bool NGIMU_WIFI::get_euler(float* e)
+{
+    std::lock_guard scoped_lock(_mutex); //will be freed on function exit
+
+    //access data
+    e[0] = imudata_euler[0];
+    e[1] = imudata_euler[1];
+    e[2] = imudata_euler[2];
+
+    return true;
+}
+
 void NGIMU_WIFI::parseMessage(const osc::ReceivedMessage& message)
 {
     try {
         if (std::strcmp(message.AddressPattern(), "/quaternion")==0) {
             osc::ReceivedMessageArgumentStream args = message.ArgumentStream();
             args >> imudata_quat[0] >> imudata_quat[1] >> imudata_quat[2] >> imudata_quat[3] >> osc::EndMessage;
-            //std::cout << "Received /quaternion: [" << imudata_quat[3] << ", " << imudata_quat[2] << ", " << imudata_quat[1] << ", " << imudata_quat[0] << "]\n";
+            // std::cout <<port_<< "Received /quaternion: [" << imudata_quat[3] << ", " << imudata_quat[2] << ", " << imudata_quat[1] << ", " << imudata_quat[0] << "]\n";
         }
         else if (std::strcmp(message.AddressPattern(), "/sensors")==0) {
             osc::ReceivedMessageArgumentStream args = message.ArgumentStream();
             args >> imudata_gyro[0] >> imudata_gyro[1] >> imudata_gyro[2] >> imudata_acc[0] >> imudata_acc[1] >> imudata_acc[2] >> imudata_mag[0] >> imudata_mag[1] >> imudata_mag[2] >> imudata_baro >> osc::EndMessage;
+            //std::cout << "Received /sensors: [" << imudata_gyro[0] << ", " << imudata_gyro[1] << ", " << imudata_gyro[2] << ", " << imudata_acc[0] << ", " << imudata_acc[1] << ", " << imudata_acc[2] << ", " << imudata_mag[0] << ", " << imudata_mag[1] << ", " << imudata_mag[2] << ", " << imudata_baro << "]\n";
+        }
+        else if (std::strcmp(message.AddressPattern(), "/euler")==0) {
+            osc::ReceivedMessageArgumentStream args = message.ArgumentStream();
+            args >> imudata_euler[0] >> imudata_euler[1] >> imudata_euler[2] >> osc::EndMessage;
             //std::cout << "Received /sensors: [" << imudata_gyro[0] << ", " << imudata_gyro[1] << ", " << imudata_gyro[2] << ", " << imudata_acc[0] << ", " << imudata_acc[1] << ", " << imudata_acc[2] << ", " << imudata_mag[0] << ", " << imudata_mag[1] << ", " << imudata_mag[2] << ", " << imudata_baro << "]\n";
         }
         else {
