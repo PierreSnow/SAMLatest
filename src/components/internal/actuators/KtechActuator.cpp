@@ -109,7 +109,6 @@ void KtechActuator::set_params_technical(unsigned int incs_per_deg, float full_r
     _reduction_ratio = reduction_ratio;
 }
 
-
 double KtechActuator::set_velocity(double deg_s) //deg_s是啥
 {
     uint8_t can_command[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};

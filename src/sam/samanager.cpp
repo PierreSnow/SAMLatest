@@ -222,6 +222,7 @@ void SAManager::fill_menus()
     //_main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_Ktech);
     _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4005v2);
     _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4010i36);
+    _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4010i10);
 
     //_main_menu->add_submenu_from_user(_robot->joints.moteur_test);
 
@@ -256,6 +257,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_train);
     _main_menu->add_submenu_from_user(_read);
     _main_menu->add_submenu_from_user(_testBno);
+    _main_menu->add_submenu_from_user(_testnonbackdrivable); 
     _main_menu->add_submenu_from_user(_drillCcc);
     _main_menu->add_submenu_from_user(_impendancebowden);
 
@@ -333,7 +335,10 @@ void SAManager::instantiate_controllers()
         _testBno = std::make_unique<TestBNO>(_robot);
     } catch (std::exception&) {
     }
-
+    try {
+        _testnonbackdrivable = std::make_unique<TestNonBackdrivable>(_robot);
+    } catch (std::exception&) {
+    }    
     // Older control sub-programs
     try {
         _vc = std::make_unique<VoluntaryControl>(_robot);

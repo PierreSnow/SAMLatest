@@ -87,6 +87,7 @@ sam_src = [
     'src/control/training_box.cpp',
     'src/control/voluntary_control.cpp',
     'src/control/impedance_bowden.cpp',
+    'src/control/test_nonbackdrivable.cpp',    
     'src/sam/sam.cpp',
     'src/sam/samanager.cpp',
     'src/sam/system_monitor.cpp',
@@ -127,6 +128,7 @@ sam_src = [
     'src/components/internal/actuators/KtechActuator.cpp',
     'src/components/internal/actuators/KtechMG4005v2.cpp',
     'src/components/internal/actuators/KtechMG4010i36.cpp',
+    'src/components/internal/actuators/KtechMG4010i10.cpp',
 ]
 
 i2c_dep = declare_dependency(link_args : ['-li2c'])

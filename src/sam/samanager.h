@@ -26,6 +26,7 @@
 #include "control/remote_computer_control.h"
 #include "control/test.h"
 #include "control/testBNO.h"
+#include "control/test_nonbackdrivable.h"
 #include "control/training_box.h"
 #include "control/hololens.h"
 #include "control/voluntary_control.h"
@@ -70,6 +71,7 @@ private:
     std::unique_ptr<OptiCCC> _optiCcc;
     std::unique_ptr<DrillCCC> _drillCcc;
     std::unique_ptr<TestBNO> _testBno;
+    std::unique_ptr<TestNonBackdrivable> _testnonbackdrivable;    
     std::unique_ptr<ReadEmg> _read;
     std::unique_ptr<SocketReceiver> _sr;
 
