@@ -41,11 +41,15 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
         b_ = std::stod(arg);
         std::cout << "Derivative gain b_ set to : " << b_ << std::endl;
       });
-  _menu->add_item("km", "Set the weigth of gravity compensation", [this](std::string arg) {
+    _menu->add_item("km", "Set the weigth of gravity compensation", [this](std::string arg) {
       km_ = std::stod(arg);
       std::cout << "Gain km_ set to : " << km_ << std::endl;
     });
-    _menu->add_item("mode", "Select the control mode : 1 = speed and FSR, 2 = impedance and mass", [this](std::string arg) {
+    _menu->add_item("ka", "Set the weigth of acceleration compensation", [this](std::string arg) {
+        ka_ = std::stod(arg);
+        std::cout << "Gain ka_ set to : " << ka_ << std::endl;
+      });
+    _menu->add_item("mode", "Select the control mode : 1 = speed and FSR, 2 = impedance and mass, 3 = impedance and mass with pente integration, 4 = impedance, mass and acceleration with pente integration", [this](std::string arg) {
       Mode_ = std::stoi(arg);
       std::cout << "Mode selected : " << Mode_ << std::endl;
     });
@@ -91,16 +95,7 @@ while (true){
   }
 }
 
-void AnkleControl::motor_calibration() {
-  // robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
-  // std::cout << "Calibration part: put ankle in the init pos and press s" << std::endl;
-  // while (true){
-  //   char ch = getKeyPress();
-  //   if (ch == 's'){
-  //     robot_->joints.elbow_flexion_KtechMG4010i36->init_encoder();
-  //     break;
-  //   }
-  // }
+void AnkleControl::motor_calibration(){
 
   std::cout << "Calibration part: put max angle positive and press s" << std::endl;
   while (true){
@@ -160,10 +155,20 @@ void AnkleControl::loop(double dt, clock::time_point time) {
         control_speed_and_fsr();
         break;
       case 2:
+        ka_ = 0.0;
+        control_impedance_mass();
+        break;
+      case 3:
+        pente_control_mode_ = 1;
+        ka_ = 0.0;
+        control_impedance_mass();
+      case 4:
+        pente_control_mode_ = 1;
         control_impedance_mass();
         break;
       default:
         control_impedance_mass();
+        pente_control_mode_ = 1;
         break;
     }
 }
@@ -282,13 +287,6 @@ void AnkleControl::control_speed_and_fsr(){
 }
 
 void AnkleControl::control_impedance_mass() {
-  // Stop the motor
-  // char ch = getKeyPress();
-  // if (ch == 'q'){
-  //   std::cout << "Stop motor" << std::endl;
-  //   robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
-  //   stop_and_join();
-  // }
 
   // Observations and error
   old_angle_ = current_angle_;
@@ -301,20 +299,33 @@ void AnkleControl::control_impedance_mass() {
   float eulerFoot[3];
   if (robot_->sensors.foot_ngimu) {
     robot_->sensors.foot_ngimu->get_euler(eulerFoot);
-    theta_slope_ = eulerFoot[1] - theta_foot_init_; // angle of the slope
+    theta_slope_ = eulerFoot[1] - theta_foot_init_; // angle of the slope in degree
 	}
+
+  // Get acceleration of the tibias
+  float acc_tibias[3];
+  if (robot_->sensors.tibias_ngimu) {
+    robot_->sensors.tibias_ngimu->get_acc(acc_tibias);
+    acc_tibias_[0] = acc_tibias[0]; // x axis (m/s^2)
+    acc_tibias_[1] = acc_tibias[1]; // y axis (m/s^2)
+    acc_tibias_[2] = acc_tibias[2]; // z axis (m/s^2)
+  }
+
 
   // Compute speed
   speed_angle_ = (current_angle_ - old_angle_)/ dt_;
 
   // Compute objectif angle with slope
-  objectif_angle_ = consigne_angle_ - theta_slope_;
+  objectif_angle_ = consigne_angle_ - pente_control_mode_ * theta_slope_;
   error_angle_ = objectif_angle_ - current_angle_;
 
-  // Compute torque and current
-  mass_torque_ = km_ * (-l_ * m_ * g_ * sin((current_angle_+theta_slope_)*M_PI/180)); // for babyfoot prototype only
-  impedance_torque_ = k_ * error_angle_ + b_ * speed_angle_;
-  objectif_torque_ = mass_torque_ + impedance_torque_; // impedance control from culver 2018 + gravitation correction torque
+  // Compute torque
+  mass_torque_ = -l_ * m_ * g_ * sin((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180); // for babyfoot prototype only
+  impedance_torque_ = k_ * error_angle_ + b_ * speed_angle_; // impedance control
+  acceleration_torque_ = m_ * acc_tibias_[2] * l_ * cos((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180); // torque due to acceleration
+  objectif_torque_ = km_ * mass_torque_ + impedance_torque_ + ka_ * acceleration_torque_; // torque in Nm
+
+  // Compute current
   objectif_current_ =  1000 * objectif_torque_ / kc_; // current in mA, cst from datasheet of Ktech MG4010i36
   // Max torque is 18N.m so max current is 18N.m * 1000 / 9 = 2000mA
   if (objectif_current_ > 2000){
@@ -341,6 +352,8 @@ void AnkleControl::control_impedance_mass() {
      data["k_"] = k_;
      data["b_"] = b_;
      data["slope"] = theta_slope_;
+     data["acc_tibias_z"] = acc_tibias_[2];
+     data["acceleration_torque"] = acceleration_torque_;
 
     // std::cout << "Data to send : " << data.dump().c_str() << std::endl;
     // std::cout << "len data : " << json_data_.size() << std::endl;
