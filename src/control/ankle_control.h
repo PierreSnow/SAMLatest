@@ -89,6 +89,7 @@ private:
     double kc_ = 10.4/1.01; // N.m/A (Ktech MG4010i36 cf YAO DONG)
 
     int pente_control_mode_ = 0;
+    double acceleration_avant_ = 0.0; // m/s^2
 };
 
 

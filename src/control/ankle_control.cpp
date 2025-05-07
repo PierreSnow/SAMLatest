@@ -309,6 +309,7 @@ void AnkleControl::control_impedance_mass() {
     acc_tibias_[0] = acc_tibias[0]; // x axis (m/s^2)
     acc_tibias_[1] = acc_tibias[1]; // y axis (m/s^2)
     acc_tibias_[2] = acc_tibias[2]; // z axis (m/s^2)
+	acceleration_avant_ = acc_tibias_[0] * sin((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180) + acc_tibias_[2] * cos((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180); // acceleration in the direction of the tibias (m/s^2)
   }
 
 
@@ -322,7 +323,7 @@ void AnkleControl::control_impedance_mass() {
   // Compute torque
   mass_torque_ = -l_ * m_ * g_ * sin((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180); // for babyfoot prototype only
   impedance_torque_ = k_ * error_angle_ + b_ * speed_angle_; // impedance control
-  acceleration_torque_ = m_ * acc_tibias_[2] * l_ * cos((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180); // torque due to acceleration
+  acceleration_torque_ = m_ * acceleration_avant_ * l_ * cos((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180); // torque due to acceleration
   objectif_torque_ = km_ * mass_torque_ + impedance_torque_ + ka_ * acceleration_torque_; // torque in Nm
 
   // Compute current
