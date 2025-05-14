@@ -145,18 +145,23 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
 void SAManager::fill_menus()
 {
     // Joints
+    // - RoboClaw-based
     _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion);
     _main_menu->add_submenu_from_user(_robot->joints.shoulder_medial_rotation);
     _main_menu->add_submenu_from_user(_robot->joints.wrist_pronation);
     _main_menu->add_submenu_from_user(_robot->joints.wrist_flexion);
     _main_menu->add_submenu_from_user(_robot->joints.twoDofWrist);
+    _main_menu->add_submenu_from_user(_robot->joints.wormGearPan);
+    _main_menu->add_submenu_from_user(_robot->joints.wormGearTilt);
+    // - Hands
     _main_menu->add_submenu_from_user(_robot->joints.hand_taska);
     _main_menu->add_submenu_from_user(_robot->joints.hand_rsl);
     _main_menu->add_submenu_from_user(_robot->joints.hand);
     _main_menu->add_submenu_from_user(_robot->joints.hand_quantum);
+    // - LKTech
+    _main_menu->add_submenu_from_user(_robot->joints.lkTechElbow);
     _main_menu->add_submenu_from_user(_robot->joints.bowden);
-    _main_menu->add_submenu_from_user(_robot->joints.wormGearPan);
-    _main_menu->add_submenu_from_user(_robot->joints.wormGearTilt);
+    // - EPOS
     //_main_menu->add_submenu_from_user(_robot->joints.moteur_test);
 
     // Sensors

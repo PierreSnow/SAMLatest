@@ -24,8 +24,9 @@ private:
     };
 
     static const int c_period = 40;  // [ms]
-    static constexpr double c_torqueGain = 0.8,   // @SM TEST
-                            c_dropTorque = 1000.;  // [mA]
+    //static constexpr
+    double c_torqueGain = 0.2,   // @SM TEST
+                            c_dropTorque = 250.;  // [mA]
 
     void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps);
     void getQuat();
@@ -52,7 +53,7 @@ private:
                        pronosupState_ = SAM::Joints::STOP,
                        flexorState_ = SAM::Joints::STOP,
                        handState_;
-    bool b_useWristFlex_ = false,
+    bool b_useWristFlex_ = true,
          b_elbowPriority_ = true;
 
     enum HandMachineState {
