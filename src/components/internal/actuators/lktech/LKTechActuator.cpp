@@ -14,7 +14,6 @@ LKTechActuator::LKTechActuator(std::string name,
     sock_ = getSocket(socketName);
 
     _menu->add_item("cmd", "Send command", [this](std::string arg) { sendCmdRaw(arg); });
-    _menu->add_item("on", "Turn on", [this](std::string) { turnOn(); });
     _menu->add_item("s", "Stop", [this](std::string) { stopActuator(); });
     _menu->add_item("r", "Release", [this](std::string) { release(); });
     _menu->add_item("z", "Set encoder zero", [this](std::string) { setEncoderZero(); });
@@ -24,8 +23,11 @@ LKTechActuator::LKTechActuator(std::string name,
                     [this](std::string arg) { if (arg.length() == 0) arg = "0"; setVelocity(std::stod(arg)); });
     _menu->add_item("c", "Set current (mA)",
                     [this](std::string arg) { if (arg.length() == 0) arg = "0"; setCurrent(std::stoi(arg)); });
+    // Loop should always be running in the background, with no ability to start or stop it manually
     _menu->removeItem("start");
     _menu->removeItem("stop");
+    // Loop should not even be stopped when exiting menu
+    _menu->clearExitCallback();
 }
 
 LKTechActuator::~LKTechActuator()
@@ -46,7 +48,9 @@ void LKTechActuator::cleanup()
 void LKTechActuator::loop(double dt, clock::time_point time)
 {
     updatePosition();
-    if ((pos_ <= minAngle_ && dirVel_ < 0.) || (pos_ >= maxAngle_ && dirVel_ > 0.)) {
+    if (!b_isReleased_ &&
+        ((pos_ <= minAngle_ && dirVel_ < 0.) ||
+         (pos_ >= maxAngle_ && dirVel_ > 0.))) {
         stopActuator();
     }
 }
@@ -68,27 +72,29 @@ void LKTechActuator::setEncoderZero()
     encOffset_ = (ans >> 16) & 0xFFFF;;
     prevEncVal_ = encOffset_;
 
-    isCalibrated_ = true;
+    b_isCalibrated_ = true;
 }
 
 void LKTechActuator::updatePosition()
 {
-    if (isCalibrated_) {
+    if (b_isCalibrated_) {
         uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
         int ans = sendCommand(byteSeq);
         int encVal = (ans >> 16) & 0xFFFF;
         int encDiff = encVal - prevEncVal_;
         prevEncVal_ = encVal;
 
-        // Internal encoder resets after each motor shaft revolution.
-        // So computing actual angular position requires to count
-        // complete revolutions (since latest calibration).
+        // Internal encoder resets after each revolution of its shaft.
+        // So computing actual angular position requires to count how many
+        // such complete revolutions occurred since latest calibration.
         // A complete revolution is detected when a value jump happens
-        // between current and previous encoder measurements .
+        // between current and previous encoder measurements.
+        // The jump threshold is set as half the encoder's resolution,
+        // which offers the best compromise to avoid both false positives
+        // and false negatives.
         // Revolution counter is incremented or decremented depending
         // on sign of value jump.
         if (abs(encDiff) > halfResolution_) {
-            std::cout << "Rev " << encDiff << std::endl;
             revCounter_ += (encDiff > 0 ? -1 : 1);
         }
 
@@ -99,9 +105,10 @@ void LKTechActuator::updatePosition()
 void LKTechActuator::setVelocity(double vel)  // [°/s]
 {
     uint8_t byteSeq[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    int absVel = abs(static_cast<int>(round(1000. * vel)));
-    uint8_t highByte = (absVel >> 8) & 0xFF;
-    uint8_t lowByte = absVel & 0xFF;
+    double absVel = std::min(fabs(vel), maxVel_);
+    int velAsInt = static_cast<int>(round(1000. * absVel));
+    uint8_t highByte = (velAsInt >> 8) & 0xFF;
+    uint8_t lowByte = velAsInt & 0xFF;
     if (vel >= 0.) {
         byteSeq[4] = lowByte;
         byteSeq[5] = highByte;
@@ -113,6 +120,7 @@ void LKTechActuator::setVelocity(double vel)  // [°/s]
     }
 
     dirVel_ = vel == 0. ? 0. : copysign(1., vel);
+    b_isReleased_ = false;
     sendCommand(byteSeq);
 }
 
@@ -132,12 +140,14 @@ void LKTechActuator::setCurrent(double curr)
     }
 
     dirVel_ = curr == 0. ? 0. : copysign(1., curr);
+    b_isReleased_ = false;
     sendCommand(byteSeq);
 }
 
 void LKTechActuator::release()
 {
     uint8_t byteSeq[8] = {0x81, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    b_isReleased_ = true;
     sendCommand(byteSeq);
 }
 
@@ -146,11 +156,28 @@ void LKTechActuator::stopActuator()
     setVelocity(0.);
 }
 
-void LKTechActuator::setParamsEncoder(int resolution, double gearRatio)
+void LKTechActuator::setParamsEncoder(int resolution, double encoderRatio)
 {
+    // On certain models, the encoder is not mounted on the output shaft,
+    // (most likely on the motor shaft instead). In this case, the encoder
+    // resets more than once per output shaft revolution.
+    // To account for this case in the calculations, encoderRatio is the
+    // gear ratio between the encoder's shaft and output shaft (equals to
+    // 1 if encoder is mounted on output shaft).
     halfResolution_ = resolution / 2;
-    incsPerDeg_ = resolution * gearRatio / 360.;
-    degsPerRev_ = 360. / gearRatio;
+    incsPerDeg_ = resolution * encoderRatio / 360.;
+    degsPerRev_ = 360. / encoderRatio;
+}
+
+void LKTechActuator::setMaxVelocity(double maxVel)
+{
+    if (maxVel == 0.) {
+        // Maximum velocity to ensure background loop does
+        // not miss any encoder reset (with 5% margin)
+        maxVel_ = degsPerRev_ / c_period * 1000. / 2. * 0.95;
+    } else {
+        maxVel_ = maxVel;
+    }
 }
 
 int LKTechActuator::sendCommand(uint8_t frame[])
@@ -174,6 +201,7 @@ int LKTechActuator::sendCommand(uint8_t frame[])
 void LKTechActuator::sendCmdRaw(std::string byteSeqStr)
 {
     const std::string cmdBase = std::string("cansend ") + sockName_ + " ";
+
     std::ostringstream cmd(cmdBase);
     cmd << std::hex << cobId_ << "#" << byteSeqStr;
     system(cmd.str().c_str());

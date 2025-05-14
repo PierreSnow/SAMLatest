@@ -16,7 +16,7 @@ public:
     void cleanup() override;
     void loop(double dt, clock::time_point time) override;
 
-    virtual void calibrate() { isCalibrated_ = true; }
+    virtual void calibrate() { b_isCalibrated_ = true; }
 
     int sendCommand(uint8_t frame[]);
     void sendCmdRaw(std::string cmd);
@@ -29,10 +29,11 @@ public:
     void release();
     void stopActuator();
 
-    void setParamsEncoder(int resolution, double gearRatio);
+    void setParamsEncoder(int resolution, double encoderRatio);
+    void setMaxVelocity(double maxVel = 0.);
     void setLimits(double minAngle, double maxAngle) { minAngle_ = minAngle;
                                                        maxAngle_ = maxAngle; }
-    bool isCalibrated() { return isCalibrated_; }
+    bool isCalibrated() { return b_isCalibrated_; }
     double getPosition() { return pos_; }
 
 private:
@@ -46,10 +47,12 @@ private:
     std::string sockName_;
     std::shared_ptr<CANopen::Socket> sock_;
 
-    bool isCalibrated_ = false;
+    bool b_isCalibrated_ = false,
+         b_isReleased_ = true;
 
     double minAngle_,
-           maxAngle_;
+           maxAngle_,
+           maxVel_;
     double incsPerDeg_,
            degsPerRev_;
     int encOffset_,
