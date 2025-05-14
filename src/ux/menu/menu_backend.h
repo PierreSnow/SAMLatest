@@ -18,6 +18,7 @@ public:
 
     int getSize() { return _items.size(); };
 
+    void clearExitCallback();
     void add_exit(std::function<void(std::string)> callback);
     void add_item(std::string code, std::string description, std::function<void(std::string)> callback);
     void add_item(std::shared_ptr<MenuItem> item);

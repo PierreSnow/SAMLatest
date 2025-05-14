@@ -20,6 +20,16 @@ MenuBackend::~MenuBackend()
 {
 }
 
+void MenuBackend::clearExitCallback()
+{
+    // The method add_exit does not actually add an exit callback on top of
+    // existing one(s). Instead, it replaces the callback associated with the
+    // item code "exit".
+    add_exit([this](std::string) { on_exit(); });
+    // This callback should always call on_exit in the end, to properly exit
+    // by activating the parent menu. Otherwise, the menu cannot be exited.
+}
+
 void MenuBackend::add_exit(std::function<void(std::string)> callback)
 {
     add_item(std::make_shared<ExitItem>(callback));

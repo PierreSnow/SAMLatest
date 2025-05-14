@@ -21,10 +21,11 @@ TwoDofWristController::TwoDofWristController(std::shared_ptr<TwoDofWrist::Pronos
     _menu->add_item("setz", "Set encoders zero", [this](std::string) { setEncodersZero(); });
     _menu->add_item("enc", "Get encoder positions", [this](std::string) { printPositions(false); });
     _menu->add_item("ang", "Get joint angles", [this](std::string) { printPositions(true); });
-    // Remove these commands so that controller has exclusive management of loop based on joint states
+    // Remove these generic commands so that controller has exclusive management of loop based on joint states
     _menu->removeItem("start");
     _menu->removeItem("stop");
-    _menu->add_exit([this](std::string) { stopActuators(); });
+    // Prevent loop from stopping when exiting menu
+    _menu->clearExitCallback();
 }
 
 TwoDofWristController::~TwoDofWristController()
