@@ -16,10 +16,11 @@ TaskaHand::TaskaHand()
     _menu->set_description("Taska Hand");
     _menu->set_code("taska");
 
-    _menu->add_item("connect", "Connect", [this](std::string arg) { if (arg.length() != 1) arg = "0"; connect(std::stoi(arg) == 0 ? c_TaskaRight : c_TaskaLeft); });
+    _menu->add_item("connect", "Connect", [this](std::string arg) { if (arg.length() != 1) arg = "0";
+                                                                    connect(std::stoi(arg) == 0 ? c_TaskaRight : c_TaskaLeft); });
     _menu->add_item("cc", "Check if connected", [this](std::string) { std::cout << isconnected() << std::endl;});
     _menu->add_item("gg", "Get grip pattern",  [this](std::string) { std::cout << static_cast<int>(getGripPattern()) << std::endl; });
-    _menu->add_item("sg", "Set grip pattern", [this](std::string arg) { if (arg.length() > 2) arg = "1";  // GRIP::RELAXED
+    _menu->add_item("sg", "Set grip pattern", [this](std::string arg) { if (arg.length() > 2 || arg.length() < 1) arg = "1";  // GRIP::RELAXED
                                                                         setGripPattern(static_cast<GRIP>(std::stoi(arg))); });
     _menu->add_item("og", "Open grip", [this](std::string arg) { if (arg.length() != 1) arg = "4";  // Moderate speed
                                                                  makeContraction(CONTRACTION, 1, std::stoi(arg));});

@@ -21,11 +21,24 @@ UDP_HOST = "0.0.0.0"
 UDP_PORT = 45888
 
 MQTT_PORT = 1883  # Default port for anonymous, unprotected messaging
-MQTT_TOPIC = "sam/joints/angles3dof"
 
+RECEIVE_ANGLES = False
+MQTT_TOPIC = "sam/joints/angles3dof" if RECEIVE_ANGLES else "sam/emg/act"
+
+INIT_POSTURE = [90., 20., 15.]
 ANG_LIMITS = [(0, 123),
               (-180, 180),
               (-50, 50)]
+JOINT_VELS = [0., 0.,     # Hand opening/closing
+              32.,        # Elbow flexion
+              -100.,      # Pronation
+              -32.,       # Elbow extension
+              100.,       # Supination
+              20., -20.]  # Wrist flexion/extension
+ANG_STEPS = [vel * 0.04              # Angular increment for one
+             for vel in JOINT_VELS]  # timestep at constant speed
+ACT_JOINT_SWAP = [None, None,
+                  0, 1, 0, 1, 2, 2]
 
 
 # %% METHODS
@@ -43,6 +56,7 @@ def angles_to_bytes(angles):
 class MqttSubscriber(object):
     def __init__(self):
         self.is_running = False
+        self.posture = INIT_POSTURE
         self.client = mqtt.Client()
         # Configure local UDP socket as sending end of bridge
         addr = (UDP_HOST, UDP_PORT)
@@ -57,12 +71,20 @@ class MqttSubscriber(object):
 
     def on_message(self, msg):
         if msg.topic == MQTT_TOPIC:
-            cmd = msg.payload.decode()
-            if cmd == "stop":
+            data = msg.payload.decode()
+            if data == "stop":
                 self.stop()
             else:
-                posture = [float(ang) for ang in cmd.split(",")]
-                self.sock.send(angles_to_bytes(posture))
+                if RECEIVE_ANGLES:
+                    self.posture = [float(ang) for ang in data.split(",")]
+                else:
+                    acts = [int(char) for char in data if int(char) > 1]
+                    for act in acts:
+                        joint = ACT_JOINT_SWAP[act]
+                        minv, maxv = ANG_LIMITS[joint]
+                        new_ang = self.posture[joint] + ANG_STEPS[act]
+                        self.posture[joint] = max(minv, min(new_ang, maxv))
+                self.sock.send(angles_to_bytes(self.posture))
 
     def start(self, mqtt_address):
         # Configure MQTT client
@@ -92,13 +114,15 @@ class MqttPublisher(object):
         self.client = mqtt.Client()
         self.thread = Thread(target=self.publish,
                              daemon=True)
-        self.posture = [90., 20., 15.]
+        self.posture = INIT_POSTURE
+        self.acts = ""
         self.keep_running = False
 
     def start(self, mqtt_address):
         self.keep_running = True
         self.client.connect(mqtt_address, MQTT_PORT)
         self.thread.start()
+        print("Publisher ready")
 
     def stop(self):
         print("Stopping publisher\n>>> ", end="")
@@ -107,20 +131,32 @@ class MqttPublisher(object):
 
     def publish(self):
         while self.keep_running:
-            msg = ",".join((str(ang) for ang in self.posture))
+            if RECEIVE_ANGLES:
+                msg = ",".join((str(ang) for ang in self.posture))
+            else:
+                msg = self.acts
             self.client.publish(MQTT_TOPIC, msg)
             sleep(0.04)  # Loop at same frequency as Cybathlon sub-program
         self.client.publish(MQTT_TOPIC, "stop")
         self.stop()
 
     def update(self, msg):
-        try:
-            self.posture = [max(minv, min(float(a), maxv))
-                            for a, (minv, maxv) in zip(msg.split(" "),
-                                                        ANG_LIMITS)]
-        except:
-            if msg == "stop":
-                self.keep_running = False
+        if msg == "stop":
+            self.keep_running = False
+        else:
+            try:
+                if RECEIVE_ANGLES:
+                    self.posture = [max(minv, min(float(a), maxv))
+                                    for a, (minv, maxv) in zip(msg.split(" "),
+                                                                ANG_LIMITS)]
+                else:
+                    acts = [int(char) for char in msg]
+                    if len(acts) > 0:
+                        assert(max(acts) < 8 and len(acts) < 4)
+                    self.acts = msg
+            except:
+                pass
+
 
 
 # %% MAIN
@@ -128,7 +164,6 @@ if __name__ == "__main__":
     assert(len(argv) > 2)
     # Unpack command-line arguments
     mode, address = argv[1:3]
-    print(address)
 
     if mode == "sub":
         sub = MqttSubscriber()

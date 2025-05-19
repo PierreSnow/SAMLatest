@@ -19,10 +19,10 @@ fi
 gnome-terminal -- blender Torso.blend --python bridge_receive.py
 
 ### Wait for Blender to load file
-#   For the bridge to work, the listener socket must opened before
-#   the sender socket starts transmitting data. As the listener
-#   script is run after the blend file is opened, it is required to
-#   wait for a few seconds.
+#   For the bridge to work, the listener socket must be opened
+#   before the sender socket starts transmitting data. As the
+#   listener script is run after the blend file is opened, it is
+#   required to wait for a few seconds.
 sleep 5s
 
 ### Emulate SAM publishing messages on MQTT

@@ -47,7 +47,8 @@ Sensors::Sensors()
         optitrack->begin(1511);
     }
 
-    touchsensor = Components::make_component<AT42QT1070>("touch", "/dev/i2c-1");
+    // Deprecated 09/22
+    // touchsensor = Components::make_component<AT42QT1070>("touch", "/dev/i2c-1");
 }
 
 void Sensors::readEmgChannels(uint16_t* values)

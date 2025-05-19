@@ -69,6 +69,7 @@ def loop():
         if min(buf) == 255:
             s.close()
             print("Socket closed")
+            bpy.ops.wm.quit_blender()
             return None # Stop loop
         else:
             angles = [scale_from_byte(int(b), *minmax)
