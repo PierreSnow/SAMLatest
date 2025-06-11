@@ -54,6 +54,7 @@ private:
                        flexorState_ = SAM::Joints::STOP,
                        handState_;
     bool b_useWristFlex_ = true,
+         b_useElbow_ = true,
          b_elbowPriority_ = true;
 
     enum HandMachineState {

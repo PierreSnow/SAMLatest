@@ -19,6 +19,8 @@ Cyb39::Cyb39(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(robot_->joints.twoDofWrist->menu());
     _menu->add_item(robot_->joints.hand_taska->menu());
     _menu->add_item("setflex", "Toggle wrist flexion", [this](std::string) { b_useWristFlex_ = !b_useWristFlex_; });
+    _menu->add_item("setelb", "Toggle elbow", [this](std::string) { robot_->joints.lkTechElbow->release();
+                                                                    b_useElbow_ = !b_useElbow_; });
     /*_menu->add_item("elbow1", "Set 'maintain' mode", [this](std::string) { elbowMode_ = MAINTAIN; });
     _menu->add_item("elbow2", "Set 'drop' mode", [this](std::string) { elbowMode_ = DROP; });
     _menu->add_item("elbow3", "Set 'torque' mode", [this](std::string) { elbowMode_ = TORQUE; });
@@ -122,60 +124,62 @@ void Cyb39::loop(double dt, clock::time_point time)
         }
     }
     // @SM
-    emgValues_[6] = emgValues_[1];
-    emgValues_[7] = emgValues_[0];
+    emgValues_[6] = emgValues_[0];
+    emgValues_[7] = emgValues_[1];
 
     // #### ACTUATORS
     activationStr_ = "";
     // ### HAND CONTROL
     // processHandMotion(emgValues_[0], emgValues_[1]);
 
-    // ### ELBOW CONTROL: EMG3 & EMG5
-    // ## DIFFERENTIAL DUAL-SITE TORQUE CONTROL
-    if (elbowMode_ == TORQUE) {
-        double cmd = c_torqueGain * (emgValues_[2] - emgValues_[4]) + c_dropTorque;
-        robot_->joints.lkTechElbow->setCurrent(cmd);
-    // ## DUAL-SITE CONSTANT-SPEED CONTROL
-    } else {
-        // # EMG3
-        if (emgValues_[2] > Cybathlon::c_emgTh[2] &&
-            emgValues_[4] < emgValues_[2] &&
-            !(b_elbowPriority_ &&
-            !(emgValues_[3] < emgValues_[2] + 500 &&
-                emgValues_[5] < emgValues_[2] + 500))) {
-            activationStr_ += "2";  // Flexion
-            if (elbowState_ != SAM::Joints::SUPIN_FLEX_OPEN) {
-                robot_->joints.lkTechElbow->setVelocity(32.);
-                elbowState_ = SAM::Joints::SUPIN_FLEX_OPEN;
-                if (b_elbowPriority_) {
-                    b_isWristLocked = true;
-                }
-            }
-        }
-        // # EMG5
-        else if (emgValues_[4] > Cybathlon::c_emgTh[4] &&
-                emgValues_[2] < emgValues_[4] &&
+    if (b_useElbow_) {
+        // ### ELBOW CONTROL: EMG3 & EMG5
+        // ## DIFFERENTIAL DUAL-SITE TORQUE CONTROL
+        if (elbowMode_ == TORQUE) {
+            double cmd = c_torqueGain * (emgValues_[2] - emgValues_[4]) + c_dropTorque;
+            robot_->joints.lkTechElbow->setCurrent(cmd);
+        // ## DUAL-SITE CONSTANT-SPEED CONTROL
+        } else {
+            // # EMG3
+            if (emgValues_[2] > Cybathlon::c_emgTh[2] &&
+                emgValues_[4] < emgValues_[2] &&
                 !(b_elbowPriority_ &&
-                !(emgValues_[3] < emgValues_[4] - 500 &&
-                    emgValues_[5] < emgValues_[4]))) {
-            activationStr_ += "4";  // Extension
-            if (elbowState_ != SAM::Joints::PRONAT_EXTEND_CLOSE) {
-                robot_->joints.lkTechElbow->setVelocity(-32.);
-                elbowState_ = SAM::Joints::PRONAT_EXTEND_CLOSE;
-                if (b_elbowPriority_) {
-                    b_isWristLocked = true;
+                !(emgValues_[3] < emgValues_[2] + 500 &&
+                    emgValues_[5] < emgValues_[2] + 500))) {
+                activationStr_ += "2";  // Flexion
+                if (elbowState_ != SAM::Joints::SUPIN_FLEX_OPEN) {
+                    robot_->joints.lkTechElbow->setVelocity(32.);
+                    elbowState_ = SAM::Joints::SUPIN_FLEX_OPEN;
+                    if (b_elbowPriority_) {
+                        b_isWristLocked = true;
+                    }
                 }
             }
-        }
-        // # Stop elbow
-        else if (elbowState_ != SAM::Joints::STOP) {
-            if (elbowMode_ == MAINTAIN) {
-                robot_->joints.lkTechElbow->stopActuator();
-            } else {
-                robot_->joints.lkTechElbow->setCurrent(c_dropTorque);  // @SM use variable value?
+            // # EMG5
+            else if (emgValues_[4] > Cybathlon::c_emgTh[4] &&
+                    emgValues_[2] < emgValues_[4] &&
+                    !(b_elbowPriority_ &&
+                    !(emgValues_[3] < emgValues_[4] - 500 &&
+                        emgValues_[5] < emgValues_[4]))) {
+                activationStr_ += "4";  // Extension
+                if (elbowState_ != SAM::Joints::PRONAT_EXTEND_CLOSE) {
+                    robot_->joints.lkTechElbow->setVelocity(-32.);
+                    elbowState_ = SAM::Joints::PRONAT_EXTEND_CLOSE;
+                    if (b_elbowPriority_) {
+                        b_isWristLocked = true;
+                    }
+                }
             }
-            elbowState_ = SAM::Joints::STOP;
-            b_isWristLocked = false;
+            // # Stop elbow
+            else if (elbowState_ != SAM::Joints::STOP) {
+                if (elbowMode_ == MAINTAIN) {
+                    robot_->joints.lkTechElbow->stopActuator();
+                } else {
+                    robot_->joints.lkTechElbow->setCurrent(c_dropTorque);  // @SM use variable value?
+                }
+                elbowState_ = SAM::Joints::STOP;
+                b_isWristLocked = false;
+            }
         }
     }
 
@@ -222,7 +226,7 @@ void Cyb39::loop(double dt, clock::time_point time)
             activationStr_ += "5";
             if (!b_isWristLocked &&
                 pronosupState_ != SAM::Joints::SUPIN_FLEX_OPEN) {  // Supination
-                robot_->joints.twoDofWrist->setVelPronosup(50.);
+                robot_->joints.twoDofWrist->setVelPronosup(100.);
                 pronosupState_ = SAM::Joints::SUPIN_FLEX_OPEN;
             }
         }
@@ -235,7 +239,7 @@ void Cyb39::loop(double dt, clock::time_point time)
             activationStr_ += "3";
             if (!b_isWristLocked &&
                 pronosupState_ != SAM::Joints::PRONAT_EXTEND_CLOSE) {  // Pronation
-                robot_->joints.twoDofWrist->setVelPronosup(-50.);
+                robot_->joints.twoDofWrist->setVelPronosup(-100.);
                 pronosupState_ = SAM::Joints::PRONAT_EXTEND_CLOSE;
             }
         }
@@ -252,7 +256,7 @@ void Cyb39::loop(double dt, clock::time_point time)
             activationStr_ += "6";
             if (b_useWristFlex_ && !b_isWristLocked &&
                 flexorState_ != SAM::Joints::SUPIN_FLEX_OPEN) {  // Flexion
-                robot_->joints.twoDofWrist->setVelFlexor(10.);
+                robot_->joints.twoDofWrist->setVelFlexor(30.);
                 flexorState_ = SAM::Joints::SUPIN_FLEX_OPEN;
             }
         }
@@ -262,7 +266,7 @@ void Cyb39::loop(double dt, clock::time_point time)
             activationStr_ += "7";
             if (b_useWristFlex_ && !b_isWristLocked &&
                 flexorState_ != SAM::Joints::PRONAT_EXTEND_CLOSE) {  // Extension
-                robot_->joints.twoDofWrist->setVelFlexor(-10.);
+                robot_->joints.twoDofWrist->setVelFlexor(-30.);
                 flexorState_ = SAM::Joints::PRONAT_EXTEND_CLOSE;
             }
         }
