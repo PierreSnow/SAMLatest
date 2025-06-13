@@ -84,6 +84,7 @@ sam_src = [
     'src/control/remote_computer_control.cpp',
     'src/control/test.cpp',
     'src/control/testBNO.cpp',
+    'src/control/CharacBowden.cpp',
     'src/control/training_box.cpp',
     'src/control/voluntary_control.cpp',
     'src/control/impedance_bowden.cpp',

@@ -68,28 +68,56 @@ void quaternionToEulerAngles(double qw, double qx, double qy, double qz, double 
 
 void TestBNO::loop(double dt, clock::time_point time)
 {
-    double theta_d = 0;
+    //double theta_d = 0;
 
-    double quat[4];
-    robot_->sensors.bnoImu->getQuat(quat);
-    double qw = quat[0];
-    double qx = quat[1];
-    double qy = quat[2]+0.01;
-    double qz = quat[3];
+    //double quat[4];
+    //robot_->sensors.bnoImu->getQuat(quat);
+    //double qw = quat[0];
+    //double qx = quat[1];
+    //double qy = quat[2]+0.01;
+    //double qz = quat[3];
 
-    double roll, pitch, yaw;
-    quaternionToEulerAngles(qw, qx, qy, qz, roll, pitch, yaw);
+    //double roll, pitch, yaw;
+    //quaternionToEulerAngles(qw, qx, qy, qz, roll, pitch, yaw);
 
-    double kp = 3;
-    int32_t motor_current = (int32_t)(kp*(pitch - theta_d));
-    std::cerr << motor_current << std::endl;
+    //double kp = 3;
 
-    robot_->joints.elbow_flexion_KtechMG4010i36->set_current(motor_current);
+    //int32_t motor_current = (int32_t)(kp*(pitch - theta_d));
+    //std::cerr << motor_current << std::endl;
 
-    printf("%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3], roll, pitch, yaw);
-    outputFile_ << std::fixed << std::setprecision(3) << qw << ' '<< qx << ' ' << qy <<  ' ' << qz << ' '<< roll << ' ' << pitch <<  ' ' << yaw << ' '<<std::endl; 
+    //robot_->joints.elbow_flexion_KtechMG4010i36->set_current(motor_current);
 
+    //printf("%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3], roll, pitch, yaw);
+    //outputFile_ << std::fixed << std::setprecision(3) << qw << ' '<< qx << ' ' << qy <<  ' ' << qz << ' '<< roll << ' ' << pitch <<  ' ' << yaw << ' '<<std::endl; 
 
+    bool btn1 = robot_->btn1;   
+    bool btn2 = robot_->btn2; 
+    bool btn3 = robot_->btn3;
+    std::cerr << btn1 << std::endl;
+    std::cerr << btn2 << std::endl;
     
+    robot_->joints.elbow_flexion_KtechMG4010i36->set_current(0);       
+    if (!btn1)
+    {
+        robot_->joints.elbow_flexion_KtechMG4010i36->set_current(60);
+    }
+    if (!btn2)
+    {
+        robot_->joints.elbow_flexion_KtechMG4010i36->set_current(-60);
+    } 
+
+    //double  x1_d = 0;
+    //double  k = 1;
+
+    //int x1 = robot_->joints.elbow_flexion_KtechMG4010i10->pos();    
+    //int v_a = k*(x1_d-x1);
+    
+    //robot_->joints.elbow_flexion_KtechMG4010i36->set_current(motor_current);
+    //robot_->joints.elbow_flexion_KtechMG4010i10->set_velocity(v_a);
+
+
+    //printf("%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3], roll, pitch, yaw);
+    //outputFile_ << std::fixed << std::setprecision(3) << qw << ' '<< qx << ' ' << qy <<  ' ' << qz << ' '<< roll << ' ' << pitch <<  ' ' << yaw << ' '<<std::endl; 
+
 }
 

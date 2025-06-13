@@ -257,6 +257,8 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_train);
     _main_menu->add_submenu_from_user(_read);
     _main_menu->add_submenu_from_user(_testBno);
+    _main_menu->add_submenu_from_user(_characbowden);
+    _main_menu->add_submenu_from_user(_test);    
     _main_menu->add_submenu_from_user(_testnonbackdrivable); 
     _main_menu->add_submenu_from_user(_drillCcc);
     _main_menu->add_submenu_from_user(_impendancebowden);
@@ -272,6 +274,7 @@ void SAManager::fill_menus()
     misc_submenu->add_submenu_from_user(_imu);
     misc_submenu->add_submenu_from_user(_demo);
     misc_submenu->add_submenu_from_user(_test);
+    misc_submenu->add_submenu_from_user(_characbowden);
     misc_submenu->add_submenu_from_user(_hololens);
     misc_submenu->add_submenu_from_user(_demoimu);
     misc_submenu->add_submenu_from_user(_demoimu2dof);
@@ -335,6 +338,10 @@ void SAManager::instantiate_controllers()
         _testBno = std::make_unique<TestBNO>(_robot);
     } catch (std::exception&) {
     }
+    try {
+        _characbowden = std::make_unique<CharacBowden>(_robot);
+    } catch (std::exception&) {
+    }    
     try {
         _testnonbackdrivable = std::make_unique<TestNonBackdrivable>(_robot);
     } catch (std::exception&) {
