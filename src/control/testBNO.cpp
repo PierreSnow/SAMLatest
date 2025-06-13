@@ -3,6 +3,7 @@
 #include <eigen3/Eigen/Geometry>
 #include "algo/lawimu2dof.h"
 #include <fstream>  
+#include "adafruit_ads1115.h"
 
 TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Test BNO", 0.02)
