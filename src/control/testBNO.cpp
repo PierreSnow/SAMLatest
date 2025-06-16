@@ -2,13 +2,19 @@
 #include "utils/check_ptr.h"
 #include <eigen3/Eigen/Geometry>
 #include "algo/lawimu2dof.h"
-#include <fstream>  
-#include "adafruit_ads1115.h"
+//#include <fstream>  
+//#include <sys/ioctl.h>
+//#include <fcntl.h>
+//#include <unistd.h>
+//#include <sys/ioctl.h>
+//#include <linux/i2c-dev.h>
+ 
 
 TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Test BNO", 0.02)
     , robot_(robot)
     , outputFile_("imu_data.txt")
+    , indicator(false)
 {
     if (!check_ptr(robot_->sensors.bnoImu)) {
         throw std::runtime_error("Test BNO is missing components");
@@ -65,9 +71,10 @@ void quaternionToEulerAngles(double qw, double qx, double qy, double qz, double 
     double cosy_cosp = 1 - 2 * (qy * qy + qz * qz);
     yaw = std::atan2(siny_cosp, cosy_cosp) * 180 / 3.14;
 }
+  
 
 
-void TestBNO::loop(double dt, clock::time_point time)
+void TestBNO::loop(double dt, clock::time_point now)
 {
     //double theta_d = 0;
 
@@ -90,22 +97,101 @@ void TestBNO::loop(double dt, clock::time_point time)
 
     //printf("%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3], roll, pitch, yaw);
     //outputFile_ << std::fixed << std::setprecision(3) << qw << ' '<< qx << ' ' << qy <<  ' ' << qz << ' '<< roll << ' ' << pitch <<  ' ' << yaw << ' '<<std::endl; 
+    double adc2Value_ = robot_->sensors.adc2->readADC_SingleEnded(1);
+    std::cout << "ADC Value: " << adc2Value_ << std::endl; 
+    double t = std::chrono::duration<double>(now - startTime_).count();
+    double startTime_loop = t;
 
     bool btn1 = robot_->btn1;   
     bool btn2 = robot_->btn2; 
     bool btn3 = robot_->btn3;
-    std::cerr << btn1 << std::endl;
-    std::cerr << btn2 << std::endl;
+
+    robot_->joints.elbow_flexion_KtechMG4010i36->set_current(0); 
+
+    double lamda1 = 4;
+    double lamda2 = 40;
+    double theta = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
+    double dottheta = robot_->joints.elbow_flexion_KtechMG4010i36->get_velocity();  
     
-    robot_->joints.elbow_flexion_KtechMG4010i36->set_current(0);       
-    if (!btn1)
+    std::cout << "Position: " << theta << std::endl; 
+    std::cout << "Velocity: " << dottheta << std::endl;     
+
+    static bool first_loop = true;
+    static double time_loop = 0;    
+    double theta_d = 0;
+    double dottheta_d =0;
+    double tf = 2+2*adc2Value_/26500;
+    double sign_e1 = 0;
+    double sign_e2 = 0;
+    double alpha = 0.7; // 0.5
+    double current = 0;
+    double torque =0;
+    
+    if (!btn1 || indicator)
     {
-        robot_->joints.elbow_flexion_KtechMG4010i36->set_current(60);
+        if (first_loop) {
+            time_loop = t;
+            first_loop = false;
+        }
+
+        indicator = true;
+        //double theta_d = 90;
+        //double dottheta_d = 0;
+
+        double xf = 90*3.14/180; 
+        double t_loop = t-time_loop;
+        double tau = t_loop/tf;
+
+        if (t_loop<=tf)
+        {
+            theta_d = xf*(6*pow(tau, 5) - 15*pow(tau, 4) + 10*pow(tau, 3)); 
+            dottheta_d = xf*(30*pow(tau, 4) - 60*pow(tau, 3) + 30*pow(tau, 2));
+        }
+        else
+        {
+            theta_d = xf;
+            dottheta_d = 0;
+        }
+        
+
+        // 加入twisting controller跟踪轨迹 
+       double e1 = theta_d - theta;
+       double e2 = dottheta_d - dottheta;
+        if (e1>=0)
+        {
+            sign_e1 =1;    
+        }
+        else
+        {
+            sign_e1 =-1; 
+        }
+
+        if (e2>=0)
+        {
+            sign_e2 =1;    
+        }
+        else
+        {
+            sign_e2 =-1; 
+        }        
+
+
+        current = lamda1*pow(abs(e2),alpha)*sign_e2+lamda2*pow(abs(e1),alpha/(2-alpha))*sign_e1;
+        //current = torque*1000*0.2*0;
+
+        robot_->joints.elbow_flexion_KtechMG4010i36->set_current(current);
+        std::cout << "Current: " << current << std::endl; 
+        outputFile_ << std::fixed << std::setprecision(3) << t_loop << " "<< theta <<" "<< dottheta << " "<< theta_d << " "<< dottheta_d << std::endl; 
+
+
     }
     if (!btn2)
-    {
-        robot_->joints.elbow_flexion_KtechMG4010i36->set_current(-60);
+    {   
+        indicator = false;
+        robot_->joints.elbow_flexion_KtechMG4010i36->set_current(0);
     } 
+
+
 
     //double  x1_d = 0;
     //double  k = 1;

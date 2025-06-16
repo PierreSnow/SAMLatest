@@ -5,6 +5,7 @@
 #include "components/internal/imu/bno055.h"
 #include "utils/threaded_loop.h"
 #include "algo/lawimu2dof.h"
+//#include "components/internal/adc/adafruit_ads1115.h" 
 
 class TestBNO : public ThreadedLoop, LawImu2Dof{
 public:
@@ -17,6 +18,7 @@ private:
     std::shared_ptr<SAM::Components> robot_;
     std::ofstream outputFile_;  // 用于记录数据到文件
     clock::time_point startTime_;
+    bool indicator;
 };
 
 #endif // TESTBNO_H
