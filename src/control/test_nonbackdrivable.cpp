@@ -56,21 +56,26 @@ TestNonBackdrivable::~TestNonBackdrivable()
 void TestNonBackdrivable::loop(double dt, clock::time_point time)
 {
 
-    static bool k_is_holding = false;
-    if (kbhit()) {
-        char key = getchar();
-        if ((key == 'k' || key == 'K')) {
-            if (!k_is_holding) {
+    //static bool k_is_holding = false;
+    //if (kbhit()) {
+        //char key = getchar();
+        //if ((key == 'k' || key == 'K')) {
+            //if (!k_is_holding) {
                 // 第一次按住K，执行命令
-                robot_->joints.elbow_flexion_KtechMG4010i10->set_current(100);
-                k_is_holding = true;
-            }
-        }
-    } else {
+                //robot_->joints.elbow_flexion_KtechMG4010i10->set_current(100);
+                //k_is_holding = true;
+            //}
+        //}
+    //} else {
         // 没有检测到按键，说明松开了，重置状态
-        k_is_holding = false;
-        robot_->joints.elbow_flexion_KtechMG4010i10->set_current(0);
-    }
+        //k_is_holding = false;
+        //robot_->joints.elbow_flexion_KtechMG4010i10->set_current(0);
+    //}
+
+    //robot_->joints.elbow_flexion->set_encoder_position(0);  // 停止电机
+    robot_->joints.elbow_flexion->set_encoder_position(0);
+ 
+    //std::cout << "Position: " << std::endl;     
   
-    usleep(10000);  // 每10ms检查一次按键状态
+    //usleep(10000);  // 每10ms检查一次按键状态
 }

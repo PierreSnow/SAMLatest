@@ -19,6 +19,8 @@ private:
     std::ofstream outputFile_;  // 用于记录数据到文件
     clock::time_point startTime_;
     bool indicator;
+    double prev_e1;
+    double prev_e3;
 };
 
 #endif // TESTBNO_H

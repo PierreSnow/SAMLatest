@@ -11,10 +11,12 @@
  
 
 TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("Test BNO", 0.02)
+    : ThreadedLoop("Test BNO", 0.005)
     , robot_(robot)
     , outputFile_("imu_data.txt")
     , indicator(false)
+    , prev_e1(0)
+    , prev_e3(0)
 {
     if (!check_ptr(robot_->sensors.bnoImu)) {
         throw std::runtime_error("Test BNO is missing components");
@@ -108,10 +110,10 @@ void TestBNO::loop(double dt, clock::time_point now)
 
     robot_->joints.elbow_flexion_KtechMG4010i36->set_current(0); 
 
-    double lamda1 = 4;
-    double lamda2 = 40;
-    double theta = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
-    double dottheta = robot_->joints.elbow_flexion_KtechMG4010i36->get_velocity();  
+    double lamda1 = 30;
+    double lamda2 = 600;
+    double theta = robot_->joints.elbow_flexion_KtechMG4010i36->pos(); // 角度转换为弧度
+    double dottheta = robot_->joints.elbow_flexion_KtechMG4010i36->get_velocity(); // 角速度转换为弧度每秒
     
     std::cout << "Position: " << theta << std::endl; 
     std::cout << "Velocity: " << dottheta << std::endl;     
@@ -120,13 +122,19 @@ void TestBNO::loop(double dt, clock::time_point now)
     static double time_loop = 0;    
     double theta_d = 0;
     double dottheta_d =0;
-    double tf = 2+2*adc2Value_/26500;
+    double tf = 1+2*adc2Value_/26500;
     double sign_e1 = 0;
     double sign_e2 = 0;
-    double alpha = 0.7; // 0.5
+    double alpha = 0.8
+    ; // 0.5
     double current = 0;
     double torque =0;
-    
+
+    float prevslave = 0;
+    double sign_e3 = 0;
+    double mw = 5;  
+
+
     if (!btn1 || indicator)
     {
         if (first_loop) {
@@ -153,10 +161,10 @@ void TestBNO::loop(double dt, clock::time_point now)
             dottheta_d = 0;
         }
         
-
         // 加入twisting controller跟踪轨迹 
-       double e1 = theta_d - theta;
-       double e2 = dottheta_d - dottheta;
+       double e1 = theta_d - theta*3.14/180;
+       double e2 = dottheta_d - dottheta*3.14/180;
+       double e3 = prev_e3 + (e1+prev_e1)/2;
         if (e1>=0)
         {
             sign_e1 =1;    
@@ -175,8 +183,21 @@ void TestBNO::loop(double dt, clock::time_point now)
             sign_e2 =-1; 
         }        
 
+        if (e3>=0)
+        {
+            sign_e3 =1;    
+        }
+        else
+        {
+            sign_e3 =-1; 
+        }        
 
-        current = lamda1*pow(abs(e2),alpha)*sign_e2+lamda2*pow(abs(e1),alpha/(2-alpha))*sign_e1;
+        prev_e3 = e3;
+        prev_e1 = e1;
+
+        std::cout << "e3: " << e3 << std::endl; 
+
+        current = lamda1*pow(abs(e2),alpha)*sign_e2+lamda2*pow(abs(e1),alpha/(2-alpha))*sign_e1+mw*pow(abs(e3),alpha/(3-2*alpha))*sign_e3;
         //current = torque*1000*0.2*0;
 
         robot_->joints.elbow_flexion_KtechMG4010i36->set_current(current);
@@ -188,6 +209,9 @@ void TestBNO::loop(double dt, clock::time_point now)
     if (!btn2)
     {   
         indicator = false;
+        first_loop = true;
+        prev_e3 = 0;
+        prev_e1 = 0;
         robot_->joints.elbow_flexion_KtechMG4010i36->set_current(0);
     } 
 
