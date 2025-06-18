@@ -21,6 +21,7 @@ private:
     bool indicator;
     double prev_e1;
     double prev_e3;
+    bool indicator_mode;
 };
 
 #endif // TESTBNO_H

@@ -17,6 +17,7 @@ TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     , indicator(false)
     , prev_e1(0)
     , prev_e3(0)
+    , indicator_mode(false)
 {
     if (!check_ptr(robot_->sensors.bnoImu)) {
         throw std::runtime_error("Test BNO is missing components");
@@ -133,87 +134,117 @@ void TestBNO::loop(double dt, clock::time_point now)
     float prevslave = 0;
     double sign_e3 = 0;
     double mw = 5;  
+    bool indicator_mode_loop;
 
-
-    if (!btn1 || indicator)
-    {
-        if (first_loop) {
-            time_loop = t;
-            first_loop = false;
-        }
-
-        indicator = true;
-        //double theta_d = 90;
-        //double dottheta_d = 0;
-
-        double xf = 90*3.14/180; 
-        double t_loop = t-time_loop;
-        double tau = t_loop/tf;
-
-        if (t_loop<=tf)
-        {
-            theta_d = xf*(6*pow(tau, 5) - 15*pow(tau, 4) + 10*pow(tau, 3)); 
-            dottheta_d = xf*(30*pow(tau, 4) - 60*pow(tau, 3) + 30*pow(tau, 2));
-        }
-        else
-        {
-            theta_d = xf;
-            dottheta_d = 0;
-        }
-        
-        // 加入twisting controller跟踪轨迹 
-       double e1 = theta_d - theta*3.14/180;
-       double e2 = dottheta_d - dottheta*3.14/180;
-       double e3 = prev_e3 + (e1+prev_e1)/2;
-        if (e1>=0)
-        {
-            sign_e1 =1;    
-        }
-        else
-        {
-            sign_e1 =-1; 
-        }
-
-        if (e2>=0)
-        {
-            sign_e2 =1;    
-        }
-        else
-        {
-            sign_e2 =-1; 
-        }        
-
-        if (e3>=0)
-        {
-            sign_e3 =1;    
-        }
-        else
-        {
-            sign_e3 =-1; 
-        }        
-
-        prev_e3 = e3;
-        prev_e1 = e1;
-
-        std::cout << "e3: " << e3 << std::endl; 
-
-        current = lamda1*pow(abs(e2),alpha)*sign_e2+lamda2*pow(abs(e1),alpha/(2-alpha))*sign_e1+mw*pow(abs(e3),alpha/(3-2*alpha))*sign_e3;
-        //current = torque*1000*0.2*0;
-
-        robot_->joints.elbow_flexion_KtechMG4010i36->set_current(current);
-        std::cout << "Current: " << current << std::endl; 
-        outputFile_ << std::fixed << std::setprecision(3) << t_loop << " "<< theta <<" "<< dottheta << " "<< theta_d << " "<< dottheta_d << std::endl; 
-
-
-    }
-    if (!btn2)
+    if (!btn1 && !btn2)
     {   
-        indicator = false;
-        first_loop = true;
-        prev_e3 = 0;
-        prev_e1 = 0;
-        robot_->joints.elbow_flexion_KtechMG4010i36->set_current(0);
+        indicator_mode = !indicator_mode;
+        usleep(10000);
     } 
+    std::cout << "indicator_mode: " << indicator_mode << std::endl; 
+    if (indicator_mode)
+    {
+        if (!btn1 || indicator)
+        {
+            if (first_loop) {
+                time_loop = t;
+                first_loop = false;
+            }
+
+            indicator = true;
+            //double theta_d = 90;
+            //double dottheta_d = 0;
+
+            double xf = 90*3.14/180; 
+            double t_loop = t-time_loop;
+            double tau = t_loop/tf;
+
+            if (t_loop<=tf)
+            {
+                theta_d = xf*(6*pow(tau, 5) - 15*pow(tau, 4) + 10*pow(tau, 3)); 
+                dottheta_d = xf*(30*pow(tau, 4) - 60*pow(tau, 3) + 30*pow(tau, 2));
+            }
+            else
+            {
+                theta_d = xf;
+                dottheta_d = 0;
+            }
+            
+            // 加入twisting controller跟踪轨迹 
+            double e1 = theta_d - theta*3.14/180;
+            double e2 = dottheta_d - dottheta*3.14/180;
+            double e3 = prev_e3 + (e1+prev_e1)/2;
+            if (e1>=0)
+            {
+                sign_e1 =1;    
+            }
+            else
+            {
+                sign_e1 =-1; 
+            }
+
+            if (e2>=0)
+            {
+                sign_e2 =1;    
+            }
+            else
+            {
+                sign_e2 =-1; 
+            }        
+
+            if (e3>=0)
+            {
+                sign_e3 =1;    
+            }
+            else
+            {
+                sign_e3 =-1; 
+            }        
+
+            prev_e3 = e3;
+            prev_e1 = e1;
+
+            std::cout << "e3: " << e3 << std::endl; 
+
+            current = lamda1*pow(abs(e2),alpha)*sign_e2+lamda2*pow(abs(e1),alpha/(2-alpha))*sign_e1+mw*pow(abs(e3),alpha/(3-2*alpha))*sign_e3;
+            //current = torque*1000*0.2*0;
+
+            robot_->joints.elbow_flexion_KtechMG4010i36->set_current(current);
+            std::cout << "Current: " << current << std::endl; 
+            outputFile_ << std::fixed << std::setprecision(3) << t_loop << " "<< theta <<" "<< dottheta << " "<< theta_d << " "<< dottheta_d << std::endl; 
+
+
+        }
+        if (!btn2)
+        {   
+            indicator = false;
+            first_loop = true;
+            prev_e3 = 0;
+            prev_e1 = 0;
+            robot_->joints.elbow_flexion_KtechMG4010i36->set_current(0);
+        } 
+    }
+    else
+    {
+        double current_a = (adc2Value_/26500)*120;        
+        if (!btn1 || indicator)
+        {
+
+            indicator = true;
+            robot_->joints.elbow_flexion_KtechMG4010i36->set_current(current_a);
+        }
+
+        std::cout << "Current: " << current_a << std::endl; 
+        if (!btn2)
+        {   
+            indicator = false;
+            prev_e3 = 0;
+            prev_e1 = 0;            
+            robot_->joints.elbow_flexion_KtechMG4010i36->set_current(0);
+        }         
+    }
+    
+
 
 
 
