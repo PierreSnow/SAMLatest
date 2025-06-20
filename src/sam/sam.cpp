@@ -195,6 +195,7 @@ Components::Components()
 {
     if (shield076Epos) {  // Jumper switch 1 OFF means shield v0.76 (designed for EPOS) is used
         mosfet_gpio = GPIO(18, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
+        hasEncoderFDS = GPIO(23, GPIO::DIR_INPUT, GPIO::PULL_UP);  // Jumper switch 4
         btn1 = GPIO(5, GPIO::DIR_INPUT, GPIO::PULL_UP);
         btn2 = GPIO(6, GPIO::DIR_INPUT, GPIO::PULL_UP);
         btn3 = GPIO(13, GPIO::DIR_INPUT, GPIO::PULL_UP);
@@ -208,6 +209,7 @@ Components::Components()
         }
     } else {
         mosfet_gpio = GPIO(23, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
+        hasEncoderFDS = GPIO(24, GPIO::DIR_INPUT, GPIO::PULL_UP);
         btn1 = GPIO(6, GPIO::DIR_INPUT, GPIO::PULL_UP);   // Right-most switch in the wrist assembly
         btn2 = GPIO(19, GPIO::DIR_INPUT, GPIO::PULL_UP);  // Central switch in the wrist assembly
         btn3 = GPIO(26, GPIO::DIR_INPUT, GPIO::PULL_UP);

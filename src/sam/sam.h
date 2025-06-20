@@ -132,6 +132,7 @@ public:
     GPIO shield076Epos;
     GPIO autoStart;
     GPIO runPostBoot;
+    GPIO hasEncoderFDS;
     GPIO btn1;
     GPIO btn2;
     GPIO btn3;

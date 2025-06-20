@@ -95,12 +95,6 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
             std::cout << "Autostart: cyb" << std::endl;
             _main_menu->activate_item("cyb");
             _cyb->start();
-        } else if (_demoEmgPot) {
-            returnValue_ = 2;
-            flashLedStrip(LedStrip::blue);
-            std::cout << "Autostart: demoEmgPot" << std::endl;
-            _main_menu->activate_item("emgpot");
-            _demoEmgPot->start();
         } else if (_demofds) {
             returnValue_ = 2;
             flashLedStrip(LedStrip::blue);

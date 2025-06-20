@@ -23,11 +23,16 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
     _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "1"; handSpeed_ = std::stoi(arg); });
+    _menu->add_item("toggle", "Toggle mode", [this](std::string) { b_isImuMode_ = !b_isImuMode_; });
 
-    lawImu_.setParams(2., 5. * M_PI / 180.);
+    // On prototype with encoder, wrist motor is rated for 12V but powered in 8.5V (2-cell)
+    // thus requiring higher feed-forward commands to be put in motion
+    // GPIO state HIGH = jumper switch OFF = no wrist encoder = low gain
+    velGain_ = (robot_->hasEncoderFDS ? 1.27 : 4.7);
+    lawImu_.setParams(2., 4. * M_PI / 180.);
 
-    wristActions_ = { [this]() { robot_->joints.wrist_pronation->backward(80); },  // Turn right (supination)
-                      [this]() { robot_->joints.wrist_pronation->forward(80); },   // Turn left (pronation)
+    wristActions_ = { [this]() { robot_->joints.wrist_pronation->forward(80); },   // Turn right (supination)
+                      [this]() { robot_->joints.wrist_pronation->backward(80); },  // Turn left (pronation)
                       [this]() { robot_->joints.wrist_pronation->forward(0); } };  // Stop
     handActions_ = { [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, handSpeed_); },  // Open
                      [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, handSpeed_); },  // Close
@@ -42,9 +47,6 @@ DemoFDS::~DemoFDS()
 
 bool DemoFDS::setup()
 {
-    robot_->joints.wrist_pronation->set_encoder_position(0);
-    robot_->joints.wrist_pronation->set_calibrated(true);
-
     // Determine which mode will be active when loop starts
     int modeValue = robot_->btn3;
     b_isImuMode_ = (modeValue == 1);  // CCC mode ON when switch is OPEN
@@ -54,6 +56,7 @@ bool DemoFDS::setup()
     activeJoint_ = 0;
 
     tareImu();
+    robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
     cnt_ = 0;
     startTime_ = clock::now();
 
@@ -127,7 +130,7 @@ void DemoFDS::actionLoopPb()
     static bool b_waitForRelease = false;  // Signal to wait for both buttons to be released after copress
 
     // Read pin states and detect rising edge
-    int leftPbValue = robot_->btn1, rightPbValue = robot_->btn2;
+    int rightPbValue = robot_->btn1, leftPbValue = robot_->btn2;
     // Update copress detection
     bool b_isCopress = (1 - rightPbValue) && (1 - leftPbValue);
     prevConsecCopress.pop_front();  // Remove oldest element
@@ -166,26 +169,26 @@ void DemoFDS::actionLoopImu()
     lawImu_.computeJointVelocities();
     double pronoSupVel = lawImu_.getPronoSupVel();
 
-    /* Operate wrist pronation accordingly
+    /* Operate wrist prono-supination accordingly
        N.B. On this prototype, the shield's orientation differs from that of other prototypes,
        changing the IMU reference frame to:
        * X pointing backward, along forearm's axis
        * Y pointing right
        * Z pointing upward, vertically
        As a result, a positive wrist rotator velocity indicates pronation (instead of supination) */
-    uint8_t absVel = static_cast<uint8_t>(std::min(127., abs(pronoSupVel) * 1.27));
+    uint8_t absVel = static_cast<uint8_t>(std::min(127., abs(pronoSupVel) * velGain_));
     if (pronoSupVel < 0) {  // Supination
-        robot_->joints.wrist_pronation->backward(absVel);
-    } else {                // Pronation
         robot_->joints.wrist_pronation->forward(absVel);
+    } else {                // Pronation
+        robot_->joints.wrist_pronation->backward(absVel);
     }
 
     // In parallel, operate hand with buttons
-    int leftPbValue = robot_->btn1, rightPbValue = robot_->btn2;
+    int rightPbValue = robot_->btn1, leftPbValue = robot_->btn2;
     driveJoint(rightPbValue, leftPbValue, handActions_);
 
     if (cnt_ % 50 == 0) {
-        printf("%.1f°\t%.1f°\t%u\n\n", lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng(), absVel);
+        printf("%.1f°\t%.1f°\t%u\n", lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng(), absVel);
     }
 }
 

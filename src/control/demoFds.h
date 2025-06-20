@@ -42,6 +42,7 @@ private:
     bool b_isImuMode_;  // Whether IMU mode is running (false means push-button mode)
     int cnt_;           // Initialization counter for reference frame calibration
     LawImu2Dof lawImu_;
+    double velGain_;
 
     // Which joint to put in motion
     int activeJoint_;  // 0: wrist, 1: hand

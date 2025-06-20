@@ -6,10 +6,12 @@
 DemoEmgPot::DemoEmgPot(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Demo EMG pot", 0.01)
     , robot_(robot)
-    , lightBtn1_(13, GPIO::DIR_OUTPUT, GPIO::PULL_NONE)  // Replace btn3
-    , lightBtn2_(16, GPIO::DIR_OUTPUT, GPIO::PULL_NONE)  // Replace DIP 9
+    , lightBtn1_(7, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN)   // DIP 11
+    , lightBtn2_(16, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN)  // DIP 9
 {
-    if (!(check_ptr(robot_->joints.wrist_pronation) &&
+    // GPIO state HIGH = jumper switch OFF = no wrist encoder = potentiometers are present
+    if (!(robot_->hasEncoderFDS &&
+          check_ptr(robot_->joints.wrist_pronation) &&
           check_ptr(robot_->joints.hand_rsl))) {
         throw std::runtime_error("DemoEmgPot is missing components");
     }
@@ -23,8 +25,8 @@ DemoEmgPot::DemoEmgPot(std::shared_ptr<SAM::Components> robot)
     // Turn off button lights
     updateBtnLights(false, false);
 
-    wristActions_ = { [this]() { robot_->joints.wrist_pronation->backward(80); },  // Turn right (supination)
-                      [this]() { robot_->joints.wrist_pronation->forward(80); },   // Turn left (pronation)
+    wristActions_ = { [this]() { robot_->joints.wrist_pronation->forward(80); },   // Turn right (supination)
+                      [this]() { robot_->joints.wrist_pronation->backward(80); },  // Turn left (pronation)
                       [this]() { robot_->joints.wrist_pronation->forward(0); } };  // Stop
     handActions_ = { [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, handSpeed_); },  // Open
                      [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, handSpeed_); },  // Close
@@ -40,10 +42,9 @@ DemoEmgPot::~DemoEmgPot()
 
 bool DemoEmgPot::setup()
 {
-    robot_->joints.wrist_pronation->set_calibrated(true);
-
-    // Always start with hand as active joint
-    activeJoint_ = 1;
+    // Always start with wrist as active joint
+    activeJoint_ = 0;
+    robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
     startTime_ = clock::now();
 
     return true;
@@ -74,9 +75,9 @@ void DemoEmgPot::loop(double dt, clock::time_point time)
     // Update button lights accordingly
     updateBtnLights(stateCh1, stateCh2);
     // Update co-contraction detection
-    /*prevStates.pop_front();  // Remove oldest element
-    prevStates.push_back(stateCh1 && stateCh2);*/
-    bool b_cocontractReached = false;  // (std::accumulate(prevStates.begin(), prevStates.end(), 0) >= c_nPrevCocontract);
+    prevStates.pop_front();  // Remove oldest element
+    prevStates.push_back(stateCh1 && stateCh2);
+    bool b_cocontractReached = (std::accumulate(prevStates.begin(), prevStates.end(), 0) >= c_nPrevCocontract);
 
     // New co-contraction was just registered
     if (b_cocontractReached && !b_waitForRelease){
@@ -114,8 +115,8 @@ void DemoEmgPot::loop(double dt, clock::time_point time)
         }
     }
 
-    std::cout << adcValues_[0] << "\t" << round(adcValues_[2] * c_potGain) << "\t";
-    std::cout << adcValues_[1] << "\t" << round(adcValues_[3] * c_potGain) << "\t";
+    std::cout << adcValues_[1] << "\t" << round(adcValues_[3] * c_potGain) << "\t| ";
+    std::cout << adcValues_[0] << "\t" << round(adcValues_[2] * c_potGain) << "\t| ";
     std::cout << stateCh1 << "\t" << stateCh2 << std::endl;
 }
 
