@@ -4,10 +4,8 @@ OsmerElbow::OsmerElbow()
     : Actuator("Osmer")
 {
     init("/dev/ttyAMA0", B230400, 0x80, RoboClaw::M1);
-
     _menu->set_description("Custom Elbow Osmer - " + read_firmware_version());
     _menu->set_code("elbow");
-
     set_params_limits(-100., 0.);
     set_params_technical(23422, 100);
     set_params_velocity(0.0387f, 0.0029f, 0, 1295000);
@@ -17,6 +15,6 @@ OsmerElbow::OsmerElbow()
 void OsmerElbow::calibrate()
 {
     Actuator::calibrate(15, 2, 0.5, false);
-    std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    //move_to(90, 30, true);
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    move_to(-90, 20, false);
 }

@@ -42,7 +42,7 @@ void SAManager::run(bool runPostBoot)
 {
     // Necessary first step to read jumper switch states with GPIO
     _robot = std::make_shared<SAM::Components>();
-
+    std::cout << "SAM is starting..." << std::endl;
     // Abort immediately if SAM is running post-boot but autostart switch is OFF
     // (jumper switch 3 or btn1)
     bool abort = (runPostBoot && _robot->runPostBoot && _robot->btn1);
@@ -67,9 +67,13 @@ void SAManager::run(bool runPostBoot)
 
         _sm = std::make_unique<SystemMonitor>(_robot);
         _sm->start();
+        std::cout << "System Monitor ok." << std::endl;
         instantiate_controllers();
+        std::cout << "Controllers ok." << std::endl;
         fill_menus();
+        std::cout << "Menus ok." << std::endl;
         abort = autostartItem(runPostBoot);
+        std::cout << "Autostart sucessful" << std::endl;
     }
 
     // Abort later if SAM is running post-boot but failed to autostart an item
@@ -219,8 +223,8 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_testBno);
     _main_menu->add_submenu_from_user(_CccRefBtn);
     _main_menu->add_submenu_from_user(_AutoTestLpRef);
-    _main_menu->add_submenu_from_user(_ElbowLpCCC);
     _main_menu->add_submenu_from_user(_CEAC);
+    _main_menu->add_submenu_from_user(_handStabilizer);
 
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
@@ -250,10 +254,6 @@ void SAManager::fill_menus()
 
 void SAManager::instantiate_controllers()
 {
-    try {
-        _ElbowLpCCC = std::make_unique<ElbowLpCCC>(_robot);
-    } catch (std::exception&) {
-    }   
     try {
         _CEAC = std::make_unique<CEAC>(_robot);
     } catch (std::exception&) {
@@ -304,6 +304,10 @@ void SAManager::instantiate_controllers()
     }
     try {
         _testBno = std::make_unique<TestBNO>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _handStabilizer = std::make_unique<HandStabilizer>(_robot);
     } catch (std::exception&) {
     }
 

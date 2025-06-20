@@ -157,5 +157,5 @@ uint32_t Actuator::get_acc()
 
 void Actuator::on_exit()
 {
-    forward(90);
+    forward(0);
 }
