@@ -79,6 +79,34 @@ bool NGIMU_WIFI::get_acc(float* a)
     return true;
 }
 
+bool NGIMU_WIFI::get_acc_filtred(float* a, float fc, float dt)
+{
+    std::lock_guard scoped_lock(_mutex); //will be freed on function exit
+    float alpha = dt / ((1/(2*3.1416*fc))+dt);
+    a_f[0] = alpha * imudata_acc_l[0] + (1.0 - alpha) * a_f[0];
+    a_f[1] = alpha * imudata_acc_l[1] + (1.0 - alpha) * a_f[1];
+    a_f[2] = alpha * imudata_acc_l[2] + (1.0 - alpha) * a_f[2];
+
+    //access data
+    a[0] = a_f[0];
+    a[1] = a_f[1];
+    a[2] = a_f[2];
+
+    return true;
+}
+
+bool NGIMU_WIFI::get_acc_l(float* a)
+{
+    std::lock_guard scoped_lock(_mutex); //will be freed on function exit
+
+    //access data
+    a[0] = imudata_acc_l[0];
+    a[1] = imudata_acc_l[1];
+    a[2] = imudata_acc_l[2];
+
+    return true;
+}
+
 bool NGIMU_WIFI::get_gyro(float* g)
 {
     std::lock_guard scoped_lock(_mutex); //will be freed on function exit
@@ -136,6 +164,11 @@ void NGIMU_WIFI::parseMessage(const osc::ReceivedMessage& message)
         else if (std::strcmp(message.AddressPattern(), "/sensors")==0) {
             osc::ReceivedMessageArgumentStream args = message.ArgumentStream();
             args >> imudata_gyro[0] >> imudata_gyro[1] >> imudata_gyro[2] >> imudata_acc[0] >> imudata_acc[1] >> imudata_acc[2] >> imudata_mag[0] >> imudata_mag[1] >> imudata_mag[2] >> imudata_baro >> osc::EndMessage;
+            //std::cout << "Received /sensors: [" << imudata_gyro[0] << ", " << imudata_gyro[1] << ", " << imudata_gyro[2] << ", " << imudata_acc[0] << ", " << imudata_acc[1] << ", " << imudata_acc[2] << ", " << imudata_mag[0] << ", " << imudata_mag[1] << ", " << imudata_mag[2] << ", " << imudata_baro << "]\n";
+        }
+        else if (std::strcmp(message.AddressPattern(), "/linear")==0) {
+            osc::ReceivedMessageArgumentStream args = message.ArgumentStream();
+            args >> imudata_acc_l[0] >> imudata_acc_l[1] >> imudata_acc_l[2] >> osc::EndMessage;
             //std::cout << "Received /sensors: [" << imudata_gyro[0] << ", " << imudata_gyro[1] << ", " << imudata_gyro[2] << ", " << imudata_acc[0] << ", " << imudata_acc[1] << ", " << imudata_acc[2] << ", " << imudata_mag[0] << ", " << imudata_mag[1] << ", " << imudata_mag[2] << ", " << imudata_baro << "]\n";
         }
         else if (std::strcmp(message.AddressPattern(), "/euler")==0) {

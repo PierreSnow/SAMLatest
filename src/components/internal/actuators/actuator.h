@@ -5,7 +5,7 @@
 #include "utils/interfaces/menu_user.h"
 #include <string>
 
-class Actuator : public RC::RoboClaw, public MenuUser {
+class Actuator : public RC::RoboClaw, public MenuUser{
 public:
     Actuator(std::string name);
     virtual ~Actuator() {}

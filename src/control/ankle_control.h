@@ -15,6 +15,7 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <string>
 
 class AnkleControl : public ThreadedLoop {
 public:
@@ -36,6 +37,8 @@ private:
     void start_send_data();
     void control_impedance_mass();
     void set_consigne_angle(double consigne_angle);
+    void set_acc_platform();
+    void set_acceleration_consigne(float acc);
 
     int sockfd_data_;
     bool send_mode_ = true;
@@ -90,6 +93,25 @@ private:
 
     int pente_control_mode_ = 0;
     double acceleration_avant_ = 0.0; // m/s^2
+
+    float err_acc_ = 0.0;
+    float d_err_acc_ = 0.0;
+    float i_err_acc_ = 0.0;
+    float delta_acc_ = 0.0;
+    float err_acc_old_ = 0.0;
+    float kp_p_ = 900.0;
+    float ki_p_ = 0.0;
+    float kd_p_ = 20;
+    float v_c_ = 0.0;
+    int loop_count_ = 0;
+    int loop_max_;
+    float acc_c_;
+    float acc_imu_[3];
+    float acc_imu_platform_;
+    int enc_value_;
+    float initIMU_platform_;
+    float fc_p_ = 2; // Hz
+    bool send_acc_c_ = false; // active the reciver to load data from pc
 };
 
 

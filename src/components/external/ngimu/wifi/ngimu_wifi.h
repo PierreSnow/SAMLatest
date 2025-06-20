@@ -27,10 +27,12 @@ public:
     bool get_quat(float* e);
     int set_loglevel(int i);
     bool get_acc(float* a);
+    bool get_acc_l(float* a);
     bool get_gyro(float* g);
     bool get_mag(float* m);
     bool get_baro(float* b);
     bool get_euler(float* e);
+    bool get_acc_filtred(float* a, float fc, float dt);
 
     enum NGIMU_LOGLEVEL {
         NGIMU_LOGLEVEL_NONE,
@@ -52,6 +54,7 @@ private:
     socklen_t sender_address_len = sizeof(sender_address);
     float imudata_quat[4]; // w, x, y, z
     float imudata_acc[3]; // x, y, z
+    float imudata_acc_l[3]; // x, y, z
     float imudata_gyro[3]; // x, y, z
     float imudata_mag[3]; // x, y, z
     float imudata_baro; // pressure
@@ -59,6 +62,7 @@ private:
     int loglevel;
     int port_;
     const char* dest_ip_;
+    float a_f[3];
 
 };
 

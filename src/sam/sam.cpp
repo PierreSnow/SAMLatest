@@ -51,6 +51,8 @@ Sensors::Sensors()
 
     tibias_ngimu = Components::make_component<NGIMU_WIFI>("tibias_ngimu","tibias_ngimu", "10.0.0.1", 8005);
     foot_ngimu = Components::make_component<NGIMU_WIFI>("foot_ngimu","foot_ngimu", "10.0.0.1", 8004);
+    platform_ngimu = Components::make_component<NGIMU_WIFI>("platform_ngimu","platform_ngimu", "10.0.0.1", 8006);
+    acc_pc = Components::make_component<REPLAY_DATA>("acc_pc", "acc_pc", "10.0.0.1", 9001);
 }
 
 void Sensors::readEmgChannels(uint16_t* values)
@@ -127,57 +129,58 @@ UserFeedback::UserFeedback()
 
 Joints::Joints()
 {
-    elbow_flexion = Components::make_component<CustomElbow>("elbow_v2");
-    if (!elbow_flexion) {
-        elbow_flexion = Components::make_component<HosmerElbow>("elbow_v1");
-        if (!elbow_flexion) {
-            elbow_flexion = Components::make_component<ElbowCybathlon>("elbow_cybathlon");
-        }
-    }
-
-    shoulder_medial_rotation = Components::make_component<ShoulderRotator>("shoulder_medial_rotation");
-
-    wrist_pronation = Components::make_component<WristRotator>("wrist_pronation_v2");
-    if (!wrist_pronation) {
-        wrist_pronation = Components::make_component<PronoSupination>("wrist_pronation_v1");
-        if (!wrist_pronation) {
-            wrist_pronation = Components::make_component<WristCybathlon>("wrist_pronation_cybathlon");
-        }
-    }
-
-    wrist_flexion = Components::make_component<WristFlexor>("wrist_flexor");
-    if (!wrist_flexion) {
-        wrist_flexion = Components::make_component<TwoDofWrist::Flexor>("wrist_flex_2dof");
-        if (wrist_flexion) {
-            wrist_pronation = Components::make_component<TwoDofWrist::Pronosup>("wrist_pronat_2dof");
-            twoDofWrist = Components::make_component<TwoDofWristController>("wrist_2dof", wrist_pronation, wrist_flexion);
-        }
-    }
+    //elbow_flexion = Components::make_component<CustomElbow>("elbow_v2");
+    //if (!elbow_flexion) {
+    //    elbow_flexion = Components::make_component<HosmerElbow>("elbow_v1");
+    //    if (!elbow_flexion) {
+    //        elbow_flexion = Components::make_component<ElbowCybathlon>("elbow_cybathlon");
+    //    }
+    //}
+//
+    //shoulder_medial_rotation = Components::make_component<ShoulderRotator>("shoulder_medial_rotation");
+//
+    //wrist_pronation = Components::make_component<WristRotator>("wrist_pronation_v2");
+    //if (!wrist_pronation) {
+    //    wrist_pronation = Components::make_component<PronoSupination>("wrist_pronation_v1");
+    //    if (!wrist_pronation) {
+    //        wrist_pronation = Components::make_component<WristCybathlon>("wrist_pronation_cybathlon");
+    //    }
+    //}
+//
+    //wrist_flexion = Components::make_component<WristFlexor>("wrist_flexor");
+    //if (!wrist_flexion) {
+    //    wrist_flexion = Components::make_component<TwoDofWrist::Flexor>("wrist_flex_2dof");
+    //    if (wrist_flexion) {
+    //        wrist_pronation = Components::make_component<TwoDofWrist::Pronosup>("wrist_pronat_2dof");
+    //        twoDofWrist = Components::make_component<TwoDofWristController>("wrist_2dof", wrist_pronation, wrist_flexion);
+    //    }
+    //}
 
     //elbow_flexion_Ktech = Components::make_component<KtechActuator>("elbow_flexion_Ktech","snow");
     elbow_flexion_KtechMG4005v2 = Components::make_component<KtechMG4005v2>("elbow_flexion_KtechMG4005v2");
     elbow_flexion_KtechMG4010i36 = Components::make_component<KtechMG4010i36>("elbow_flexion_KtechMG4010i36");
 
-    hand = Components::make_component<TouchBionicsHand>("touchbionics_hand");
-    if (!hand) {
-        hand_taska= Components::make_component<TaskaHand>("taska_hand");
-        if (hand_taska) {
-            hand_taska->connect(TaskaHand::c_TaskaRight);
-            if (!hand_taska->isconnected()) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(200));
-                hand_taska->connect(TaskaHand::c_TaskaLeft);
-            }
-        } else {
-            hand_rsl = Components::make_component<RSLHand>("rsl_hand");
-            // hand_quantum = Components::make_component<QuantumHand>("quantum_hand");
-        }
-    }
+    // hand = Components::make_component<TouchBionicsHand>("touchbionics_hand");
+    // if (!hand) {
+    //     hand_taska= Components::make_component<TaskaHand>("taska_hand");
+    //     if (hand_taska) {
+    //         hand_taska->connect(TaskaHand::c_TaskaRight);
+    //         if (!hand_taska->isconnected()) {
+    //             std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    //             hand_taska->connect(TaskaHand::c_TaskaLeft);
+    //         }
+    //     } else {
+    //         hand_rsl = Components::make_component<RSLHand>("rsl_hand");
+    //         // hand_quantum = Components::make_component<QuantumHand>("quantum_hand");
+    //     }
+    // }
 
-    // Motors for drill prototype
-    wormGearPan = Components::make_component<Worm::WormGearPan>("WormGearPan");
-    wormGearTilt = Components::make_component<Worm::WormGearTilt>("WormGearTilt");
+    // // Motors for drill prototype
+    // wormGearPan = Components::make_component<Worm::WormGearPan>("WormGearPan");
+    // wormGearTilt = Components::make_component<Worm::WormGearTilt>("WormGearTilt");
 
     // moteur_test = Components::make_component<MoteurTest>("moteur_test");
+    motor_platform_maxon = Components::make_component<MotorPlatform>("motor_acc");
 }
 
 Components::Components()

@@ -43,11 +43,9 @@ void SAManager::run(bool runPostBoot)
     // Necessary first step to read jumper switch states with GPIO
     _robot = std::make_shared<SAM::Components>();
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
-
     // Abort immediately if SAM is running post-boot but autostart switch is OFF
     // (jumper switch 3 or btn1)
     bool abort = (runPostBoot && _robot->runPostBoot && _robot->btn1);
-
     if (abort) {
         returnValue_ = 1;
         flashLedStrip(LedStrip::red);
@@ -66,7 +64,6 @@ void SAManager::run(bool runPostBoot)
             _robot->joints.shoulder_medial_rotation->forward(0);
 
         _robot->mosfet_gpio = true;
-
         _sm = std::make_unique<SystemMonitor>(_robot);
         _sm->start();
         instantiate_controllers();
@@ -227,6 +224,8 @@ void SAManager::fill_menus()
     //_main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_Ktech);
     _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4005v2);
     _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4010i36);
+
+    _main_menu->add_submenu_from_user(_robot->joints.motor_platform_maxon);
 
     //_main_menu->add_submenu_from_user(_robot->joints.moteur_test);
 

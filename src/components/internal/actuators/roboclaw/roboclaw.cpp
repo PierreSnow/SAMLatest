@@ -27,7 +27,7 @@ void RC::RoboClaw::init(std::string port_name, unsigned int baudrate, uint8_t ad
 void RC::RoboClaw::forward(uint8_t value)
 {
     std::vector<std::byte>(1, std::byte { 0xff });
-    send(Message(_address, get_fn_code(0, 4), ff_answer, CastHelper::from(value)));
+	send(Message(_address, get_fn_code(0, 4), ff_answer, CastHelper::from(value)));
 }
 
 void RC::RoboClaw::backward(uint8_t value)
@@ -213,6 +213,7 @@ std::vector<std::byte> RC::RoboClaw::send(const Message& msg)
 
     _serial_port->take_ownership();
     _serial_port->read_all();
+
 
     auto start = std::chrono::steady_clock::now();
 

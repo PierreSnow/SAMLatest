@@ -8,6 +8,7 @@
 #include "components/external/ngimu/wifi/ngimu_wifi.h"
 #include "components/internal/actuators/actuator.h"
 #include "components/internal/actuators/custom_elbow.h"
+#include "components/internal/actuators/motor_platform.h"
 #include "components/internal/actuators/elbow_cybathlon.h"
 #include "components/internal/actuators/hosmer_elbow.h"
 #include "components/internal/actuators/pronosupination.h"
@@ -72,6 +73,8 @@ public:
     std::unique_ptr<NGIMU> red_ngimu;
     std::unique_ptr<NGIMU_WIFI> tibias_ngimu;
     std::unique_ptr<NGIMU_WIFI> foot_ngimu;
+    std::unique_ptr<NGIMU_WIFI> platform_ngimu;
+    std::unique_ptr<REPLAY_DATA> acc_pc;
     std::unique_ptr<BNO055> bnoImu;
     std::unique_ptr<Adafruit_ADS1115> adc0;
     std::unique_ptr<Adafruit_ADS1115> adc1;
@@ -105,6 +108,8 @@ public:
     //std::unique_ptr<KtechActuator> elbow_flexion_Ktech;
     std::unique_ptr<KtechMG4005v2> elbow_flexion_KtechMG4005v2;
     std::unique_ptr<KtechMG4010i36> elbow_flexion_KtechMG4010i36;
+
+    std::unique_ptr<MotorPlatform> motor_platform_maxon;
 
     std::unique_ptr<Actuator> elbow_flexion;
     std::unique_ptr<ShoulderRotator> shoulder_medial_rotation;

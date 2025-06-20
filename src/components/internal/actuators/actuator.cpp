@@ -21,7 +21,9 @@ Actuator::Actuator(std::string name)
     _menu->add_item("calib", "Calibrate", [this](std::string) { calibrate(); });
     _menu->add_item("e", "Read encoder", [this](std::string) { std::cout << "Position: " << read_encoder_position() << " steps" << std::endl; });
     _menu->add_item("a", "Read angle", [this](std::string) { std::cout << "Angle: " << pos() << "°" << std::endl; });
-    _menu->add_item("g", "Go to", [this](std::string args) { if (args.length() > 0) move_to(std::stod(args), 10); });
+    _menu->add_item("g", "Go to", [this](std::string args) {
+std::cout << args << std::endl;
+if (args.length() > 0) move_to(std::stod(args), 10); });
     _menu->add_item("v", "Set velocity (deg/s)", [this](std::string args) { if (args.length() == 0) args = "0"; set_velocity_safe(std::stod(args)); });
     _menu->add_item("z", "Set encoder zero", [this](std::string) { set_encoder_position(0); });
 }
@@ -33,6 +35,7 @@ double Actuator::pos()
 
 void Actuator::move_to(double deg, double speed, bool block)
 {
+std::cout << "Moving to " << deg << "° at speed " << speed << "°/s" << std::endl;
     if (!_calibrated) {
         warning() << "Not calibrated...";
         return;
@@ -133,6 +136,7 @@ void Actuator::set_params_position(float kp, float ki, float kd, uint32_t i_max,
     p_params.deadzone = deadzone;
     p_params.min_pos = lower_limit * static_cast<int32_t>(_incs_per_deg);
     p_params.max_pos = upper_limit * static_cast<int32_t>(_incs_per_deg);
+    _calibrated = true;
     set_position_pid(p_params);
 }
 
