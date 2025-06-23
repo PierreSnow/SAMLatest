@@ -14,6 +14,7 @@ public:
         STANDARD_BUZZ,
         DOUBLE_BUZZ,
         TRIPLE_BUZZ,
+        QUADRUPLE_BUZZ, // new WK
         SHORT_BUZZ,
         ERROR_BUZZ
     };

@@ -42,7 +42,7 @@ void SAManager::run(bool runPostBoot)
 {
     // Necessary first step to read jumper switch states with GPIO
     _robot = std::make_shared<SAM::Components>();
-    std::cout << "SAM is starting..." << std::endl;
+
     // Abort immediately if SAM is running post-boot but autostart switch is OFF
     // (jumper switch 3 or btn1)
     bool abort = (runPostBoot && _robot->runPostBoot && _robot->btn1);
@@ -67,13 +67,9 @@ void SAManager::run(bool runPostBoot)
 
         _sm = std::make_unique<SystemMonitor>(_robot);
         _sm->start();
-        std::cout << "System Monitor ok." << std::endl;
         instantiate_controllers();
-        std::cout << "Controllers ok." << std::endl;
         fill_menus();
-        std::cout << "Menus ok." << std::endl;
         abort = autostartItem(runPostBoot);
-        std::cout << "Autostart sucessful" << std::endl;
     }
 
     // Abort later if SAM is running post-boot but failed to autostart an item
@@ -175,6 +171,31 @@ void SAManager::testButtons()
     std::cout << val1 << "\t" << val2 << "\t" << val3 << std::endl;
 }
 
+// Wendelin's try to use buttons for a new function
+/*
+void SAManager::useButtonsForNewFunction()
+{
+    // Read button states
+    int button1State = _robot->btn1;
+    int button2State = _robot->btn2;
+    int button3State = _robot->btn3;
+
+    // Example logic based on button states
+    if (button1State) {
+        std::cout << "Button 1 is pressed. Performing action 1." << std::endl;
+        // Add your action for button 1 here
+    }
+    if (button2State) {
+        std::cout << "Button 2 is pressed. Performing action 2." << std::endl;
+        // Add your action for button 2 here
+    }
+    if (button3State) {
+        std::cout << "Button 3 is pressed. Performing action 3." << std::endl;
+        // Add your action for button 3 here
+    }
+}
+*/
+
 void SAManager::fill_menus()
 {
     // Joints
@@ -206,11 +227,36 @@ void SAManager::fill_menus()
     buzzer_submenu->add_item("sb", "Single Buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ); });
     buzzer_submenu->add_item("db", "Double Buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ); });
     buzzer_submenu->add_item("tb", "Triple Buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ); });
+    buzzer_submenu->add_item("qb", "Quadruple Buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::QUADRUPLE_BUZZ); }); // added by Wendelin 
     _main_menu->add_item(buzzer_submenu);
     if (_robot->user_feedback.leds) {
         _main_menu->add_item("led", "Change LED color", [this](std::string args) { this->changeLedColorCli(args); });
     }
 
+    // Wendelin's Sandbox Submenu
+    ///* 
+    std::shared_ptr<MenuBackend> sandbox_submenu = std::make_shared<MenuBackend>("sandbox", "sandbox submenu");
+    sandbox_submenu->add_item("tune", "Play Tune", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ); });
+    sandbox_submenu->add_item("qb", "Quadruple Buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::QUADRUPLE_BUZZ); }); // added by Wendelin 
+    sandbox_submenu->add_item("testbtn", "AltTest buttons", [this](std::string) {
+        if (((_robot->btn1)==0)&&((_robot->btn2)==0)) {
+            _robot->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+        }
+        else if ((_robot->btn1)==0) {
+            _robot->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
+        }
+        else if ((_robot->btn2)==0) {
+            _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+        }
+    });
+    sandbox_submenu->add_item("myo", "Test Myo Band", [this](std::string) {
+        
+    });
+    _main_menu->add_item(sandbox_submenu);
+    if (_robot->user_feedback.leds) {
+    }
+    //*/
+    
     // Main controls
     _main_menu->add_submenu_from_user(_adc);
     _main_menu->add_submenu_from_user(_cyb);
@@ -221,10 +267,11 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_optiCcc);
     _main_menu->add_submenu_from_user(_sr);
     _main_menu->add_submenu_from_user(_testBno);
+    _main_menu->add_submenu_from_user(_testMyo);
     _main_menu->add_submenu_from_user(_CccRefBtn);
     _main_menu->add_submenu_from_user(_AutoTestLpRef);
+    _main_menu->add_submenu_from_user(_ElbowLpCCC);
     _main_menu->add_submenu_from_user(_CEAC);
-    _main_menu->add_submenu_from_user(_handStabilizer);
 
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
@@ -254,6 +301,10 @@ void SAManager::fill_menus()
 
 void SAManager::instantiate_controllers()
 {
+    try {
+        _ElbowLpCCC = std::make_unique<ElbowLpCCC>(_robot);
+    } catch (std::exception&) {
+    }   
     try {
         _CEAC = std::make_unique<CEAC>(_robot);
     } catch (std::exception&) {
@@ -307,7 +358,7 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) {
     }
     try {
-        _handStabilizer = std::make_unique<HandStabilizer>(_robot);
+        _testMyo = std::make_unique<TestMYO>(_robot);
     } catch (std::exception&) {
     }
 

@@ -22,6 +22,11 @@ public:
     Eigen::Vector3f get_acc();
     Eigen::Vector3f get_gyro();
 
+    // new methods for vibration feedback to user
+    void vibrate_short();
+    void vibrate_medium();
+    void vibrate_long();
+
 private:
     bool setup() override;
     void loop(double dt, clock::time_point time) override;

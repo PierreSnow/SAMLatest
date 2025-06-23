@@ -1,5 +1,5 @@
 project(
-  'sam',
+  'sam2',
   ['c','cpp'],
   version : '1.0.0',
   default_options : ['cpp_std=c++17']
@@ -63,6 +63,7 @@ sam_src = [
     'src/control/controle_bretelles.cpp',
     'src/control/cybathlon.cpp',
     'src/control/demo.cpp',
+    'src/control/ElbowLpCCC.cpp',
     'src/control/CEAC.cpp',
     'src/control/AutoTestLpRef.cpp',
     'src/control/CccRefBtn.cpp',
@@ -71,7 +72,6 @@ sam_src = [
     'src/control/demo_imu.cpp',
     'src/control/demo_imu_2dof.cpp',
     'src/control/drillCCC.cpp',
-    'src/control/hand_stabilizer.cpp',
     'src/control/manipCCC.cpp',
     'src/control/optiCCC.cpp',
     'src/control/hololens.cpp',
@@ -87,6 +87,7 @@ sam_src = [
     'src/control/remote_computer_control.cpp',
     'src/control/test.cpp',
     'src/control/testBNO.cpp',
+    'src/control/testMYO.cpp',
     'src/control/training_box.cpp',
     'src/control/voluntary_control.cpp',
     'src/sam/sam.cpp',
@@ -141,7 +142,7 @@ add_project_arguments('-DMOSQUITTO_SERVER_PORT=1883', language : 'cpp')
 add_project_arguments('-DDEFAULT_CPU_CORE=2', language : 'cpp')
 add_project_arguments('-DDEFAULT_THREAD_PRIO=20', language : 'cpp')
 
-sam_target = executable('sam', 
+sam_target = executable('sam2', 
     sam_src, 
     include_directories : sam_public_headers, 
     dependencies : [bcm2835_dep, cppfs_dep, eposcmd_dep, i2c_dep, mosquitto_dep, thread_dep, vc_dep],
