@@ -36,7 +36,8 @@
 #include "components/internal/actuators/KtechMG4005v2.h"
 #include "components/internal/actuators/KtechMG4010i36.h"
 #include "components/internal/actuators/KtechMG4010i10.h"
-
+#include "components/internal/actuators/KtechMG4010i10.h"
+#include "components/internal/actuators/characBowden/characBowden.h"
 namespace SAM {
 
 template <typename U, typename... Ts>
@@ -100,6 +101,8 @@ public:
     std::shared_ptr<Actuator> wrist_flexion;
 
     std::unique_ptr<TwoDofWristController> twoDofWrist;
+    std::unique_ptr<CharacBowden> characKtechBowdenActuator;
+
     //std::unique_ptr<KtechActuator> elbow_flexion_Ktech;
     std::unique_ptr<KtechMG4005v2> elbow_flexion_KtechMG4005v2;
     std::unique_ptr<KtechMG4010i36> elbow_flexion_KtechMG4010i36;

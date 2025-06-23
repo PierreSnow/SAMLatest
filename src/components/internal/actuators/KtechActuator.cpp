@@ -83,6 +83,7 @@ KtechActuator::KtechActuator(std::string name)
     _menu->add_item("l", "Read angle loop", [this](std::string) { 
         while (true) {
             std::cout << "Angle: " << pos() << "°" << std::endl;
+            std::cout << "Encoder: " << get_ex_encoder_position() << "°" << std::endl;
             //set_velocity(5);
             std::this_thread::sleep_for(std::chrono::milliseconds(10)); 
         }
@@ -186,6 +187,16 @@ double KtechActuator::pos()
 
 
         return static_cast<double>(_currentDeg);
+}
+
+
+float KtechActuator::get_ex_encoder_position()
+{
+
+        int32_t encoderPosition = read_encoder_position();
+        float SlaveAngle = static_cast<float>(encoderPosition)*360/(2048*4);  
+        return static_cast<float>(SlaveAngle);
+
 }
 
 

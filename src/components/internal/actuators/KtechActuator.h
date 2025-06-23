@@ -7,7 +7,8 @@
 #include <string>
 #include "roboclaw/roboclaw.h"
 
-class KtechActuator : public MenuUser{
+class KtechActuator : public RC::RoboClaw, public MenuUser
+{
 public:
     KtechActuator(std::string name); //构造函数
     virtual ~KtechActuator() {}   // 问一下seb这个的作用
@@ -23,6 +24,7 @@ public:
     double set_current(int32_t ma);    //这个先做设置速度
     double get_current();
     double get_velocity();
+    float get_ex_encoder_position();
     //virtual void set_velocity_safe(double deg_s);
     //virtual bool is_calibrated() { return _calibrated; }
     //virtual void set_calibrated(bool cal) {_calibrated=cal;}
