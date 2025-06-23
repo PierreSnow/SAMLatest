@@ -139,7 +139,12 @@ FwVersion Client::firmwareVersion()
  *  \param vibration_type vibration type */
 void Client::vibrate(const Vibration vibration_type)
 {
-    command<CommandVibrate>(client, static_cast<std::uint8_t>(vibration_type));
+    try {
+        command<CommandVibrate>(client, static_cast<std::uint8_t>(vibration_type));
+    }catch(const std::exception& e) {
+        std::cerr << "Error during vibration: " << e.what() << std::endl;
+    }
+
 }
 
 /** Set the EMG and IMU modes.

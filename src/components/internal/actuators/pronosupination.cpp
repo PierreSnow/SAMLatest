@@ -14,6 +14,13 @@ PronoSupination::PronoSupination()
     set_params_position(10., 0., 0., 0., 0., -180., 180.);
 }
 
+void PronoSupination::cleanup()
+{
+    forward(0);
+    // robot_->joints.wrist_flexion->forward(0);
+    printf("All motors stopped.\n");
+}
+
 void PronoSupination::set_velocity_safe(double deg_s)
 {
     set_velocity(deg_s);

@@ -5,9 +5,12 @@ namespace SAM {
 Sensors::Sensors()
 {
     myoband = Components::make_component<Myoband>("myoband");
+    // robot->sensors.myoband = myoband  // Wendo ???
     if (myoband) {
+        std::cout << "Myoband found" << std::endl;
         myoband->start();
     }
+    else std::cout << "Myoband not found" << std::endl;
 
     white_imu = Components::make_component<XIMU>("white_imu", "/dev/ximu_white", XIMU::XIMU_LOGLEVEL_NONE, B115200);
     red_imu = Components::make_component<XIMU>("red_imu", "/dev/ximu_red", XIMU::XIMU_LOGLEVEL_NONE, B115200);

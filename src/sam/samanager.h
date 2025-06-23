@@ -1,6 +1,7 @@
 #ifndef SAMANAGER_H
 #define SAMANAGER_H
 
+#include "control/ElbowLpCCC.h"
 #include "control/CEAC.h"
 #include "control/CccRefBtn.h"
 #include "control/AutoTestLpRef.h"
@@ -14,7 +15,6 @@
 #include "control/demo_imu.h"
 #include "control/demo_imu_2dof.h"
 #include "control/drillCCC.h"
-#include "control/hand_stabilizer.h"
 #include "control/manipCCC.h"
 #include "control/optiCCC.h"
 #include "control/jf_opti.h"
@@ -29,6 +29,7 @@
 #include "control/remote_computer_control.h"
 #include "control/test.h"
 #include "control/testBNO.h"
+#include "control/testMYO.h"
 #include "control/training_box.h"
 #include "control/hololens.h"
 #include "control/voluntary_control.h"
@@ -39,6 +40,7 @@
 #include "utils/interfaces/mqtt_user.h"
 #include "ux/menu/menu_backend.h"
 #include <condition_variable>
+
 
 class SAManager : public MqttUser {
 public:
@@ -71,12 +73,13 @@ private:
     std::unique_ptr<OptiCCC> _optiCcc;
     std::unique_ptr<DrillCCC> _drillCcc;
     std::unique_ptr<TestBNO> _testBno;
+    std::unique_ptr<TestMYO> _testMyo;
     std::unique_ptr<ReadADC> _adc;
     std::unique_ptr<SocketReceiver> _sr;
     std::unique_ptr<CccRefBtn> _CccRefBtn;
     std::unique_ptr<AutoTestLpRef> _AutoTestLpRef;
+    std::unique_ptr<ElbowLpCCC> _ElbowLpCCC;
     std::unique_ptr<CEAC> _CEAC;
-    std::unique_ptr<HandStabilizer> _handStabilizer;
 
     std::unique_ptr<VoluntaryControl> _vc;
     std::unique_ptr<pushButtons> _pb;

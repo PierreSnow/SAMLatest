@@ -1,5 +1,6 @@
 #include "myoband.h"
 #include "utils/log/log.h"
+# include "myoLinux/myoapi.h" // for vibration
 
 Myoband::Myoband()
     : ThreadedLoop("myoband", 0.0025)
@@ -31,9 +32,9 @@ bool Myoband::setup()
 
         std::lock_guard lock(_mutex);
 
-        if (_emgs.size() < static_cast<int>(sample.size()))
+        if (_emgs.size() < static_cast<int8_t>(sample.size()))
             _emgs.resize(sample.size());
-        if (_emgs_rms.size() < static_cast<int>(sample.size()))
+        if (_emgs_rms.size() < static_cast<int32_t>(sample.size()))
             _emgs_rms.resize(sample.size());
 
         for (unsigned int i = 0; i < sample.size(); i++) {
@@ -154,4 +155,26 @@ Eigen::Vector3f Myoband::get_gyro()
 {
     std::lock_guard lock(_mutex);
     return _gyro;
+}
+
+
+// vibration (added Wendo)
+void Myoband::vibrate_short() {
+    if (_client && connected()) {
+        try {
+            _client->vibrate(myolinux::myo::Vibration::Short);
+            // Ensure commands are processed before other operations
+            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        } catch (const std::exception& e) {
+            std::cerr << "Error during vibration: " << e.what() << std::endl;
+        }
+    } else {
+        printf("Myoband client not connected!\n");
+    }
+}
+void Myoband::vibrate_medium() {
+    if (_client) _client->vibrate(myolinux::myo::Vibration::Medium);
+}
+void Myoband::vibrate_long() {
+    if (_client) _client->vibrate(myolinux::myo::Vibration::Long);
 }
