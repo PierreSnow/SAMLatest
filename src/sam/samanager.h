@@ -1,7 +1,6 @@
 #ifndef SAMANAGER_H
 #define SAMANAGER_H
 
-#include "control/ElbowLpCCC.h"
 #include "control/CEAC.h"
 #include "control/CEAC_2Dof.h"
 #include "control/CccRefBtn.h"
@@ -79,7 +78,6 @@ private:
     std::unique_ptr<SocketReceiver> _sr;
     std::unique_ptr<CccRefBtn> _CccRefBtn;
     std::unique_ptr<AutoTestLpRef> _AutoTestLpRef;
-    std::unique_ptr<ElbowLpCCC> _ElbowLpCCC;
     std::unique_ptr<CEAC> _CEAC;
     std::unique_ptr<CEAC_2Dof> _CEAC_2Dof;
 

@@ -63,7 +63,6 @@ sam_src = [
     'src/control/controle_bretelles.cpp',
     'src/control/cybathlon.cpp',
     'src/control/demo.cpp',
-    'src/control/ElbowLpCCC.cpp',
     'src/control/CEAC.cpp',
     'src/control/CEAC_2Dof.cpp',
     'src/control/AutoTestLpRef.cpp',
