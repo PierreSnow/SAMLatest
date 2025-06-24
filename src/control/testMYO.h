@@ -45,9 +45,9 @@ private:
     int threshold_cycles_mode_ = 35; // Number of cycles above threshold to switch
 
     int above_threshold_counter_handclose_ = 0;
-    int threshold_cycles_handclose_ = 35; // Number of cycles above threshold to switch
+    int threshold_cycles_handclose_ = 25; // Number of cycles above threshold to switch
     int above_threshold_counter_handopen_ = 0;
-    int threshold_cycles_handopen_ = 35; // Number of cycles above threshold to switch
+    int threshold_cycles_handopen_ = 25; // Number of cycles above threshold to switch
 };
 
 #endif // TESTMYO_H
