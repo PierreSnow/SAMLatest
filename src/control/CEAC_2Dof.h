@@ -68,17 +68,14 @@ private:
     enum Mode {Mode_CEAC, Mode_stab};
     Mode mode_ = Mode_CEAC;
 
-    // --- quick window-based EMG handling ---
-    std::array<std::array<int32_t,8>,20> emg_window_{};  // 20 × 10 ms ≈ 200 ms
-    size_t emg_idx_ = 0;
-    bool   emg_full_ = false;
-    
-    enum Gesture { NONE, HAND_OPEN, HAND_CLOSE, MODE_SWITCH };
-    Gesture classifyGesture(const std::array<double,8>& mav);
-    void handleModeSwitch();
-    void handleHandClose();
-    void handleHandOpen();
+    int above_threshold_counter_mode_ = 0; // counter for emg above threshold
+    int threshold_cycles_mode_ = 25; // Number of cycles above threshold to switch
 
+    int above_threshold_counter_handclose_ = 0;
+    int threshold_cycles_handclose_ = 20; // Number of cycles above threshold to switch
+    int above_threshold_counter_handopen_ = 0;
+    int threshold_cycles_handopen_ = 20; // Number of cycles above threshold to switch
+    
     LawImu2Dof lawImu_;
     LawVive lawVive_;
 };
