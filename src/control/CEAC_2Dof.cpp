@@ -32,6 +32,10 @@ CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("f", "Set cutoff frequency for the elbow", [this](std::string arg) { double temp = std::stod(arg); lawVive_.setElbowCutoffFrequency(temp); });
     _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) { double temp = std::stod(arg); lawVive_.setWristCutoffFrequency(temp); });
     _menu->add_item("mode", "Set control mode (1: translation, 2: orientation, 3: combined, 4: button control)", [this](std::string arg) { controlMode_ = std::stoi(arg); });
+    _menu->add_item("no", "Number of cycles to open", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handopen_=temp;});
+    _menu->add_item("nc", "Number of cycles to close", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handclose_=temp;});
+    _menu->add_item("to", "Threshold to open", [this](std::string arg){double temp = std::stod(arg); emg_handopen_threshold=temp;});
+    _menu->add_item("tc", "Threshold to close", [this](std::string arg){double temp = std::stod(arg); emg_handclose_threshold=temp;});
 }
 
 CEAC_2Dof::~CEAC_2Dof()
@@ -141,11 +145,9 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     int emg_sum = emgs_rms[0] + emgs_rms[1] + emgs_rms[2] + emgs_rms[3] + emgs_rms[4] + emgs_rms[5] + emgs_rms[6] + emgs_rms[7];
     int emg_threshold = 130;
     
-    int emg_handopen =emgs_rms[0] + emgs_rms[1] + emgs_rms[7];
-    int emg_handopen_threshold = 40;
+    int emg_handopen =emgs_rms[0] + emgs_rms[1]+ emgs_rms[2] + emgs_rms[7];
 
     int emg_handclose = emgs_rms[4] + emgs_rms[5] + emgs_rms[6]+ emgs_rms[7];
-    int emg_handclose_threshold = 40;
 
     printf("EMG values: [0: %d, 1: %d, 2: %d, 3: %d, 4: %d, 5: %d, 6: %d, 7: %d], Hand open: %d, Hand close: %d\n", 
            emgs_rms[0], emgs_rms[1], emgs_rms[2], emgs_rms[3], 
@@ -241,7 +243,7 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
 
     // Sey LEDs
     //robot_->user_feedback.leds->set(Led_color_, 11);
-    //SendDataMqtt();
+    SendDataMqtt();
     startTime_ = clock::now();
 }
 

@@ -72,9 +72,13 @@ private:
     int threshold_cycles_mode_ = 25; // Number of cycles above threshold to switch
 
     int above_threshold_counter_handclose_ = 0;
-    int threshold_cycles_handclose_ = 20; // Number of cycles above threshold to switch
+    int threshold_cycles_handclose_ = 15; // Number of cycles above threshold to switch
     int above_threshold_counter_handopen_ = 0;
-    int threshold_cycles_handopen_ = 20; // Number of cycles above threshold to switch
+    int threshold_cycles_handopen_ = 15; // Number of cycles above threshold to switch
+
+    int emg_handopen_threshold = 30;
+    int emg_handclose_threshold = 30;
+
     
     LawImu2Dof lawImu_;
     LawVive lawVive_;
