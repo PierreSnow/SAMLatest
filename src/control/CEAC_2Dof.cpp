@@ -1,5 +1,6 @@
 #include "CEAC_2Dof.h"
 #include "utils/check_ptr.h"
+#include <array>
 #include <list>
 #include <numeric>
 #include <ctime>
@@ -10,10 +11,13 @@
 #include <cmath> 
 #include <algorithm>
 #define samplingPeriod 0.01
+#define EMG_WINDOW 20      // 20 × 10 ms ≈ 200 ms
 
 CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("CEAC_2Dof.cpp", samplingPeriod)
     , robot_(robot)
+    , emg_idx_(0)
+    , emg_full_(false)
 {
     // Initialize VIVE listener
     checkVIVE_ = check_ptr(robot_->sensors.vive);
@@ -128,86 +132,40 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     // WRIST CONTROL
     robot_->sensors.bnoImu->getEuler(euler_);
     
-    // Wrist control
-    // if (robot_-> sensors.myoband && !robot_-> sensors.myoband->connected()) {  
-    //     printf("Myoband not connected!\n");
-    //     return;
-    // }
-    //else printf("Myoband instance not available!\n");
-
-    //std::vector<int8_t> emgs = robot_-> sensors.myoband->get_emgs();
     std::vector<int32_t> emgs_rms = robot_-> sensors.myoband->get_emgs_rms();
 
-    int emg_sum = emgs_rms[0] + emgs_rms[1] + emgs_rms[2] + emgs_rms[3] + emgs_rms[4] + emgs_rms[5] + emgs_rms[6] + emgs_rms[7];
-    int emg_threshold = 90;
-    
-    int emg_handopen =emgs_rms[0] + emgs_rms[1] + emgs_rms[7];
-    int emg_handopen_threshold = 45;
-
-    int emg_handclose = emgs_rms[4] + emgs_rms[5] + emgs_rms[6];
-    int emg_handclose_threshold = 45;
-
-    printf("EMG values: [0: %d, 1: %d, 2: %d, 3: %d, 4: %d, 5: %d, 6: %d, 7: %d], Hand open: %d, Hand close: %d\n", 
-           emgs_rms[0], emgs_rms[1], emgs_rms[2], emgs_rms[3], 
-           emgs_rms[4], emgs_rms[5], emgs_rms[6], emgs_rms[7], 
-           emg_handopen, emg_handclose);
-
-    if (above_threshold_counter_mode_ < 0) {above_threshold_counter_mode_=0;}
-
-    if (emg_sum > emg_threshold) {
-        above_threshold_counter_mode_++;
-        if(above_threshold_counter_handclose_>0) above_threshold_counter_handclose_--;
-        if(above_threshold_counter_handopen_>0) above_threshold_counter_handopen_--;
-        if (above_threshold_counter_mode_ >= threshold_cycles_mode_) {
-            // Switch mode after enough cycles above threshold
-            if (mode_ == Mode_CEAC) {
-                mode_ = Mode_stab;
-                printf("Switched to Stabilization Mode\n\n");
-                robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
-                //if (robot_->user_feedback.leds) {robot_->user_feedback.leds->set(LedStrip::green, 10);}
-                euler_ref_stab_[2] = euler_[2];
-                robot_->joints.wrist_pronation->set_encoder_position(0); // update new target position
-            } else {
-                mode_ = Mode_CEAC;
-                printf("Switched to CEAC Mode\n\n");
-                robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-                //if (robot_->user_feedback.leds) {robot_->user_feedback.leds->set(LedStrip::blue, 10);}
-                euler_ref_CEAC_[2] = euler_[2];
-            }
-            above_threshold_counter_mode_ = 0; //-threshold_cycles_; // Reset counter to negative value so that it takes extra time to switch again to avoid double switching
-        }
+    // Check if we have enough EMG channels
+    if (emgs_rms.size() < 8) {
+        printf("Warning: Expected 8 EMG channels, got %zu. Skipping EMG processing.\n", emgs_rms.size());
+        return;
     }
-    else {// if emg_sum < emg_threshold
-        if (above_threshold_counter_mode_ > 0) above_threshold_counter_mode_--;
-        
-        // only if no strong co-contraction: check for hand close/open
-        if (emg_handclose > emg_handclose_threshold){
-            above_threshold_counter_handclose_++;
-            if (above_threshold_counter_handclose_ > 0) above_threshold_counter_handopen_--;
-            if (above_threshold_counter_handclose_ >= threshold_cycles_handclose_) {
-                printf("Gesture <In> detected. Close rsl steeper hand. \n");
-                robot_->user_feedback.buzzer->makeNoise(Buzzer::QUADRUPLE_BUZZ);
-                robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
-                above_threshold_counter_handclose_ = 0; 
-            }
-        }
-        else {
-            above_threshold_counter_handclose_= above_threshold_counter_handclose_-0.5;
-        }
-        if (emg_handopen > emg_handopen_threshold){
-            above_threshold_counter_handopen_++;
-            if (above_threshold_counter_handclose_ > 0) above_threshold_counter_handopen_--;
-            if (above_threshold_counter_handopen_ >= threshold_cycles_handopen_) {
-                printf("Gesture <Out> detected. Open rsl steeper hand. \n");
-                robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
-                robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
-                above_threshold_counter_handopen_ = 0; 
-            }
-        }
-        else {
-            above_threshold_counter_handopen_=above_threshold_counter_handopen_-0.5;
-        }
-    } 
+
+    printf("EMG values: [0: %d, 1: %d, 2: %d, 3: %d, 4: %d, 5: %d, 6: %d, 7: %d]\n", 
+           emgs_rms[0], emgs_rms[1], emgs_rms[2], emgs_rms[3], 
+           emgs_rms[4], emgs_rms[5], emgs_rms[6], emgs_rms[7]);
+
+    // ---- store RMS sample in circular buffer -----------------------------
+    emg_window_[emg_idx_] = { emgs_rms[0], emgs_rms[1], emgs_rms[2], emgs_rms[3],
+                              emgs_rms[4], emgs_rms[5], emgs_rms[6], emgs_rms[7] };
+    emg_idx_ = (emg_idx_ + 1) % EMG_WINDOW;
+    if (emg_idx_ == 0) emg_full_ = true;
+    if (!emg_full_) return;                           // wait until full window
+
+    // ---- mean absolute value (MAV) over the window -----------------------
+    std::array<double,8> mav{};                       // average per channel
+    for (size_t i = 0; i < EMG_WINDOW; ++i)
+        for (size_t ch = 0; ch < 8; ++ch)
+            mav[ch] += emg_window_[i][ch];
+    for (auto &v : mav) v /= EMG_WINDOW;
+
+    // ---- gesture classification ------------------------------------------
+    Gesture g = classifyGesture(mav);
+    switch (g) {
+    case MODE_SWITCH:   handleModeSwitch();   break;
+    case HAND_CLOSE:    handleHandClose();    break;
+    case HAND_OPEN:     handleHandOpen();     break;
+    }
+
     switch (mode_)
     {
     case Mode_CEAC:
@@ -231,41 +189,13 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     }
 
     // lightshow
-    if (robot_->user_feedback.leds) {
-        if (above_threshold_counter_mode_ >= threshold_cycles_mode_/4) {robot_->user_feedback.leds->set(LedStrip::red, 10* above_threshold_counter_mode_/threshold_cycles_mode_);} //10);}
-        else if (mode_ == Mode_CEAC) {robot_->user_feedback.leds->set(LedStrip::blue, 10);}
-        else if (mode_ == Mode_stab) {robot_->user_feedback.leds->set(LedStrip::green, 10);}
-    }
-
-
-
-    // Sey LEDs
+    // if (robot_->user_feedback.leds) {
+    //     if (above_threshold_counter_mode_ >= threshold_cycles_mode_/4) {robot_->user_feedback.leds->set(LedStrip::red, 10* above_threshold_counter_mode_/threshold_cycles_mode_);} //10;}
+    //     else if (mode_ == Mode_CEAC) {robot_->user_feedback.leds->set(LedStrip::blue, 10);}
+    //     else if (mode_ == Mode_stab) {robot_->user_feedback.leds->set(LedStrip::green, 10);}
+    // }
     //robot_->user_feedback.leds->set(Led_color_, 11);
-    //SendDataMqtt();
     startTime_ = clock::now();
-}
-
-void CEAC_2Dof::CheckLimitElbow()
-{
-    //std::cout << "Elbow angle: " << robot_->joints.elbow_flexion->pos() << std::endl;
-    if (robot_->joints.elbow_flexion->pos()<=0.0)//robot_->joints.elbow_flexion->get_max_angle())
-    {
-        flex_limit_ = true;
-        std::cout << "Extension LIMIT !!!" << std::endl;
-
-    }
-    else if(robot_->joints.elbow_flexion->pos()>=123.0)//robot_->joints.elbow_flexion->get_min_angle())
-    {
-        ext_limit_ = true;
-        std::cout << "Flexion LIMIT !!!" << std::endl;
-    }
-    else
-    {
-        ext_limit_ = false;
-        flex_limit_ = false;
-    }
-    lawVive_.setFlexLimit(flex_limit_);
-    lawVive_.setExtLimit(ext_limit_);
 }
 
 void CEAC_2Dof::LowPassFilter(double cutoffFrequency, double input, double& output)
@@ -277,248 +207,45 @@ void CEAC_2Dof::LowPassFilter(double cutoffFrequency, double input, double& outp
     const double alpha = samplingPeriod / (tau + samplingPeriod);
     output = alpha * input + (1.0 - alpha) * output;
 }
-void CEAC_2Dof::SendDataMqtt()
+CEAC_2Dof::Gesture CEAC_2Dof::classifyGesture(const std::array<double,8>& a)
 {
-    _mqtt.publish("sam/elbowPosition",std::to_string(lawVive_.getElbowAngle()));
-    _mqtt.publish("sam/elbowVelocity", std::to_string(lawVive_.getElbowVelocity()));
-    _mqtt.publish("sam/execTime", std::to_string(exec_time));
-    _mqtt.publish("sam/deadzoneElbow", std::to_string(lawVive_.getDeadzoneElbow()));
-    _mqtt.publish("sam/cutoffElbow", std::to_string(lawVive_.getCutoffFrequencyElbow()));
-    _mqtt.publish("sam/gain", std::to_string(lawVive_.getElbowGain()));
-    _mqtt.publish("sam/y_t",std::to_string(lawVive_.getYt()));
-    _mqtt.publish("sam/y_ref",std::to_string(lawVive_.getYref()));
-    _mqtt.publish("sam/roll",std::to_string(lawVive_.getRoll()));
-    _mqtt.publish("sam/roll_reference",std::to_string(lawVive_.getRollReference()));   
-    _mqtt.publish("sam/mode",std::to_string(controlMode_));
+    const double sum   = std::accumulate(a.begin(), a.end(), 0.0);
+    const double open  = a[0] + a[1] + a[7];   // same muscle groups as before
+    const double close = a[4] + a[5] + a[6];
 
-    // Add quaternion components
-    Eigen::Quaterniond q_control = lawVive_.getQControl();
-    _mqtt.publish("sam/q_control/w", std::to_string(q_control.w()));
-    _mqtt.publish("sam/q_control/x", std::to_string(q_control.x()));
-    _mqtt.publish("sam/q_control/y", std::to_string(q_control.y()));
-    _mqtt.publish("sam/q_control/z", std::to_string(q_control.z()));
-    
-    // Add translation components
-    Eigen::Vector3d t_control = lawVive_.getTControl();
-    _mqtt.publish("sam/t_control/x", std::to_string(t_control.x()));
-    _mqtt.publish("sam/t_control/y", std::to_string(t_control.y()));
-    _mqtt.publish("sam/t_control/z", std::to_string(t_control.z()));
-
-    // Add reference quaternion components
-    Eigen::Quaterniond q_ref = lawVive_.getQRef();
-    _mqtt.publish("sam/q_ref/w", std::to_string(q_ref.w()));
-    _mqtt.publish("sam/q_ref/x", std::to_string(q_ref.x()));
-    _mqtt.publish("sam/q_ref/y", std::to_string(q_ref.y()));
-    _mqtt.publish("sam/q_ref/z", std::to_string(q_ref.z()));
-
-    // Add reference translation components
-    Eigen::Vector3d t_ref = lawVive_.getTRef();
-    _mqtt.publish("sam/t_ref/x", std::to_string(t_ref.x()));
-    _mqtt.publish("sam/t_ref/y", std::to_string(t_ref.y()));
-    _mqtt.publish("sam/t_ref/z", std::to_string(t_ref.z()));
+    if (sum   > 130) return MODE_SWITCH;   // co-contraction
+    if (close > 90) return HAND_CLOSE;
+    if (open  > 90) return HAND_OPEN;
+    return NONE;
 }
 
+void CEAC_2Dof::handleModeSwitch()
+{
+    // Switch mode
+    if (mode_ == Mode_CEAC) {
+        mode_ = Mode_stab;
+        printf("Switched to Stabilization Mode\n\n");
+        //robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
+        euler_ref_stab_[2] = euler_[2];
+        robot_->joints.wrist_pronation->set_encoder_position(0);
+    } else {
+        mode_ = Mode_CEAC;
+        printf("Switched to CEAC Mode\n\n");
+        //robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+        euler_ref_CEAC_[2] = euler_[2];
+    }
+}
 
+void CEAC_2Dof::handleHandClose()
+{
+    printf("Gesture <In> detected. Close rsl steeper hand. \n");
+    //robot_->user_feedback.buzzer->makeNoise(Buzzer::QUADRUPLE_BUZZ);
+    robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
+}
 
-
-
-
-
-
-
-
-
-//// NOT USED
-
-// void CEAC::getQuatIMU()
-// {
-//     double quat[4];
-//     if (b_useExtImu_) {
-//         robot_->sensors.ng_imu->get_quat(quat);
-//     } else {
-//         robot_->sensors.bnoImu->getQuat(quat);
-//     }
-
-//     quatForearm_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized();
-//     if (b_useExtImu_) {
-//         quatForearm_ = quatForearm_.conjugate();
-//     }
-// }
-
-// void CEAC::getForarmDeviation()
-// {
-//     lawImu_.computeJointAngles(quatForearm_);
-//     forearm_orientation=lawImu_.getPronoSupAng();
-
-// }
-// void CEAC::handleButtons()
-// {
-//     // Read the button values
-//     int btn1Value = robot_->btn1;
-//     int btn2Value = robot_->btn2;
-//     int btn3Value = robot_->btn3;
-
-//     // Short-term memory for buttons
-//     static int prevBtn1Value = 1;
-//     static int prevBtn2Value = 1;
-//     static int prevBtn3Value = 1;  // HIGH when not pressed
-
-//     // Detect falling edges (button press)
-//     bool btn1Pressed = (btn1Value == 0 && prevBtn1Value == 1);
-//     bool btn2Pressed = (btn2Value == 0 && prevBtn2Value == 1);
-//     bool btn3Pressed = (btn3Value == 0 && prevBtn3Value == 1);
-//     // Detect rising edges (button release)
-//     bool btn1Released = (btn1Value == 1 && prevBtn1Value == 0);
-//     bool btn2Released = (btn2Value == 1 && prevBtn2Value == 0);
-//     bool btn3Released = (btn3Value == 1 && prevBtn3Value == 0);
-
-//     // Detect if both buttons 1 and 2 are pressed together
-//     bool bothButtonsPressed = (btn1Value == 0 && btn2Value == 0 && (prevBtn1Value == 1 || prevBtn2Value == 1));
-
-//     if (bothButtonsPressed)
-//     {
-//         // Toggle button mode
-//         buttonMode_++;
-//         if (buttonMode_ > 7)
-//             buttonMode_ = 1;
-
-//         // Map of button modes to descriptions
-//         static const std::map<int, std::string> button_dict = {
-//             {1, "Default hand control"},
-//             {2, "Adjust Gain (elbow)"},
-//             {3, "Adjust Cutoff Frequency (elbow)"},
-//             {4, "Adjust Deadzone (elbow)"},
-//             {5, "Adjust Gain (wrist)"},
-//             {6, "Adjust Cutoff Frequency (wrist)"},
-//             {7, "Adjust Deadzone (wrist)"}
-//         };
-
-//         std::cout << "Button mode changed to " << button_dict.at(buttonMode_) << std::endl;
-//     }
-//     else
-//     {
-//         // Handle buttons based on the current button mode
-//         switch (buttonMode_)
-//         {
-//             case 1:
-//                 // Mode 1: Default hand control
-//                 if (btn1Pressed) {
-//                     handActions_[0](); // Open hand
-//                     std::cout << "Button 1 pressed: Open hand" << std::endl;
-//                 } else if (btn2Pressed) {
-//                     handActions_[1](); // Close hand
-//                     std::cout << "Button 2 pressed: Close hand" << std::endl;
-//                 } else if ((btn1Released || btn2Released) && btn1Value == 1 && btn2Value == 1) {
-//                     handActions_[2](); // Stop hand
-//                     std::cout << "Buttons released: Stop hand" << std::endl;
-//                 }
-//                 break;
-
-//             case 2:
-//                 // Mode 2: Adjust Gain (elbow)
-//                 if (btn1Pressed) {
-//                     controlGain_ += 0.1;
-//                     std::cout << "Elbow Gain increased to " << controlGain_ << std::endl;
-//                 } else if (btn2Pressed) {
-//                     controlGain_ -= 0.1;
-//                     std::cout << "Elbow Gain decreased to " << controlGain_ << std::endl;
-//                 }
-//                 // Optionally clamp the gain to a reasonable range
-//                 break;
-
-//             case 3:
-//                 // Mode 3: Adjust Cutoff Frequency (elbow)
-//                 if (btn1Pressed) {
-//                     cutoffFrequencyElbow_ += 0.01;
-//                     std::cout << "Elbow Cutoff frequency increased to " << cutoffFrequencyElbow_ << " Hz" << std::endl;
-//                 } else if (btn2Pressed) {
-//                     cutoffFrequencyElbow_ -= 0.01;
-//                     std::cout << "Elbow Cutoff frequency decreased to " << cutoffFrequencyElbow_ << " Hz" << std::endl;
-//                 }
-//                 // Optionally clamp the cutoff frequency between minCutoffFreq and maxCutoffFreq
-//                 if (cutoffFrequencyElbow_ < minCutoffFreq)
-//                     cutoffFrequencyElbow_ = minCutoffFreq;
-//                 if (cutoffFrequencyElbow_ > maxCutoffFreq)
-//                     cutoffFrequencyElbow_ = maxCutoffFreq;
-//                 break;
-
-//             case 4:
-//                 // Mode 4: Adjust Deadzone (elbow)
-//                 if (btn1Pressed) {
-//                     deadzoneElbow_ += 1.0;
-//                     std::cout << "Elbow Deadzone increased to " << deadzoneElbow_ << std::endl;
-//                 } else if (btn2Pressed) {
-//                     deadzoneElbow_ -= 1.0;
-//                     if (deadzoneElbow_ < 0)
-//                         deadzoneElbow_ = 0;
-//                     std::cout << "Elbow Deadzone decreased to " << deadzoneElbow_ << std::endl;
-//                 }
-//                 break;
-
-//             case 5:
-//                 // Mode 5: Adjust Gain (wrist)
-//                 if (btn1Pressed) {
-//                     controlGainWrist_ += 0.1;
-//                     std::cout << "Wrist Gain increased to " << controlGainWrist_ << std::endl;
-//                 } else if (btn2Pressed) {
-//                     controlGainWrist_ -= 0.1;
-//                     std::cout << "Wrist Gain decreased to " << controlGainWrist_ << std::endl;
-//                 }
-//                 // Optionally clamp the gain to a reasonable range
-//                 break;
-
-//             case 6:
-//                 // Mode 6: Adjust Cutoff Frequency (wrist)
-//                 if (btn1Pressed) {
-//                     cutoffFrequencyWrist_ += 0.01;
-//                     std::cout << "Wrist Cutoff frequency increased to " << cutoffFrequencyWrist_ << " Hz" << std::endl;
-//                 } else if (btn2Pressed) {
-//                     cutoffFrequencyWrist_ -= 0.01;
-//                     std::cout << "Wrist Cutoff frequency decreased to " << cutoffFrequencyWrist_ << " Hz" << std::endl;
-//                 }
-//                 // Optionally clamp the cutoff frequency between minCutoffFreq and maxCutoffFreq
-//                 if (cutoffFrequencyWrist_ < minCutoffFreq)
-//                     cutoffFrequencyWrist_ = minCutoffFreq;
-//                 if (cutoffFrequencyWrist_ > maxCutoffFreq)
-//                     cutoffFrequencyWrist_ = maxCutoffFreq;
-//                 break;
-
-//             case 7:
-//                 // Mode 7: Adjust Deadzone (wrist)
-//                 if (btn1Pressed) {
-//                     deadzoneWrist_ += 1.0;
-//                     std::cout << "Wrist Deadzone increased to " << deadzoneWrist_ << std::endl;
-//                 } else if (btn2Pressed) {
-//                     deadzoneWrist_ -= 1.0;
-//                     if (deadzoneWrist_ < 0)
-//                         deadzoneWrist_ = 0;
-//                     std::cout << "Wrist Deadzone decreased to " << deadzoneWrist_ << std::endl;
-//                 }
-//                 break;
-
-//             default:
-//                 break;
-//         }
-//     }
-
-//     // Continuously update reference positions while btn3 is pressed (applies to all modes)
-//     if (btn3Value == 0) {
-//         // Update reference positions continuously
-//         x_ref_ = x_t_;
-//         y_ref_ = y_t_;
-//         roll_reference_ = roll_;
-//         yaw_reference_ = yaw_;
-//         initial_roll_reference_ = roll_reference_;
-//         // Optionally print message only on falling edge
-//         if (btn3Pressed) {
-//             std::cout << "Button 3 pressed: Start updating reference positions and orientations" << std::endl;
-//         }
-//     } else if (btn3Released) {
-//         std::cout << "Button 3 released: Stop updating reference positions and orientations" << std::endl;
-//     }
-
-//     // Update previous button states
-//     prevBtn1Value = btn1Value;
-//     prevBtn2Value = btn2Value;
-//     prevBtn3Value = btn3Value;
-// }
+void CEAC_2Dof::handleHandOpen()
+{
+    printf("Gesture <Out> detected. Open rsl steeper hand. \n");
+    //robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+    robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
+}
