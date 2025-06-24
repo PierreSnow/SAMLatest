@@ -78,6 +78,8 @@ private:
     
     LawImu2Dof lawImu_;
     LawVive lawVive_;
+
+    std::vector<int32_t> emgs_rms;
 };
 
 #endif // CEAC_H

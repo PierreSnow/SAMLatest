@@ -136,7 +136,7 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     //else printf("Myoband instance not available!\n");
 
     //std::vector<int8_t> emgs = robot_-> sensors.myoband->get_emgs();
-    std::vector<int32_t> emgs_rms = robot_-> sensors.myoband->get_emgs_rms();
+    emgs_rms = robot_-> sensors.myoband->get_emgs_rms();
 
     int emg_sum = emgs_rms[0] + emgs_rms[1] + emgs_rms[2] + emgs_rms[3] + emgs_rms[4] + emgs_rms[5] + emgs_rms[6] + emgs_rms[7];
     int emg_threshold = 130;
@@ -278,44 +278,10 @@ void CEAC_2Dof::LowPassFilter(double cutoffFrequency, double input, double& outp
     output = alpha * input + (1.0 - alpha) * output;
 }
 void CEAC_2Dof::SendDataMqtt()
-{
-    _mqtt.publish("sam/elbowPosition",std::to_string(lawVive_.getElbowAngle()));
-    _mqtt.publish("sam/elbowVelocity", std::to_string(lawVive_.getElbowVelocity()));
-    _mqtt.publish("sam/execTime", std::to_string(exec_time));
-    _mqtt.publish("sam/deadzoneElbow", std::to_string(lawVive_.getDeadzoneElbow()));
-    _mqtt.publish("sam/cutoffElbow", std::to_string(lawVive_.getCutoffFrequencyElbow()));
-    _mqtt.publish("sam/gain", std::to_string(lawVive_.getElbowGain()));
-    _mqtt.publish("sam/y_t",std::to_string(lawVive_.getYt()));
-    _mqtt.publish("sam/y_ref",std::to_string(lawVive_.getYref()));
-    _mqtt.publish("sam/roll",std::to_string(lawVive_.getRoll()));
-    _mqtt.publish("sam/roll_reference",std::to_string(lawVive_.getRollReference()));   
-    _mqtt.publish("sam/mode",std::to_string(controlMode_));
-
-    // Add quaternion components
-    Eigen::Quaterniond q_control = lawVive_.getQControl();
-    _mqtt.publish("sam/q_control/w", std::to_string(q_control.w()));
-    _mqtt.publish("sam/q_control/x", std::to_string(q_control.x()));
-    _mqtt.publish("sam/q_control/y", std::to_string(q_control.y()));
-    _mqtt.publish("sam/q_control/z", std::to_string(q_control.z()));
-    
-    // Add translation components
-    Eigen::Vector3d t_control = lawVive_.getTControl();
-    _mqtt.publish("sam/t_control/x", std::to_string(t_control.x()));
-    _mqtt.publish("sam/t_control/y", std::to_string(t_control.y()));
-    _mqtt.publish("sam/t_control/z", std::to_string(t_control.z()));
-
-    // Add reference quaternion components
-    Eigen::Quaterniond q_ref = lawVive_.getQRef();
-    _mqtt.publish("sam/q_ref/w", std::to_string(q_ref.w()));
-    _mqtt.publish("sam/q_ref/x", std::to_string(q_ref.x()));
-    _mqtt.publish("sam/q_ref/y", std::to_string(q_ref.y()));
-    _mqtt.publish("sam/q_ref/z", std::to_string(q_ref.z()));
-
-    // Add reference translation components
-    Eigen::Vector3d t_ref = lawVive_.getTRef();
-    _mqtt.publish("sam/t_ref/x", std::to_string(t_ref.x()));
-    _mqtt.publish("sam/t_ref/y", std::to_string(t_ref.y()));
-    _mqtt.publish("sam/t_ref/z", std::to_string(t_ref.z()));
+{   
+    for (int i = 0; i < 8; i++) {
+        _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(emgs_rms[i]));
+    }
 }
 
 
