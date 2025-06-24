@@ -43,15 +43,42 @@ bool CEAC::setup()
     robot_->joints.wrist_pronation->set_encoder_position(0);
     //robot_->joints.wrist_pronation->set_calibrated(true);
     if (!robot_->joints.elbow_flexion->is_calibrated())
-        robot_->joints.elbow_flexion->calibrate();
+        {
+            robot_->joints.elbow_flexion->calibrate();
+            std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+        }
     //robot_->joints.elbow_flexion->set_calibrated(true);
     //robot_->joints.elbow_flexion->move_to(90, 30, true);
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
     robot_->sensors.vive->begin(5005); 
     std::cout << "Setup and calibration done" << std::endl;
-    lawVive_.InitReferencePositions();
-    std::cout << "Reference positions initialized" << std::endl;
-    startTime_ = clock::now();
-    exec_time = 0.05 * 0.000001;
+    // --- Robust Initialization Loop ---
+    int init_attempts = 0;
+    const int MAX_INIT_ATTEMPTS = 50; // e.g., 5 seconds if delay is 100ms
+    bool initialized = false;
+    while (!initialized && init_attempts < MAX_INIT_ATTEMPTS) {
+        robot_->sensors.vive->update(); // Fetch latest data
+        VIVE_data_t current_data = robot_->sensors.vive->get_last_data();
+        lawVive_.setViveData(current_data); // Pass data to LawVive
+
+        initialized = lawVive_.InitReferencePositions(); // Attempt initialization
+
+        if (!initialized) {
+            std::cout << "Failed to initialize VIVE reference positions (Attempt " << init_attempts + 1 << "/" << MAX_INIT_ATTEMPTS << "). Retrying..."<<std::endl;
+            std::this_thread::sleep_for(std::chrono::milliseconds(100)); // Wait before retrying
+            init_attempts++;
+        }
+    }
+
+    if (!initialized) {
+        critical() << "Failed to initialize VIVE reference positions after " << MAX_INIT_ATTEMPTS << " attempts. Check VIVE system and tracker visibility.";
+        // Optional: cleanup before returning false?
+        return false; // Indicate setup failure
+    }
+    // --- End Robust Initialization ---
+
+    info() << "Reference positions initialized successfully.";
+    startTime_ = clock::now(); // Initialize startTime_ if used for exec_time
     return true;
 }
 
@@ -69,16 +96,16 @@ void CEAC::loop(double dt, clock::time_point time)
 {
     robot_->sensors.vive->update();
     auto data = robot_->sensors.vive->get_last_data();
+    //std::cout<<data<<std::endl;
     lawVive_.setViveData(data);
     //handleButtons();
-    CheckLimitElbow();
-
+    //CheckLimitElbow();
     switch (controlMode_) {
         case 1:
             lawVive_.CEAC_control_Mode1(elbow_vel_,wrist_vel_,Led_color_);
             break;
         case 2:
-            lawVive_.CEAC_control_Mode2(elbow_vel_,wrist_vel_,Led_color_);
+            lawVive_.CEAC_control_Mode2(elbow_vel_,Led_color_);
             break;
         case 3:
             lawVive_.CEAC_control_Mode3(elbow_vel_,wrist_vel_,Led_color_);
@@ -95,8 +122,8 @@ void CEAC::loop(double dt, clock::time_point time)
     // Set elbow velocity
     robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_);
     // Set wrist velocity
-    if(wrist_vel_>=0) robot_->joints.wrist_pronation->forward(wrist_vel_);
-    else robot_->joints.wrist_pronation->backward(wrist_vel_);
+    // if(wrist_vel_>=0) robot_->joints.wrist_pronation->forward(wrist_vel_);
+    // else robot_->joints.wrist_pronation->backward(wrist_vel_);
     // Sey LEDs
     robot_->user_feedback.leds->set(Led_color_, 11);
     SendDataMqtt();
@@ -105,14 +132,16 @@ void CEAC::loop(double dt, clock::time_point time)
 
 void CEAC::CheckLimitElbow()
 {
-    //std::cout << "Elbow angle: " << robot_->joints.elbow_flexion->pos() << std::endl;
-    if (robot_->joints.elbow_flexion->pos()<=0.0)//robot_->joints.elbow_flexion->get_max_angle())
+
+    // std::cout << "Elbow angle: " << robot_->joints.elbow_flexion->pos() << std::endl;
+    if (robot_->joints.elbow_flexion->pos()>=0.0)//robot_->joints.elbow_flexion->get_max_angle())
     {
         flex_limit_ = true;
         std::cout << "Extension LIMIT !!!" << std::endl;
 
+
     }
-    else if(robot_->joints.elbow_flexion->pos()>=123.0)//robot_->joints.elbow_flexion->get_min_angle())
+    else if(robot_->joints.elbow_flexion->pos()<=-100.0)//robot_->joints.elbow_flexion->get_min_angle())
     {
         ext_limit_ = true;
         std::cout << "Flexion LIMIT !!!" << std::endl;

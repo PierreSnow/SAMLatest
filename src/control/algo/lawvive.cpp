@@ -20,7 +20,7 @@ void LawVive::getVIVEData()
     static Eigen::Quaterniond last_q_ref;
     static Eigen::Vector3d last_t_ref;
 
-    if (data_.rigidBodies.size() <= 1) {
+    if (data_.rigidBodies.size() >= 1) {
         //// control tracker  
         // Process primary tracker (index 0)
         Eigen::Quaterniond new_q_control(
@@ -240,16 +240,15 @@ void LawVive::CEAC_control_Mode1(double &elbow_vel_,double &wrist_vel_,LedStrip:
 /// @param deadzoneElbow deadzone for the elbow control
 /// @param controlGain control gain for the elbow
 
-void LawVive::CEAC_control_Mode2(double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_)
+void LawVive::CEAC_control_Mode2(double &elbow_vel_,LedStrip::color &Led_color_)
 {
     // Use the first tracker (index 0)
     computeRollPitchYaw(0, pitch_, roll_, yaw_);    
     LowPassFilter(cutoffFrequencyElbow_, roll_, roll_reference_);
     // Ensure the reference posture does not go beyond the initial posture
     if (roll_reference_ <= initial_roll_reference_) roll_reference_ = initial_roll_reference_;
-    //std::cout << "Roll: " << roll_ << "Roll reference: " << roll_reference_ << "Initial roll reference: " << initial_roll_reference_ << std::endl;
-    LowPassFilter(cutoffFrequencyWrist_, yaw_, yaw_reference_);
-
+    // std::cout << "Roll: " << roll_ << "Roll reference: " << roll_reference_ << "Initial roll reference: " << initial_roll_reference_ << std::endl;
+    //LowPassFilter(cutoffFrequencyWrist_, yaw_, yaw_reference_);
     // Calculate and set elbow speed
     double epsilonElbow = roll_ - roll_reference_;
 
@@ -277,17 +276,17 @@ void LawVive::CEAC_control_Mode2(double &elbow_vel_,double &wrist_vel_,LedStrip:
     elbow_vel_=elbowVelocity_;
 
     // Calculate and set wrist speed
-    double epsilonWrist = yaw_ - yaw_reference_;
-    if (std::abs(epsilonWrist) > deadzoneWrist_)
-    {
-        wristVelocity_ = controlGainWrist_ * (epsilonWrist - copysign(deadzoneWrist_, epsilonWrist));
-        //uint8_t absVelWrist = static_cast<uint8_t>(std::min(127., std::abs(wristVelocity_) * 1.27));
-        wrist_vel_=wristVelocity_;
-    }
-    else
-    {
-        wrist_vel_=0;
-    }
+    // double epsilonWrist = yaw_ - yaw_reference_;
+    // if (std::abs(epsilonWrist) > deadzoneWrist_)
+    // {
+    //     wristVelocity_ = controlGainWrist_ * (epsilonWrist - copysign(deadzoneWrist_, epsilonWrist));
+    //     //uint8_t absVelWrist = static_cast<uint8_t>(std::min(127., std::abs(wristVelocity_) * 1.27));
+    //     wrist_vel_=wristVelocity_;
+    // }
+    // else
+    // {
+    //     wrist_vel_=0;
+    // }
 }
 ////////////////////////////////////// Control Mode 3 /////////////////////////////////////////////////
 /// @brief CCC control mode 3: Control of elbow on distance betweenn hip and trunk trackers

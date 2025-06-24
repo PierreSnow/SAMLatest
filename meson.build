@@ -65,6 +65,7 @@ sam_src = [
     'src/control/demo.cpp',
     'src/control/ElbowLpCCC.cpp',
     'src/control/CEAC.cpp',
+    'src/control/CEAC_2Dof.cpp',
     'src/control/AutoTestLpRef.cpp',
     'src/control/CccRefBtn.cpp',
     'src/control/demoFds.cpp',

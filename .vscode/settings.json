@@ -69,7 +69,7 @@
         "geometry": "cpp"
     },
     "mesonbuild.configureOnOpen": true,
-    "C_Cpp.default.compileCommands": "\\\\wsl.localhost\\Ubuntu\\home\\kulozik\\Documents\\Codes\\SAM\\builddir/compile_commands.json",
+    "C_Cpp.default.compileCommands": "/home/kulozik/Documents/Codes/SAM/builddir/compile_commands.json",
     "C_Cpp.default.configurationProvider": "mesonbuild.mesonbuild",
     "cmake.sourceDirectory": "/home/kulozik/Documents/Codes/SAM/src/components/internal/touchsensor"
 }

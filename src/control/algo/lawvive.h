@@ -23,7 +23,7 @@ public:
     void setExtLimit(bool ext_limit) { ext_limit_ = ext_limit; }
     bool InitReferencePositions();
     void CEAC_control_Mode1(double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);
-    void CEAC_control_Mode2(double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);
+    void CEAC_control_Mode2(double &elbow_vel_,LedStrip::color &Led_color_);
     void CEAC_control_Mode3(double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);
     void CEAC_control_Mode4(double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);
     void CEAC_control_Mode5(double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);
@@ -93,7 +93,7 @@ private:
     double sidewaysBend_ref_ = 0;
     double sidewaysBend_ref2_ = 0;
     int controlMode_ = 2;
-    double exec_time_ = 0;
+    double exec_time_ = 0.02;
     double flex_limit_ = false;
     double ext_limit_ = false;
 
