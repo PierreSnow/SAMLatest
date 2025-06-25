@@ -156,7 +156,6 @@ Joints::Joints()
     elbow_flexion_KtechMG4010i36 = Components::make_component<KtechMG4010i36>("elbow_flexion_KtechMG4010i36");
     elbow_flexion_KtechMG4010i10 = Components::make_component<KtechMG4010i10>("elbow_flexion_KtechMG4010i10");
 
-    characKtechBowdenActuator = Components::make_component<CharacBowden>("characKtechBowdenActuator");
 
 
 

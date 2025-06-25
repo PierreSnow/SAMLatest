@@ -22,6 +22,7 @@ private:
     double prev_e1;
     double prev_e3;
     bool indicator_mode;
+    RC::RoboClaw roboclaw;    
 };
 
 #endif // TESTBNO_H

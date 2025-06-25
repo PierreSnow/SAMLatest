@@ -8,7 +8,7 @@
 //#include <unistd.h>
 //#include <sys/ioctl.h>
 //#include <linux/i2c-dev.h>
- 
+
 
 TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Test BNO", 0.005)
@@ -35,6 +35,9 @@ TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("ids", "Show device IDs", [this](std::string) { robot_->sensors.bnoImu->showDeviceIds(); });
     _menu->add_item("units", "Show units", [this](std::string) { robot_->sensors.bnoImu->showUnits(); });
     _menu->add_item("read", "Read register", [this](std::string arg) { robot_->sensors.bnoImu->readRegister(arg); });
+
+    //roboclaw.init("/dev/ttyACM0", 115200, 0x80, RC::RoboClaw::M1);
+    //roboclaw.set_encoder_position(0);      
 }
 
 TestBNO::~TestBNO()
@@ -111,8 +114,8 @@ void TestBNO::loop(double dt, clock::time_point now)
 
     robot_->joints.elbow_flexion_KtechMG4010i36->set_current(0); 
 
-    double lamda1 = 30;
-    double lamda2 = 600;
+    double lamda1 = 15;
+    double lamda2 = 800;
     double theta = robot_->joints.elbow_flexion_KtechMG4010i36->pos(); // 角度转换为弧度
     double dottheta = robot_->joints.elbow_flexion_KtechMG4010i36->get_velocity(); // 角速度转换为弧度每秒
     
@@ -126,14 +129,14 @@ void TestBNO::loop(double dt, clock::time_point now)
     double tf = 1+2*adc2Value_/26500;
     double sign_e1 = 0;
     double sign_e2 = 0;
-    double alpha = 0.8
+    double alpha = 0.9
     ; // 0.5
     double current = 0;
     double torque =0;
 
     float prevslave = 0;
     double sign_e3 = 0;
-    double mw = 5;  
+    double mw = 0;  
     bool indicator_mode_loop;
 
     if (!btn1 && !btn2)
@@ -155,21 +158,21 @@ void TestBNO::loop(double dt, clock::time_point now)
             //double theta_d = 90;
             //double dottheta_d = 0;
 
-            double xf = 90*3.14/180; 
+            double xf = -90*3.14/180; 
             double t_loop = t-time_loop;
             double tau = t_loop/tf;
 
             if (t_loop<=tf)
             {
-                theta_d = xf*(6*pow(tau, 5) - 15*pow(tau, 4) + 10*pow(tau, 3)); 
-                dottheta_d = xf*(30*pow(tau, 4) - 60*pow(tau, 3) + 30*pow(tau, 2));
+                theta_d = (xf*(6*pow(tau, 5) - 15*pow(tau, 4) + 10*pow(tau, 3))); 
+                dottheta_d = (xf*(30*pow(tau, 4) - 60*pow(tau, 3) + 30*pow(tau, 2)));
             }
             else
             {
                 theta_d = xf;
                 dottheta_d = 0;
             }
-            
+        
             // 加入twisting controller跟踪轨迹 
             double e1 = theta_d - theta*3.14/180;
             double e2 = dottheta_d - dottheta*3.14/180;
@@ -210,9 +213,13 @@ void TestBNO::loop(double dt, clock::time_point now)
             //current = torque*1000*0.2*0;
 
             robot_->joints.elbow_flexion_KtechMG4010i36->set_current(current);
-            std::cout << "Current: " << current << std::endl; 
-            outputFile_ << std::fixed << std::setprecision(3) << t_loop << " "<< theta <<" "<< dottheta << " "<< theta_d << " "<< dottheta_d << std::endl; 
 
+
+            //int32_t encoderPosition = roboclaw.read_encoder_position();
+            //float SlaveAngle = static_cast<float>(encoderPosition)*360/(512*4);  
+
+            std::cout << "Current: " << current << std::endl; 
+            outputFile_ << std::fixed << std::setprecision(3) << t_loop << " "<< theta <<" "<< dottheta << " "<< theta_d << " "<< dottheta_d <<" "<< std::endl; 
 
         }
         if (!btn2)
@@ -231,7 +238,7 @@ void TestBNO::loop(double dt, clock::time_point now)
         {
 
             indicator = true;
-            robot_->joints.elbow_flexion_KtechMG4010i36->set_current(current_a);
+            robot_->joints.elbow_flexion_KtechMG4010i36->set_current(-current_a);
         }
 
         std::cout << "Current: " << current_a << std::endl; 
