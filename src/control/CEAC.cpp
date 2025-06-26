@@ -61,7 +61,7 @@ bool CEAC::setup()
         VIVE_data_t current_data = robot_->sensors.vive->get_last_data();
         lawVive_.setViveData(current_data); // Pass data to LawVive
 
-        initialized = lawVive_.InitReferencePositions(); // Attempt initialization
+        initialized = lawVive_.InitReferencePositions(1); // Attempt initialization
 
         if (!initialized) {
             std::cout << "Failed to initialize VIVE reference positions (Attempt " << init_attempts + 1 << "/" << MAX_INIT_ATTEMPTS << "). Retrying..."<<std::endl;
@@ -105,7 +105,7 @@ void CEAC::loop(double dt, clock::time_point time)
             lawVive_.CEAC_control_Mode1(elbow_vel_,wrist_vel_,Led_color_);
             break;
         case 2:
-            lawVive_.CEAC_control_Mode2(elbow_vel_,Led_color_);
+            lawVive_.CEAC_control_Mode2(1,elbow_vel_,Led_color_);
             break;
         case 3:
             lawVive_.CEAC_control_Mode3(elbow_vel_,wrist_vel_,Led_color_);

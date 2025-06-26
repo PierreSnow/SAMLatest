@@ -66,53 +66,54 @@ void LawVive::getVIVEData()
     }
 }
 
-bool LawVive::InitReferencePositions()
+bool LawVive::InitReferencePositions(int vive)
 {
-    // Determine required number of trackers
-    unsigned int requiredTrackers = 0;
-    if (controlMode_ == 3)
-        requiredTrackers = 2;
-    else if (controlMode_ == 1 ||controlMode_ == 2)
-        requiredTrackers = 1;
-    else
-        requiredTrackers = 0; // Mode 4
+    if (vive == 1) {
+        // Determine required number of trackers
+        unsigned int requiredTrackers = 0;
+        if (controlMode_ == 3)
+            requiredTrackers = 2;
+        else if (controlMode_ == 1 ||controlMode_ == 2)
+            requiredTrackers = 1;
+        else
+            requiredTrackers = 0; // Mode 4
 
-    VIVE_data_t data;
+        VIVE_data_t data;
 
 
-    if (data_.rigidBodies.size() >= requiredTrackers) {
-        std::cout << "Number of detected trackers: " << data_.rigidBodies.size() << std::endl;
-        // Proceed with initialization
-    } else {
-        std::cerr << "Not enough trackers detected, retrying..." << std::endl;
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        return false;
+        if (data_.rigidBodies.size() >= requiredTrackers) {
+            std::cout << "Number of detected trackers: " << data_.rigidBodies.size() << std::endl;
+            // Proceed with initialization
+        } else {
+            std::cerr << "Not enough trackers detected, retrying..." << std::endl;
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            return false;
+        }
+
+        // Initialize reference positions based on control mode
+        if (controlMode_ == 3) {
+            // Initialize reference positions using the first two trackers
+            ComputeRelativeTransformation(x_ref_, y_ref_, z_ref_);  
+            initial_y_reference_=y_ref_;
+            std::cout << "Initial y_ref reference: " << initial_y_reference_ <<". (initial y-Distance between tracker 1 and 2)"<< std::endl;
+        } else if (controlMode_ == 2) {
+            // Initialize reference orientation using the first tracker
+            computeRollPitchYaw(0, pitch_reference_, roll_reference_, yaw_reference_);
+            initial_roll_reference_ = roll_reference_;
+            std::cout << "Initial roll reference: " << roll_reference_ << std::endl;
+        } else if (controlMode_ == 1)
+        {
+            // Get VIVE data using existing method
+            getVIVEData();
+            // Store initial transformation
+            T_initial_ = Eigen::Isometry3d::Identity();
+            T_initial_.linear() = q_control.normalized().toRotationMatrix();
+            T_initial_.translation() = t_control;
+            initial_y_reference_=y_ref_;
+            std::cout << "Reference Frame set! Dont move your feet now!"<< std::endl;
+        }
     }
-
-    // Initialize reference positions based on control mode
-    if (controlMode_ == 3) {
-        // Initialize reference positions using the first two trackers
-        ComputeRelativeTransformation(x_ref_, y_ref_, z_ref_);  
-        initial_y_reference_=y_ref_;
-        std::cout << "Initial y_ref reference: " << initial_y_reference_ <<". (initial y-Distance between tracker 1 and 2)"<< std::endl;
-    } else if (controlMode_ == 2) {
-        // Initialize reference orientation using the first tracker
-        computeRollPitchYaw(0, pitch_reference_, roll_reference_, yaw_reference_);
-        initial_roll_reference_ = roll_reference_;
-        std::cout << "Initial roll reference: " << roll_reference_ << std::endl;
-    } else if (controlMode_ == 1)
-    {
-        // Get VIVE data using existing method
-        getVIVEData();
-        // Store initial transformation
-        T_initial_ = Eigen::Isometry3d::Identity();
-        T_initial_.linear() = q_control.normalized().toRotationMatrix();
-        T_initial_.translation() = t_control;
-        initial_y_reference_=y_ref_;
-        std::cout << "Reference Frame set! Dont move your feet now!"<< std::endl;
-    }
-    // Mode 4 does not require initialization
-
+    else roll_reference_ = roll_; // if Ng IMU is used
     // Initialize the initial roll reference
     initial_roll_reference_ = roll_reference_;
     return true;
@@ -139,10 +140,27 @@ void LawVive::ComputeRelativeTransformation(double &x, double &y, double &z)
     z = T_relative.translation().z();
 }
 
+
 void LawVive::computeRollPitchYaw(int trackerIndex, double &pitch_output, double &roll_output, double &yaw_output)
 {
+    /**
+     * @brief Computes roll, pitch, and yaw angles from VIVE tracker quaternion data
+     * 
+     * This function extracts orientation data from VIVE trackers and converts quaternion
+     * representation to Euler angles (roll, pitch, yaw) in degrees using XYZ rotation sequence.
+     * 
+     * @param VIVE Flag indicating data source (1 = VIVE data, 0 = IMU data)
+     * @param trackerIndex Index of the tracker to use (0 = control tracker, other = reference tracker)
+     * @param pitch_output Reference to store computed pitch angle in degrees (Y-axis rotation)
+     * @param roll_output Reference to store computed roll angle in degrees (X-axis rotation, negated)
+     * @param yaw_output Reference to store computed yaw angle in degrees (Z-axis rotation)
+     * 
+     * @note The function calls getVIVEData() internally to refresh tracker data
+     * @note Roll output is negated for coordinate system alignment
+     * @note Pitch calculation includes clamping to prevent numerical issues with asin
+     */
+    // int vive = 1 then vive data is used, otherwise the IMU data is used
     // Get VIVE data using existing method
-    getVIVEData();
 
     // Use q_control directly (already normalized in getVIVEData)
     Eigen::Quaterniond q = (trackerIndex == 0) ? q_control : q_ref;
@@ -240,10 +258,12 @@ void LawVive::CEAC_control_Mode1(double &elbow_vel_,double &wrist_vel_,LedStrip:
 /// @param deadzoneElbow deadzone for the elbow control
 /// @param controlGain control gain for the elbow
 
-void LawVive::CEAC_control_Mode2(double &elbow_vel_,LedStrip::color &Led_color_)
-{
+void LawVive::CEAC_control_Mode2(int vive, double &elbow_vel_,LedStrip::color &Led_color_)
+{   
+    /// @param vive flag (0 = IMU, 1 = vive)
+
     // Use the first tracker (index 0)
-    computeRollPitchYaw(0, pitch_, roll_, yaw_);    
+    if(vive==1) computeRollPitchYaw(0, pitch_, roll_, yaw_);   
     LowPassFilter(cutoffFrequencyElbow_, roll_, roll_reference_);
     // Ensure the reference posture does not go beyond the initial posture
     if (roll_reference_ <= initial_roll_reference_) roll_reference_ = initial_roll_reference_;

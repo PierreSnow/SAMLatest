@@ -6,6 +6,7 @@
 #include "components/external/vive/vive_listener.h"
 #include "components/external/ximu/ximu.h"
 #include "components/external/ngimu/ngimu.h"
+#include "components/external/ngimu/wifi/ngimu_wifi.h"
 #include "components/internal/actuators/actuator.h"
 #include "components/internal/actuators/custom_elbow.h"
 #include "components/internal/actuators/elbow_cybathlon.h"
@@ -62,6 +63,8 @@ public:
     std::unique_ptr<XIMU> yellow_imu;
     std::unique_ptr<NGIMU> ng_imu;
     std::unique_ptr<NGIMU> red_ngimu;
+    std::unique_ptr<NGIMU_WIFI> torso_ngimu;
+
     std::unique_ptr<BNO055> bnoImu;
     std::unique_ptr<Adafruit_ADS1115> adc0;
     std::unique_ptr<Adafruit_ADS1115> adc1;

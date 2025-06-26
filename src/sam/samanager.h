@@ -29,6 +29,7 @@
 #include "control/remote_computer_control.h"
 #include "control/test.h"
 #include "control/testBNO.h"
+#include "control/testNGIMU.h"
 #include "control/testMYO.h"
 #include "control/training_box.h"
 #include "control/hololens.h"
@@ -73,6 +74,7 @@ private:
     std::unique_ptr<OptiCCC> _optiCcc;
     std::unique_ptr<DrillCCC> _drillCcc;
     std::unique_ptr<TestBNO> _testBno;
+    std::unique_ptr<TestNGIMU> _testNGIMU;
     std::unique_ptr<TestMYO> _testMyo;
     std::unique_ptr<ReadADC> _adc;
     std::unique_ptr<SocketReceiver> _sr;

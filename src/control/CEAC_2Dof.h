@@ -56,9 +56,11 @@ private:
 
     double elbow_vel_=0;
     double wrist_vel_=0;
-    double euler_[3];
-    double euler_ref_CEAC_[3];
-    double euler_ref_stab_[3];
+    float euler_torso_[3];
+    float euler_ref_CEAC_torso_[3];
+    double euler_hand_[3];
+    double euler_ref_CEAC_hand_[3];
+    double euler_ref_stab_hand_[3];
     double p_prono_stab_=15;
     double p_prono_CEAC_=5;
     double deadzoneWristRot_=1;

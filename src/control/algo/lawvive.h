@@ -18,12 +18,17 @@ public:
     void setElbowCutoffFrequency(double frequency);
     void setWristCutoffFrequency(double frequency);
     void setViveData(VIVE_data_t data) { data_ = data; }
+    void setNG_IMUData(double roll, double pitch, double yaw) {
+        roll_ = roll;
+        pitch_ = pitch;
+        yaw_ = yaw;
+    }
     void setExecTime(double exec_time) { exec_time_ = exec_time; }
     void setFlexLimit(bool flex_limit) { flex_limit_ = flex_limit; }
     void setExtLimit(bool ext_limit) { ext_limit_ = ext_limit; }
-    bool InitReferencePositions();
+    bool InitReferencePositions(int vive);
     void CEAC_control_Mode1(double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);
-    void CEAC_control_Mode2(double &elbow_vel_,LedStrip::color &Led_color_);
+    void CEAC_control_Mode2(int vive, double &elbow_vel_,LedStrip::color &Led_color_);
     void CEAC_control_Mode3(double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);
     void CEAC_control_Mode4(double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);
     void CEAC_control_Mode5(double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);

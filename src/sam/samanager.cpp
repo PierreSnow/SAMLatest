@@ -267,6 +267,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_optiCcc);
     _main_menu->add_submenu_from_user(_sr);
     _main_menu->add_submenu_from_user(_testBno);
+    _main_menu->add_submenu_from_user(_testNGIMU);
     _main_menu->add_submenu_from_user(_testMyo);
     _main_menu->add_submenu_from_user(_CccRefBtn);
     _main_menu->add_submenu_from_user(_AutoTestLpRef);
@@ -357,6 +358,10 @@ void SAManager::instantiate_controllers()
         _testBno = std::make_unique<TestBNO>(_robot);
     } catch (std::exception&) {
     }
+    try {
+        _testNGIMU = std::make_unique<TestNGIMU>(_robot);
+    } catch (std::exception&) {
+    } 
     try {
         _testMyo = std::make_unique<TestMYO>(_robot);
     } catch (std::exception&) {

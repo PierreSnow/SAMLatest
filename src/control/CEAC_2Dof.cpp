@@ -61,12 +61,13 @@ bool CEAC_2Dof::setup()
     while (!initialized && init_attempts < MAX_INIT_ATTEMPTS) {
         robot_->sensors.vive->update();
         VIVE_data_t current_data = robot_->sensors.vive->get_last_data();
-        lawVive_.setViveData(current_data);
-        
-        initialized = lawVive_.InitReferencePositions();
+        //lawVive_.setViveData(current_data);
+        robot_->sensors.torso_ngimu->get_euler(euler_ref_CEAC_torso_);
+        lawVive_.setNG_IMUData(euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[2]);
+        initialized = lawVive_.InitReferencePositions(0); // 0 for Ng IMU, 1 for VIVE
         
         if (!initialized) {
-            std::cout << "Failed to initialize VIVE reference positions (Attempt " << init_attempts + 1 << "/" << MAX_INIT_ATTEMPTS << "). Retrying..." << std::endl;
+            std::cout << "Failed to initialize VIVE or NG IMU reference positions (Attempt " << init_attempts + 1 << "/" << MAX_INIT_ATTEMPTS << "). Retrying..." << std::endl;
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
             init_attempts++;
         }
@@ -94,10 +95,13 @@ void CEAC_2Dof::cleanup()
 
 void CEAC_2Dof::loop(double dt, clock::time_point time)
 {
-    robot_->sensors.vive->update();
-    auto data = robot_->sensors.vive->get_last_data();
+    // robot_->sensors.vive->update();
+    // auto data = robot_->sensors.vive->get_last_data();
+    robot_->sensors.torso_ngimu->get_euler(euler_torso_);
+    lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
     //std::cout<<data<<std::endl;
-    lawVive_.setViveData(data);
+    //lawVive_.setViveData(data);
+
     //handleButtons();
     //CheckLimitElbow();
     switch (controlMode_) {
@@ -105,7 +109,7 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
             lawVive_.CEAC_control_Mode1(elbow_vel_,wrist_vel_,Led_color_);
             break;
         case 2:
-            lawVive_.CEAC_control_Mode2(elbow_vel_,Led_color_);
+            lawVive_.CEAC_control_Mode2(0,elbow_vel_,Led_color_);
             break;
         case 3:
             lawVive_.CEAC_control_Mode3(elbow_vel_,wrist_vel_,Led_color_);
@@ -130,7 +134,7 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
 
 
     // WRIST CONTROL
-    robot_->sensors.bnoImu->getEuler(euler_);
+    robot_->sensors.bnoImu->getEuler(euler_hand_);
     
     // Wrist control
     // if (robot_-> sensors.myoband && !robot_-> sensors.myoband->connected()) {  
@@ -149,10 +153,10 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
 
     int emg_handclose = emgs_rms[4] + emgs_rms[5] + emgs_rms[6]+ emgs_rms[7];
 
-    printf("EMG values: [0: %d, 1: %d, 2: %d, 3: %d, 4: %d, 5: %d, 6: %d, 7: %d], Hand open: %d, Hand close: %d\n", 
-           emgs_rms[0], emgs_rms[1], emgs_rms[2], emgs_rms[3], 
-           emgs_rms[4], emgs_rms[5], emgs_rms[6], emgs_rms[7], 
-           emg_handopen, emg_handclose);
+    // printf("EMG values: [0: %d, 1: %d, 2: %d, 3: %d, 4: %d, 5: %d, 6: %d, 7: %d], Hand open: %d, Hand close: %d\n", 
+    //        emgs_rms[0], emgs_rms[1], emgs_rms[2], emgs_rms[3], 
+    //        emgs_rms[4], emgs_rms[5], emgs_rms[6], emgs_rms[7], 
+    //        emg_handopen, emg_handclose);
 
     if (above_threshold_counter_mode_ < 0) {above_threshold_counter_mode_=0;}
 
@@ -167,14 +171,14 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
                 printf("Switched to Stabilization Mode\n\n");
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
                 //if (robot_->user_feedback.leds) {robot_->user_feedback.leds->set(LedStrip::green, 10);}
-                euler_ref_stab_[2] = euler_[2];
+                euler_ref_stab_hand_[2] = euler_hand_[2];
                 robot_->joints.wrist_pronation->set_encoder_position(0); // update new target position
             } else {
                 mode_ = Mode_CEAC;
                 printf("Switched to CEAC Mode\n\n");
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
                 //if (robot_->user_feedback.leds) {robot_->user_feedback.leds->set(LedStrip::blue, 10);}
-                euler_ref_CEAC_[2] = euler_[2];
+                euler_ref_CEAC_hand_[2] = euler_hand_[2];
             }
             above_threshold_counter_mode_ = 0; //-threshold_cycles_; // Reset counter to negative value so that it takes extra time to switch again to avoid double switching
         }
@@ -213,9 +217,9 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     switch (mode_)
     {
     case Mode_CEAC:
-        LowPassFilter(cutoffFrequencyWrist_, euler_[2], euler_ref_CEAC_[2]);
-        if (std::abs(euler_[2]-euler_ref_CEAC_[2]) > deadzoneWristRot_) {
-            wrist_vel_= p_prono_CEAC_*((euler_[2]-euler_ref_CEAC_[2])-copysign(deadzoneWristRot_,euler_[2]-euler_ref_CEAC_[2]));
+        LowPassFilter(cutoffFrequencyWrist_, euler_hand_[2], euler_ref_CEAC_hand_[2]);
+        if (std::abs(euler_hand_[2]-euler_ref_CEAC_hand_[2]) > deadzoneWristRot_) {
+            wrist_vel_= p_prono_CEAC_*((euler_hand_[2]-euler_ref_CEAC_hand_[2])-copysign(deadzoneWristRot_,euler_hand_[2]-euler_ref_CEAC_hand_[2]));
             if (wrist_vel_>0) robot_->joints.wrist_pronation->forward(wrist_vel_);
             else robot_->joints.wrist_pronation->backward(-wrist_vel_);
             //printf("wristRotVelocity = %.2f\t \n", wrist_vel_);
@@ -226,7 +230,7 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
         break;
     
     case Mode_stab:
-        wrist_vel_= -p_prono_stab_*((robot_->joints.wrist_pronation->pos())+(euler_[2]-euler_ref_stab_[2])); 
+        wrist_vel_= -p_prono_stab_*((robot_->joints.wrist_pronation->pos())+(euler_hand_[2]-euler_ref_stab_hand_[2])); 
         if (wrist_vel_>0) robot_->joints.wrist_pronation->forward(wrist_vel_);
         else robot_->joints.wrist_pronation->backward(-wrist_vel_);
         break;
@@ -285,208 +289,3 @@ void CEAC_2Dof::SendDataMqtt()
         _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(emgs_rms[i]));
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-//// NOT USED
-
-// void CEAC::getQuatIMU()
-// {
-//     double quat[4];
-//     if (b_useExtImu_) {
-//         robot_->sensors.ng_imu->get_quat(quat);
-//     } else {
-//         robot_->sensors.bnoImu->getQuat(quat);
-//     }
-
-//     quatForearm_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized();
-//     if (b_useExtImu_) {
-//         quatForearm_ = quatForearm_.conjugate();
-//     }
-// }
-
-// void CEAC::getForarmDeviation()
-// {
-//     lawImu_.computeJointAngles(quatForearm_);
-//     forearm_orientation=lawImu_.getPronoSupAng();
-
-// }
-// void CEAC::handleButtons()
-// {
-//     // Read the button values
-//     int btn1Value = robot_->btn1;
-//     int btn2Value = robot_->btn2;
-//     int btn3Value = robot_->btn3;
-
-//     // Short-term memory for buttons
-//     static int prevBtn1Value = 1;
-//     static int prevBtn2Value = 1;
-//     static int prevBtn3Value = 1;  // HIGH when not pressed
-
-//     // Detect falling edges (button press)
-//     bool btn1Pressed = (btn1Value == 0 && prevBtn1Value == 1);
-//     bool btn2Pressed = (btn2Value == 0 && prevBtn2Value == 1);
-//     bool btn3Pressed = (btn3Value == 0 && prevBtn3Value == 1);
-//     // Detect rising edges (button release)
-//     bool btn1Released = (btn1Value == 1 && prevBtn1Value == 0);
-//     bool btn2Released = (btn2Value == 1 && prevBtn2Value == 0);
-//     bool btn3Released = (btn3Value == 1 && prevBtn3Value == 0);
-
-//     // Detect if both buttons 1 and 2 are pressed together
-//     bool bothButtonsPressed = (btn1Value == 0 && btn2Value == 0 && (prevBtn1Value == 1 || prevBtn2Value == 1));
-
-//     if (bothButtonsPressed)
-//     {
-//         // Toggle button mode
-//         buttonMode_++;
-//         if (buttonMode_ > 7)
-//             buttonMode_ = 1;
-
-//         // Map of button modes to descriptions
-//         static const std::map<int, std::string> button_dict = {
-//             {1, "Default hand control"},
-//             {2, "Adjust Gain (elbow)"},
-//             {3, "Adjust Cutoff Frequency (elbow)"},
-//             {4, "Adjust Deadzone (elbow)"},
-//             {5, "Adjust Gain (wrist)"},
-//             {6, "Adjust Cutoff Frequency (wrist)"},
-//             {7, "Adjust Deadzone (wrist)"}
-//         };
-
-//         std::cout << "Button mode changed to " << button_dict.at(buttonMode_) << std::endl;
-//     }
-//     else
-//     {
-//         // Handle buttons based on the current button mode
-//         switch (buttonMode_)
-//         {
-//             case 1:
-//                 // Mode 1: Default hand control
-//                 if (btn1Pressed) {
-//                     handActions_[0](); // Open hand
-//                     std::cout << "Button 1 pressed: Open hand" << std::endl;
-//                 } else if (btn2Pressed) {
-//                     handActions_[1](); // Close hand
-//                     std::cout << "Button 2 pressed: Close hand" << std::endl;
-//                 } else if ((btn1Released || btn2Released) && btn1Value == 1 && btn2Value == 1) {
-//                     handActions_[2](); // Stop hand
-//                     std::cout << "Buttons released: Stop hand" << std::endl;
-//                 }
-//                 break;
-
-//             case 2:
-//                 // Mode 2: Adjust Gain (elbow)
-//                 if (btn1Pressed) {
-//                     controlGain_ += 0.1;
-//                     std::cout << "Elbow Gain increased to " << controlGain_ << std::endl;
-//                 } else if (btn2Pressed) {
-//                     controlGain_ -= 0.1;
-//                     std::cout << "Elbow Gain decreased to " << controlGain_ << std::endl;
-//                 }
-//                 // Optionally clamp the gain to a reasonable range
-//                 break;
-
-//             case 3:
-//                 // Mode 3: Adjust Cutoff Frequency (elbow)
-//                 if (btn1Pressed) {
-//                     cutoffFrequencyElbow_ += 0.01;
-//                     std::cout << "Elbow Cutoff frequency increased to " << cutoffFrequencyElbow_ << " Hz" << std::endl;
-//                 } else if (btn2Pressed) {
-//                     cutoffFrequencyElbow_ -= 0.01;
-//                     std::cout << "Elbow Cutoff frequency decreased to " << cutoffFrequencyElbow_ << " Hz" << std::endl;
-//                 }
-//                 // Optionally clamp the cutoff frequency between minCutoffFreq and maxCutoffFreq
-//                 if (cutoffFrequencyElbow_ < minCutoffFreq)
-//                     cutoffFrequencyElbow_ = minCutoffFreq;
-//                 if (cutoffFrequencyElbow_ > maxCutoffFreq)
-//                     cutoffFrequencyElbow_ = maxCutoffFreq;
-//                 break;
-
-//             case 4:
-//                 // Mode 4: Adjust Deadzone (elbow)
-//                 if (btn1Pressed) {
-//                     deadzoneElbow_ += 1.0;
-//                     std::cout << "Elbow Deadzone increased to " << deadzoneElbow_ << std::endl;
-//                 } else if (btn2Pressed) {
-//                     deadzoneElbow_ -= 1.0;
-//                     if (deadzoneElbow_ < 0)
-//                         deadzoneElbow_ = 0;
-//                     std::cout << "Elbow Deadzone decreased to " << deadzoneElbow_ << std::endl;
-//                 }
-//                 break;
-
-//             case 5:
-//                 // Mode 5: Adjust Gain (wrist)
-//                 if (btn1Pressed) {
-//                     controlGainWrist_ += 0.1;
-//                     std::cout << "Wrist Gain increased to " << controlGainWrist_ << std::endl;
-//                 } else if (btn2Pressed) {
-//                     controlGainWrist_ -= 0.1;
-//                     std::cout << "Wrist Gain decreased to " << controlGainWrist_ << std::endl;
-//                 }
-//                 // Optionally clamp the gain to a reasonable range
-//                 break;
-
-//             case 6:
-//                 // Mode 6: Adjust Cutoff Frequency (wrist)
-//                 if (btn1Pressed) {
-//                     cutoffFrequencyWrist_ += 0.01;
-//                     std::cout << "Wrist Cutoff frequency increased to " << cutoffFrequencyWrist_ << " Hz" << std::endl;
-//                 } else if (btn2Pressed) {
-//                     cutoffFrequencyWrist_ -= 0.01;
-//                     std::cout << "Wrist Cutoff frequency decreased to " << cutoffFrequencyWrist_ << " Hz" << std::endl;
-//                 }
-//                 // Optionally clamp the cutoff frequency between minCutoffFreq and maxCutoffFreq
-//                 if (cutoffFrequencyWrist_ < minCutoffFreq)
-//                     cutoffFrequencyWrist_ = minCutoffFreq;
-//                 if (cutoffFrequencyWrist_ > maxCutoffFreq)
-//                     cutoffFrequencyWrist_ = maxCutoffFreq;
-//                 break;
-
-//             case 7:
-//                 // Mode 7: Adjust Deadzone (wrist)
-//                 if (btn1Pressed) {
-//                     deadzoneWrist_ += 1.0;
-//                     std::cout << "Wrist Deadzone increased to " << deadzoneWrist_ << std::endl;
-//                 } else if (btn2Pressed) {
-//                     deadzoneWrist_ -= 1.0;
-//                     if (deadzoneWrist_ < 0)
-//                         deadzoneWrist_ = 0;
-//                     std::cout << "Wrist Deadzone decreased to " << deadzoneWrist_ << std::endl;
-//                 }
-//                 break;
-
-//             default:
-//                 break;
-//         }
-//     }
-
-//     // Continuously update reference positions while btn3 is pressed (applies to all modes)
-//     if (btn3Value == 0) {
-//         // Update reference positions continuously
-//         x_ref_ = x_t_;
-//         y_ref_ = y_t_;
-//         roll_reference_ = roll_;
-//         yaw_reference_ = yaw_;
-//         initial_roll_reference_ = roll_reference_;
-//         // Optionally print message only on falling edge
-//         if (btn3Pressed) {
-//             std::cout << "Button 3 pressed: Start updating reference positions and orientations" << std::endl;
-//         }
-//     } else if (btn3Released) {
-//         std::cout << "Button 3 released: Stop updating reference positions and orientations" << std::endl;
-//     }
-
-//     // Update previous button states
-//     prevBtn1Value = btn1Value;
-//     prevBtn2Value = btn2Value;
-//     prevBtn3Value = btn3Value;
-// }
