@@ -38,7 +38,7 @@ private:
     int port_;
     const char* dest_ip_;
     clock::time_point startTime_;
-}
+};
 
 
 #endif //REPLAY_DATA_H

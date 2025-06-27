@@ -7,7 +7,7 @@ class MotorPlatform : public Actuator{
 public:
     MotorPlatform();
 
-    void calibrate();
+    void calibrate(int max_inc, int min_inc);
     void set_velocity(float v);
     bool check_limits();
     int get_max_enc() const;
@@ -15,7 +15,7 @@ public:
     int get_enc_value();
 
 private:
-    int max_enc_ = 25000;
+    int max_enc_ = 27000;
     int min_enc_ = 0;
 };
 

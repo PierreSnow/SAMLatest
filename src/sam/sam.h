@@ -5,6 +5,7 @@
 #include "components/external/optitrack/optitrack_listener.h"
 #include "components/external/ximu/ximu.h"
 #include "components/external/ngimu/ngimu.h"
+#include "components/external/ngimu/replay_data.h"
 #include "components/external/ngimu/wifi/ngimu_wifi.h"
 #include "components/internal/actuators/actuator.h"
 #include "components/internal/actuators/custom_elbow.h"

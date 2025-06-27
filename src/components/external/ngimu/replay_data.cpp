@@ -51,15 +51,15 @@ void REPLAY_DATA::loop(double dt, clock::time_point time)
     memset(buffer, 0, BUFFER_SIZE);
 
     int n = recvfrom(sockfd, buffer, BUFFER_SIZE - 1, 0,
-                 (struct sockaddr*)&client_addr, &addr_len);
+                 (sockaddr*)&sender_address, &sender_address_len);
     if (n < 0) {
         std::cerr << "Error receiving data." << std::endl;
     }
-
+	else {
     buffer[n] = '\0';  // Null-terminate the received data
-    std::cout << "Received: " << buffer << std::endl;
-    replay_acc_ = stof(buffer);
-    }
+    //std::cout << "Received: " << buffer << std::endl;
+    replay_acc_ = std::stod(buffer);
+	}
 }
 
 bool REPLAY_DATA::get_acc(float& a)

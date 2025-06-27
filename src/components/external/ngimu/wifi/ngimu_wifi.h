@@ -33,6 +33,9 @@ public:
     bool get_baro(float* b);
     bool get_euler(float* e);
     bool get_acc_filtred(float* a, float fc, float dt);
+	bool get_acc_filtred2(float* a);
+	void set_Q(float q);
+	void set_R(float r);
 
     enum NGIMU_LOGLEVEL {
         NGIMU_LOGLEVEL_NONE,
@@ -62,7 +65,12 @@ private:
     int loglevel;
     int port_;
     const char* dest_ip_;
-    float a_f[3];
+    float a_f[3]= {0.0, 0.0, 0.0}; // filtered acceleration
+
+    // Kalman filter parameters
+    float Q = 0.1; // process noise covariance
+    float R = 0.1; // measurement noise covariance
+	float P = 1.0; // estimation error covariance
 
 };
 

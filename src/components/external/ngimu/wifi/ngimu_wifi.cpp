@@ -95,6 +95,42 @@ bool NGIMU_WIFI::get_acc_filtred(float* a, float fc, float dt)
     return true;
 }
 
+bool NGIMU_WIFI::get_acc_filtred2(float* a)
+{
+    std::lock_guard scoped_lock(_mutex); //will be freed on function exit
+
+    float x_pred = a_f[0];
+	float y_pred = a_f[1];
+	float z_pred = a_f[2];
+
+	float P_pred = P + Q;
+	float K = P_pred / (P_pred + R);
+	P = (1 - K) * P_pred;
+
+    a_f[0] = x_pred + K * (imudata_acc_l[0] - x_pred);
+    a_f[1] = y_pred + K * (imudata_acc_l[1] - y_pred);
+    a_f[2] = z_pred + K * (imudata_acc_l[2] - z_pred);
+
+    //access data
+    a[0] = a_f[0];
+    a[1] = a_f[1];
+    a[2] = a_f[2];
+
+    return true;
+}
+
+void NGIMU_WIFI::set_R(float r)
+{
+    std::lock_guard scoped_lock(_mutex); //will be freed on function exit
+    R = r;
+}
+
+void NGIMU_WIFI::set_Q(float q)
+{
+    std::lock_guard scoped_lock(_mutex); //will be freed on function exit
+    Q = q;
+}
+
 bool NGIMU_WIFI::get_acc_l(float* a)
 {
     std::lock_guard scoped_lock(_mutex); //will be freed on function exit

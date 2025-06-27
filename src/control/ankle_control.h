@@ -16,6 +16,7 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <string>
+#include <eigen3/Eigen/Dense>
 
 class AnkleControl : public ThreadedLoop {
 public:
@@ -38,7 +39,14 @@ private:
     void control_impedance_mass();
     void set_consigne_angle(double consigne_angle);
     void set_acc_platform();
+	void set_acc_platform2();
     void set_acceleration_consigne(float acc);
+	void set_v_c(float v);
+
+	void kalman_init(Eigen::Vector3f &x, Eigen::Matrix3f &P, Eigen::Matrix3f &Q, Eigen::Matrix2f &R);
+	void kalman_predict(float u, double dt, float mass, float b, Eigen::Vector3f &x, Eigen::Matrix3f &P, Eigen::Matrix3f &Q);
+	void kalman_update(float pos_meas, float acc_meas, Eigen::Vector3f &x, Eigen::Matrix3f &P, const Eigen::Matrix2f &R);
+
 
     int sockfd_data_;
     bool send_mode_ = true;
@@ -99,19 +107,38 @@ private:
     float i_err_acc_ = 0.0;
     float delta_acc_ = 0.0;
     float err_acc_old_ = 0.0;
-    float kp_p_ = 900.0;
-    float ki_p_ = 0.0;
-    float kd_p_ = 20;
-    float v_c_ = 0.0;
+    float kp_p_ = 1.0;
+    float ki_p_ = 0.1;
+    float kd_p_ = 0.01;
+    float v_c_ = 0.0; // deg/s (velocity consigne of the motor)
     int loop_count_ = 0;
-    int loop_max_;
+    int loop_max_ = 15;
     float acc_c_;
+	float acc_ampl_ = 1; // m/s^2
     float acc_imu_[3];
+    // float acc_imu2_[3];
+    float acc_imu3_[3];
     float acc_imu_platform_;
     int enc_value_;
     float initIMU_platform_;
-    float fc_p_ = 2; // Hz
+    float fc_p_ = 7; // Hz
     bool send_acc_c_ = false; // active the reciver to load data from pc
+	float inc_v_ = 0.0;
+    float sign = 1.0;
+    float sign2 = 1.0;
+    int i = 0;
+	float coeff_mm_inc = 11.78/4096.0;
+	float coeff_inc_degre = 4096.0/360.0;
+	float mass_p = 0.8; // mass of the platform in kg
+	float pos_x; // position of the platform in m
+	float b_p_ = 0.05; // Nm.s/degree friction coefficient
+
+	Eigen::Vector3f x_;        // state: [pos, vel, acc] of platform [m, m/s, m/s^2]
+    Eigen::Matrix3f P_;        // covariance
+    Eigen::Matrix3f Q_;        // process noise
+    Eigen::Matrix2f R_;        // measurement noise
+
+
 };
 
 

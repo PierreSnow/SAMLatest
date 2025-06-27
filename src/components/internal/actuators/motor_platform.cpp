@@ -14,20 +14,20 @@ MotorPlatform::MotorPlatform()
     set_params_position(5.0f, 0., 0.01f, 0., 0., 0, 2827);
 }
 
-void MotorPlatform::calibrate()
+void MotorPlatform::calibrate(int max_inc, int min_inc)
 {
     // Actuator::calibrate(50., 360., 0.5, false);
     set_encoder_position(0);
-    max_enc_ = 25000;
-    min_enc_ = 0;
-    Actuator::move_to(max_enc_/(11*2), 100, true);
+    max_enc_ = max_inc;
+    min_enc_ = min_inc;
+    Actuator::move_to(0, 100, true);
     std::cout << "calibration complete" << std::endl;
 }
 
 bool MotorPlatform::check_limits(){
     if (read_encoder_position() > max_enc_ || read_encoder_position() < min_enc_){
-        Actuator::set_velocity(0.0);
-        Actuator::forward(0);
+        //Actuator::set_velocity(0.0);
+        //Actuator::forward(0);
         std::cout << "Encoder position out of range" << std::endl;
         return false;
     }
