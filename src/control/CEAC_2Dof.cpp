@@ -70,8 +70,8 @@ bool CEAC_2Dof::setup()
     const int MAX_INIT_ATTEMPTS = 50;
     bool initialized = false;
     while (!initialized && init_attempts < MAX_INIT_ATTEMPTS) {
-        robot_->sensors.vive->update();
-        VIVE_data_t current_data = robot_->sensors.vive->get_last_data();
+        //robot_->sensors.vive->update();
+        //VIVE_data_t current_data = robot_->sensors.vive->get_last_data();
         //lawVive_.setViveData(current_data);
         robot_->sensors.torso_ngimu->get_euler(euler_ref_CEAC_torso_);
         lawVive_.setNG_IMUData(euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[2]);

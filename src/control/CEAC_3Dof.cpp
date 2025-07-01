@@ -23,12 +23,14 @@ CEAC_3Dof::CEAC_3Dof(std::shared_ptr<SAM::Components> robot)
         throw std::runtime_error("Test BNO is missing components");
     }
 
-    // if (!(check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl)) || robot_->joints.elbow_flexion->address() == 0x83) 
-    // {
-    //     throw std::runtime_error("CEAC is missing components");
-    // }
-    _menu->set_code("CEAC2");
-    _menu->set_description("CEAC control mode");
+    // Check for required components: wrist pronation, hand_rsl, and custom elbow
+    if (!check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl) || 
+        robot_->joints.elbow_flexion->address() != 0x82) 
+    {
+        throw std::runtime_error("CEAC 3DOF is missing required components (wrist_pronation, hand_rsl, or custom elbow)");
+    }
+    _menu->set_code("CEAC3");
+    _menu->set_description("CEAC control mode for 2 Dof wrist and custom elbow");
     _menu->add_item("g", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawVive_.setElbowControlGain(temp);});
     _menu->add_item("gw", "Set gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); p_prono_CEAC_=temp;});
     _menu->add_item("gw2", "Set gain CEAC WRIST 2", [this](std::string arg){double temp = std::stod(arg); p_prono_CEAC2_=temp;});
@@ -70,8 +72,8 @@ bool CEAC_3Dof::setup()
     const int MAX_INIT_ATTEMPTS = 50;
     bool initialized = false;
     while (!initialized && init_attempts < MAX_INIT_ATTEMPTS) {
-        robot_->sensors.vive->update();
-        VIVE_data_t current_data = robot_->sensors.vive->get_last_data();
+        //robot_->sensors.vive->update();
+        //VIVE_data_t current_data = robot_->sensors.vive->get_last_data();
         //lawVive_.setViveData(current_data);
         robot_->sensors.torso_ngimu->get_euler(euler_ref_CEAC_torso_);
         lawVive_.setNG_IMUData(euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[2]);

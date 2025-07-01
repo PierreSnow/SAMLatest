@@ -34,7 +34,7 @@ private:
 
     // Existing functions
     void handleButtons();
-    void LowPassFilter(double fc, double input, double& output);
+    void LowPassFilter(double fc, auto input, auto& output);
     void SendDataMqtt();
     void getForarmDeviation();
     void CheckLimitElbow();
@@ -56,6 +56,8 @@ private:
 
     double elbow_vel_=0;
     double wrist_vel_=0;
+    double wrist_vel_torso_=0; // wrist velocity based on torso IMU
+    double wrist_vel_combined_=0;
     float euler_torso_[3];
     float euler_ref_CEAC_torso_[3];
     double euler_hand_[3];
@@ -63,26 +65,26 @@ private:
     double euler_ref_stab_hand_[3];
     double p_prono_stab_=15;
     double p_prono_CEAC_=5;
-    double p_flex_CEAC_=0;
+    double p_prono_CEAC2_=8;
     double deadzoneWristRot_=1;
-    double deadzoneWristFlex_ = 0;
-    double cutoffFrequencyWrist_=0;
-    double cutoffFrequencyWristFlex_=0;
+    double deadzoneWristRot2_=5;
+    double cutoffFrequencyWrist_=0.05;
+    double cutoffFrequencyWrist2_=0.05;
     
     LedStrip::color Led_color_= LedStrip::white;
     enum Mode {Mode_CEAC, Mode_stab};
     Mode mode_ = Mode_CEAC;
 
     int above_threshold_counter_mode_ = 0; // counter for emg above threshold
-    int threshold_cycles_mode_ = 25; // Number of cycles above threshold to switch
+    int threshold_cycles_mode_ = 15; // Number of cycles above threshold to switch
 
     int above_threshold_counter_handclose_ = 0;
-    int threshold_cycles_handclose_ = 15; // Number of cycles above threshold to switch
+    int threshold_cycles_handclose_ = 10; // Number of cycles above threshold to switch
     int above_threshold_counter_handopen_ = 0;
-    int threshold_cycles_handopen_ = 15; // Number of cycles above threshold to switch
+    int threshold_cycles_handopen_ = 10; // Number of cycles above threshold to switch
 
-    int emg_handopen_threshold = 30;
-    int emg_handclose_threshold = 30;
+    int emg_handopen_threshold = 20;
+    int emg_handclose_threshold = 20;
 
     
     LawImu2Dof lawImu_;
