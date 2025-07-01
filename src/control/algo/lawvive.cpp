@@ -386,7 +386,8 @@ void LawVive::LowPassFilter(double cutoffFrequency, double input, double& output
 {
     // Ensure exec_time is in seconds
     // exec_time is set constant, dangerous...
-    double dt = exec_time_ * 1e-6;  // Convert microseconds to seconds if necessary
+    // double dt = exec_time_ * 1e-6;  // Convert microseconds to seconds if necessary
+    double dt = 0.04;
     // Simple first-order low-pass filter
     const double tau = 1.0 / (2.0 * M_PI * cutoffFrequency);  // Time constant
     const double alpha = dt / (tau + dt);

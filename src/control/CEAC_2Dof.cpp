@@ -16,8 +16,13 @@ CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
     , robot_(robot)
 {
     // Initialize VIVE listener
-    checkVIVE_ = check_ptr(robot_->sensors.vive);
-    if(!checkVIVE_) throw std::runtime_error("VIVE Listener not working!");
+    // checkVIVE_ = check_ptr(robot_->sensors.vive);
+    // if(!checkVIVE_) throw std::runtime_error("VIVE Listener not working!");
+
+    if (!check_ptr(robot_->sensors.bnoImu)) {
+        throw std::runtime_error("Test BNO is missing components");
+    }
+
     // if (!(check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl)) || robot_->joints.elbow_flexion->address() == 0x83) 
     // {
     //     throw std::runtime_error("CEAC is missing components");
@@ -26,11 +31,14 @@ CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
     _menu->set_description("CEAC control mode");
     _menu->add_item("g", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawVive_.setElbowControlGain(temp);});
     _menu->add_item("gw", "Set gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); p_prono_CEAC_=temp;});
+    _menu->add_item("gw2", "Set gain CEAC WRIST 2", [this](std::string arg){double temp = std::stod(arg); p_prono_CEAC2_=temp;});
     _menu->add_item("gws", "Set stabilisation gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); p_prono_stab_=temp;});
     _menu->add_item("d", "Set deadzone CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawVive_.setElbowDeadzone(temp);});
     _menu->add_item("dw", "Set deadzone CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); deadzoneWristRot_=temp;});
+    _menu->add_item("dw2", "Set deadzone CEAC WRIST 2", [this](std::string arg){double temp = std::stod(arg); deadzoneWristRot2_=temp;});
     _menu->add_item("f", "Set cutoff frequency for the elbow", [this](std::string arg) { double temp = std::stod(arg); lawVive_.setElbowCutoffFrequency(temp); });
-    _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) { double temp = std::stod(arg); lawVive_.setWristCutoffFrequency(temp); });
+    _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) { double temp = std::stod(arg); cutoffFrequencyWrist_=temp; });
+    _menu->add_item("fw2", "Set cutoff frequency for the wrist 2", [this](std::string arg) { double temp = std::stod(arg); cutoffFrequencyWrist2_=temp; });
     _menu->add_item("mode", "Set control mode (1: translation, 2: orientation, 3: combined, 4: button control)", [this](std::string arg) { controlMode_ = std::stoi(arg); });
     _menu->add_item("no", "Number of cycles to open", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handopen_=temp;});
     _menu->add_item("nc", "Number of cycles to close", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handclose_=temp;});
@@ -51,7 +59,10 @@ bool CEAC_2Dof::setup()
         robot_->joints.elbow_flexion->calibrate();
         std::this_thread::sleep_for(std::chrono::milliseconds(5000));
     }
-    robot_->sensors.vive->begin(5005); 
+    //robot_->sensors.vive->begin(5005); 
+    robot_->sensors.bnoImu->initDevice();
+        std::this_thread::sleep_for(std::chrono::milliseconds(2000));
+    //robot_->sensors.torso_ngimu->cleanup();
     std::cout << "Setup and calibration done" << std::endl;
     
     // --- Robust Initialization Loop (copied from CEAC.cpp) ---
@@ -68,7 +79,7 @@ bool CEAC_2Dof::setup()
         
         if (!initialized) {
             std::cout << "Failed to initialize VIVE or NG IMU reference positions (Attempt " << init_attempts + 1 << "/" << MAX_INIT_ATTEMPTS << "). Retrying..." << std::endl;
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            //std::this_thread::sleep_for(std::chrono::milliseconds(100));
             init_attempts++;
         }
     }
@@ -87,10 +98,9 @@ bool CEAC_2Dof::setup()
 
 void CEAC_2Dof::cleanup()
 {
+    robot_->joints.wrist_pronation->forward(0);
     robot_->joints.elbow_flexion->forward(0);
     robot_->user_feedback.leds->set(LedStrip::white, 11);
-
-    _output_file.close();
 }
 
 void CEAC_2Dof::loop(double dt, clock::time_point time)
@@ -135,7 +145,7 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
 
     // WRIST CONTROL
     robot_->sensors.bnoImu->getEuler(euler_hand_);
-    
+
     // Wrist control
     // if (robot_-> sensors.myoband && !robot_-> sensors.myoband->connected()) {  
     //     printf("Myoband not connected!\n");
@@ -149,91 +159,131 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     int emg_sum = emgs_rms[0] + emgs_rms[1] + emgs_rms[2] + emgs_rms[3] + emgs_rms[4] + emgs_rms[5] + emgs_rms[6] + emgs_rms[7];
     int emg_threshold = 130;
     
-    int emg_handopen =emgs_rms[0] + emgs_rms[1]+ emgs_rms[2] + emgs_rms[7];
+    int emg_handopen =emgs_rms[0] + emgs_rms[1]+ emgs_rms[2];
 
-    int emg_handclose = emgs_rms[4] + emgs_rms[5] + emgs_rms[6]+ emgs_rms[7];
+    int emg_handclose = emgs_rms[4] + emgs_rms[5] + emgs_rms[6];
 
     // printf("EMG values: [0: %d, 1: %d, 2: %d, 3: %d, 4: %d, 5: %d, 6: %d, 7: %d], Hand open: %d, Hand close: %d\n", 
     //        emgs_rms[0], emgs_rms[1], emgs_rms[2], emgs_rms[3], 
     //        emgs_rms[4], emgs_rms[5], emgs_rms[6], emgs_rms[7], 
     //        emg_handopen, emg_handclose);
 
-    if (above_threshold_counter_mode_ < 0) {above_threshold_counter_mode_=0;}
+    above_threshold_counter_mode_ = std::max(0, above_threshold_counter_mode_);
 
+    // Mode switching logic based on overall EMG activity
     if (emg_sum > emg_threshold) {
+        // EMG activity detected - increment mode switching counter
         above_threshold_counter_mode_++;
-        if(above_threshold_counter_handclose_>0) above_threshold_counter_handclose_--;
-        if(above_threshold_counter_handopen_>0) above_threshold_counter_handopen_--;
+        // Decay hand gesture counters when in mode switching state
+        above_threshold_counter_handclose_ = std::max(0, above_threshold_counter_handclose_ - 1);
+        above_threshold_counter_handopen_ = std::max(0, above_threshold_counter_handopen_ - 1);
+        
+        // Check if we've exceeded the threshold to switch modes
         if (above_threshold_counter_mode_ >= threshold_cycles_mode_) {
-            // Switch mode after enough cycles above threshold
-            if (mode_ == Mode_CEAC) {
-                mode_ = Mode_stab;
-                printf("Switched to Stabilization Mode\n\n");
-                robot_->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
-                //if (robot_->user_feedback.leds) {robot_->user_feedback.leds->set(LedStrip::green, 10);}
+            // Determine which mode we're switching to
+            bool switching_to_stab = (mode_ == Mode_CEAC);
+            mode_ = switching_to_stab ? Mode_stab : Mode_CEAC;
+            
+            // Provide user feedback
+            printf("Switched to %s Mode\n\n", switching_to_stab ? "Stabilization" : "CEAC");
+            robot_->user_feedback.buzzer->makeNoise(switching_to_stab ? Buzzer::STANDARD_BUZZ : Buzzer::DOUBLE_BUZZ);
+            // Re-initialize IMU after mode switch
+            //robot_->sensors.bnoImu->initDevice();
+
+            //std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            
+            // Mode-specific initialization
+            if (switching_to_stab) {
+                // Reset wrist encoder position for stabilization mode
+                robot_->joints.wrist_pronation->set_encoder_position(0);
                 euler_ref_stab_hand_[2] = euler_hand_[2];
-                robot_->joints.wrist_pronation->set_encoder_position(0); // update new target position
             } else {
-                mode_ = Mode_CEAC;
-                printf("Switched to CEAC Mode\n\n");
-                robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-                //if (robot_->user_feedback.leds) {robot_->user_feedback.leds->set(LedStrip::blue, 10);}
+                // Set reference orientation for CEAC mode
                 euler_ref_CEAC_hand_[2] = euler_hand_[2];
             }
-            above_threshold_counter_mode_ = 0; //-threshold_cycles_; // Reset counter to negative value so that it takes extra time to switch again to avoid double switching
+            above_threshold_counter_mode_ = 0;
+        }
+    } else {
+        // No significant EMG activity - decay mode switching counter
+        above_threshold_counter_mode_ = std::max(0, above_threshold_counter_mode_ - 1);
+        
+        // Hand close gesture detection
+        if (emg_handclose > emg_handclose_threshold) {
+            above_threshold_counter_handclose_++;
+            // Prevent simultaneous hand gestures
+            above_threshold_counter_handopen_ = std::max(0, above_threshold_counter_handopen_ - 1);
+            
+            // Execute hand close if threshold reached
+            if (above_threshold_counter_handclose_ >= threshold_cycles_handclose_) {
+                printf("Gesture <In> detected. Close rsl steeper hand.\n");
+                robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
+                above_threshold_counter_handclose_ = 0;
+            }
+        } else {
+            // Decay hand close counter more gradually
+            above_threshold_counter_handclose_ -= 0.5;
+        }
+        
+        // Hand open gesture detection
+        if (emg_handopen > emg_handopen_threshold) {
+            above_threshold_counter_handopen_++;
+            // Prevent simultaneous hand gestures
+            above_threshold_counter_handclose_ = std::max(0, above_threshold_counter_handclose_ - 1);
+            
+            // Execute hand open if threshold reached
+            if (above_threshold_counter_handopen_ >= threshold_cycles_handopen_) {
+                printf("Gesture <Out> detected. Open rsl steeper hand.\n");
+                robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
+                above_threshold_counter_handopen_ = 0;
+            }
+        } else {
+            // Decay hand open counter more gradually
+            above_threshold_counter_handopen_ -= 0.5;
         }
     }
-    else {// if emg_sum < emg_threshold
-        if (above_threshold_counter_mode_ > 0) above_threshold_counter_mode_--;
         
-        // only if no strong co-contraction: check for hand close/open
-        if (emg_handclose > emg_handclose_threshold){
-            above_threshold_counter_handclose_++;
-            if (above_threshold_counter_handclose_ > 0) above_threshold_counter_handopen_--;
-            if (above_threshold_counter_handclose_ >= threshold_cycles_handclose_) {
-                printf("Gesture <In> detected. Close rsl steeper hand. \n");
-                robot_->user_feedback.buzzer->makeNoise(Buzzer::QUADRUPLE_BUZZ);
-                robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
-                above_threshold_counter_handclose_ = 0; 
+    // Wrist control based on current mode
+    switch (mode_) {
+        case Mode_CEAC:
+            // CEAC mode: Control wrist based on hand orientation relative to reference
+            
+            // Apply deadzone to prevent jitter around reference position
+            // Wrst velocity from hand IMU
+            LowPassFilter(cutoffFrequencyWrist_, euler_hand_[2], euler_ref_CEAC_hand_[2]);
+            if (std::abs(euler_hand_[2] - euler_ref_CEAC_hand_[2]) > deadzoneWristRot_) {
+                // Calculate velocity with deadzone compensation
+                wrist_vel_ = p_prono_CEAC_ * ((euler_hand_[2] - euler_ref_CEAC_hand_[2]) - 
+                        copysign(deadzoneWristRot_, euler_hand_[2] - euler_ref_CEAC_hand_[2]));
+            } else {
+                // Within deadzone - stop wrist movement
+                wrist_vel_=0;
             }
-        }
-        else {
-            above_threshold_counter_handclose_= above_threshold_counter_handclose_-0.5;
-        }
-        if (emg_handopen > emg_handopen_threshold){
-            above_threshold_counter_handopen_++;
-            if (above_threshold_counter_handclose_ > 0) above_threshold_counter_handopen_--;
-            if (above_threshold_counter_handopen_ >= threshold_cycles_handopen_) {
-                printf("Gesture <Out> detected. Open rsl steeper hand. \n");
-                robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
-                robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
-                above_threshold_counter_handopen_ = 0; 
+            // Wrist velocity from torso IMU
+            LowPassFilter(cutoffFrequencyWrist2_, euler_torso_[1], euler_ref_CEAC_torso_[1]);
+            if (std::abs(euler_torso_[1] - euler_ref_CEAC_torso_[1]) > deadzoneWristRot2_) {
+
+                wrist_vel_torso_ = -p_prono_CEAC2_ * ((euler_torso_[1] - euler_ref_CEAC_torso_[1]) - 
+                        copysign(deadzoneWristRot2_, euler_torso_[1] - euler_ref_CEAC_torso_[1]));
+            } else {
+                // Within deadzone - stop wrist movement
+                wrist_vel_torso_=0;
             }
-        }
-        else {
-            above_threshold_counter_handopen_=above_threshold_counter_handopen_-0.5;
-        }
-    } 
-    switch (mode_)
-    {
-    case Mode_CEAC:
-        LowPassFilter(cutoffFrequencyWrist_, euler_hand_[2], euler_ref_CEAC_hand_[2]);
-        if (std::abs(euler_hand_[2]-euler_ref_CEAC_hand_[2]) > deadzoneWristRot_) {
-            wrist_vel_= p_prono_CEAC_*((euler_hand_[2]-euler_ref_CEAC_hand_[2])-copysign(deadzoneWristRot_,euler_hand_[2]-euler_ref_CEAC_hand_[2]));
-            if (wrist_vel_>0) robot_->joints.wrist_pronation->forward(wrist_vel_);
-            else robot_->joints.wrist_pronation->backward(-wrist_vel_);
-            //printf("wristRotVelocity = %.2f\t \n", wrist_vel_);
-        }
-        else {
-        robot_->joints.wrist_pronation->backward(0);
-        }
-        break;
-    
-    case Mode_stab:
-        wrist_vel_= -p_prono_stab_*((robot_->joints.wrist_pronation->pos())+(euler_hand_[2]-euler_ref_stab_hand_[2])); 
-        if (wrist_vel_>0) robot_->joints.wrist_pronation->forward(wrist_vel_);
-        else robot_->joints.wrist_pronation->backward(-wrist_vel_);
-        break;
+            wrist_vel_combined_ = wrist_vel_torso_+wrist_vel_;
+            if(wrist_vel_combined_>0) robot_->joints.wrist_pronation->forward(std::min(127.0,wrist_vel_combined_));
+            else robot_->joints.wrist_pronation->backward(std::min(127.0,-wrist_vel_combined_));
+            printf("torso side bend: %.2f, hand rot: %.2f, wrist vel1: %.2f, wrist vel2: %.2f, wrist vel cmobined: %.2f\n",euler_torso_[1],euler_hand_[2], wrist_vel_,wrist_vel_torso_,wrist_vel_combined_);
+            //printf("BNO z rot: %.2f, CEAC reference: %.2f, wirst velocity command: %.2f\n",euler_hand_[2],euler_ref_CEAC_hand_[2],wrist_vel_);
+            break;
+            
+        case Mode_stab:
+            // Stabilization mode: Compensate for hand rotation to maintain wrist position
+            wrist_vel_ = -p_prono_stab_ * (robot_->joints.wrist_pronation->pos() + (euler_hand_[2]-euler_ref_stab_hand_[2]));
+            // Apply stabilization velocity commands
+            if(wrist_vel_>0) robot_->joints.wrist_pronation->forward(std::min(127.0, wrist_vel_));
+            else robot_->joints.wrist_pronation->backward(std::min(127.0, -wrist_vel_));
+            //printf("Wrist vel: %.2f\n",wrist_vel_);
+            printf("BNO z rot: %.2f, stabilizing reference: %.2f, wirst velocity command: %.2f\n",euler_hand_[2],euler_ref_stab_hand_[2],wrist_vel_);
+            break;
     }
 
     // lightshow
@@ -274,7 +324,7 @@ void CEAC_2Dof::CheckLimitElbow()
     lawVive_.setExtLimit(ext_limit_);
 }
 
-void CEAC_2Dof::LowPassFilter(double cutoffFrequency, double input, double& output)
+void CEAC_2Dof::LowPassFilter(double cutoffFrequency, auto input, auto& output)
 {
     // Ensure exec_time is in seconds
     // exec_time is set constant, dangerous...
