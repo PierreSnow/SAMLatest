@@ -76,8 +76,8 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
           });
     _menu->add_item("acc_c", "Set acceleration goal", [this](std::string arg) {
         this->set_acceleration_consigne(std::stod(arg));});
-    _menu->add_item("e", "Read encoder", [this](std::string) { std::cout << "Position: " << robot_->joints.motor_platform_maxon->read_encoder_position() << " steps" << std::endl; });
-    _menu->add_item("z", "Set encoder zero", [this](std::string) { robot_->joints.motor_platform_maxon->set_encoder_position(0); });
+    _menu->add_item("e", "Read encoder", [this](std::string) { std::cout << "Position: " << robot_->joints.motor_platform_maxon->read_encoder_position() << " steps" << std::endl; enc_value_old_ = robot_->joints.motor_platform_maxon->get_enc_value();});
+    _menu->add_item("z", "Set encoder zero", [this](std::string) { robot_->joints.motor_platform_maxon->set_encoder_position(0); enc_value_old_ = robot_->joints.motor_platform_maxon->get_enc_value();});
     _menu->add_item("send", "Send acceleration goal from pc", [this](std::string) { send_acc_c_ = true; });
 	_menu->add_item("vc", "Set velocity consigne", [this](std::string arg) {
         this->set_v_c(std::stod(arg));});
@@ -179,7 +179,7 @@ void AnkleControl::set_acceleration_consigne(float acc){
 
 void AnkleControl::set_v_c(float v){
     inc_v_ = v;
-    std::cout << "Set velocity consigne to : " << v_c_ << " m/s" << std::endl;
+    std::cout << "Set velocity consigne to inc : " << inc_v_ << " m/s" << std::endl;
 }
 
 bool AnkleControl::setup()
@@ -190,7 +190,7 @@ bool AnkleControl::setup()
     robot_->sensors.platform_ngimu->get_acc_filtred(acc_imu_, fc_p_, dt_);
 	//robot_->sensors.platform_ngimu->get_acc_l(acc_imu_);
 	acc_imu_platform_ = acc_imu_[0] * 9.81;
-	kalman_init(x_, P_, Q_, R_);
+	enc_value_old_ = robot_->joints.motor_platform_maxon->get_enc_value();
 
 return true;
 }
@@ -199,13 +199,14 @@ void AnkleControl::cleanup()
 {
   std::cout << "Clean" << std::endl;
   v_c_ = 0.0;
-  err_acc_old_ = 0.0;
-  d_err_acc_ = 0.0;
-  err_acc_ = 0.0;
-  i_err_acc_ = 0.0;
+  v_c_motor_ = 0.0;
+  err_v_old_ = 0.0;
+  d_err_v_ = 0.0;
+  err_v_ = 0.0;
+  i_err_v_ = 0.0;
   loop_count_ = 0;
-  i = 0;
-  kalman_init(x_, P_, Q_, R_);
+  first_time = true;
+  sign = 1;
   robot_->joints.motor_platform_maxon->set_velocity(0.0);
   robot_->joints.motor_platform_maxon->forward(0);
   robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
@@ -232,13 +233,10 @@ void AnkleControl::loop(double dt, clock::time_point time) {
         control_impedance_mass();
         break;
       case 5:
-        set_acc_platform();
-		break;
-	  case 6:
-		set_acc_platform2();
+        set_v_platform();
         break;
       default:
-        set_acc_platform();
+        set_v_platform();
         break;
     }
 }
@@ -485,37 +483,45 @@ void AnkleControl::kalman_update(float pos_meas, float acc_meas, Eigen::Vector3f
     }
 
 
-void AnkleControl::set_acc_platform() {
+void AnkleControl::set_v_platform() {
+	// if (first_time){
+	// 	char message = 'Go';
+    //     robot_->sensors.acc_pc->send(&message);
+    //     first_time = false;}
+
 	// Get sensors value position and acceleration of the platform
 	// Acceleration:
 	robot_->sensors.platform_ngimu->get_acc_filtred(acc_imu_, fc_p_, dt_);
 	acc_imu_platform_ = acc_imu_[0] * 9.81; // m/s^2
-	robot_->sensors.platform_ngimu->get_acc_l(acc_imu3_);
-	float acc_imu_p_3 = (acc_imu3_[0]) * 9.81;
-	//robot_->sensors.platform_ngimu->get_acc_filtred2(acc_imu_);
-    //acc_imu_platform_ = (acc_imu_[0]) * 9.81; // g to m/s^2
 
 	// Position:
 	enc_value_ = robot_->joints.motor_platform_maxon->get_enc_value();
 	pos_x = enc_value_ * coeff_mm_inc * 0.001; // position in m
 
+	// Velocity:
+	v_motor_ = (enc_value_ - enc_value_old_) / dt_; // velocity in inc/s
+	v_platform_ = v_motor_ * coeff_mm_inc * 0.001; // velocity in m/s
+	enc_value_old_ = enc_value_; // save the old encoder value
+
     // Control PID
 	// Consigne :
-    //if (loop_count_ >= loop_max_) {v_c_ = 0; sign = sign * -1; loop_count_ = 0; i++;}
-	//if (i >= 4) {i=0;}
-	acc_c_ = acc_ampl_ * cos(2 * M_PI * 1.5 * loop_count_ * dt_); // acceleration consigne in m/s^2
-    if (send_acc_c_) {robot_->sensors.acc_pc->get_acc(acc_c_);}
-    // Erro :
-    err_acc_ = acc_c_ - acc_imu_platform_; // feedback from Ngimu on platform
-    d_err_acc_ = (err_acc_ - err_acc_old_) / float(dt_);
-    i_err_acc_ += err_acc_ * float(dt_); // not use for the moment
-    delta_acc_ = kp_p_ * err_acc_ + ki_p_ * err_acc_ + kd_p_ * err_acc_;
-    err_acc_old_ = err_acc_;
-    v_c_ += (delta_acc_ * dt_ / (coeff_mm_inc * 0.001))/coeff_inc_degre;
+    //if (loop_count_ >= loop_max_) {
+	//	v_c_ = 0;
+	//	sign = sign * -1;
+	//	loop_count_ = 0;}
+	//v_c_ += inc_v_ * sign; // velocity consigne in m/s
+	v_c_ = inc_v_ * sin(2 * M_PI * 0.6 * loop_count_ * dt_); // velocity consigne in m/s
+    // Error :
+    err_v_ = v_c_ - v_platform_; // feedback from encoder in m/s
+    d_err_v_ = (err_v_ - err_v_old_) / float(dt_);
+    i_err_v_ += err_v_ * float(dt_); // not use for the moment
+    delta_v_ = kp_p_ * err_v_ + ki_p_ * i_err_v_+ kd_p_ * d_err_v_;
+    err_v_old_ = err_v_;
+    v_c_motor_ = (v_c_ + delta_v_) / (coeff_mm_inc * 0.001 * coeff_inc_degre); // velocity consigne in deg/s
 
 	// CMD motor
     if (!robot_->joints.motor_platform_maxon->check_limits()){stop();};
-    robot_->joints.motor_platform_maxon->set_velocity(v_c_);
+    robot_->joints.motor_platform_maxon->set_velocity(v_c_motor_);
     if (!robot_->joints.motor_platform_maxon->check_limits()){stop();};
 
     loop_count_++;
@@ -527,20 +533,21 @@ void AnkleControl::set_acc_platform() {
      // std::cout << "Send data to " << (struct sockaddr*)&serverAddr_ << std::endl;
      nlohmann::json_abi_v3_11_3::json data;
      data["acc_imu_platform"] = acc_imu_platform_;
-     data["acc_consigne"] = acc_c_;
-     data["acc_erreur"] = err_acc_;
-     data["acc_delta"] = delta_acc_;
+     data["v_consigne"] = v_c_;
+	 data["v_motor"] = v_motor_;
+	 data["v_platform"] = v_platform_;
+     data["v_erreur"] = err_v_;
+     data["v_delta"] = delta_v_;
      data["kp_p"] = kp_p_;
      data["ki_p"] = ki_p_;
      data["kd_p"] = kd_p_;
-     data["v_consigne"] = v_c_;
+     data["v_c_motor"] = v_c_motor_;
      data["encodeur_value"] = enc_value_;
      data["loop_max"] = loop_max_;
      data["loop_count"] = loop_count_;
-     data["init_IMU_platform"] = initIMU_platform_;
-	 data["deriv_err_acc"] = d_err_acc_;
-	 data["integr_err_acc"] = i_err_acc_;
-	 data["imu_brute"] = acc_imu_p_3;
+	 data["deriv_err_acc"] = d_err_v_;
+	 data["integr_err_acc"] = i_err_v_;
+	 data["pos_platform"] = pos_x;
 
 
     // std::cout << "Data to send : " << data.dump().c_str() << std::endl;
@@ -579,7 +586,7 @@ void AnkleControl::set_acc_platform2() {
     d_err_acc_ = (err_acc_ - err_acc_old_) / float(dt_);
     i_err_acc_ += err_acc_ * float(dt_);
 	// Compute PID
-    delta_acc_ = kp_p_ * err_acc_ + ki_p_ * err_acc_ + kd_p_ * err_acc_;
+    delta_acc_ = kp_p_ * err_acc_ + ki_p_ * i_err_acc_ + kd_p_ * d_err_acc_;
     err_acc_old_ = err_acc_;
 	v_c_ += delta_acc_ * dt_ / (coeff_mm_inc * 0.001 * coeff_inc_degre); // m/s platform to deg/s motor
 

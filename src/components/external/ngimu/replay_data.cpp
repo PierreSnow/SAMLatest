@@ -68,3 +68,7 @@ bool REPLAY_DATA::get_acc(float& a)
     a = replay_acc_;
     return true;
 }
+
+void REPLAY_DATA::send(char* data) {
+    sendto(sockfd, data, strlen(data), 0, (const struct sockaddr *)&localAddr, sizeof(localAddr));
+}

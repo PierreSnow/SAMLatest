@@ -24,6 +24,7 @@ public:
     REPLAY_DATA(std::string filename, const char* DEST_IP, int PORT);
     ~REPLAY_DATA();
     bool get_acc(float& a);
+    void send(char* data);
 
 
 private:

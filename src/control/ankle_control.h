@@ -38,7 +38,7 @@ private:
     void start_send_data();
     void control_impedance_mass();
     void set_consigne_angle(double consigne_angle);
-    void set_acc_platform();
+    void set_v_platform();
 	void set_acc_platform2();
     void set_acceleration_consigne(float acc);
 	void set_v_c(float v);
@@ -107,12 +107,18 @@ private:
     float i_err_acc_ = 0.0;
     float delta_acc_ = 0.0;
     float err_acc_old_ = 0.0;
-    float kp_p_ = 1.0;
-    float ki_p_ = 0.1;
-    float kd_p_ = 0.01;
-    float v_c_ = 0.0; // deg/s (velocity consigne of the motor)
+	float err_v_ = 0.0;
+    float d_err_v_ = 0.0;
+    float i_err_v_ = 0.0;
+    float delta_v_ = 0.0;
+    float err_v_old_ = 0.0;
+    float kp_p_ = 0.06;
+    float ki_p_ = 0.005;
+    float kd_p_ = 0.007;
+    float v_c_ = 0.0;
+	float v_c_motor_ = 0.0; // velocity consigne in m/s
     int loop_count_ = 0;
-    int loop_max_ = 15;
+    int loop_max_ = 20;
     float acc_c_;
 	float acc_ampl_ = 1; // m/s^2
     float acc_imu_[3];
@@ -120,10 +126,13 @@ private:
     float acc_imu3_[3];
     float acc_imu_platform_;
     int enc_value_;
+	int enc_value_old_;
     float initIMU_platform_;
     float fc_p_ = 7; // Hz
     bool send_acc_c_ = false; // active the reciver to load data from pc
-	float inc_v_ = 0.0;
+	float inc_v_ = 0.07; // 0.01
+	float v_motor_;
+	float v_platform_;
     float sign = 1.0;
     float sign2 = 1.0;
     int i = 0;
@@ -132,6 +141,7 @@ private:
 	float mass_p = 0.8; // mass of the platform in kg
 	float pos_x; // position of the platform in m
 	float b_p_ = 0.05; // Nm.s/degree friction coefficient
+    bool first_time = true; // first time in the loop
 
 	Eigen::Vector3f x_;        // state: [pos, vel, acc] of platform [m, m/s, m/s^2]
     Eigen::Matrix3f P_;        // covariance
