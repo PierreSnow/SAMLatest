@@ -17,6 +17,8 @@ public:
     void setWristDeadzone(double deadzone);
     void setElbowCutoffFrequency(double frequency);
     void setWristCutoffFrequency(double frequency);
+    void setInitialRollReference(double roll_ref) {initial_roll_reference_=roll_ref;}
+    double getInitialRollReference() {return initial_roll_reference_;}
     void setViveData(VIVE_data_t data) { data_ = data; }
     void setExecTime(double exec_time) { exec_time_ = exec_time; }
     void setFlexLimit(bool flex_limit) { flex_limit_ = flex_limit; }
