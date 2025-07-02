@@ -72,8 +72,13 @@ private:
     double cutoffFrequencyWrist2_=0.05;
     
     LedStrip::color Led_color_= LedStrip::white;
+<<<<<<< HEAD
     enum elb_Mode {elb_Mode_CEAC, elb_Mode_AntiCEAC};
     elb_Mode elb_mode_ = elb_Mode_CEAC;
+=======
+    enum Mode {Mode_CEAC, Mode_stab};
+    Mode mode_ = Mode_CEAC;
+>>>>>>> Julian_CCC_change_ref
 
     int above_threshold_counter_mode_ = 0; // counter for emg above threshold
     int threshold_cycles_mode_ = 15; // Number of cycles above threshold to switch

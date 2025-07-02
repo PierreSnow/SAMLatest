@@ -4,7 +4,7 @@
 
 Myoband::Myoband()
     : ThreadedLoop("myoband", 0.0025)
-    , _serial("/dev/myoband", 115200)
+    , _serial("/dev/ttyACM0", 115200)//_serial("/dev/myoband", 115200)
     , _client(nullptr)
     , _acc(Eigen::Vector3f::Zero())
     , _gyro(Eigen::Vector3f::Zero())

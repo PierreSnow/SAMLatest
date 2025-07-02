@@ -52,8 +52,8 @@ private:
 
     // Flag to check VIVE listener
     bool checkVIVE_ = false;
-    bool ext_limit_ = true;
-    bool flex_limit_ = true;
+    bool ext_limit_ = false;
+    bool flex_limit_ = false;
 
     double elbow_vel_=0;
     double wrist_vel_=0;

@@ -1,8 +1,11 @@
 #ifndef SAMANAGER_H
 #define SAMANAGER_H
 
-#include "control/ElbowLpCCC.h"
 #include "control/CEAC.h"
+#include "control/CEAC_2Dof.h"
+#include "control/CEAC_3Dof.h"
+#include "control/CEAC_2Dof_Chris.h"
+#include "control/CEAC_elb_switch.h"
 #include "control/CccRefBtn.h"
 #include "control/AutoTestLpRef.h"
 #include "control/compensation_imu.h"
@@ -29,6 +32,7 @@
 #include "control/remote_computer_control.h"
 #include "control/test.h"
 #include "control/testBNO.h"
+#include "control/testNGIMU.h"
 #include "control/testMYO.h"
 #include "control/training_box.h"
 #include "control/hololens.h"
@@ -73,13 +77,18 @@ private:
     std::unique_ptr<OptiCCC> _optiCcc;
     std::unique_ptr<DrillCCC> _drillCcc;
     std::unique_ptr<TestBNO> _testBno;
+    std::unique_ptr<TestNGIMU> _testNGIMU;
     std::unique_ptr<TestMYO> _testMyo;
     std::unique_ptr<ReadADC> _adc;
     std::unique_ptr<SocketReceiver> _sr;
     std::unique_ptr<CccRefBtn> _CccRefBtn;
     std::unique_ptr<AutoTestLpRef> _AutoTestLpRef;
-    std::unique_ptr<ElbowLpCCC> _ElbowLpCCC;
     std::unique_ptr<CEAC> _CEAC;
+    std::unique_ptr<CEAC_2Dof> _CEAC_2Dof;
+    std::unique_ptr<CEAC_3Dof> _CEAC_3Dof;
+    std::unique_ptr<CEAC_2Dof_Chris> _CEAC_2Dof_Chris;
+    std::unique_ptr<CEAC_elb_switch> _CEAC_elb_switch;
+
 
     std::unique_ptr<VoluntaryControl> _vc;
     std::unique_ptr<pushButtons> _pb;

@@ -267,11 +267,15 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_optiCcc);
     _main_menu->add_submenu_from_user(_sr);
     _main_menu->add_submenu_from_user(_testBno);
+    _main_menu->add_submenu_from_user(_testNGIMU);
     _main_menu->add_submenu_from_user(_testMyo);
     _main_menu->add_submenu_from_user(_CccRefBtn);
     _main_menu->add_submenu_from_user(_AutoTestLpRef);
-    _main_menu->add_submenu_from_user(_ElbowLpCCC);
     _main_menu->add_submenu_from_user(_CEAC);
+    _main_menu->add_submenu_from_user(_CEAC_2Dof);
+    _main_menu->add_submenu_from_user(_CEAC_3Dof);
+    _main_menu->add_submenu_from_user(_CEAC_2Dof_Chris);
+    _main_menu->add_submenu_from_user(_CEAC_elb_switch);
 
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
@@ -302,13 +306,25 @@ void SAManager::fill_menus()
 void SAManager::instantiate_controllers()
 {
     try {
-        _ElbowLpCCC = std::make_unique<ElbowLpCCC>(_robot);
-    } catch (std::exception&) {
-    }   
-    try {
         _CEAC = std::make_unique<CEAC>(_robot);
     } catch (std::exception&) {
     }   
+    try {
+        _CEAC_2Dof = std::make_unique<CEAC_2Dof>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _CEAC_2Dof_Chris = std::make_unique<CEAC_2Dof_Chris>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _CEAC_3Dof = std::make_unique<CEAC_3Dof>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _CEAC_elb_switch = std::make_unique<CEAC_elb_switch>(_robot);
+    } catch (std::exception&) {
+    }
     try {
         _AutoTestLpRef = std::make_unique<AutoTestLpRef>(_robot);
     } catch (std::exception&) {
@@ -357,6 +373,10 @@ void SAManager::instantiate_controllers()
         _testBno = std::make_unique<TestBNO>(_robot);
     } catch (std::exception&) {
     }
+    try {
+        _testNGIMU = std::make_unique<TestNGIMU>(_robot);
+    } catch (std::exception&) {
+    } 
     try {
         _testMyo = std::make_unique<TestMYO>(_robot);
     } catch (std::exception&) {

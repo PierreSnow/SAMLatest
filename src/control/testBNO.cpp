@@ -35,7 +35,10 @@ void TestBNO::cleanup()
 
 void TestBNO::loop(double dt, clock::time_point time)
 {
-    double quat[4];
-    robot_->sensors.bnoImu->getQuat(quat);
-    printf("%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3]);
+    //double quat[4];
+    double euler[3];
+    //robot_->sensors.bnoImu->getQuat(quat);
+    robot_->sensors.bnoImu->getEuler(euler);
+    //printf("%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3]);
+    printf("x: %.2f\ty: %.2f\tz: %.2f\n", euler[0], euler[1], euler[2]);
 }
