@@ -29,11 +29,7 @@ CEAC_elb_switch::CEAC_elb_switch(std::shared_ptr<SAM::Components> robot)
     // }
     _menu->set_code("CEACelb");
     _menu->set_description("CEAC with state switch for elbow");
-<<<<<<< HEAD
-    _menu->add_item("g", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg);});
-=======
     _menu->add_item("g", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawVive_.setElbowControlGain(temp);});
->>>>>>> Julian_CCC_change_ref
     _menu->add_item("gw", "Set gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); p_prono_CEAC_=temp;});
     _menu->add_item("gw2", "Set gain CEAC WRIST 2", [this](std::string arg){double temp = std::stod(arg); p_prono_CEAC2_=temp;});
     _menu->add_item("gws", "Set stabilisation gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); p_prono_stab_=temp;});
@@ -109,56 +105,6 @@ void CEAC_elb_switch::cleanup()
 
 void CEAC_elb_switch::loop(double dt, clock::time_point time)
 {
-<<<<<<< HEAD
-=======
-    // robot_->sensors.vive->update();
-    // auto data = robot_->sensors.vive->get_last_data();
-    robot_->sensors.torso_ngimu->get_euler(euler_torso_);
-    lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
-    //std::cout<<data<<std::endl;
-    //lawVive_.setViveData(data);
-
-    //handleButtons();
-    //CheckLimitElbow();
-    switch (controlMode_) {
-        case 1:
-            lawVive_.CEAC_control_Mode1(elbow_vel_,wrist_vel_,Led_color_);
-            break;
-        case 2:
-            lawVive_.CEAC_control_Mode2(0,elbow_vel_,Led_color_);
-            break;
-        case 3:
-            lawVive_.CEAC_control_Mode3(elbow_vel_,wrist_vel_,Led_color_);
-            break;
-        case 4:
-            lawVive_.CEAC_control_Mode4(elbow_vel_,wrist_vel_,Led_color_);
-            break;
-        case 5: //Mode that also controls the cybathlon wrist prosthesis
-            lawVive_.CEAC_control_Mode5(elbow_vel_,wrist_vel_,Led_color_);
-            break;
-    }
-    lawVive_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
-    
-    // Set elbow velocity
-    robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_);
-    // Set wrist velocity
-    // if(wrist_vel_>=0) robot_->joints.wrist_pronation->forward(wrist_vel_);
-    // else robot_->joints.wrist_pronation->backward(wrist_vel_);
-    // Sey LEDs
-    //robot_->user_feedback.leds->set(Led_color_, 11);
-
-
-
-    // WRIST CONTROL
-    robot_->sensors.bnoImu->getEuler(euler_hand_);
-
-    // Wrist control
-    // if (robot_-> sensors.myoband && !robot_-> sensors.myoband->connected()) {  
-    //     printf("Myoband not connected!\n");
-    //     return;
-    // }
-    //else printf("Myoband instance not available!\n");
->>>>>>> Julian_CCC_change_ref
 
     //std::vector<int8_t> emgs = robot_-> sensors.myoband->get_emgs();
     emgs_rms = robot_-> sensors.myoband->get_emgs_rms();
@@ -177,7 +123,6 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time)
 
     above_threshold_counter_mode_ = std::max(0, above_threshold_counter_mode_);
 
-<<<<<<< HEAD
 
     // robot_->sensors.vive->update();
     // auto data = robot_->sensors.vive->get_last_data();
@@ -233,8 +178,6 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time)
     //else printf("Myoband instance not available!\n");
     
 
-=======
->>>>>>> Julian_CCC_change_ref
     // Mode switching logic based on overall EMG activity
     if (emg_sum > emg_threshold) {
         // EMG activity detected - increment mode switching counter
@@ -246,28 +189,18 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time)
         // Check if we've exceeded the threshold to switch modes
         if (above_threshold_counter_mode_ >= threshold_cycles_mode_) {
             // Determine which mode we're switching to
-<<<<<<< HEAD
             bool switching_to_AntiCEAC = (elb_mode_ == elb_Mode_CEAC);
             elb_mode_ = switching_to_AntiCEAC ? elb_Mode_AntiCEAC : elb_Mode_CEAC;
             
             // Provide user feedback
             printf("Switched to %s elb_Mode\n\n", switching_to_AntiCEAC ? "AntiCEAC" : "CEAC");
             robot_->user_feedback.buzzer->makeNoise(switching_to_AntiCEAC ? Buzzer::STANDARD_BUZZ : Buzzer::DOUBLE_BUZZ);
-=======
-            bool switching_to_stab = (mode_ == Mode_CEAC);
-            mode_ = switching_to_stab ? Mode_stab : Mode_CEAC;
-            
-            // Provide user feedback
-            printf("Switched to %s Mode\n\n", switching_to_stab ? "Stabilization" : "CEAC");
-            robot_->user_feedback.buzzer->makeNoise(switching_to_stab ? Buzzer::STANDARD_BUZZ : Buzzer::DOUBLE_BUZZ);
->>>>>>> Julian_CCC_change_ref
             // Re-initialize IMU after mode switch
             //robot_->sensors.bnoImu->initDevice();
 
             //std::this_thread::sleep_for(std::chrono::milliseconds(100));
             
             // Mode-specific initialization
-<<<<<<< HEAD
             if (switching_to_AntiCEAC) {
                 lawVive_.setElbowControlGain(-3); // 3 is gain for CEAC as defined in lawVive.h
 
@@ -283,15 +216,6 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time)
                 // Set reference orientation for CEAC mode
                 euler_ref_CEAC_hand_[2] = euler_hand_[2];
                 */
-=======
-            if (switching_to_stab) {
-                // Reset wrist encoder position for stabilization mode
-                robot_->joints.wrist_pronation->set_encoder_position(0);
-                euler_ref_stab_hand_[2] = euler_hand_[2];
-            } else {
-                // Set reference orientation for CEAC mode
-                euler_ref_CEAC_hand_[2] = euler_hand_[2];
->>>>>>> Julian_CCC_change_ref
             }
             above_threshold_counter_mode_ = 0;
         }
@@ -335,17 +259,12 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time)
     }
         
     // Wrist control based on current mode
-<<<<<<< HEAD
     switch (elb_mode_) {
         case elb_Mode_CEAC:
         //lawVive_.setElbowControlGain(3); // gain is set when switching
         ;
             // wrist is not actuated
             /*
-=======
-    switch (mode_) {
-        case Mode_CEAC:
->>>>>>> Julian_CCC_change_ref
             // CEAC mode: Control wrist based on hand orientation relative to reference
             
             // Apply deadzone to prevent jitter around reference position
@@ -375,7 +294,6 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time)
             printf("torso side bend: %.2f, hand rot: %.2f, wrist vel1: %.2f, wrist vel2: %.2f, wrist vel cmobined: %.2f\n",euler_torso_[1],euler_hand_[2], wrist_vel_,wrist_vel_torso_,wrist_vel_combined_);
             //printf("BNO z rot: %.2f, CEAC reference: %.2f, wirst velocity command: %.2f\n",euler_hand_[2],euler_ref_CEAC_hand_[2],wrist_vel_);
             break;
-<<<<<<< HEAD
             */
             
         case elb_Mode_AntiCEAC:
@@ -383,11 +301,6 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time)
         ;
             // wrist is not actuated 
             /*
-=======
-            
-        case Mode_stab:
-            // Stabilization mode: Compensate for hand rotation to maintain wrist position
->>>>>>> Julian_CCC_change_ref
             wrist_vel_ = -p_prono_stab_ * (robot_->joints.wrist_pronation->pos() + (euler_hand_[2]-euler_ref_stab_hand_[2]));
             // Apply stabilization velocity commands
             if(wrist_vel_>0) robot_->joints.wrist_pronation->forward(std::min(127.0, wrist_vel_));
@@ -395,22 +308,14 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time)
             //printf("Wrist vel: %.2f\n",wrist_vel_);
             printf("BNO z rot: %.2f, stabilizing reference: %.2f, wirst velocity command: %.2f\n",euler_hand_[2],euler_ref_stab_hand_[2],wrist_vel_);
             break;
-<<<<<<< HEAD
             */
-=======
->>>>>>> Julian_CCC_change_ref
     }
 
     // lightshow
     if (robot_->user_feedback.leds) {
         if (above_threshold_counter_mode_ >= threshold_cycles_mode_/4) {robot_->user_feedback.leds->set(LedStrip::red, 10* above_threshold_counter_mode_/threshold_cycles_mode_);} //10);}
-<<<<<<< HEAD
         else if (elb_mode_ == elb_Mode_CEAC) {robot_->user_feedback.leds->set(LedStrip::blue, 10);}
         else if (elb_mode_ == elb_Mode_AntiCEAC) {robot_->user_feedback.leds->set(LedStrip::green, 10);}
-=======
-        else if (mode_ == Mode_CEAC) {robot_->user_feedback.leds->set(LedStrip::blue, 10);}
-        else if (mode_ == Mode_stab) {robot_->user_feedback.leds->set(LedStrip::green, 10);}
->>>>>>> Julian_CCC_change_ref
     }
 
 

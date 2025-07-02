@@ -218,13 +218,9 @@ void TestMYO::loop(double dt, clock::time_point time)
         }
 
         // lightshow:
-        
         if (robot_->user_feedback.leds) {
             if (above_threshold_counter_mode_ >= threshold_cycles_mode_/4) {robot_->user_feedback.leds->set(LedStrip::red, 10* above_threshold_counter_mode_/threshold_cycles_mode_);} //10);}
             // set(LedStrip::red, 10* threshold_counter_mode_/threshold_cycles_mode_);}
-            else if (above_threshold_counter_handopen_ >= threshold_cycles_handopen_/4) {robot_->user_feedback.leds->set(LedStrip::red, 10* above_threshold_counter_handclose_/threshold_cycles_handclose_);} //10* above_threshold_counter_handopen_/threshold_cycles_handopen_);} //10);}
-            else (above_threshold_counter_handclose_ >= threshold_cycles_handclose_/4) {robot_->user_feedback.leds->set(LedStrip::red, 10* above_threshold_counter_handclose_/threshold_cycles_handclose_);} //10);}
-            
             // same thing for ceac and stab switch
             else if (mode_ == Mode_CEAC) {robot_->user_feedback.leds->set(LedStrip::blue, 10);}
             else if (mode_ == Mode_stab) {robot_->user_feedback.leds->set(LedStrip::green, 10);}
