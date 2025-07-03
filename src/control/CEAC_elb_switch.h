@@ -74,9 +74,16 @@ private:
     LedStrip::color Led_color_= LedStrip::white;
     enum elb_Mode {elb_Mode_CEAC, elb_Mode_AntiCEAC};
     elb_Mode elb_mode_ = elb_Mode_CEAC;
-
     int above_threshold_counter_mode_ = 0; // counter for emg above threshold
     int threshold_cycles_mode_ = 15; // Number of cycles above threshold to switch
+
+    enum DoubleInputState {doubleInp_idle, doubleInp_first_high, doubleInp_mid_low, doubleInp_second_high, doubleInp_end_low};
+    DoubleInputState double_input_state_ = doubleInp_idle;
+    int double_input_counter_ = 0;
+    const int min_cycles_high = 10;
+    const int min_cycles_low = 10;
+
+    bool elbow_active_ = true; 
 
     int above_threshold_counter_handclose_ = 0;
     int threshold_cycles_handclose_ = 10; // Number of cycles above threshold to switch
@@ -85,6 +92,7 @@ private:
 
     int emg_handopen_threshold = 20;
     int emg_handclose_threshold = 20;
+
 
     
     LawImu2Dof lawImu_;

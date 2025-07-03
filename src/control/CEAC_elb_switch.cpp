@@ -153,6 +153,76 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time)
     lawVive_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
     
 
+// Double input detection logic, activates/deactivates elbow velocity based on EMG input
+switch (double_input_state_) {
+    case doubleInp_idle:
+        if (emg_sum > emg_threshold) {
+            double_input_counter_++;
+            if (double_input_counter_ >= min_cycles_high) {
+                double_input_state_ = doubleInp_first_high;
+                double_input_counter_ = 0;
+            }
+        } else {
+            double_input_counter_ = 0;
+        }
+        break;
+    case doubleInp_first_high:
+        if (emg_sum < emg_threshold) {
+            double_input_counter_++;
+        }
+        else {
+            double_input_counter_--;
+        }
+        if (double_input_counter_ <= -min_cycles_low){
+            double_input_state_ = doubleInp_idle;
+            double_input_counter_ = 0;
+        }
+        if (double_input_counter_ >= min_cycles_low) {
+            double_input_state_ = doubleInp_mid_low;
+            double_input_counter_ = 0;
+        }
+        break;
+    case doubleInp_mid_low:
+        if (emg_sum > emg_threshold) {
+            double_input_counter_++;
+            }
+        else {
+            double_input_counter_--;
+        }
+        if (double_input_counter_ <= -min_cycles_high){
+                double_input_state_ = doubleInp_idle;
+                double_input_counter_ = 0;
+            }
+        if (double_input_counter_ >= min_cycles_high) {
+                double_input_state_ = doubleInp_second_high;
+                double_input_counter_ = 0;
+        }
+        break;
+    case doubleInp_second_high:
+        if (emg_sum < emg_threshold) {
+            double_input_counter_++;
+        }
+        else {
+            double_input_counter_--;
+        }
+        if (double_input_counter_ <= -min_cycles_low){
+            double_input_state_ = doubleInp_idle;
+            double_input_counter_ = 0;
+        }
+        if (double_input_counter_ >= min_cycles_low) {
+            double_input_state_ = doubleInp_end_low;
+            double_input_counter_ = 0;
+        }
+        break;
+    case doubleInp_end_low: // double contr detected.
+        printf("Double co-contraction detected!\n");
+        elbow_active_ = !elbow_active_; // Toggle elbow activation state
+        double_input_state_ = doubleInp_idle;
+        robot_->user_feedback.buzzer->makeNoise(Buzzer::QUADRUPLE_BUZZ);
+        break;
+}
+robot_->joints.elbow_flexion->set_velocity_safe(elbow_active_*elbow_vel_); // elbow_active_ is either 0 or 1
+
 /*
     // Set elbow velocity (only when no co-contraction)
     if (emg_sum > emg_threshold) { // above_threshold_counter_mode_ >= threshold_cycles_mode_
@@ -163,7 +233,8 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time)
     }
 */
     // Set elbow velocity (but have CCC when EMG is above threshold by setting f_c to 0 (I hope the reference posture is updated accordingly))
-    robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_);
+    // elbow velocity is set activated/deactivated above in the switch/case
+
     if (emg_sum > emg_threshold) { // above_threshold_counter_mode_ >= threshold_cycles_mode_
         lawVive_.setElbowCutoffFrequency(0);
         lawVive_.setElbowControlGain(lawVive_.getElbowGain()*1.1); // the longer you keep co-contracted, the higher the gain
