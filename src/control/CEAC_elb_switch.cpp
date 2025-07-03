@@ -152,13 +152,35 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time)
     }
     lawVive_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
     
-    // Set elbow velocity (?? only when no co-contraction)
+
+/*
+    // Set elbow velocity (only when no co-contraction)
     if (emg_sum > emg_threshold) { // above_threshold_counter_mode_ >= threshold_cycles_mode_
         robot_->joints.elbow_flexion->set_velocity_safe(0);
     }
     else { // if EMG sum smaller threshold
         robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_);
     }
+*/
+    // Set elbow velocity (but have CCC when EMG is above threshold by setting f_c to 0 (I hope the reference posture is updated accordingly))
+    robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_);
+    if (emg_sum > emg_threshold) { // above_threshold_counter_mode_ >= threshold_cycles_mode_
+        lawVive_.setElbowCutoffFrequency(0);
+        lawVive_.setElbowControlGain(lawVive_.getElbowGain()*1.1); // the longer you keep co-contracted, the higher the gain
+    }
+    else { // if EMG sum smaller threshold
+        lawVive_.setElbowCutoffFrequency(0.1); // (hardcoded = bähh, but this is just a test)
+        lawVive_.setElbowControlGain(lawVive_.getElbowGain()*10 / 11); // once you release the co-contraction, the gain falls again
+    }
+
+
+    if (lawVive_.getElbowGain() < 3 && lawVive_.getElbowGain() > 0) {
+        lawVive_.setElbowControlGain(3);
+    }
+    
+
+
+
     // Set wrist velocity
     // if(wrist_vel_>=0) robot_->joints.wrist_pronation->forward(wrist_vel_);
     // else robot_->joints.wrist_pronation->backward(wrist_vel_);
@@ -202,7 +224,8 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time)
             
             // Mode-specific initialization
             if (switching_to_AntiCEAC) {
-                lawVive_.setElbowControlGain(-3); // 3 is gain for CEAC as defined in lawVive.h
+                // no switching to try out locked ref position
+                lawVive_.setElbowControlGain(3); // 3 is gain for CEAC as defined in lawVive.h
 
                 // Reset wrist encoder position for stabilization mode
                 /*
@@ -310,6 +333,25 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time)
             break;
             */
     }
+
+//// for wrist: always CEAC
+    // CEAC mode: Control wrist based on hand orientation relative to reference
+            
+    // Apply deadzone to prevent jitter around reference position
+    // Wrist velocity from hand IMU
+    LowPassFilter(cutoffFrequencyWrist_, euler_hand_[2], euler_ref_CEAC_hand_[2]);
+    if (std::abs(euler_hand_[2] - euler_ref_CEAC_hand_[2]) > deadzoneWristRot_) {
+        // Calculate velocity with deadzone compensation
+        wrist_vel_ = p_prono_CEAC_ * ((euler_hand_[2] - euler_ref_CEAC_hand_[2]) - 
+        copysign(deadzoneWristRot_, euler_hand_[2] - euler_ref_CEAC_hand_[2]));
+    } else {
+        // Within deadzone - stop wrist movement
+        wrist_vel_=0;
+        }
+    if(wrist_vel_>0) robot_->joints.wrist_pronation->forward(std::min(127.0,wrist_vel_));
+    else robot_->joints.wrist_pronation->backward(std::min(127.0,-wrist_vel_));
+    printf("BNO z rot: %.2f, CEAC reference: %.2f, wirst velocity command: %.2f\n",euler_hand_[2],euler_ref_CEAC_hand_[2],wrist_vel_);
+//// End of wrist control
 
     // lightshow
     if (robot_->user_feedback.leds) {
