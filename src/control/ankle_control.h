@@ -42,6 +42,7 @@ private:
 	void set_acc_platform2();
     void set_acceleration_consigne(float acc);
 	void set_v_c(float v);
+	void compute_v_c(int mode_v);
 
 	void kalman_init(Eigen::Vector3f &x, Eigen::Matrix3f &P, Eigen::Matrix3f &Q, Eigen::Matrix2f &R);
 	void kalman_predict(float u, double dt, float mass, float b, Eigen::Vector3f &x, Eigen::Matrix3f &P, Eigen::Matrix3f &Q);
@@ -130,7 +131,7 @@ private:
     float initIMU_platform_;
     float fc_p_ = 7; // Hz
     bool send_acc_c_ = false; // active the reciver to load data from pc
-	float inc_v_ = 0.07; // 0.01
+	float inc_v_ = 0.05; // 0.07
 	float v_motor_;
 	float v_platform_;
     float sign = 1.0;
@@ -147,6 +148,10 @@ private:
     Eigen::Matrix3f P_;        // covariance
     Eigen::Matrix3f Q_;        // process noise
     Eigen::Matrix2f R_;        // measurement noise
+
+	float eps_dirac_ = 1e-3;
+	float dirac_amplitude_ = 0.05;
+	int mode_v_ = 4; // 1 = Constant velocity, 2 = Sinusoidal velocity, 3 = Ramp velocity, 4 = Sinusoidal velocity with dirac
 
 
 };

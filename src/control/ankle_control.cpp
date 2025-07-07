@@ -81,10 +81,8 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("send", "Send acceleration goal from pc", [this](std::string) { send_acc_c_ = true; });
 	_menu->add_item("vc", "Set velocity consigne", [this](std::string arg) {
         this->set_v_c(std::stod(arg));});
-	_menu->add_item("R", "Set R filter value", [this](std::string arg) {
-        robot_->sensors.platform_ngimu->set_R(std::stod(arg));});
-	_menu->add_item("Q", "Set Q filter value", [this](std::string arg) {
-        robot_->sensors.platform_ngimu->set_Q(std::stod(arg));});
+	_menu->add_item("mv", "Set mode for velocity consigne : 1 = Constant velocity, 2 = Sinusoidal velocity, 3 = Ramp velocity, 4 = Sinusoidal velocity with dirac ", [this](std::string arg) {
+        mode_v_ = std::stod(arg); std::cout << "Mode velocity set to : " << mode_v_ << std::endl;});
 _menu->add_item("fc", "Cut frequancy of filter", [this](std::string arg) {
             fc_p_ = std::stod(arg);
             std::cout << "fc set to : " << fc_p_ << std::endl;
@@ -92,6 +90,10 @@ _menu->add_item("fc", "Cut frequancy of filter", [this](std::string arg) {
 _menu->add_item("lm", "Loopmax set", [this](std::string arg) {
             loop_max_ = std::stod(arg);
             std::cout << "loop_max_ set to : " << loop_max_ << std::endl;
+          });
+_menu->add_item("d", "Set dirac amplitude", [this](std::string arg) {
+            dirac_amplitude_ = std::stod(arg);
+            std::cout << "dirac_amplitude_ set to : " << dirac_amplitude_ << std::endl;
           });
 }
 
@@ -510,7 +512,8 @@ void AnkleControl::set_v_platform() {
 	//	sign = sign * -1;
 	//	loop_count_ = 0;}
 	//v_c_ += inc_v_ * sign; // velocity consigne in m/s
-	v_c_ = inc_v_ * sin(2 * M_PI * 0.6 * loop_count_ * dt_); // velocity consigne in m/s
+	//v_c_ = inc_v_ * sin(2 * M_PI * 0.6 * loop_count_ * dt_); // velocity consigne in m/s
+	compute_v_c(mode_v_);
     // Error :
     err_v_ = v_c_ - v_platform_; // feedback from encoder in m/s
     d_err_v_ = (err_v_ - err_v_old_) / float(dt_);
@@ -560,6 +563,53 @@ void AnkleControl::set_v_platform() {
      sendto(sockfd_data_, json_data_.c_str(), json_data_.size(), 0, (const struct sockaddr *)&serverAddr_, sizeof(serverAddr_));
      // std::cout << "Data sent : " << err << std::endl;
   }
+}
+
+void AnkleControl::compute_v_c(int mode_v){
+switch (mode_v) {
+      case 1: {
+		// Constant velocity
+        v_c_ = inc_v_;
+		break; }
+      case 2: {
+		// Sinusoidal velocity
+        v_c_ =  inc_v_ * sin(2 * M_PI * 0.6 * loop_count_ * dt_);
+		break; }
+      case 3: {
+		// Ramp velocity
+        if (loop_count_ >= loop_max_) {
+	        v_c_ = 0;
+	        sign = sign * -1;
+	        loop_count_ = 0;}
+	    v_c_ += inc_v_ * sign;
+	  	break; }
+	  case 4: {
+		// Sinusoidal velocity with dirac
+        v_c_ = inc_v_ * sin(2.0 * M_PI * 0.6 * loop_count_ * dt_);
+        float T = 1.0 / 0.6;
+        float half_T = T / 2.0;
+        float t_mod = std::fmod(loop_count_ * dt_, T);
+	    double x = std::fmod(0.1, T);
+        if (std::fabs(t_mod - x) < eps_dirac_) {
+            v_c_ += dirac_amplitude_;
+        } else if (std::fabs(t_mod - x - half_T) < eps_dirac_) {
+            v_c_ -= dirac_amplitude_;
+        }
+	    break; }
+      default: {
+        // Sinusoidal velocity with dirac
+        v_c_ = inc_v_ * sin(2.0 * M_PI * 0.6 * loop_count_ * dt_);
+        float T = 1.0 / 0.6;
+        float half_T = T / 2.0;
+        float x = std::fmod(0.1, T);
+        float t_mod = std::fmod(loop_count_ * dt_, T);
+        if (std::fabs(t_mod - x) < eps_dirac_) {
+            v_c_ += dirac_amplitude_;
+        } if (std::fabs(t_mod - x - half_T) < eps_dirac_) {
+            v_c_ -= dirac_amplitude_;
+        }
+	    break; }
+    }
 }
 
 void AnkleControl::set_acc_platform2() {
