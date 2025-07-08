@@ -276,6 +276,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_CEAC_3Dof);
     _main_menu->add_submenu_from_user(_CEAC_2Dof_Chris);
     _main_menu->add_submenu_from_user(_CEAC_elb_switch);
+    _main_menu->add_submenu_from_user(_custom_EMG_WJ);
 
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
@@ -323,6 +324,10 @@ void SAManager::instantiate_controllers()
     }
     try {
         _CEAC_elb_switch = std::make_unique<CEAC_elb_switch>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _custom_EMG_WJ = std::make_unique<custom_EMG_WJ>(_robot);
     } catch (std::exception&) {
     }
     try {
