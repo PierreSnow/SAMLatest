@@ -5,9 +5,8 @@
 #include "utils/canopen/socket.h"
 #include "utils/interfaces/menu_user.h"
 #include <string>
-#include "roboclaw/roboclaw.h"
 
-class KtechActuator : public RC::RoboClaw, public MenuUser
+class KtechActuator : public MenuUser
 {
 public:
     KtechActuator(std::string name); //构造函数
@@ -21,10 +20,10 @@ public:
     void init_encoder();    //这个先做设置速度
     void set_params_technical(unsigned int incs_per_deg, float full_resolution_degree, int reduction_ratio); 
     void stop_motor();
+    void brake_off(); // 这个先做设置速度
     double set_current(int32_t ma);    //这个先做设置速度
     double get_current();
     double get_velocity();
-    float get_ex_encoder_position();
     //virtual void set_velocity_safe(double deg_s);
     //virtual bool is_calibrated() { return _calibrated; }
     //virtual void set_calibrated(bool cal) {_calibrated=cal;}
