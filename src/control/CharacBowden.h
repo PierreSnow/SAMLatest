@@ -20,6 +20,7 @@ private:
     clock::time_point startTime_;
     double ei;
     RC::RoboClaw roboclaw;
+    double theta;
 };
 
 #endif // CHARACBOWDEN_H

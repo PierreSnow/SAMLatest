@@ -83,7 +83,7 @@ KtechActuator::KtechActuator(std::string name)
     _menu->add_item("l", "Read angle loop", [this](std::string) { 
         while (true) {
             std::cout << "Angle: " << pos() << "°" << std::endl;
-            std::cout << "Encoder: " << get_ex_encoder_position() << "°" << std::endl;
+            //std::cout << "Encoder: " << get_ex_encoder_position() << "°" << std::endl;
             //set_velocity(5);
             std::this_thread::sleep_for(std::chrono::milliseconds(10)); 
         }
@@ -116,22 +116,25 @@ double KtechActuator::set_velocity(double deg_s) //deg_s是啥
     //CANopen::Message Encoder_message(_cob_id, can_command, sizeof(can_command));  
 
     //double velocity_value = 45000*sin(2*M_PI*0.25*time);  
-    double velocity_value = 1000*deg_s;  
+    double velocity_value = 100*deg_s;  
     int32_t velocity_valueV2 = abs(static_cast<int32_t>(round(velocity_value)));  // 四舍五入为整数
+
+    uint8_t high_byte2 = (velocity_valueV2 >> 16) & 0xFF;  // 获取高字节    
     uint8_t high_byte = (velocity_valueV2 >> 8) & 0xFF;  // 获取高字节
     uint8_t low_byte = velocity_valueV2 & 0xFF;          // 获取低字节
+
     if (velocity_value>=0)
     {
         can_command[4] = low_byte;
         can_command[5] = high_byte;  
-        can_command[6] = 0x00;
+        can_command[6] = high_byte2;
         can_command[7] = 0x00;             
     }
     if (velocity_value<0)
     {
         can_command[4] = 0xFF-low_byte;
         can_command[5] = 0xFF-high_byte;            
-        can_command[6] = 0xFF;
+        can_command[6] = 0xFF-high_byte2;
         can_command[7] = 0xFF;   
     }               
 
@@ -190,14 +193,6 @@ double KtechActuator::pos()
 }
 
 
-float KtechActuator::get_ex_encoder_position()
-{
-
-        int32_t encoderPosition = read_encoder_position();
-        float SlaveAngle = static_cast<float>(encoderPosition)*360/(2048*4);  
-        return static_cast<float>(SlaveAngle);
-
-}
 
 
 double KtechActuator::get_current()

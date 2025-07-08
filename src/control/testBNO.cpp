@@ -9,6 +9,27 @@
 //#include <sys/ioctl.h>
 //#include <linux/i2c-dev.h>
 
+double invHermite(double theta_d, double xf, double tf, double tol = 1e-10)
+{
+    double y = theta_d / xf;
+    if (y <= 0.0) return 0.0;
+    if (y >= 1.0) return tf;
+
+    double lo = 0.0, hi = 1.0;
+    while (hi - lo > tol) {
+        double mid = 0.5 * (lo + hi);
+        double g = 6 * pow(mid, 5) - 15 * pow(mid, 4) + 10 * pow(mid, 3);
+        if (g < y)
+            lo = mid;
+        else
+            hi = mid;
+    }
+
+    double tau = 0.5 * (lo + hi);
+    return tau * tf;  // 返回时间 t
+}
+
+
 
 TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Test BNO", 0.005)
@@ -139,6 +160,12 @@ void TestBNO::loop(double dt, clock::time_point now)
     double mw = 0;  
     bool indicator_mode_loop;
 
+    double xf1 = -90*3.14/180; 
+    //double t_loop = invHermite(theta*3.14/180, xf1, tf);
+    //std::cout << "t_loop: " << t_loop << std::endl; 
+    double tau = 0;
+    double t_m = invHermite(theta*3.14/180, xf1, tf);
+    std::cout << "t_m: " << t_m << std::endl; 
     if (!btn1 && !btn2)
     {   
         indicator_mode = !indicator_mode;
@@ -153,26 +180,38 @@ void TestBNO::loop(double dt, clock::time_point now)
                 time_loop = t;
                 first_loop = false;
             }
-
             indicator = true;
             //double theta_d = 90;
             //double dottheta_d = 0;
 
             double xf = -90*3.14/180; 
-            double t_loop = t-time_loop;
-            double tau = t_loop/tf;
+            //double t_loop = t-time_loop;
+
+            //double tau = solve_tau(theta, xf);
+            //tf = 1+2*adc2Value_/26500;
+            //double t_loop = invHermite(theta, xf, tf);
+            //double t_m = invHermite(theta*3.14/180, xf, tf);
+            double t_loop = t-time_loop+t_m;
+
+            //double tau = t_loop/tf;
+            std::cout << "t_loop: " << t_loop << std::endl; 
+            std::cout << "tf: " << tf << std::endl; 
+            //std::cout << "t_loop: " << t_loop << std::endl; 
+            //std::cout << "tf: " << tf << std::endl; 
 
             if (t_loop<=tf)
             {
-                theta_d = (xf*(6*pow(tau, 5) - 15*pow(tau, 4) + 10*pow(tau, 3))); 
-                dottheta_d = (xf*(30*pow(tau, 4) - 60*pow(tau, 3) + 30*pow(tau, 2)));
+                //tf = 1+2*adc2Value_/26500;
+                tau = t_loop/tf;
+                theta_d = ((xf)*(6*pow(tau, 5) - 15*pow(tau, 4) + 10*pow(tau, 3))); 
+                dottheta_d = ((xf)*(30*pow(tau, 4) - 60*pow(tau, 3) + 30*pow(tau, 2)));
             }
             else
             {
                 theta_d = xf;
                 dottheta_d = 0;
             }
-        
+
             // 加入twisting controller跟踪轨迹 
             double e1 = theta_d - theta*3.14/180;
             double e2 = dottheta_d - dottheta*3.14/180;
@@ -238,6 +277,7 @@ void TestBNO::loop(double dt, clock::time_point now)
         {
 
             indicator = true;
+            current_a = 80*sin(-theta*3.14/180); 
             robot_->joints.elbow_flexion_KtechMG4010i36->set_current(-current_a);
         }
 
