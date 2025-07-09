@@ -54,26 +54,13 @@ private:
     bool ext_limit_ = false;
     bool flex_limit_ = false;
 
-    double elbow_vel_=0;
-    double wrist_vel_=0;
-    double wrist_vel_torso_=0; // wrist velocity based on torso IMU
-    double wrist_vel_combined_=0;
-    float euler_torso_[3];
-    float euler_ref_CEAC_torso_[3];
-    double euler_hand_[3];
-    double euler_ref_CEAC_hand_[3];
-    double euler_ref_stab_hand_[3];
-    double p_prono_stab_=15;
-    double p_prono_CEAC_=5;
-    double p_prono_CEAC2_=8;
-    double deadzoneWristRot_=1;
-    double deadzoneWristRot2_=5;
-    double cutoffFrequencyWrist_=0.05;
-    double cutoffFrequencyWrist2_=0.05;
+    double elbow_gain_= 80;
+    double wrist_rot_gain_= 80;
+    double wrist_dev_gain_= 80;
     
     LedStrip::color Led_color_= LedStrip::white;
-    enum elb_Mode {elb_Mode_CEAC, elb_Mode_AntiCEAC};
-    elb_Mode elb_mode_ = elb_Mode_CEAC;
+    enum active_Joint {elbow_active, wrist_rot_active, wrist_dev_active, hand_active};
+    active_Joint active_joint_ = hand_active;
 
     int above_threshold_counter_mode_ = 0; // counter for emg above threshold
     int threshold_cycles_mode_ = 15; // Number of cycles above threshold to switch
