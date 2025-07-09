@@ -237,6 +237,10 @@ void AnkleControl::loop(double dt, clock::time_point time) {
       case 5:
         set_v_platform();
         break;
+	  case 6:
+		pente_control_mode_ = 1;
+        control_impedance_mass();
+        break;
       default:
         set_v_platform();
         break;
@@ -358,6 +362,10 @@ void AnkleControl::control_speed_and_fsr() {
 
 void AnkleControl::control_impedance_mass() {
 
+   // Control velocity of platform
+    if (Mode_ == 6) {
+        set_v_platform();}
+
   // Observations and error
   old_angle_ = current_angle_;
   robot_->joints.elbow_flexion_KtechMG4010i36->pos();
@@ -375,13 +383,12 @@ void AnkleControl::control_impedance_mass() {
   // Get acceleration of the tibias
   float acc_tibias[3];
   if (robot_->sensors.tibias_ngimu) {
-    robot_->sensors.tibias_ngimu->get_acc_l(acc_tibias);
-    acc_tibias_[0] = acc_tibias[0]; // x axis (m/s^2)
-    acc_tibias_[1] = acc_tibias[1]; // y axis (m/s^2)
-    acc_tibias_[2] = acc_tibias[2]; // z axis (m/s^2)
+    robot_->sensors.tibias_ngimu->get_acc_filtred(acc_tibias, fc_p_, dt_);
+    acc_tibias_[0] = acc_tibias[0] * 9.81 ; // x axis (m/s^2)
+    acc_tibias_[1] = acc_tibias[1] * 9.81 ; // y axis (m/s^2)
+    acc_tibias_[2] = acc_tibias[2] * 9.81 ; // z axis (m/s^2)
 	acceleration_avant_ = acc_tibias_[0] * sin((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180) + acc_tibias_[2] * cos((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180); // acceleration in the direction of the tibias (m/s^2)
   }
-
 
   // Compute speed
   speed_angle_ = (current_angle_ - old_angle_)/ dt_;
@@ -425,6 +432,9 @@ void AnkleControl::control_impedance_mass() {
      data["slope"] = theta_slope_;
      data["acc_tibias_z"] = acc_tibias_[2];
      data["acceleration_torque"] = acceleration_torque_;
+	 data["acc_imu_platform"] = acc_imu_platform_;
+     data["v_consigne"] = v_c_;
+	 data["v_platform"] = v_platform_;
 
     // std::cout << "Data to send : " << data.dump().c_str() << std::endl;
     // std::cout << "len data : " << json_data_.size() << std::endl;
@@ -532,7 +542,7 @@ void AnkleControl::set_v_platform() {
 	//v_c_ += sign*inc_v_;
     //robot_->joints.motor_platform_maxon->set_velocity(v_c_);
 
-    if (send_mode_) {
+    if (send_mode_ && Mode_ == 5) {
      // std::cout << "Send data to " << (struct sockaddr*)&serverAddr_ << std::endl;
      nlohmann::json_abi_v3_11_3::json data;
      data["acc_imu_platform"] = acc_imu_platform_;
@@ -573,7 +583,7 @@ switch (mode_v) {
 		break; }
       case 2: {
 		// Sinusoidal velocity
-        v_c_ =  inc_v_ * sin(2 * M_PI * 0.6 * loop_count_ * dt_);
+        v_c_ =  inc_v_ * sin(2 * M_PI * freq_sinus_ * loop_count_ * dt_);
 		break; }
       case 3: {
 		// Ramp velocity
@@ -585,7 +595,7 @@ switch (mode_v) {
 	  	break; }
 	  case 4: {
 		// Sinusoidal velocity with dirac
-        v_c_ = inc_v_ * sin(2.0 * M_PI * 0.6 * loop_count_ * dt_);
+        v_c_ = inc_v_ * sin(2.0 * M_PI * freq_sinus_ * loop_count_ * dt_);
         float T = 1.0 / 0.6;
         float half_T = T / 2.0;
         float t_mod = std::fmod(loop_count_ * dt_, T);
@@ -598,7 +608,7 @@ switch (mode_v) {
 	    break; }
       default: {
         // Sinusoidal velocity with dirac
-        v_c_ = inc_v_ * sin(2.0 * M_PI * 0.6 * loop_count_ * dt_);
+        v_c_ = inc_v_ * sin(2.0 * M_PI * freq_sinus_ * loop_count_ * dt_);
         float T = 1.0 / 0.6;
         float half_T = T / 2.0;
         float x = std::fmod(0.1, T);
