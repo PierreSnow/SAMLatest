@@ -1,3 +1,5 @@
+// old version of CEAC_elb_switch.cpp, working (mostly lol) stable, but not being used in the samanager menu.
+
 #include "CEAC_elb_switch.h"
 #include "utils/check_ptr.h"
 #include <list>

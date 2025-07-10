@@ -477,3 +477,108 @@ void CEAC_elb_switch::SendDataMqtt()
         _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(emgs_rms[i]));
     }
 }
+
+// from Cybathlon.cpp
+void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel)
+{
+    
+    // N.B.: All durations are given in number of timesteps (ms divided by loop period)
+
+    // Valid duration ranges for contraction and release phases
+    // probably required a factor 2 (as added) to adjust from 0.04 to 0.02 seconds loop time
+    const int contractMinDuration = 160 / 80; // 80 / 40;   // 50 / 25
+    const int contractMaxDuration = 480 / 80; // 240 / 40;  // 200 / 25
+    const int releaseMinDuration = 160 / 80; // 80 / 40;    // 50 / 25
+    const int releaseMaxDuration = 640 / 80; // 320 / 40;   // 200 / 25
+    // Current state in state machine detecting multiple contractions
+    static int cocontr_state = cocontr_idle;
+    static int currStateDuration = 0;  // Duration of current state
+
+                // CONTRACTION STATE MACHINE
+
+                // state machine logic (highest level) not state-based, but input-based
+
+                // Sum of all EMG -> high-level control
+                // Christophe: single contraction would be less energy consuming
+                if (emg_sum > emg_threshold) {
+                    switch (cocontr_state) {
+                    case cocontr_idle:  // Neutral state
+                        cocontr_state = cocontr_first_high;  // Start first contraction
+                        // currStateDuration = 1;
+                        break;
+                    case cocontr_first_high: // Contraction ongoing (first, second or third)
+                        if (currStateDuration > contractMaxDuration) {  // Contraction is too long
+                            cocontr_state = cocontr_hold;  // Go to "held contraction" state
+                        } else {//?
+                            currStateDuration++;  // Increase current contraction duration
+                        }
+                        break;
+                    case cocontr_second_high:
+                        if (currStateDuration > contractMaxDuration) {  // Contraction is too long
+                            cocontr_state = cocontr_short_hold; 
+                    case cocontr_low_again: case cocontr_again_low_again:  // Release just stopped (first or second)
+                        if (currStateDuration < releaseMinDuration) {  // Release was too short
+                            cocontr_state = cocontr_idle;  // Go back to neutral state
+                            currStateDuration = 0;
+                        } else {
+                            currStateDuration = 1;  // Start next contraction
+                            cocontr_state = (cocontr_state == cocontr_low_again ? cocontr_second_high : cocontr_short_hold);
+                        }
+                        break;
+                    case cocontr_hold:  // Held contraction, keep state
+                        break;
+                    case cocontr_short_hold:  // Held contraction, keep state
+                        break;
+                    default:
+                        cocontr_state = cocontr_idle;
+                        currStateDuration = 0;
+                        break;
+                    }
+                // No contraction
+                } else if (emg_sum < emg_threshold) {
+                    switch (cocontr_state) {
+                    case cocontr_hold: // Held contraction just stopped
+                        cocontr_state = cocontr_idle;  // Go back to neutral state
+                        currStateDuration = 0;
+                        break;
+                    case cocontr_first_high:  // Contraction just stopped (first, second or third)
+                        if (currStateDuration < contractMinDuration) {  // Contraction was too short
+                            cocontr_state = cocontr_idle;  // Go back to neutral state
+                            currStateDuration = 0;
+                        } else {
+                            currStateDuration = 1;  // Start first release
+                            cocontr_state = cocontr_low_again;
+                        }
+                        break;
+                    case cocontr_second_high:
+                        if (currStateDuration < contractMinDuration) {  // Contraction was too short
+                            cocontr_state = cocontr_idle;  // Go back to neutral state
+                            currStateDuration = 0;
+                        } else {
+                            currStateDuration = 1;  // Start first release
+                            cocontr_state = cocontr_again_low_again;
+                        }
+                        break;
+                    case cocontr_low_again: // First release ongoing
+                        if (currStateDuration > releaseMaxDuration) {  // Release is too long
+                            cocontr_state = cocontr_idel;  // Go back to neutral state
+                            currStateDuration = 0;
+                        } else {
+                            currStateDuration++;
+                        }
+                        break;
+                    case cocontr_again_low_again: // Second release ongoing
+                        if (currStateDuration > releaseMaxDuration) { //? leave out  // Not followed by third contraction
+                            cocontr_state = cocontr_idle;
+                            currStateDuration = 0;
+                        } else {
+                            currStateDuration++;
+                        }
+                        break;
+                    default:
+                        cocontr_state = cocontr_idle;
+                        currStateDuration = 0;
+                        break;
+                    }
+                }     
+}
