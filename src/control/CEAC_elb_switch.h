@@ -23,6 +23,13 @@ public:
     explicit CEAC_elb_switch(std::shared_ptr<SAM::Components> robot);
     ~CEAC_elb_switch() override;
 
+    // Parameters for EMG acquisition
+    static const int c_nElectrodes = 8;
+    static const bool c_applyEmgFilter = true;
+    static const int c_filterOrder = 3;
+    static inline const std::array<double, c_filterOrder + 1>
+    c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
+
 private:
     // Log data
     std::ofstream _output_file;
@@ -35,7 +42,7 @@ private:
     // Existing functions
     void handleButtons();
     void LowPassFilter(double fc, auto input, auto& output);
-    void SendDataMqtt(int c_nElectrodes); // c_nElectrodes = 8 at Myo Band
+    void SendDataMqtt();
     void getForarmDeviation();
     void CheckLimitElbow();
     static VIVE_data_t getVIVEData();
@@ -100,13 +107,18 @@ private:
     enum Cocontr_state {cocontr_idle, cocontr_first_high, cocontr_low_again, cocontr_second_high, cocontr_again_low_again, cocontr_hold, cocontr_short_hold}; 
     Cocontr_state cocontr_state_ = cocontr_idle;
 
+    int currStateDuration = 0;
+
     int c_nElectrodes_ = 8; // Number of electrodes
 
     LawImu2Dof lawImu_;
     LawVive lawVive_;
 
-    std::vector<int32_t> emgs_rms;
+    int emg_threshold_ = 130; // Threshold for EMG signal to trigger state change
+
+    std::vector<int32_t> emgs_rms_;
 };
+
 
 #endif // CEAC_ELB_SWITCH_H
 
