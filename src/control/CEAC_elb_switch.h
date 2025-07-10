@@ -35,10 +35,12 @@ private:
     // Existing functions
     void handleButtons();
     void LowPassFilter(double fc, auto input, auto& output);
-    void SendDataMqtt();
+    void SendDataMqtt(int c_nElectrodes); // c_nElectrodes = 8 at Myo Band
     void getForarmDeviation();
     void CheckLimitElbow();
     static VIVE_data_t getVIVEData();
+
+    void processEMG(int emg_sum);
 
     std::shared_ptr<SAM::Components> robot_;
 
@@ -94,7 +96,12 @@ private:
     int emg_handclose_threshold = 20;
 
 
-    
+    // cybathlon.h adoption starts here
+    enum Cocontr_state {cocontr_idle, cocontr_first_high, cocontr_low_again, cocontr_second_high, cocontr_again_low_again, cocontr_hold, cocontr_short_hold}; 
+    Cocontr_state cocontr_state_ = cocontr_idle;
+
+    int c_nElectrodes_ = 8; // Number of electrodes
+
     LawImu2Dof lawImu_;
     LawVive lawVive_;
 

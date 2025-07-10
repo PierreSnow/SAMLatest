@@ -179,10 +179,10 @@ void custom_EMG_WJ::loop(double dt, clock::time_point time)
         //robot_->joints.wrist_flexion->forward(0); // no wrist 2nd DOF
         robot_->joints.hand_rsl->makeContraction(RSLHand::STOP, 0, 0);
 
-        if (emg_handopen > emg_handopen_threshold && emg_sum < emg_threshold) { // ggf.: emg_sum < emg_threshold/3*2
+        if (emg_handopen > emg_handopen_threshold && emg_sum < emg_threshold/2) { // ggf.: emg_sum < emg_threshold/3*2
             robot_->joints.elbow_flexion->forward(elbow_gain_);
         }
-        else if (emg_handclose > emg_handclose_threshold && emg_sum < emg_threshold) {
+        else if (emg_handclose > emg_handclose_threshold && emg_sum < emg_threshold/2) {
             robot_->joints.elbow_flexion->backward(elbow_gain_);
         }
         else { // stop movement

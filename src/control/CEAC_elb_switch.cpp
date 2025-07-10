@@ -103,7 +103,7 @@ void CEAC_elb_switch::cleanup()
     robot_->user_feedback.leds->set(LedStrip::white, 11);
 }
 
-void CEAC_elb_switch::loop(double dt, clock::time_point time)
+void CEAC_elb_switch::loop_old(double dt, clock::time_point time)
 {
 
     //std::vector<int8_t> emgs = robot_-> sensors.myoband->get_emgs();
@@ -437,6 +437,58 @@ robot_->joints.elbow_flexion->set_velocity_safe(elbow_active_*elbow_vel_); // el
     //robot_->user_feedback.leds->set(Led_color_, 11);
     SendDataMqtt();
     startTime_ = clock::now();
+    
+}
+
+void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticking to cybathlon loop
+{
+    static uint16_t tmpEmg[c_nElectrodes][c_filterOrder + 1] = { {0} };
+    static double tmpEmgFilt[c_nElectrodes] = {0.};
+    static uint16_t emgFilt[c_nElectrodes] = {0};
+    static bool b_isElbowMoving = false;
+    static bool b_isWristMoving = false;
+    static bool b_isWristCccActive = false;
+
+    // Read and filter EMG signal
+
+    // get EMG values from MyoBand
+    emgs_rms = robot_-> sensors.myoband->get_emgs_rms();
+
+    int emg_sum = emgs_rms[0] + emgs_rms[1] + emgs_rms[2] + emgs_rms[3] + emgs_rms[4] + emgs_rms[5] + emgs_rms[6] + emgs_rms[7];
+    int emg_threshold = 130;
+    int emg_handopen = emgs_rms[0] + emgs_rms[1]+ emgs_rms[2];
+    int emg_handclose = emgs_rms[4] + emgs_rms[5] + emgs_rms[6];
+
+    for (int i = 0; i < c_nElectrodes; i++) {
+        for (int j = c_filterOrder; j > 0; j--) {
+            tmpEmg[i][j] = tmpEmg[i][j - 1];
+        }
+        tmpEmg[i][0] = emgValues_[i];
+        tmpEmgFilt[i] = 0.;
+    }
+    for (int i = 0; i < c_nElectrodes; i++) {
+        for (int j = 0; j < c_filterOrder + 1; j++) {
+            tmpEmgFilt[i] = tmpEmgFilt[i] + static_cast<double>(tmpEmg[i][j]) * c_filterCoef[j];
+        }
+        emgFilt[i] = static_cast<uint16_t>(tmpEmgFilt[i]);
+    }
+    if (c_applyEmgFilter) {
+        for (int i = 0; i < c_nElectrodes; i++) {
+            emgValues_[i] = emgFilt[i];
+        }
+    }
+
+    SendDataMqtt();
+
+    // 2 EMG signals are extracted from all 8 electrodes of the Myo Band: Channel A (inside move), Channel B (outside move), Overall Sum
+    processEMG(sum_emg);
+
+    // elbow control
+
+    // wrist control (both DOF coupled)
+
+    // hand control
+
 }
 
 void CEAC_elb_switch::CheckLimitElbow()
@@ -471,114 +523,169 @@ void CEAC_elb_switch::LowPassFilter(double cutoffFrequency, auto input, auto& ou
     const double alpha = samplingPeriod / (tau + samplingPeriod);
     output = alpha * input + (1.0 - alpha) * output;
 }
-void CEAC_elb_switch::SendDataMqtt()
+void CEAC_elb_switch::SendDataMqtt(int c_nElectrodes) // c_nElectrodes = 8 at Myo Band
 {   
+    /*
     for (int i = 0; i < 8; i++) {
         _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(emgs_rms[i]));
+    } */ // buggy mqtt, one electrode missing
+
+    // Publish EMG values with MQTT
+    for (int i = 0; i < c_nElectrodes; i++) {
+        _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgs_rms_[i]));
+        std::cout << emgs_rms_[i] << "\t";
     }
+    std::cout << std::endl;
 }
 
-// from Cybathlon.cpp
-void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel)
+// from Cybathlon.cpp, slight changes
+void CEAC_elb_switch::processEMG(int emg_sum)
 {
+
+    // get EMG values from MyoBand
+    emgs_rms = robot_-> sensors.myoband->get_emgs_rms();
+
+    int emg_sum = emgs_rms[0] + emgs_rms[1] + emgs_rms[2] + emgs_rms[3] + emgs_rms[4] + emgs_rms[5] + emgs_rms[6] + emgs_rms[7];
+    int emg_threshold = 130;
+    int emg_handopen = emgs_rms[0] + emgs_rms[1]+ emgs_rms[2];
+    int emg_handclose = emgs_rms[4] + emgs_rms[5] + emgs_rms[6];
     
     // N.B.: All durations are given in number of timesteps (ms divided by loop period)
 
     // Valid duration ranges for contraction and release phases
     // probably required a factor 2 (as added) to adjust from 0.04 to 0.02 seconds loop time
-    const int contractMinDuration = 160 / 80; // 80 / 40;   // 50 / 25
-    const int contractMaxDuration = 480 / 80; // 240 / 40;  // 200 / 25
-    const int releaseMinDuration = 160 / 80; // 80 / 40;    // 50 / 25
-    const int releaseMaxDuration = 640 / 80; // 320 / 40;   // 200 / 25
+    const int contractMinDuration = 2* 80 / 40;   // 50 / 25
+    const int contractMaxDuration = 2* 240 / 40;  // 200 / 25
+    const int releaseMinDuration = 2* 80 / 40;    // 50 / 25
+    const int releaseMaxDuration = 2* 320 / 40;   // 200 / 25
     // Current state in state machine detecting multiple contractions
-    static int cocontr_state = cocontr_idle;
+    static int cocontr_state_ = cocontr_idle;
     static int currStateDuration = 0;  // Duration of current state
 
-                // CONTRACTION STATE MACHINE
 
-                // state machine logic (highest level) not state-based, but input-based
+    // CONTRACTION STATE MACHINE
+    // state machine logic (highest level) not state-based, but input-based
 
-                // Sum of all EMG -> high-level control
-                // Christophe: single contraction would be less energy consuming
-                if (emg_sum > emg_threshold) {
-                    switch (cocontr_state) {
-                    case cocontr_idle:  // Neutral state
-                        cocontr_state = cocontr_first_high;  // Start first contraction
-                        // currStateDuration = 1;
-                        break;
-                    case cocontr_first_high: // Contraction ongoing (first, second or third)
-                        if (currStateDuration > contractMaxDuration) {  // Contraction is too long
-                            cocontr_state = cocontr_hold;  // Go to "held contraction" state
-                        } else {//?
-                            currStateDuration++;  // Increase current contraction duration
-                        }
-                        break;
-                    case cocontr_second_high:
-                        if (currStateDuration > contractMaxDuration) {  // Contraction is too long
-                            cocontr_state = cocontr_short_hold; 
-                    case cocontr_low_again: case cocontr_again_low_again:  // Release just stopped (first or second)
-                        if (currStateDuration < releaseMinDuration) {  // Release was too short
-                            cocontr_state = cocontr_idle;  // Go back to neutral state
-                            currStateDuration = 0;
-                        } else {
-                            currStateDuration = 1;  // Start next contraction
-                            cocontr_state = (cocontr_state == cocontr_low_again ? cocontr_second_high : cocontr_short_hold);
-                        }
-                        break;
-                    case cocontr_hold:  // Held contraction, keep state
-                        break;
-                    case cocontr_short_hold:  // Held contraction, keep state
-                        break;
-                    default:
-                        cocontr_state = cocontr_idle;
-                        currStateDuration = 0;
-                        break;
-                    }
-                // No contraction
-                } else if (emg_sum < emg_threshold) {
-                    switch (cocontr_state) {
-                    case cocontr_hold: // Held contraction just stopped
-                        cocontr_state = cocontr_idle;  // Go back to neutral state
-                        currStateDuration = 0;
-                        break;
-                    case cocontr_first_high:  // Contraction just stopped (first, second or third)
-                        if (currStateDuration < contractMinDuration) {  // Contraction was too short
-                            cocontr_state = cocontr_idle;  // Go back to neutral state
-                            currStateDuration = 0;
-                        } else {
-                            currStateDuration = 1;  // Start first release
-                            cocontr_state = cocontr_low_again;
-                        }
-                        break;
-                    case cocontr_second_high:
-                        if (currStateDuration < contractMinDuration) {  // Contraction was too short
-                            cocontr_state = cocontr_idle;  // Go back to neutral state
-                            currStateDuration = 0;
-                        } else {
-                            currStateDuration = 1;  // Start first release
-                            cocontr_state = cocontr_again_low_again;
-                        }
-                        break;
-                    case cocontr_low_again: // First release ongoing
-                        if (currStateDuration > releaseMaxDuration) {  // Release is too long
-                            cocontr_state = cocontr_idel;  // Go back to neutral state
-                            currStateDuration = 0;
-                        } else {
-                            currStateDuration++;
-                        }
-                        break;
-                    case cocontr_again_low_again: // Second release ongoing
-                        if (currStateDuration > releaseMaxDuration) { //? leave out  // Not followed by third contraction
-                            cocontr_state = cocontr_idle;
-                            currStateDuration = 0;
-                        } else {
-                            currStateDuration++;
-                        }
-                        break;
-                    default:
-                        cocontr_state = cocontr_idle;
-                        currStateDuration = 0;
-                        break;
-                    }
-                }     
+    // Sum of all EMG -> high-level control
+    // Christophe: single contraction would be less energy consuming
+    if (emg_sum > emg_threshold)
+    {
+        switch (cocontr_state_)
+        {
+        case cocontr_idle:                      // Neutral state
+            cocontr_state_ = cocontr_first_high; // Start first contraction
+            printf("state switch: cocontr_idle -> cocontr_first_high\n\n");
+            currStateDuration = 1;
+            break;
+        case cocontr_first_high: // Contraction ongoing
+            if (currStateDuration > contractMaxDuration)
+            {                                 // Contraction is too long
+                cocontr_state_ = cocontr_hold; // Go to "held contraction" state
+                printf("state switch: cocontr_first_high -> cocontr_hold\n\n");
+            }
+            else
+            {                        //?
+                currStateDuration++; // Increase current contraction duration
+            }
+            break;
+        case cocontr_second_high: // Contraction ongoing
+            if (currStateDuration > contractMaxDuration)
+            { // Contraction is too long
+                cocontr_state_ = cocontr_short_hold;
+                printf("state switch: cocontr_second_high -> cocontr_short_hold\n\n");
+        case cocontr_low_again:
+
+        case cocontr_again_low_again: // Release just stopped (first or second)
+            if (currStateDuration < releaseMinDuration) { // Release was too short
+                cocontr_state_ = cocontr_idle; // Go back to neutral state
+                printf("state switch: cocontr_again_low_again -> cocontr_idle\n\n");
+                currStateDuration = 0;
+            }
+            else
+            {
+                currStateDuration = 1; // Start next contraction
+                cocontr_state_ = (cocontr_state_ == cocontr_low_again ? cocontr_second_high : cocontr_short_hold);
+            }
+            break;
+        case cocontr_hold: // Held contraction, keep state
+            printf("no state switch, keep holding tight\n\n");
+            break;
+        case cocontr_short_hold: // Held contraction, keep state
+            printf("no state switch, keep short-holding tight\n\n");
+            break;
+        default:
+            cocontr_state_ = cocontr_idle;
+            currStateDuration = 0;
+            break;
+            }
+            // No contraction
+        }
+    }
+        else if (emg_sum < emg_threshold)
+        {
+            switch (cocontr_state_)
+            {
+            case cocontr_hold:                // Held contraction just stopped
+                cocontr_state_ = cocontr_idle; // Go back to neutral state
+                printf("state switch: cocontr_hold -> cocontr_idle\n\n");
+                currStateDuration = 0;
+                break;
+            case cocontr_first_high: // Contraction just stopped (first, second or third)
+                if (currStateDuration < contractMinDuration)
+                {                                 // Contraction was too short
+                    cocontr_state_ = cocontr_idle; // Go back to neutral state
+                    printf("state switch: cocontr_first_high -> cocontr_idle\n\n");
+                    currStateDuration = 0;
+                }
+                else
+                {
+                    currStateDuration = 1; // Start first release
+                    cocontr_state_ = cocontr_low_again;
+                    printf("state switch: cocontr_first_high -> cocontr_low_again\n\n");
+                }
+                break;
+            case cocontr_second_high:
+                if (currStateDuration < contractMinDuration)
+                {                                 // Contraction was too short
+                    cocontr_state_ = cocontr_idle; // Go back to neutral state
+                    printf("state switch: cocontr_second_high -> cocontr_idle\n\n");
+                    currStateDuration = 0;
+                }
+                else
+                {
+                    currStateDuration = 1; // Start first release
+                    cocontr_state_ = cocontr_again_low_again;
+                    printf("state switch: cocontr_second_high -> cocontr_again_low_again\n\n");
+                }
+                break;
+            case cocontr_low_again: // First release ongoing
+                if (currStateDuration > releaseMaxDuration)
+                {                                 // Release is too long
+                    cocontr_state_ = cocontr_idle; // Go back to neutral state
+                    printf("state switch: cocontr_low_again -> cocontr_idle\n\n");
+                    currStateDuration = 0;
+                }
+                else
+                {
+                    currStateDuration++;
+                }
+                break;
+            case cocontr_again_low_again: // Second release ongoing
+                if (currStateDuration > releaseMaxDuration)
+                { //? leave out  // Not followed by third contraction
+                    cocontr_state_ = cocontr_idle;
+                    printf("state switch: cocontr_again_low_again -> cocontr_idle\n\n");
+                    currStateDuration = 0;
+                }
+                else
+                {
+                    currStateDuration++;
+                }
+                break;
+            default:
+                cocontr_state_ = cocontr_idle;
+                currStateDuration = 0;
+                break;
+            }
+        }
 }
