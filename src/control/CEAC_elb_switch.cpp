@@ -215,10 +215,10 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
 
     // Valid duration ranges for contraction and release phases
     // probably required a factor 2 (as added) to adjust from 0.04 to 0.02 seconds loop time
-    const int contractMinDuration = 2* 80 / 40;   // 50 / 25
-    const int contractMaxDuration = 2* 240 / 40;  // 200 / 25
+    const int contractMinDuration =  2* 80 / 40;   // 50 / 25
+    const int contractMaxDuration =  2* 240 / 40;  // 200 / 25
     const int releaseMinDuration = 2* 80 / 40;    // 50 / 25
-    const int releaseMaxDuration = 2* 320 / 40;   // 200 / 25
+    const int releaseMaxDuration =  2* 320 / 40;   // 200 / 25
     // Current state in state machine detecting multiple contractions
     static int cocontr_state_ = cocontr_idle;
     static int currStateDuration = 0;  // Duration of current state
@@ -231,6 +231,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
     // Christophe: single contraction would be less energy consuming
     if (current_EMG > emg_threshold_)
     {
+        printf("current_EMG > emg_threshold_\n\n");
         switch (cocontr_state_)
         {
         case cocontr_idle:                      // Neutral state
@@ -243,9 +244,10 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
             {                                 // Contraction is too long
                 cocontr_state_ = cocontr_hold; // Go to "held contraction" state
                 printf("state switch: cocontr_first_high -> cocontr_hold\n\n");
+                printf("----\ncocontr_hold detected\n\n");
             }
             else
-            {                        //?
+            {
                 currStateDuration++; // Increase current contraction duration
             }
             break;
@@ -254,9 +256,25 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
             { // Contraction is too long
                 cocontr_state_ = cocontr_short_hold;
                 printf("state switch: cocontr_second_high -> cocontr_short_hold\n\n");
+                printf("----\ndetected: cocontr_short_hold\n\n");
+            }
+            else
+            {
+                currStateDuration++; // Increase current contraction duration
             }
             break;
         case cocontr_low_again:
+            // if currStateDuration < releaseMinDuration -> go back to high
+            if (currStateDuration > releaseMinDuration)
+            {
+                cocontr_state_ = cocontr_second_high; // We have spent enough time in the low to let us lift up by a high EMG signal.
+                printf("state switch: cocontr_low_again -> cocontr_second_high\n\n");
+                currStateDuration = 0;
+            }
+            else // confusion, noisy signal
+            {
+                cocontr_state_ = cocontr_idle;
+            }
             break;
         case cocontr_again_low_again: // Release just stopped (first or second)
             if (currStateDuration < releaseMinDuration) { // Release was too short
@@ -285,6 +303,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
         // No contraction
         else if (current_EMG < emg_threshold_)
         {
+            printf("current_EMG < emg_threshold_\n\n");
             switch (cocontr_state_)
             {
             case cocontr_hold:                // Held contraction just stopped
