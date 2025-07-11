@@ -283,15 +283,15 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
             }
             break;
         case cocontr_again_low_again: // Release just stopped
-            if (currStateDuration < releaseMinDuration) { // Release not ready to accept a new input
+            if (currStateDuration > releaseMaxDuration) { // Release ready to accept a new input
                 cocontr_state_ = cocontr_idle; // Go back to neutral state
                 printf("state switch: cocontr_again_low_again -> cocontr_idle\n\n");
+                printf("----\ndetected: cocontr_short_hold\n\n");
                 currStateDuration = 0;
             }
             else
             {
                 currStateDuration = 1; // Start next contraction
-                cocontr_state_ = (cocontr_state_ == cocontr_low_again ? cocontr_second_high : cocontr_short_hold);
             }
             break;
         case cocontr_hold: // Held contraction, keep state
