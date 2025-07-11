@@ -66,8 +66,8 @@ void DemoEmgPot::loop(double dt, clock::time_point time)
     static bool b_waitForRelease = false;  // Flag to wait for both signals to be released after co-contraction
 
     // Read button inputs
-    int valBtn1 = robot_->btn1,
-        valBtn2 = robot_->btn2;
+    int valBtn1 = robot_->btn1,  // Green button, on the right
+        valBtn2 = robot_->btn2;  // Red button, on the left
     // Read analog inputs and compare EMG to thresholds
     readAdc(adcValues_);
     bool stateCh1 = valBtn1 == 0 || adcValues_[0] > adcValues_[2] * c_potGain,
@@ -81,9 +81,9 @@ void DemoEmgPot::loop(double dt, clock::time_point time)
 
     // New co-contraction was just registered
     if (b_cocontractReached && !b_waitForRelease){
-        actionsArray_[activeJoint_][2]();  // Stop previously active joint
-        activeJoint_ = 1 - activeJoint_;   // Toggle joint index
-        activeJointState_ = SAM::Joints::STOP;          // New active joint should not be moving already
+        actionsArray_[activeJoint_][2]();       // Stop previously active joint
+        activeJoint_ = 1 - activeJoint_;        // Toggle joint index
+        activeJointState_ = SAM::Joints::STOP;  // New active joint should not be moving already
         // Reset short-term memory
         std::fill(prevStates.begin(), prevStates.end(), 0);
         b_waitForRelease = true;
@@ -115,9 +115,10 @@ void DemoEmgPot::loop(double dt, clock::time_point time)
         }
     }
 
+    // Channel 2 on the left, channel 1 on the right
     std::cout << adcValues_[1] << "\t" << round(adcValues_[3] * c_potGain) << "\t| ";
     std::cout << adcValues_[0] << "\t" << round(adcValues_[2] * c_potGain) << "\t| ";
-    std::cout << stateCh1 << "\t" << stateCh2 << std::endl;
+    std::cout << stateCh2 << "\t" << stateCh1 << std::endl;
 }
 
 void DemoEmgPot::updateBtnLights(bool light1, bool light2)

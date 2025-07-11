@@ -22,7 +22,7 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     _menu->set_description("Demo Fête de la Science");
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
-    _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "1"; handSpeed_ = std::stoi(arg); });
+    _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "4"; handSpeed_ = std::stoi(arg); });
     _menu->add_item("toggle", "Toggle mode", [this](std::string) { b_isImuMode_ = !b_isImuMode_; });
 
     // On prototype with encoder, wrist motor is rated for 12V but powered in 8.5V (2-cell)

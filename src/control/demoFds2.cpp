@@ -16,8 +16,8 @@ DemoFDS2::DemoFDS2(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(robot_->joints.hand_taska->menu());
     _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "4"; handSpeed_ = std::stoi(arg); });
 
-    handActions_ = { [this]() { robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, handSpeed_); },  // Close
-                     [this]() { robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, handSpeed_); },  // Open
+    handActions_ = { [this]() { robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, handSpeed_); },  // Open
+                     [this]() { robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, handSpeed_); },  // Close
                      [this]() { robot_->joints.hand_taska->makeContraction(TaskaHand::STOP); } };                      // Stop
 }
 
