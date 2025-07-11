@@ -44,6 +44,9 @@ CEAC_elb_switch::CEAC_elb_switch(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("nc", "Number of cycles to close", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handclose_=temp;});
     _menu->add_item("to", "Threshold to open", [this](std::string arg){double temp = std::stod(arg); emg_handopen_threshold=temp;});
     _menu->add_item("tc", "Threshold to close", [this](std::string arg){double temp = std::stod(arg); emg_handclose_threshold=temp;});
+
+    _menu->add_item("thco", "Threshold cocontraction", [this](std::string arg){double temp = std::stod(arg); emg_threshold_=temp;});
+    _menu->add_item("pemg", "print emg", [this](std::string arg){bool temp = std::stod(arg); print_emg_sum_=temp;});
  
     //for (int i = 0; i < c_nElectrodes; i++) {
     //    emgs_rms_[i] = 0;
@@ -58,6 +61,7 @@ CEAC_elb_switch::~CEAC_elb_switch()
 
 bool CEAC_elb_switch::setup()
 {
+    /*
     robot_->joints.wrist_pronation->set_encoder_position(0);
     if (!robot_->joints.elbow_flexion->is_calibrated())
     {
@@ -94,6 +98,7 @@ bool CEAC_elb_switch::setup()
         return false;
     }
     // --- End Robust Initialization ---
+    */
     
     std::cout << "Reference positions initialized successfully" << std::endl;
     startTime_ = clock::now();
@@ -148,6 +153,7 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
 
     SendDataMqtt();
 
+    if (print_emg_sum_==1) {printf("EMG sum filtered: %i \n",emg_sum);}
     // 2 EMG signals are extracted from all 8 electrodes of the Myo Band: Channel A (inside move), Channel B (outside move), Overall Sum
     processEMG(emg_sum);
 
@@ -216,7 +222,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
     // Valid duration ranges for contraction and release phases
     // probably required a factor 2 (as added) to adjust from 0.04 to 0.02 seconds loop time
     const int contractMinDuration =  2* 80 / 40;   // 50 / 25
-    const int contractMaxDuration =  2* 240 / 40;  // 200 / 25
+    const int contractMaxDuration =  20;//2* 240 / 40;  // 200 / 25
     const int releaseMinDuration = 2* 80 / 40;    // 50 / 25
     const int releaseMaxDuration =  2* 320 / 40;   // 200 / 25
     // Current state in state machine detecting multiple contractions
@@ -231,7 +237,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
     // Christophe: single contraction would be less energy consuming
     if (current_EMG > emg_threshold_)
     {
-        printf("current_EMG > emg_threshold_\n\n");
+        //printf("current_EMG > emg_threshold_\n\n");
         switch (cocontr_state_)
         {
         case cocontr_idle:                      // Neutral state
@@ -276,8 +282,8 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                 cocontr_state_ = cocontr_idle;
             }
             break;
-        case cocontr_again_low_again: // Release just stopped (first or second)
-            if (currStateDuration < releaseMinDuration) { // Release was too short
+        case cocontr_again_low_again: // Release just stopped
+            if (currStateDuration < releaseMinDuration) { // Release not ready to accept a new input
                 cocontr_state_ = cocontr_idle; // Go back to neutral state
                 printf("state switch: cocontr_again_low_again -> cocontr_idle\n\n");
                 currStateDuration = 0;
@@ -303,12 +309,13 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
         // No contraction
         else if (current_EMG < emg_threshold_)
         {
-            printf("current_EMG < emg_threshold_\n\n");
+            //printf("current_EMG < emg_threshold_\n\n");
             switch (cocontr_state_)
             {
             case cocontr_hold:                // Held contraction just stopped
                 cocontr_state_ = cocontr_idle; // Go back to neutral state
                 printf("state switch: cocontr_hold -> cocontr_idle\n\n");
+                printf("----\ndetected: cocontr_hold released\n\n");
                 currStateDuration = 0;
                 break;
             case cocontr_first_high: // Contraction just stopped (first, second or third)
@@ -326,7 +333,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                 }
                 break;
             case cocontr_second_high:
-                if (currStateDuration < contractMinDuration)
+                if (currStateDuration < contractMinDuration) // ie duration of second_high
                 {                                 // Contraction was too short
                     cocontr_state_ = cocontr_idle; // Go back to neutral state
                     printf("state switch: cocontr_second_high -> cocontr_idle\n\n");
@@ -334,16 +341,17 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                 }
                 else
                 {
-                    currStateDuration = 1; // Start first release
+                    currStateDuration = 1; // Start second release
                     cocontr_state_ = cocontr_again_low_again;
                     printf("state switch: cocontr_second_high -> cocontr_again_low_again\n\n");
                 }
                 break;
             case cocontr_low_again: // First release ongoing
                 if (currStateDuration > releaseMaxDuration)
-                {                                 // Release is too long
+                { // Release is long enough not to expect short-short
                     cocontr_state_ = cocontr_idle; // Go back to neutral state
                     printf("state switch: cocontr_low_again -> cocontr_idle\n\n");
+                    printf("----\ndetected: cocontr_high\n\n");
                     currStateDuration = 0;
                 }
                 else
@@ -352,11 +360,9 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                 }
                 break;
             case cocontr_again_low_again: // Second release ongoing
-                if (currStateDuration > releaseMaxDuration)
-                { //? leave out  // Not followed by third contraction
-                    cocontr_state_ = cocontr_idle;
-                    printf("state switch: cocontr_again_low_again -> cocontr_idle\n\n");
-                    currStateDuration = 0;
+                if (currStateDuration > releaseMinDuration)
+                {
+                    currStateDuration++;
                 }
                 else
                 {

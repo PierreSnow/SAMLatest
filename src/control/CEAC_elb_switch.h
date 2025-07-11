@@ -26,9 +26,9 @@ public:
     // Parameters for EMG acquisition
     static const int c_nElectrodes = 8;
     static const bool c_applyEmgFilter = true;
-    static const int c_filterOrder = 3;
+    static const int c_filterOrder = 6; //3;
     static inline const std::array<double, c_filterOrder + 1>
-    c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
+    c_filterCoef = { 0.1, 0.1, 0.2, 0.2, 0.2, 0.1, 0.1}; //{ 0.1881, 0.3428, 0.3428, 0.1881 };
 
 private:
     // Log data
@@ -114,9 +114,11 @@ private:
     LawImu2Dof lawImu_;
     LawVive lawVive_;
 
-    int emg_threshold_ = 130; // Threshold for EMG signal to trigger state change
+    int emg_threshold_ = 120; // Threshold for EMG signal to trigger state change
 
     std::vector<int32_t> emgs_rms_;
+
+    bool print_emg_sum_ = 0;
 };
 
 
