@@ -223,7 +223,7 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
                 wrist_vel_ = p_prono_CEAC_ * ((euler_hand_[0] - euler_ref_CEAC_hand_[0]) - 
                 copysign(deadzoneWristRot_, euler_hand_[0] - euler_ref_CEAC_hand_[0]));
                 // Apply velocity commands (forward for positive, backward for negative)
-                printf("Orientation of hand: %.2f, %.2f, %.2f, Wrist velocity %.2f\n", euler_hand_[0], euler_hand_[1], euler_hand_[2],wrist_vel_);
+                //printf("Orientation of hand: %.2f, %.2f, %.2f, Wrist velocity %.2f\n", euler_hand_[0], euler_hand_[1], euler_hand_[2],wrist_vel_);
                 if(wrist_vel_>0) robot_->joints.wrist_pronation->forward(std::min(127.0,wrist_vel_));
                 else robot_->joints.wrist_pronation->backward(std::min(127.0,-wrist_vel_));
             }
@@ -379,10 +379,10 @@ void CEAC_2Dof_Chris::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps,
                         if (globalCurrentGrip > 1 || gripProfile == c_gripProfileSweep) {
                             // Medium or low closing speed depending on EMG intensity
                             uint16_t intensity = 1 + 4 * (emgBiceps > c_emgTh[0] * 2);
-                            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity);
+                            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity); //JULIANEDIT back to 2 for TASKA (1 for Ottobock)
                         } else {
                             // Close as fast as possible
-                            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 9);
+                            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 9); //JULIANEDIT back to 2 for TASKA (1 for Ottobock)
                         }
                         break;
                     default:
@@ -417,9 +417,9 @@ void CEAC_2Dof_Chris::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps,
                         // Hand opens more slowly for accuracy-oriented grip patterns
                         if (globalCurrentGrip > 1 || gripProfile == c_gripProfileSweep) {
                             uint16_t intensity = 1 + 4 * (emgTriceps > c_emgTh[1] * 2);
-                            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, intensity);
+                            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, intensity); //JULIANEDIT back to 1 for TASKA (2 for Ottobock)
                         } else {
-                            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 9);
+                            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 9); //JULIANEDIT back to 1 for TASKA (2 for Ottobock)
                         }
                         break;
                     default:

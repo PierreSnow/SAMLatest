@@ -82,9 +82,7 @@ private:
 
     double p_prono_CEAC_=5;
     double deadzoneWristRot_=1;
-    double cutoffFrequencyWrist_=0;
-
-
+    double cutoffFrequencyWrist_=0.05;
 
     double elbow_vel_;
     double wrist_vel_;

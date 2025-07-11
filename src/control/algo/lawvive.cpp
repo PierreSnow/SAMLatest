@@ -289,9 +289,9 @@ void LawVive::CEAC_control_Mode2(int vive, double &elbow_vel_,LedStrip::color &L
         elbowVelocity_ = 0;
         Led_color_ = LedStrip::red;
     }
-    if (abs(elbowVelocity_)>35)
+    if (abs(elbowVelocity_)>max_elbow_vel_)
     {
-        elbowVelocity_=copysign(35,elbowVelocity_);
+        elbowVelocity_=copysign(max_elbow_vel_,elbowVelocity_);
     }
     elbow_vel_=elbowVelocity_;
 

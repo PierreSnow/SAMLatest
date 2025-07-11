@@ -65,7 +65,7 @@ private:
     double euler_ref_stab_hand_[3];
     double p_prono_stab_=15;
     double p_prono_CEAC_=5;
-    double p_prono_CEAC2_=8;
+    double p_prono_CEAC2_=0;
     double deadzoneWristRot_=1;
     double deadzoneWristRot2_=5;
     double cutoffFrequencyWrist_=0.05;

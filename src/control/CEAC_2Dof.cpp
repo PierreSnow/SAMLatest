@@ -91,6 +91,10 @@ bool CEAC_2Dof::setup()
     // --- End Robust Initialization ---
     
     std::cout << "Reference positions initialized successfully" << std::endl;
+    robot_->sensors.bnoImu->getEuler(euler_hand_);
+    euler_ref_CEAC_hand_[2] = euler_hand_[2];
+    lawVive_.setElbowControlGain(3.0);
+    lawVive_.setMaxElbowVel(35.0);
     startTime_ = clock::now();
     exec_time = samplingPeriod * 0.000001; 
     return true;
