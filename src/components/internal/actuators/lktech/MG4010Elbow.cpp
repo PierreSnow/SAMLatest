@@ -8,7 +8,8 @@ MG4010Elbow::MG4010Elbow()
     _menu->set_description("MG4010 Elbow");
     _menu->set_code("elbow");
 
+    b_hasBrake_ = true;
     setLimits(0., 90.);
     setParamsEncoder(65536, 1.);
-    setMaxVelocity(40);
+    setMaxVelocity(40.);
 }

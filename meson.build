@@ -101,6 +101,7 @@ sam_src = [
     'src/ui/menu/menu_mqtt.cpp',
     'src/ui/sound/buzzer.cpp',
     'src/ui/visual/ledstrip.cpp',
+    'src/utils/canopen/factory.cpp',
     'src/utils/canopen/socket.cpp',
     'src/utils/canopen/message.cpp',
     'src/utils/canopen/sdo.cpp',

@@ -1,13 +1,10 @@
 #ifndef LKTECHACTUATOR_H
 #define LKTECHACTUATOR_H
 
-#include "utils/canopen/message.h"
-#include "utils/canopen/socket.h"
+#include "utils/canopen/factory.h"
 #include "utils/threaded_loop.h"
-#include <string>
-#include <map>
 
-class LKTechActuator : public ThreadedLoop{
+class LKTechActuator : public ThreadedLoop {
 public:
     LKTechActuator(std::string name, std::string socketName, uint8_t motorId);
     virtual ~LKTechActuator();
@@ -26,29 +23,32 @@ public:
     void updatePosition();
     void setVelocity(double vel);  // [°/s]
     void setCurrent(double curr);  // [mA]
+    void setBrake(bool on);
     void release();
     void stopActuator();
 
+    bool readBrakeStatus();
     void setParamsEncoder(int resolution, double encoderRatio);
     void setMaxVelocity(double maxVel = 0.);
     void setLimits(double minAngle, double maxAngle) { minAngle_ = minAngle;
                                                        maxAngle_ = maxAngle; }
     bool isCalibrated() { return b_isCalibrated_; }
     double getPosition() { return pos_; }
+    bool getBrakeStatus() { return b_isBrakeOn_; }
+
+protected:
+    bool b_hasBrake_ = false;
 
 private:
-    static std::shared_ptr<CANopen::Socket> getSocket(std::string name);
-
     static constexpr double c_period = 100.;  // [ms]
-    static inline std::map<std::string, std::shared_ptr<CANopen::Socket>>
-        openSocketsMap = {};
 
     uint32_t cobId_;
     std::string sockName_;
     std::shared_ptr<CANopen::Socket> sock_;
 
     bool b_isCalibrated_ = false,
-         b_isReleased_ = true;
+         b_isReleased_ = true,
+         b_isBrakeOn_ = false;
 
     double minAngle_,
            maxAngle_,

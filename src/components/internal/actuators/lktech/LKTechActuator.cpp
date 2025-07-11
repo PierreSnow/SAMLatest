@@ -11,7 +11,7 @@ LKTechActuator::LKTechActuator(std::string name,
     , cobId_(0x140 + motorId)
     , sockName_(socketName)
 {
-    sock_ = getSocket(socketName);
+    sock_ = CanFactory::getSocket(socketName);
 
     _menu->add_item("cmd", "Send command", [this](std::string arg) { sendCmdRaw(arg); });
     _menu->add_item("s", "Stop", [this](std::string) { stopActuator(); });
@@ -23,11 +23,16 @@ LKTechActuator::LKTechActuator(std::string name,
                     [this](std::string arg) { if (arg.length() == 0) arg = "0"; setVelocity(std::stod(arg)); });
     _menu->add_item("c", "Set current (mA)",
                     [this](std::string arg) { if (arg.length() == 0) arg = "0"; setCurrent(std::stoi(arg)); });
+    _menu->add_item("b", "Toggle brake", [this](std::string) { setBrake(!b_isBrakeOn_); });
+    _menu->add_item("rb", "Read brake status", [this](std::string) { std::cout << readBrakeStatus() << std::endl; });
+    _menu->add_item("reset", "Reset internal controller", [this](std::string) { turnOn(); });
     // Loop should always be running in the background, with no ability to start or stop it manually
     _menu->removeItem("start");
     _menu->removeItem("stop");
     // Loop should not even be stopped when exiting menu
     _menu->clearExitCallback();
+
+    readBrakeStatus();
 }
 
 LKTechActuator::~LKTechActuator()
@@ -69,7 +74,7 @@ void LKTechActuator::setEncoderZero()
     uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     int ans = sendCommand(byteSeq);
     // Set it as offset
-    encOffset_ = (ans >> 16) & 0xFFFF;;
+    encOffset_ = (ans >> 16) & 0xFFFF;
     prevEncVal_ = encOffset_;
 
     b_isCalibrated_ = true;
@@ -156,6 +161,33 @@ void LKTechActuator::stopActuator()
     setVelocity(0.);
 }
 
+// Brake feature is not available on all LKTech models
+void LKTechActuator::setBrake(bool on)
+{
+    if (b_hasBrake_) {
+        uint8_t byteSeq[8] = {0x8C, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+        if (on) {
+            byteSeq[1] = 0x00;
+        }
+        sendCommand(byteSeq);
+        b_isBrakeOn_ = on;
+    }
+}
+
+bool LKTechActuator::readBrakeStatus()
+{
+    bool res = false;
+
+    if (b_hasBrake_) {
+        uint8_t byteSeq[8] = {0x8C, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+        int ans = sendCommand(byteSeq);
+        res = (ans % 2 == 0);
+        b_isBrakeOn_ = res;
+    }
+
+    return res;
+}
+
 void LKTechActuator::setParamsEncoder(int resolution, double encoderRatio)
 {
     // On certain models, the encoder is not mounted on the output shaft,
@@ -185,17 +217,20 @@ int LKTechActuator::sendCommand(uint8_t frame[])
     CANopen::Message canMsg(cobId_, frame, 8);
     canMsg.can_dlc = 8;
     bool res = sock_->send(canMsg);
+    int ans = static_cast<int>(res);
+
     sock_->read(canMsg);
     if (frame[0] == 0x9C) {
-        int ans = (canMsg.data[7] << 24 |
-                   canMsg.data[6] << 16 |
-                   canMsg.data[5] <<  8 |
-                   canMsg.data[4]       |
-                   canMsg.data[1]);
-        return ans;
-    } else {
-        return static_cast<int>(res);
+         ans = (canMsg.data[7] << 24 |
+                canMsg.data[6] << 16 |
+                canMsg.data[5] <<  8 |
+                canMsg.data[4]       |
+                canMsg.data[1]);
+    } else if (frame[0] == 0x8C) {
+        ans = canMsg.data[1];
     }
+
+    return ans;
 }
 
 void LKTechActuator::sendCmdRaw(std::string byteSeqStr)
@@ -205,35 +240,4 @@ void LKTechActuator::sendCmdRaw(std::string byteSeqStr)
     std::ostringstream cmd(cmdBase);
     cmd << std::hex << cobId_ << "#" << byteSeqStr;
     system(cmd.str().c_str());
-}
-
-
-// Static method managing a class-wide map of open CAN sockets
-std::shared_ptr<CANopen::Socket> LKTechActuator::getSocket(std::string name)
-{
-    // Check if socket with given name is already open
-    if (openSocketsMap.find(name) == openSocketsMap.end()) {
-        // First, close CAN interface at given name
-        std::string cmdBase = std::string("ip link set ") + name;
-        if (system((cmdBase + " down").c_str()) != 0) {
-            throw std::runtime_error("Failed to close CAN interface " + name);
-        }
-        // Then, re-open CAN interface
-        if (system((cmdBase + " up type can bitrate 1000000").c_str()) != 0) {
-            throw std::runtime_error("Failed to open CAN interface " + name);
-        }
-        // Finally, bind CAN socket
-        std::shared_ptr<CANopen::Socket> sock = std::make_shared<CANopen::Socket>(name);
-        if (sock->bind() != 0) {
-            throw std::runtime_error("Failed to bind CAN socket to " + name);
-        } else {
-            // Add newly opened socket to shared map
-            openSocketsMap.emplace(name, sock);
-            std::cout << "CAN - Socket bound to " << name << std::endl;
-            return sock;
-        }
-    } else {
-        std::cout << "CAN - Reusing " << name << std::endl;
-        return openSocketsMap.at(name);
-    }
 }
