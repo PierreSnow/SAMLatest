@@ -22,7 +22,7 @@ class AnkleControl : public ThreadedLoop {
 public:
     explicit AnkleControl(std::shared_ptr<SAM::Components> robot);
     ~AnkleControl() override;
-    int Mode_ = 6; // Select control mode
+    int Mode_ = 5; // Select control mode
     double k_ = 0.07; // Nm/degree (proportional gain form Culver 2018) 5 for impedance ankle 0.025
     double b_ = 0.002; // Nm.s/degree (derivative gain from Culver 2018) 0.5 impedance ankle
     double km_ = 0.9; // Active mass compensation
@@ -34,8 +34,6 @@ private:
     char getKeyPress();
     void control_speed_and_fsr();
     void angle_foot_calibration();
-    void motor_calibration();
-    void start_send_data();
     void control_impedance_mass();
     void set_consigne_angle(double consigne_angle);
 	void set_v_c(float v);

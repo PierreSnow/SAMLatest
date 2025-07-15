@@ -21,6 +21,14 @@ PLATFORM::~PLATFORM()
 void PLATFORM::init()
 {
     enc_value_old_ = actuator_platform_.get_enc_value();
+    v_c_ = 0.0;
+    v_c_motor_ = 0.0;
+    err_v_old_ = 0.0;
+    d_err_v_ = 0.0;
+    err_v_ = 0.0;
+    i_err_v_ = 0.0;
+    loop_count_ = 0;
+    sign = 1;
 }
 
 void PLATFORM::cleanup()
@@ -38,7 +46,7 @@ void PLATFORM::cleanup()
 }
 
 void PLATFORM::loop(double dt, clock::time_point time){
-    if(start_){
+    if(start_=="go"){
     // Position:
     enc_value_ = actuator_platform_.get_enc_value();
     pos_x = enc_value_ * coeff_mm_inc * 0.001; // position in m
@@ -65,7 +73,7 @@ void PLATFORM::loop(double dt, clock::time_point time){
     if (!actuator_platform_.check_limits()){stop();};
 
     loop_count_++;}
-    else {
+    else if (start_=="stop"){
         v_c_ = 0.0;
         v_c_motor_ = 0.0;
         err_v_old_ = 0.0;
@@ -76,6 +84,7 @@ void PLATFORM::loop(double dt, clock::time_point time){
         sign = 1;
         actuator_platform_.set_velocity(0.0);
         actuator_platform_.forward(0);
+        start_ = "wait";
 }
 }
 

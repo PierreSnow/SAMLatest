@@ -20,7 +20,7 @@ class PLATFORM : public ThreadedLoop {
 public:
     PLATFORM();
     ~PLATFORM();
-    bool start_;
+    std::string start_ = "wait";
     float v_c_ = 0.0; // velocity consigne in m/s
     float acc_imu_platform_;
     float v_platform_; // velocity of the platform in m/s
