@@ -230,75 +230,16 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
     static int currStateDuration = 0;  // Duration of current state
 
 
-    // CONTRACTION STATE MACHINE
+    // CONTRACTION STATE MACHIN
     // state machine logic (highest level) not state-based, but input-based
 
     // Sum of all EMG -> high-level control
     // Christophe: single contraction would be less energy consuming
-    if (current_EMG > emg_threshold_)
-    {
-        //printf("current_EMG > emg_threshold_\n\n");
-        switch (cocontr_state_)
-        {
-        case cocontr_idle:                      // Neutral state
-           
-            break;
-        case cocontr_first_high: // Contraction ongoing
-            
-            break;
-        case cocontr_second_high: // Contraction ongoing
-            
-            break;
-        case cocontr_low_again:
-            // if currStateDuration < releaseMinDuration -> go back to high
-            
-            break;
-        case cocontr_again_low_again: // Release just stopped
-            
-            break;
-        case cocontr_hold: // Held contraction, keep state
-           
-            break;
-        case cocontr_short_hold: // Held contraction, keep state
-            break;
-        default:
-            cocontr_state_ = cocontr_idle;
-            currStateDuration = 0;
-            break;
-        }
-        }
-        // No contraction
-        else if (current_EMG < emg_threshold_)
-        {
-            //printf("current_EMG < emg_threshold_\n\n");
-            switch (cocontr_state_)
-            {
-            case cocontr_hold:                // Held contraction just stopped
-               
-                break;
-            case cocontr_first_high: // Contraction just stopped (first, second or third)
-                
-                break;
-            case cocontr_second_high:
-                
-                break;
-            case cocontr_low_again: // First release ongoing
-                
-                break;
-            case cocontr_again_low_again: // Second release ongoing
-                
-                break;
-            default:
-                cocontr_state_ = cocontr_idle;
-                currStateDuration = 0;
-                break;
-            }
-        }
-
+  
         ///// new code for hand control:
         // first state, then input signal
         switch (cocontr_state_) {
-        {
+        
         case cocontr_idle:
             if (current_EMG < emg_threshold_)
             {
