@@ -22,7 +22,7 @@ class AnkleControl : public ThreadedLoop {
 public:
     explicit AnkleControl(std::shared_ptr<SAM::Components> robot);
     ~AnkleControl() override;
-    int Mode_ = 5; // Select control mode
+    int Mode_ = 6; // Select control mode
     double k_ = 0.07; // Nm/degree (proportional gain form Culver 2018) 5 for impedance ankle 0.025
     double b_ = 0.002; // Nm.s/degree (derivative gain from Culver 2018) 0.5 impedance ankle
     double km_ = 0.9; // Active mass compensation
@@ -35,6 +35,7 @@ private:
     void control_speed_and_fsr();
     void angle_foot_calibration();
     void control_impedance_mass();
+	void control_fsr();
     void set_consigne_angle(double consigne_angle);
 	void set_v_c(float v);
 
@@ -55,6 +56,11 @@ private:
     int16_t initFSR_back_;
     int16_t initFSR_front_;
 	int16_t epsilon_ = 100; // for FSR detection
+	int loop_count_ = 0;
+	float force_back_filtred_ = 0.0;
+	float force_front_filtred_ = 0.0;
+	double k_pos_ = 0.0;
+	double b_pos_ = 0.0;
 
 	// Control ankle angle parameters
     double angle_max_ = 30.0; // degree
@@ -63,8 +69,10 @@ private:
 	double error_angle_; // degree
 	double current_angle_; // degree
 	double consigne_angle_= 0.0; // degree
-	double old_angle_; // degree
-	double speed_angle_; // degree/s
+	double old_angle_ = 0.0; // degree
+	float speed_angle_=0.0; // degree/s
+	float sign[4] = {1.0, -1.0, -1.0, 1.0};
+	int i = 0;
 
 	// Slope compensation
 	float theta_slope_ = 0.0; // degree

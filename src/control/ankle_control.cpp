@@ -48,6 +48,14 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
         ka_ = std::stod(arg);
         std::cout << "Gain ka_ set to : " << ka_ << std::endl;
       });
+    _menu->add_item("kpos", "Set kpos", [this](std::string arg) {
+      k_pos_ = std::stod(arg);
+      std::cout << "Gain kpos_ set to : " << k_pos_ << std::endl;
+    });
+    _menu->add_item("bpos", "Set bpos", [this](std::string arg) {
+      b_pos_ = std::stod(arg);
+      std::cout << "Gain bpos_ set to : " << b_pos_ << std::endl;
+    });
     _menu->add_item("mode", "Select the control mode : 1 = speed and FSR, 2 = impedance and mass, 3 = impedance and mass with pente integration, 4 = impedance, mass and acceleration with pente integration, 5 = set acceleration platform", [this](std::string arg) {
       Mode_ = std::stoi(arg);
       std::cout << "Mode selected : " << Mode_ << std::endl;
@@ -134,6 +142,7 @@ void AnkleControl::cleanup()
 {
   std::cout << "Clean" << std::endl;
   robot_->joints.platform_acc->start_ = "stop";
+  loop_count_ = 0;
   robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
   current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos(); // read the current angle
   // stop_and_join();
@@ -165,6 +174,8 @@ void AnkleControl::loop(double dt, clock::time_point time) {
 		    robot_->joints.platform_acc->start_ = "go";
         control_impedance_mass();
         break;
+      case 6:
+        control_fsr();
       default:
         pente_control_mode_ = 1;
         control_impedance_mass();
@@ -173,7 +184,7 @@ void AnkleControl::loop(double dt, clock::time_point time) {
 }
 
 void AnkleControl::control_speed_and_fsr() {
-    // Read FSR values
+  // Read FSR values
   force_back_ = robot_->sensors.adc3->readADC_SingleEnded(0) - initFSR_back_;
   force_front_ = robot_->sensors.adc3->readADC_SingleEnded(2) - initFSR_front_;
   if (force_back_<0){force_back_=0;}
@@ -367,6 +378,55 @@ void AnkleControl::control_impedance_mass() {
      // Send JSON data
      sendto(sockfd_data_, json_data_.c_str(), json_data_.size(), 0, (const struct sockaddr *)&serverAddr_, sizeof(serverAddr_));
      // std::cout << "Data sent : " << err << std::endl;
+  }
+}
+
+void AnkleControl::control_fsr() {
+  // Read FSR values
+  force_back_ = robot_->sensors.adc3->readADC_SingleEnded(0) - initFSR_back_;
+  force_front_ = robot_->sensors.adc3->readADC_SingleEnded(2) - initFSR_front_;
+  float alpha = dt_ / ((1/(2*3.1416*5))+dt_);
+  force_back_filtred_ = alpha * force_back_ + (1.0 - alpha) * force_back_filtred_;
+  force_front_filtred_ = alpha * force_front_ + (1.0 - alpha) * force_front_filtred_;
+
+  // Angle ankle
+  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
+
+  // Consigne velocity
+  // if (loop_count_>=100){i++; loop_count_=0; if (i>3){i=0;}}
+  // speed_angle_ = sign[i]*20.0;
+  // current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(speed_angle_);
+
+
+  // Consigne Angle
+  objectif_angle_ = 10 * sin(2 * M_PI * 0.2 * loop_count_ * dt_); // sinusoidal consigne angle
+  error_angle_ = objectif_angle_ - current_angle_;
+  speed_angle_ = error_angle_ * k_pos_ + b_pos_ * (current_angle_ - old_angle_) / dt_; // speed angle control
+  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(speed_angle_);
+  old_angle_ = current_angle_;
+
+  loop_count_++;
+  if (send_mode_) {
+    // std::cout << "Send data to " << (struct sockaddr*)&serverAddr_ << std::endl;
+    nlohmann::json_abi_v3_11_3::json data;
+    data["fsr_back"] = force_back_;
+    data["fsr_front"] = force_front_;
+    data["curr_angle"] = current_angle_;
+    data["speed_angle"] = speed_angle_;
+    data["loop_count"] = loop_count_;
+    data["force_back_filtred"] = force_back_filtred_;
+    data["force_front_filtred"] = force_front_filtred_;
+    data["objectif_angle"] = objectif_angle_;
+
+    // std::cout << "Data to send : " << data.dump().c_str() << std::endl;
+    // std::cout << "len data : " << json_data_.size() << std::endl;
+
+    // Convert JSON to string
+    json_data_ = data.dump();
+
+    // Send JSON data
+    sendto(sockfd_data_, json_data_.c_str(), json_data_.size(), 0, (const struct sockaddr *)&serverAddr_, sizeof(serverAddr_));
+    // std::cout << "Data sent : " << err << std::endl;
   }
 }
 

@@ -156,7 +156,7 @@ double KtechActuator::set_velocity(double deg_s) //deg_s是啥
         _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
     }
     _prevDeg = _currentDeg;
-    std::cout << _currentDeg << std::endl;
+    //std::cout << _currentDeg << std::endl;
     
     return static_cast<double>(_currentDeg);
 
