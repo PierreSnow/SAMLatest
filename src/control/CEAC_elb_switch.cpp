@@ -221,9 +221,9 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
 
     // Valid duration ranges for contraction and release phases
     // probably required a factor 2 (as added) to adjust from 0.04 to 0.02 seconds loop time
-    const int contractMinDuration =  2* 80 / 40;   // 50 / 25
+    const int contractMinDuration =  2* 60/40; // 2* 80 / 40;   // 50 / 25
     const int contractMaxDuration =  20;//2* 240 / 40;  // 200 / 25
-    const int releaseMinDuration = 2* 80 / 40;    // 50 / 25
+    const int releaseMinDuration = 2* 60/40; // 2* 80 / 40;    // 50 / 25
     const int releaseMaxDuration =  2* 320 / 40;   // 200 / 25
     // Current state in state machine detecting multiple contractions
     static int cocontr_state_ = cocontr_idle;
@@ -235,171 +235,179 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
 
     // Sum of all EMG -> high-level control
     // Christophe: single contraction would be less energy consuming
-  
-        ///// new code for hand control:
-        // first state, then input signal
-        switch (cocontr_state_) {
-        
-        case cocontr_idle:
-            if (current_EMG < emg_threshold_)
-            {
-                //
-            }
-            else if (current_EMG >= emg_threshold_)
-            {
-                 cocontr_state_ = cocontr_first_high; // Start first contraction
-                printf("state switch: cocontr_idle -> cocontr_first_high\n\n");
-                currStateDuration = 1;
-            }
-            break;
 
-        case cocontr_first_high:
-            if (current_EMG < emg_threshold_)
+    ///// new code for hand control:
+    // first state, then input signal
+    switch (cocontr_state_)
+    {
+
+    case cocontr_idle:
+        if (current_EMG < emg_threshold_)
+        {
+            currStateDuration++; // stay idle
+        }
+        else if (current_EMG >= emg_threshold_)
+        {
+            cocontr_state_ = cocontr_first_high; // Start first contraction
+            printf("state switch: cocontr_idle -> cocontr_first_high\n\n");
+            currStateDuration = 0;
+        }
+        break;
+
+    case cocontr_first_high:
+        if (current_EMG < emg_threshold_)
+        {
+            if (currStateDuration < contractMinDuration) // Contraction was too short
             {
-                if (currStateDuration < contractMinDuration)
-                {                                 // Contraction was too short
-                    cocontr_state_ = cocontr_idle; // Go back to neutral state
-                    printf("state switch: cocontr_first_high -> cocontr_idle\n\n");
-                    currStateDuration = 0;
-                }
-                else
-                {
-                    currStateDuration = 1; // Start first release
-                    cocontr_state_ = cocontr_low_again;
-                    printf("state switch: cocontr_first_high -> cocontr_low_again\n\n");
-                }
+                cocontr_state_ = cocontr_idle; // Go back to neutral state
+                currStateDuration = 0;
+                printf("state switch: cocontr_first_high -> cocontr_idle, contraction too short\n\n");
             }
-            else if (current_EMG >= emg_threshold_)
+            else if (currStateDuration >= contractMinDuration)
             {
-                if (currStateDuration > contractMaxDuration)
-                {                                 // Contraction is too long
-                    cocontr_state_ = cocontr_hold; // Go to "held contraction" state
-                    printf("state switch: cocontr_first_high -> cocontr_hold\n\n");
-                    printf("----\ncocontr_hold detected\n\n");
+                cocontr_state_ = cocontr_low_again; // Start first release
+                currStateDuration = 0;
+                printf("state switch: cocontr_first_high -> cocontr_low_again\n\n");
             }
-            else
+        }
+        else if (current_EMG >= emg_threshold_)
+        {
+            if (currStateDuration > contractMaxDuration) // Contraction is too long for short signal
+            {
+                cocontr_state_ = cocontr_hold; // Go to "held contraction" state
+                currStateDuration = 0;
+                printf("state switch: cocontr_first_high -> cocontr_hold\n\n");
+                printf("----\ncocontr_hold detected\n\n");
+            }
+            else if (currStateDuration <= contractMaxDuration)
+            {
+                currStateDuration++;
+            }
+        }
+        break;
+
+    case cocontr_hold:
+        if (current_EMG < emg_threshold_)
+        {
+            cocontr_state_ = cocontr_idle; // Go back to neutral state
+            currStateDuration = 0;
+            printf("state switch: cocontr_hold -> cocontr_idle\n\n");
+            printf("----\ndetected: cocontr_hold released\n\n");
+        }
+        else if (current_EMG >= emg_threshold_)
+        {
+            printf("no state switch, keep holding tight\n\n");
+            currStateDuration++;
+        }
+        break;
+
+    case cocontr_low_again:
+        if (current_EMG < emg_threshold_)
+        {
+            if (currStateDuration > releaseMaxDuration)
+            {                                  // Release is long enough not to expect short-short
+                cocontr_state_ = cocontr_idle; // Go back to neutral state
+                currStateDuration = 0;
+                printf("state switch: cocontr_low_again -> cocontr_idle\n\n");
+                printf("----\ndetected: cocontr short\n\n");
+            }
+            else if (currStateDuration <= releaseMaxDuration)
+            {
+                currStateDuration++;
+            }
+        }
+        else if (current_EMG >= emg_threshold_)
+        {
+            if (currStateDuration > releaseMinDuration)
+            {
+                cocontr_state_ = cocontr_second_high; // We have spent enough time in the low to let us be lifted up by a high EMG signal.
+                printf("state switch: cocontr_low_again -> cocontr_second_high\n\n");
+                currStateDuration = 0;
+            }
+            else // confusion, noisy signal
+            {
+                cocontr_state_ = cocontr_idle; // maybe go back to first_high?!
+                currStateDuration = 0;
+            }
+        }
+        break;
+
+    case cocontr_second_high:
+        if (current_EMG < emg_threshold_)
+        {
+            if (currStateDuration < contractMinDuration) // Contraction was too shortconfusion, noisy signal?! ie duration of second_high
+            {
+                cocontr_state_ = cocontr_idle;           // Go back to neutral state?! Maybe go back to low_again?
+                printf("state switch: cocontr_second_high -> cocontr_idle\n\n");
+                currStateDuration = 0;
+            }
+            else if (currStateDuration >= contractMinDuration) 
+            {
+                cocontr_state_ = cocontr_again_low_again;
+                currStateDuration = 0; // Start second release
+                printf("state switch: cocontr_second_high -> cocontr_again_low_again\n\n");
+                printf("----\ndetected: cocontr short-short\n\n");
+            }
+        }
+        else if (current_EMG >= emg_threshold_)
+        {
+            if (currStateDuration > contractMaxDuration) // Contraction is too long for short-short
+            {
+                cocontr_state_ = cocontr_short_hold;
+                currStateDuration = 0;
+                printf("state switch: cocontr_second_high -> cocontr_short_hold\n\n");
+                printf("----\ndetected: cocontr_short_hold\n\n");
+            }
+            else if (currStateDuration <= contractMaxDuration)
             {
                 currStateDuration++; // Increase current contraction duration
             }
-            }
-            break;
-
-        case cocontr_hold:
-            if (current_EMG < emg_threshold_)
-            {
-                cocontr_state_ = cocontr_idle; // Go back to neutral state
-                printf("state switch: cocontr_hold -> cocontr_idle\n\n");
-                printf("----\ndetected: cocontr_hold released\n\n");
-                currStateDuration = 0;
-            }
-            else if (current_EMG >= emg_threshold_)
-            {
-                printf("no state switch, keep holding tight\n\n");
-            }
-            break;
-
-        case cocontr_low_again:
-            if (current_EMG < emg_threshold_)
-            {
-                if (currStateDuration > releaseMaxDuration)
-                { // Release is long enough not to expect short-short
-                    cocontr_state_ = cocontr_idle; // Go back to neutral state
-                    printf("state switch: cocontr_low_again -> cocontr_idle\n\n");
-                    printf("----\ndetected: cocontr_high\n\n");
-                    currStateDuration = 0;
-                }
-                else
-                {
-                    currStateDuration++;
-                }
-            }
-            else if (current_EMG >= emg_threshold_)
-            {
-                if (currStateDuration > releaseMinDuration)
-                {
-                cocontr_state_ = cocontr_second_high; // We have spent enough time in the low to let us lift up by a high EMG signal.
-                printf("state switch: cocontr_low_again -> cocontr_second_high\n\n");
-                currStateDuration = 0;
-                }
-                else // confusion, noisy signal
-                {
-                cocontr_state_ = cocontr_idle;
-                }
-            }
-            break;
-        
-        case cocontr_second_high:
-            if (current_EMG < emg_threshold_)
-            {
-                if (currStateDuration < contractMinDuration) // ie duration of second_high
-                {                                 // Contraction was too short
-                    cocontr_state_ = cocontr_idle; // Go back to neutral state
-                    printf("state switch: cocontr_second_high -> cocontr_idle\n\n");
-                    currStateDuration = 0;
-                }
-                else
-                {
-                    currStateDuration = 1; // Start second release
-                    cocontr_state_ = cocontr_again_low_again;
-                    printf("state switch: cocontr_second_high -> cocontr_again_low_again\n\n");
-                }
-            }
-            else if (current_EMG >= emg_threshold_)
-            {
-                if (currStateDuration > contractMaxDuration)
-                { // Contraction is too long
-                cocontr_state_ = cocontr_short_hold;
-                printf("state switch: cocontr_second_high -> cocontr_short_hold\n\n");
-                printf("----\ndetected: cocontr_short_hold\n\n");
-                }
-                else
-                {
-                    currStateDuration++; // Increase current contraction duration
-                }
-            }
-            break;
-
-        case cocontr_short_hold:
-            if (current_EMG < emg_threshold_)
-            {
-                //
-            }
-            else if (current_EMG >= emg_threshold_)
-            {
-                printf("no state switch, keep holding tight\n\n");
-            }
-            break;
-        
-        case cocontr_again_low_again:
-            if (current_EMG < emg_threshold_)
-            {
-                if (currStateDuration > releaseMinDuration)
-                {
-                    currStateDuration++;
-                }
-                else
-                {
-                    currStateDuration++;
-                }
-            }
-            else if (current_EMG >= emg_threshold_)
-            {
-                if (currStateDuration > releaseMaxDuration) { // Release ready to accept a new input
-                    cocontr_state_ = cocontr_idle; // Go back to neutral state
-                    printf("state switch: cocontr_again_low_again -> cocontr_idle\n\n");
-                    printf("----\ndetected: cocontr_short_hold\n\n");
-                    currStateDuration = 0;
-                }
-                else
-                {
-                    currStateDuration = 1; // Start next contraction
-                }
-            }
-            break;
-
-        default:
-            cocontr_state_ = cocontr_idle;
-            currStateDuration = 0;
-            break;
         }
+        break;
+
+    case cocontr_short_hold:
+        if (current_EMG < emg_threshold_) // cocontr short-hold isch over
+        {
+            cocontr_state_ = cocontr_idle; // Go back to neutral state
+            currStateDuration = 0;
+            printf("state switch: cocontr_short_hold -> cocontr_idle\n\n");
+            printf("----\ndetected: cocontr_short_hold released\n\n");
+        }
+        else if (current_EMG >= emg_threshold_)
+        {
+            printf("no state switch, keep holding tight\n\n");
+            currStateDuration++; // Increase current contraction duration
+        }
+        break;
+
+    case cocontr_again_low_again:
+        if (current_EMG < emg_threshold_)
+        {
+            if (currStateDuration > releaseMinDuration)
+            {
+                cocontr_state_ = cocontr_idle;
+                currStateDuration = 0;
+            }
+            else
+            {
+                currStateDuration++;
+            }
+        }
+        else if (current_EMG >= emg_threshold_) // stay where we are to avoid triggering another single short contraction
+        {
+            if (currStateDuration > releaseMinDuration) // maybe go back to second_high?! // could be relevant in case of triple contraction
+            {
+                currStateDuration++;
+            }
+            else if (currStateDuration <= releaseMinDuration)
+            cocontr_state_ = cocontr_idle; 
+            currStateDuration = 0;
+        }
+        break;
+
+    default:
+        cocontr_state_ = cocontr_idle;
+        currStateDuration = 0;
+        break;
+    }
 }
