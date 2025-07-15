@@ -3,6 +3,7 @@
 
 #include "components/external/myoband/myoband.h"
 #include "components/external/optitrack/optitrack_listener.h"
+#include "components/external/platform/platform.h"
 #include "components/external/ximu/ximu.h"
 #include "components/external/ngimu/ngimu.h"
 #include "components/external/ngimu/replay_data.h"
@@ -124,6 +125,8 @@ public:
 
     std::unique_ptr<Worm::WormGearPan> wormGearPan;
     std::unique_ptr<Worm::WormGearTilt> wormGearTilt;
+
+    std::unique_ptr<PLATFORM> platform_acc;
 };
 
 class Components {

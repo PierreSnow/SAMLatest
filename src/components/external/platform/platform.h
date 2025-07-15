@@ -1,0 +1,77 @@
+//
+// Created by apolline on 7/11/25.
+//
+
+#ifndef PLATFORM_H
+#define PLATFORM_H
+
+#include "utils/threaded_loop.h"
+#include <string.h>
+#include <iostream>
+#include <eigen3/Eigen/Dense>
+#include <math.h>
+#include "components/internal/actuators/motor_platform.h"
+#include "utils/check_ptr.h"
+#include "utils/log/log.h"
+#include <fcntl.h>
+#include <unistd.h>
+
+class PLATFORM : public ThreadedLoop {
+public:
+    PLATFORM();
+    ~PLATFORM();
+    bool start_;
+    float v_c_ = 0.0; // velocity consigne in m/s
+    float acc_imu_platform_;
+    float v_platform_; // velocity of the platform in m/s
+    int mode_v_ = 4; // 1 = Constant velocity, 2 = Sinusoidal velocity, 3 = Ramp velocity, 4 = Sinusoidal velocity with dirac
+    float inc_v_ = 0.04; // 0.07
+    void set_enc_value_platform_old(int e);
+
+private:
+    void init();
+    void loop(double dt, clock::time_point time) override;
+    void cleanup() override;
+    void compute_v_c(int mode_v);
+    void set_v_platform();
+
+    // Control v PID platform
+    float err_v_ = 0.0;
+    float d_err_v_ = 0.0;
+    float i_err_v_ = 0.0;
+    float delta_v_ = 0.0;
+    float err_v_old_ = 0.0;
+    float kp_p_ = 0.06;
+    float ki_p_ = 0.005;
+    float kd_p_ = 0.007;
+
+    // Parameter loop
+    int loop_count_ = 0; // use for time
+    int loop_max_ = 20; // use for sinus velocity consigne
+    double dt_ = 0.02; // s (loop period)
+
+    // Platform parameters for velocity control
+    float v_motor_; // velocity of the motor in inc/s
+    float v_c_motor_ = 0.0; // velocity consigne in deg/s
+    float coeff_mm_inc = 11.78/4096.0; // coeff to convert inc to m
+    float coeff_inc_degre = 4096.0/360.0; // coeff to convert deg to inc
+    float pos_x = 0.0; // position of the platform in m
+
+    // Sensors platform
+    int enc_value_;
+    int enc_value_old_;
+
+    // v consigne
+    float sign = 1.0; // for ramp consigne
+    float eps_dirac_ = 1e-2;
+    float freq_sinus_ = 0.2; // Hz
+    float dirac_amplitude_ = 0.06; // m/s
+
+    // Motor
+    MotorPlatform actuator_platform_;
+    int max_enc_ = 27000;
+    int min_enc_ = 0;
+
+};
+
+#endif //PLATFORM_H

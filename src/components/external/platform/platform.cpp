@@ -1,0 +1,131 @@
+//
+// Created by apolline on 7/11/25.
+//
+
+#include "platform.h"
+
+PLATFORM::PLATFORM() : ThreadedLoop("Plateform_", 0.02) // Loop period of 0.02s = 50Hz
+{
+    actuator_platform_ = MotorPlatform();
+    //actuator_platform_->init("/dev/ttyAMA0", B230400, 0x85, RoboClaw::M1);
+    init();
+    start();
+}
+
+PLATFORM::~PLATFORM()
+{
+    actuator_platform_.set_velocity(0.0);
+    actuator_platform_.forward(0);
+}
+
+void PLATFORM::init()
+{
+    enc_value_old_ = actuator_platform_.get_enc_value();
+}
+
+void PLATFORM::cleanup()
+{
+    v_c_ = 0.0;
+    v_c_motor_ = 0.0;
+    err_v_old_ = 0.0;
+    d_err_v_ = 0.0;
+    err_v_ = 0.0;
+    i_err_v_ = 0.0;
+    loop_count_ = 0;
+    sign = 1;
+    actuator_platform_.set_velocity(0.0);
+    actuator_platform_.forward(0);
+}
+
+void PLATFORM::loop(double dt, clock::time_point time){
+    if(start_){
+    // Position:
+    enc_value_ = actuator_platform_.get_enc_value();
+    pos_x = enc_value_ * coeff_mm_inc * 0.001; // position in m
+
+    // Velocity:
+    v_motor_ = (enc_value_ - enc_value_old_) / dt_; // velocity in inc/s
+    v_platform_ = v_motor_ * coeff_mm_inc * 0.001; // velocity in m/s
+    enc_value_old_ = enc_value_; // save the old encoder value
+
+    // Control PID
+    // Consigne :
+    compute_v_c(mode_v_);
+    // Error :
+    err_v_ = v_c_ - v_platform_; // feedback from encoder in m/s
+    d_err_v_ = (err_v_ - err_v_old_) / float(dt_);
+    i_err_v_ += err_v_ * float(dt_); // not use for the moment
+    delta_v_ = kp_p_ * err_v_ + ki_p_ * i_err_v_+ kd_p_ * d_err_v_;
+    err_v_old_ = err_v_;
+    v_c_motor_ = (v_c_ + delta_v_) / (coeff_mm_inc * 0.001 * coeff_inc_degre); // velocity consigne in deg/s
+
+    // CMD motor
+    if (!actuator_platform_.check_limits()){stop();};
+    actuator_platform_.set_velocity(v_c_motor_);
+    if (!actuator_platform_.check_limits()){stop();};
+
+    loop_count_++;}
+    else {
+        v_c_ = 0.0;
+        v_c_motor_ = 0.0;
+        err_v_old_ = 0.0;
+        d_err_v_ = 0.0;
+        err_v_ = 0.0;
+        i_err_v_ = 0.0;
+        loop_count_ = 0;
+        sign = 1;
+        actuator_platform_.set_velocity(0.0);
+        actuator_platform_.forward(0);
+}
+}
+
+void PLATFORM::set_enc_value_platform_old(int e){
+    enc_value_old_ = e;
+}
+
+void PLATFORM::compute_v_c(int mode_v){
+    switch (mode_v) {
+        case 1: {
+            // Constant velocity
+            v_c_ = inc_v_;
+            break; }
+        case 2: {
+            // Sinusoidal velocity
+            v_c_ =  inc_v_ * sin(2 * M_PI * freq_sinus_ * loop_count_ * dt_);
+            break; }
+        case 3: {
+            // Ramp velocity
+            if (loop_count_ >= loop_max_) {
+                v_c_ = 0;
+                sign = sign * -1;
+                loop_count_ = 0;}
+            v_c_ += inc_v_ * sign;
+            break; }
+        case 4: {
+            // Sinusoidal velocity with dirac
+            v_c_ = inc_v_ * sin(2.0 * M_PI * freq_sinus_ * loop_count_ * dt_);
+            float T = 1.0 / 0.6;
+            float half_T = T / 2.0;
+            float t_mod = std::fmod(loop_count_ * dt_, T);
+            double x = std::fmod(0.1, T);
+            if (std::fabs(t_mod - x) < eps_dirac_) {
+                v_c_ += dirac_amplitude_;
+            } else if (std::fabs(t_mod - x - half_T) < eps_dirac_) {
+                v_c_ -= dirac_amplitude_;
+            }
+            break; }
+        default: {
+            // Sinusoidal velocity with dirac
+            v_c_ = inc_v_ * sin(2.0 * M_PI * freq_sinus_ * loop_count_ * dt_);
+            float T = 1.0 / 0.6;
+            float half_T = T / 2.0;
+            float x = std::fmod(0.1, T);
+            float t_mod = std::fmod(loop_count_ * dt_, T);
+            if (std::fabs(t_mod - x) < eps_dirac_) {
+                v_c_ += dirac_amplitude_;
+            } if (std::fabs(t_mod - x - half_T) < eps_dirac_) {
+                v_c_ -= dirac_amplitude_;
+            }
+            break; }
+    }
+}
