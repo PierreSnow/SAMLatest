@@ -116,7 +116,7 @@ private:
 
     int emg_threshold_ = 120; // Threshold for EMG signal to trigger state change
     int original_emg_threshold_ = 120; // so that emg_threshold can be dynamically changed
-    double emg_threshold_decay_ = 0.93; // factor of exponential decay for cocontr-hold signal, best between 0.90 and 0.95
+    double emg_threshold_decay_ = 20; // 0.95; // factor of exponential decay for cocontr-hold signal, best around 0.95
 
     std::vector<int32_t> emgs_rms_;
 

@@ -285,6 +285,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                 currStateDuration = 0;
                 printf("state switch: cocontr_first_high -> cocontr_hold\n\n");
                 printf("----\ncocontr_hold detected\n\n");
+                emg_threshold_ -= emg_threshold_decay_; // make sure that holding is easier for user
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
             }
             else if (currStateDuration <= contractMaxDuration)
@@ -306,7 +307,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
         else if (current_EMG >= emg_threshold_)
         {
             printf("no state switch, keep holding tight\n\n");
-            emg_threshold_= emg_threshold_* emg_threshold_decay_;
+            // emg_threshold_= emg_threshold_* emg_threshold_decay_;
             currStateDuration++;
         }
         break;
@@ -369,6 +370,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                 currStateDuration = 0;
                 printf("state switch: cocontr_second_high -> cocontr_short_hold\n\n");
                 printf("----\ndetected: cocontr_short_hold\n\n");
+                emg_threshold_ -= emg_threshold_decay_; // make sure that holding is easier for user
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::QUADRUPLE_BUZZ);
             }
             else if (currStateDuration <= contractMaxDuration)
@@ -390,7 +392,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
         else if (current_EMG >= emg_threshold_)
         {
             printf("no state switch, keep holding tight\n\n");
-            emg_threshold_= emg_threshold_* emg_threshold_decay_;
+            // emg_threshold_= emg_threshold_* emg_threshold_decay_;
             currStateDuration++; // Increase current contraction duration
         }
         break;
