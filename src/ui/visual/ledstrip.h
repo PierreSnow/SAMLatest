@@ -37,7 +37,9 @@ public:
         blue =       {0,                  0,          c_ledValue, 1},
         yellow =     {5 * c_ledValue / 2, c_ledValue, 0,          1},
         purple =     {c_ledValue,         0,          c_ledValue, 1},
+        orange =     {3 * c_ledValue / 2, c_ledValue/2, 0,        1},
         none =       {0,                  0,          0,          0};
+        
 
     static std::vector<color> getCenteredGauge(unsigned int level, LedStrip::color col);
 

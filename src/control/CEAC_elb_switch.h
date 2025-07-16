@@ -79,6 +79,9 @@ private:
     double deadzoneWristRot2_=5;
     double cutoffFrequencyWrist_=0.05;
     double cutoffFrequencyWrist2_=0.05;
+
+    double original_cutoffFrequencyElbow_ = 0.1;
+    double original_controlGainElbow_ = 3;
     
     LedStrip::color Led_color_= LedStrip::white;
     enum elb_Mode {elb_Mode_CEAC, elb_Mode_AntiCEAC};

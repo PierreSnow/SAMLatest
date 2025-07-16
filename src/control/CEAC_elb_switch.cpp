@@ -46,7 +46,7 @@ CEAC_elb_switch::CEAC_elb_switch(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("tc", "Threshold to close", [this](std::string arg){double temp = std::stod(arg); emg_handclose_threshold=temp;});
 
     _menu->add_item("thco", "Threshold cocontraction", [this](std::string arg){double temp = std::stod(arg); emg_threshold_=temp; original_emg_threshold_=temp;});
-    _menu->add_item("pemg", "print emg", [this](std::string arg){bool temp = std::stod(arg); print_emg_sum_=temp;});
+    _menu->add_item("pemg", "print emg", [this](std::string arg){bool temp = std::stod(arg); print_emg_sum_=temp;}); // when set to "1" before loop is run ("start"), causes weird error
     _menu->add_item("decthr", "Decay of Hold-Threshold", [this](std::string arg){bool temp = std::stod(arg); emg_threshold_decay_=temp;});
  
     //for (int i = 0; i < c_nElectrodes; i++) {
@@ -62,7 +62,7 @@ CEAC_elb_switch::~CEAC_elb_switch()
 
 bool CEAC_elb_switch::setup()
 {
-    /*
+    
     robot_->joints.wrist_pronation->set_encoder_position(0);
     if (!robot_->joints.elbow_flexion->is_calibrated())
     {
@@ -99,8 +99,12 @@ bool CEAC_elb_switch::setup()
         return false;
     }
     // --- End Robust Initialization ---
-    */
     
+    
+    // maybe move these two linis to constructor? would require a double check respective comands in menu
+    original_cutoffFrequencyElbow_ = lawVive_.getCutoffFrequencyElbow();
+    original_controlGainElbow_ = lawVive_.getElbowGain();
+
     std::cout << "Reference positions initialized successfully" << std::endl;
     startTime_ = clock::now();
     exec_time = samplingPeriod * 0.000001; 
@@ -158,7 +162,33 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
     // 2 EMG signals are extracted from all 8 electrodes of the Myo Band: Channel A (inside move), Channel B (outside move), Overall Sum
     processEMG(emg_sum);
 
+
     // elbow control
+    robot_->sensors.torso_ngimu->get_euler(euler_torso_);
+    lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
+    
+    // ?CheckLimitElbow();
+    switch (controlMode_) {
+        case 1:
+            lawVive_.CEAC_control_Mode1(elbow_vel_,wrist_vel_,Led_color_);
+            break;
+        case 2: // this is the one that is actually used
+            lawVive_.CEAC_control_Mode2(0,elbow_vel_,Led_color_);
+            break;
+        case 3:
+            lawVive_.CEAC_control_Mode3(elbow_vel_,wrist_vel_,Led_color_);
+            break;
+        case 4:
+            lawVive_.CEAC_control_Mode4(elbow_vel_,wrist_vel_,Led_color_);
+            break;
+        case 5: //Mode that also controls the cybathlon wrist prosthesis
+            lawVive_.CEAC_control_Mode5(elbow_vel_,wrist_vel_,Led_color_);
+            break;
+    }
+    lawVive_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
+    
+    robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_);
+
 
     // wrist control (both DOF coupled)
 
@@ -238,6 +268,8 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
     // Sum of all EMG -> high-level control
     // Christophe: single contraction would be less energy consuming
 
+    // 3 parameters can be changed: cutoff freqeuncy, sign of gain, magnitude of gain
+
     ///// new code for hand control:
     // first state, then input signal
     switch (cocontr_state_)
@@ -286,6 +318,8 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                 printf("state switch: cocontr_first_high -> cocontr_hold\n\n");
                 printf("----\ncocontr_hold detected\n\n");
                 emg_threshold_ -= emg_threshold_decay_; // make sure that holding is easier for user
+                lawVive_.setElbowCutoffFrequency(0); // turn control into CCC
+                 
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
             }
             else if (currStateDuration <= contractMaxDuration)
@@ -298,15 +332,19 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
     case cocontr_hold:
         if (current_EMG < emg_threshold_)
         {
-            cocontr_state_ = cocontr_idle; // Go back to neutral state
+            // Go back to neutral state, reset all necessary parameters
+            cocontr_state_ = cocontr_idle;
             currStateDuration = 0;
             printf("state switch: cocontr_hold -> cocontr_idle\n\n");
             printf("----\ndetected: cocontr_hold released\n\n");
             emg_threshold_ = original_emg_threshold_;
+            lawVive_.setElbowCutoffFrequency(original_cutoffFrequencyElbow_);
+
         }
         else if (current_EMG >= emg_threshold_)
         {
             printf("no state switch, keep holding tight\n\n");
+            // you could also set fc to zero here again every loop cycle
             // emg_threshold_= emg_threshold_* emg_threshold_decay_;
             currStateDuration++;
         }
@@ -322,6 +360,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                 printf("state switch: cocontr_low_again -> cocontr_idle\n\n");
                 printf("----\ndetected: cocontr short\n\n");
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+                // switch wrist: stab <-> CEAC 
             }
             else if (currStateDuration <= releaseMaxDuration)
             {
@@ -388,6 +427,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
             printf("state switch: cocontr_short_hold -> cocontr_idle\n\n");
             printf("----\ndetected: cocontr_short_hold released\n\n");
             emg_threshold_ = original_emg_threshold_;
+            // change sign of CEAC gain again, set current pos as ref.
         }
         else if (current_EMG >= emg_threshold_)
         {
@@ -430,15 +470,17 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
     }
 
     // lightshow
-    if (current_EMG >= emg_threshold_)
+   
+    if (cocontr_state_ == cocontr_hold)
     {
-        if (currStateDuration >= contractMinDuration/4)
-        {
-            robot_->user_feedback.leds->set(LedStrip::green, 10* std::min(1,currStateDuration / contractMinDuration));
-        }
+        robot_->user_feedback.leds->set(LedStrip::purple, 10);
     }
-    else if (current_EMG < emg_threshold_)
+    else if (cocontr_state_ == cocontr_short_hold)
     {
-        robot_->user_feedback.leds->set(LedStrip::red, 10* std::max(1,currStateDuration / releaseMaxDuration));
+        robot_->user_feedback.leds->set(LedStrip::orange, 10);
+    }
+    else if (currStateDuration >= contractMinDuration/4 && current_EMG >= emg_threshold_)
+    {
+        robot_->user_feedback.leds->set(LedStrip::red, 10* std::min(1,currStateDuration / contractMinDuration));
     }
 }
