@@ -339,6 +339,10 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
             printf("----\ndetected: cocontr_hold released\n\n");
             emg_threshold_ = original_emg_threshold_;
             lawVive_.setElbowCutoffFrequency(original_cutoffFrequencyElbow_);
+            // you could furthermore update the reference position of the elbow joint to immediately stop movement
+            // see setinitialrollreference() in lawvive.cpp (not yet implemented)
+            // no update of reference position here is totally fine in practice, as CCC for small movements
+            // and even leading to a smother movement when stopping
 
         }
         else if (current_EMG >= emg_threshold_)
@@ -360,7 +364,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                 printf("state switch: cocontr_low_again -> cocontr_idle\n\n");
                 printf("----\ndetected: cocontr short\n\n");
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-                // switch wrist: stab <-> CEAC 
+                lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch wrist: stab <-> CEAC 
             }
             else if (currStateDuration <= releaseMaxDuration)
             {
