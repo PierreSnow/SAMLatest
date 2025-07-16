@@ -276,6 +276,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
     {
 
     case cocontr_idle:
+        lawVive_.setElbowCutoffFrequency(original_cutoffFrequencyElbow_); // in case it was set before.
         if (current_EMG < emg_threshold_)
         {
             currStateDuration++; // stay idle
@@ -364,7 +365,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                 printf("state switch: cocontr_low_again -> cocontr_idle\n\n");
                 printf("----\ndetected: cocontr short\n\n");
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-                lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch wrist: stab <-> CEAC 
+                // lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch wrist: stab <-> CEAC 
             }
             else if (currStateDuration <= releaseMaxDuration)
             {
@@ -415,6 +416,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                 printf("----\ndetected: cocontr_short_hold\n\n");
                 emg_threshold_ -= emg_threshold_decay_; // make sure that holding is easier for user
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::QUADRUPLE_BUZZ);
+                lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC (invert gain)
             }
             else if (currStateDuration <= contractMaxDuration)
             {
@@ -431,7 +433,8 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
             printf("state switch: cocontr_short_hold -> cocontr_idle\n\n");
             printf("----\ndetected: cocontr_short_hold released\n\n");
             emg_threshold_ = original_emg_threshold_;
-            // change sign of CEAC gain again, set current pos as ref.
+            lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // revert sign of CEAC again
+            lawVive_.setElbowCutoffFrequency(100); // set current pos as reference 
         }
         else if (current_EMG >= emg_threshold_)
         {
