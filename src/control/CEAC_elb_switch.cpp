@@ -45,8 +45,9 @@ CEAC_elb_switch::CEAC_elb_switch(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("to", "Threshold to open", [this](std::string arg){double temp = std::stod(arg); emg_handopen_threshold=temp;});
     _menu->add_item("tc", "Threshold to close", [this](std::string arg){double temp = std::stod(arg); emg_handclose_threshold=temp;});
 
-    _menu->add_item("thco", "Threshold cocontraction", [this](std::string arg){double temp = std::stod(arg); emg_threshold_=temp;});
+    _menu->add_item("thco", "Threshold cocontraction", [this](std::string arg){double temp = std::stod(arg); emg_threshold_=temp; original_emg_threshold_=temp;});
     _menu->add_item("pemg", "print emg", [this](std::string arg){bool temp = std::stod(arg); print_emg_sum_=temp;});
+    _menu->add_item("decthr", "Decay of Hold-Threshold", [this](std::string arg){bool temp = std::stod(arg); emg_threshold_decay_=temp;});
  
     //for (int i = 0; i < c_nElectrodes; i++) {
     //    emgs_rms_[i] = 0;
@@ -218,6 +219,7 @@ void CEAC_elb_switch::SendDataMqtt()
 void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum here?
 {    
     // N.B.: All durations are given in number of timesteps (ms divided by loop period)
+    // including lightshow to indicate user what mode prosthesis is in.
 
     // Valid duration ranges for contraction and release phases
     // probably required a factor 2 (as added) to adjust from 0.04 to 0.02 seconds loop time
@@ -272,12 +274,18 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
         }
         else if (current_EMG >= emg_threshold_)
         {
+            
+           //if (currStateDuration >= contractMinDuration/4)
+            //{
+            //    robot_->user_feedback.leds->set(LedStrip::red, 10* std::min(1,currStateDuration / contractMinDuration));
+            //}
             if (currStateDuration > contractMaxDuration) // Contraction is too long for short signal
             {
                 cocontr_state_ = cocontr_hold; // Go to "held contraction" state
                 currStateDuration = 0;
                 printf("state switch: cocontr_first_high -> cocontr_hold\n\n");
                 printf("----\ncocontr_hold detected\n\n");
+                robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
             }
             else if (currStateDuration <= contractMaxDuration)
             {
@@ -293,10 +301,12 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
             currStateDuration = 0;
             printf("state switch: cocontr_hold -> cocontr_idle\n\n");
             printf("----\ndetected: cocontr_hold released\n\n");
+            emg_threshold_ = original_emg_threshold_;
         }
         else if (current_EMG >= emg_threshold_)
         {
             printf("no state switch, keep holding tight\n\n");
+            emg_threshold_= emg_threshold_* emg_threshold_decay_;
             currStateDuration++;
         }
         break;
@@ -310,6 +320,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                 currStateDuration = 0;
                 printf("state switch: cocontr_low_again -> cocontr_idle\n\n");
                 printf("----\ndetected: cocontr short\n\n");
+                robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
             }
             else if (currStateDuration <= releaseMaxDuration)
             {
@@ -347,6 +358,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                 currStateDuration = 0; // Start second release
                 printf("state switch: cocontr_second_high -> cocontr_again_low_again\n\n");
                 printf("----\ndetected: cocontr short-short\n\n");
+                robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
             }
         }
         else if (current_EMG >= emg_threshold_)
@@ -357,6 +369,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                 currStateDuration = 0;
                 printf("state switch: cocontr_second_high -> cocontr_short_hold\n\n");
                 printf("----\ndetected: cocontr_short_hold\n\n");
+                robot_->user_feedback.buzzer->makeNoise(Buzzer::QUADRUPLE_BUZZ);
             }
             else if (currStateDuration <= contractMaxDuration)
             {
@@ -372,10 +385,12 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
             currStateDuration = 0;
             printf("state switch: cocontr_short_hold -> cocontr_idle\n\n");
             printf("----\ndetected: cocontr_short_hold released\n\n");
+            emg_threshold_ = original_emg_threshold_;
         }
         else if (current_EMG >= emg_threshold_)
         {
             printf("no state switch, keep holding tight\n\n");
+            emg_threshold_= emg_threshold_* emg_threshold_decay_;
             currStateDuration++; // Increase current contraction duration
         }
         break;
@@ -408,6 +423,20 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
     default:
         cocontr_state_ = cocontr_idle;
         currStateDuration = 0;
+        emg_threshold_ = original_emg_threshold_;
         break;
+    }
+
+    // lightshow
+    if (current_EMG >= emg_threshold_)
+    {
+        if (currStateDuration >= contractMinDuration/4)
+        {
+            robot_->user_feedback.leds->set(LedStrip::green, 10* std::min(1,currStateDuration / contractMinDuration));
+        }
+    }
+    else if (current_EMG < emg_threshold_)
+    {
+        robot_->user_feedback.leds->set(LedStrip::red, 10* std::max(1,currStateDuration / releaseMaxDuration));
     }
 }
