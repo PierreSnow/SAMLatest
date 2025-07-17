@@ -277,10 +277,6 @@ void LawVive::CEAC_control_Mode2(int vive, double &elbow_vel_,LedStrip::color &L
         elbowVelocity_ = controlGain_ * (epsilonElbow - copysign(deadzoneElbow_, epsilonElbow));
         if(flex_limit_||ext_limit_)
         {
-            Led_color_ = LedStrip::purple;
-        }
-        else
-        {
             Led_color_ = LedStrip::green;
         }
     }

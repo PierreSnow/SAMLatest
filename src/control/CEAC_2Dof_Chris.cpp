@@ -196,6 +196,43 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
             // elbow
             lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
             lawVive_.CEAC_control_Mode2(0,elbow_vel_,Led_color_);
+            
+            
+            if (waiter > 300 && !has_waited) {
+                has_waited = true;
+                waiter = 0;
+            }
+            if (((emgValues_[0] > c_emgTh[0]) && (emgValues_[1] > c_emgTh[1])) && has_waited)
+            {
+                lawVive_.setElbowControlGain(-lawVive_.getElbowGain());
+                has_waited = false;
+                printf("\n\n\nSTATE WAS CHANGED ARGHHHHHHHH!!!!!!!!!!!!\n\n\n");
+                robot_->user_feedback.leds->set(LedStrip::blue, 10);
+            }
+            if(lawVive_.getElbowGain()>0) robot_->user_feedback.leds->set(LedStrip::green, 10);
+            else robot_->user_feedback.leds->set(LedStrip::red, 10);
+            waiter++;
+            //printf("Orientation of torso: %.0f, %.0f, %.0f, EMG Value bizeps: %.0f, Threshhold bizeps %.0f, EMG Value trizeps: %.0f, Threshhold trizeps %.0f,Elbow velocity %.0f, Elbow gain: %.0f Roll refferene: %.0f\n", euler_torso_[0], euler_torso_[1], euler_torso_[2],emgValues_[0],c_emgTh[0],emgValues_[1],c_emgTh[1],elbow_vel_, lawVive_.getElbowGain(), lawVive_.getRollReference());
+            printf("Waiter counter: %d, has waited: %s\n", waiter, has_waited ? "true" : "false");
+            
+
+            // Wendelin SHAIT
+            // if (((emgValues_[0] > c_emgTh[0]) && (emgValues_[1] < c_emgTh[1]))) // Biceps activated, Triceps not
+            // {
+            //     lawVive_.setElbowCutoffFrequency(0);
+            //     printf("\n\n\nCCC Hell YEAH!!!!!!!!!!!!\n\n\n");
+            // }
+            // else if (((emgValues_[1] > c_emgTh[1]) && (emgValues_[0] < c_emgTh[0]))) // Triceps activated, Biceps notlawVive_.setElbowControlGain(-lawVive_.getElbowGain());
+            // {
+            //     lawVive_.setElbowCutoffFrequency(100);
+            //     printf("\n\n\nHALT!!!!!!!!!!!!\n\n\n");
+            // }
+            // else
+            // {
+            //     lawVive_.setElbowCutoffFrequency(0.1);
+            // }
+
+
             robot_->joints.elbow_flexion->set_velocity_safe(-elbow_vel_); // - for Cyb-prosthesis
             //printf("Orientation of torso: %.2f, %.2f, %.2f, Elbow velocity %.2f, \n", euler_torso_[0], euler_torso_[1], euler_torso_[2],-elbow_vel_);
             // wrist

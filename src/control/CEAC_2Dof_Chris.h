@@ -92,6 +92,8 @@ private:
 
     bool useTouchSensor_ = false;
 
+    int waiter = 0;
+    bool has_waited = true;
     LedStrip::color Led_color_= LedStrip::white;
 };
 
