@@ -271,6 +271,31 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
     // if in > 2* out
     // if out > 2* in
 
+    ///////////////////////////////////////////////////////////////////////////
+    // lightshow / a bit weird as not all states are represented as states
+    if (cocontr_state_ == cocontr_hold) // doesnt work
+    {
+        robot_->user_feedback.leds->set(LedStrip::purple, 10);
+    }
+    else if (cocontr_state_ == cocontr_short_hold)
+    {
+        robot_->user_feedback.leds->set(LedStrip::orange, 10);
+    }
+    else if (emg_sum >= emg_threshold_)
+    {
+        robot_->user_feedback.leds->set(LedStrip::red, 10);
+    }   
+    else if (emg_sum < emg_threshold_)
+    {
+        if (wrist_mode_ == wrist_mode_CEAC)
+        {
+            robot_->user_feedback.leds->set(LedStrip::green, 10);
+        }
+        else
+        {
+            robot_->user_feedback.leds->set(LedStrip::blue, 10);
+        }
+    }
 }
 
 void CEAC_elb_switch::CheckLimitElbow()
@@ -335,7 +360,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
     const int releaseMinDuration = 2* 60/40; // 2* 80 / 40;    // 50 / 25
     const int releaseMaxDuration =  2* 320 / 40;   // 200 / 25
     // Current state in state machine detecting multiple contractions
-    static int cocontr_state_ = cocontr_idle;
+    // static int cocontr_state_ = cocontr_idle;
     static int currStateDuration = 0;  // Duration of current state
 
 
@@ -565,20 +590,5 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
         currStateDuration = 0;
         emg_threshold_ = original_emg_threshold_;
         break;
-    }
-
-    // lightshow
-   
-    if (cocontr_state_ == cocontr_hold)
-    {
-        robot_->user_feedback.leds->set(LedStrip::purple, 10);
-    }
-    else if (cocontr_state_ == cocontr_short_hold)
-    {
-        robot_->user_feedback.leds->set(LedStrip::orange, 10);
-    }
-    else if (currStateDuration >= contractMinDuration/4 && current_EMG >= emg_threshold_)
-    {
-        robot_->user_feedback.leds->set(LedStrip::red, 10* std::min(1,currStateDuration / contractMinDuration));
     }
 }

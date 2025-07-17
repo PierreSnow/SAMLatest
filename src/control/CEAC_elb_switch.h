@@ -95,6 +95,8 @@ private:
     const int min_cycles_high = 10;
     const int min_cycles_low = 10;
 
+    
+
     enum WristMode {wrist_mode_CEAC, wrist_mode_STAB};
     WristMode wrist_mode_ = wrist_mode_CEAC;
     double euler_ref_CEAC_arm_[3];
