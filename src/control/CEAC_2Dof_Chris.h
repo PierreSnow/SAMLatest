@@ -82,9 +82,7 @@ private:
 
     double p_prono_CEAC_=5;
     double deadzoneWristRot_=1;
-    double cutoffFrequencyWrist_=0;
-
-
+    double cutoffFrequencyWrist_=0.05;
 
     double elbow_vel_;
     double wrist_vel_;
@@ -94,7 +92,36 @@ private:
 
     bool useTouchSensor_ = false;
 
+    int waiter = 0;
+    bool has_waited = true;
     LedStrip::color Led_color_= LedStrip::white;
+
+    // State machine for co-contraction detection
+    enum CocontrState { cocontr_idle, cocontr_first_high, cocontr_hold, cocontr_low_again};
+    CocontrState cocontr_state_ = cocontr_idle;
+    int currStateDuration_ = 0;
+
+    // EMG threshold logic
+    int emg_threshold_ = 120;
+    int original_emg_threshold_ = 120;
+    double emg_threshold_decay_ = 500;
+
+    // Reference and current arm orientation
+    double euler_arm_[3] = {0.0, 0.0, 0.0};
+    double euler_ref_STAB_arm_[3] = {0.0, 0.0, 0.0};
+    double euler_ref_CEAC_arm_[3] = {0.0, 0.0, 0.0};
+
+    // Wrist mode
+    enum WristMode { wrist_mode_CEAC, wrist_mode_STAB };
+    WristMode wrist_mode_ = wrist_mode_CEAC;
+
+    // State durations
+    int contractMinDuration = 2;
+    int contractMaxDuration = 6;
+    int releaseMinDuration = 2;
+    int releaseMaxDuration = 8;
+
+
 };
 
 #endif // CEAC_2Dof_Chris_H

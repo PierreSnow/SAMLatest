@@ -134,9 +134,9 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
 
     // ACTUATORS
     // Notation: the channel labeled EMGn corresponds to emgValues_[n-1]
-    // Hand control: EMG1 (biceps) and EMG2 (triceps)
+    // Hand control: EMG1 (biceps) and EMG2 (triceps) -> 3 and 5 elbow
     int16_t wristButtonsValue = robot_->sensors.adc0->readADC_SingleEnded(0);
-    processHandMotion(emgValues_[0], emgValues_[1], wristButtonsValue);
+    processHandMotion(emgValues_[3], emgValues_[5], wristButtonsValue);
 
     // Elbow control: EMG3 and EMG5
     if (emgValues_[2] > c_emgTh[2] &&  // EMG3 activation
@@ -196,6 +196,11 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
             // elbow
             lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
             lawVive_.CEAC_control_Mode2(0,elbow_vel_,Led_color_);
+            
+
+            
+            if(lawVive_.getElbowGain()>0) robot_->user_feedback.leds->set(LedStrip::green, 10);
+
             robot_->joints.elbow_flexion->set_velocity_safe(-elbow_vel_); // - for Cyb-prosthesis
             //printf("Orientation of torso: %.2f, %.2f, %.2f, Elbow velocity %.2f, \n", euler_torso_[0], euler_torso_[1], euler_torso_[2],-elbow_vel_);
             // wrist
@@ -223,7 +228,7 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
                 wrist_vel_ = p_prono_CEAC_ * ((euler_hand_[0] - euler_ref_CEAC_hand_[0]) - 
                 copysign(deadzoneWristRot_, euler_hand_[0] - euler_ref_CEAC_hand_[0]));
                 // Apply velocity commands (forward for positive, backward for negative)
-                printf("Orientation of hand: %.2f, %.2f, %.2f, Wrist velocity %.2f\n", euler_hand_[0], euler_hand_[1], euler_hand_[2],wrist_vel_);
+                //printf("Orientation of hand: %.2f, %.2f, %.2f, Wrist velocity %.2f\n", euler_hand_[0], euler_hand_[1], euler_hand_[2],wrist_vel_);
                 if(wrist_vel_>0) robot_->joints.wrist_pronation->forward(std::min(127.0,wrist_vel_));
                 else robot_->joints.wrist_pronation->backward(std::min(127.0,-wrist_vel_));
             }
@@ -350,83 +355,122 @@ void CEAC_2Dof_Chris::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps,
                 }
                 btnPressDuration = 0;
             } else {
+//////////////////////////////////////////////////////                
                 // CONTRACTION STATE MACHINE
                 // Biceps is contracting
+                switch (cocontr_state_)
+    {
+
+    case cocontr_idle:
+        lawVive_.setElbowCutoffFrequency(0.1); //hardcoded
+        if (emgBiceps < 2500)
+        {
+            currStateDuration++; // stay idle
+        }
+        else if (emgBiceps >= 2500)
+        {
+            cocontr_state_ = cocontr_first_high; 
+        }
+
+        case cocontr_first_high:
+        if (emgBiceps < 2500)
+        {
+            if (currStateDuration < contractMinDuration) // Contraction was too short
+            {
+                cocontr_state_ = cocontr_idle; // Go back to neutral state
+                currStateDuration = 0;
+                printf("state switch: cocontr_first_high -> cocontr_idle, contraction too short\n\n");
+            }
+            else if (currStateDuration >= contractMinDuration)
+            {
+                cocontr_state_ = cocontr_low_again; // Start first release
+                currStateDuration = 0;
+                printf("state switch: cocontr_first_high -> cocontr_low_again\n\n");
+            }
+        }
+        else if (emgBiceps >= 2500)
+        {
+        
+            if (currStateDuration > contractMaxDuration) // Contraction is too long for short signal
+            {
+                cocontr_state_ = cocontr_hold; // Go to "held contraction" state
+                currStateDuration = 0;
+                printf("state switch: cocontr_first_high -> cocontr_hold\n\n");
+                printf("----\ncocontr_hold detected\n\n");
+                //lawVive_.setElbowCutoffFrequency(0); // turn control into CCC
+                lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC
+                 
+                robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+            }
+            else if (currStateDuration <= contractMaxDuration)
+            {
+                currStateDuration++;
+            }
+        }
+        break;
+
+    case cocontr_hold:
+        if (emgBiceps < 3100)
+        {
+            // Go back to neutral state, reset all necessary parameters
+            cocontr_state_ = cocontr_idle;
+            currStateDuration = 0;
+            printf("state switch: cocontr_hold -> cocontr_idle\n\n");
+            printf("----\ndetected: cocontr_hold released\n\n");
+            lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CEAC
+            emg_threshold_ = 2500;
+            lawVive_.setElbowCutoffFrequency(0.1);
+            // you could furthermore update the reference position of the elbow joint to immediately stop movement
+            // see setinitialrollreference() in lawvive.cpp (not yet implemented)
+            // no update of reference position here is totally fine in practice, as CCC for small movements
+            // and even leading to a smother movement when stopping
+
+        }
+        else if (emgBiceps >= emg_threshold_)
+        {
+            printf("no state switch, keep holding tight\n\n");
+            // you could also set fc to zero here again every loop cycle
+            // emg_threshold_= emg_threshold_* emg_threshold_decay_;
+            currStateDuration++;
+        }
+        break;
+
+    case cocontr_low_again:
+        if (emgBiceps < emg_threshold_)
+        {
+            if (currStateDuration > releaseMaxDuration)
+            {                                  // Release is long enough not to expect short-short
+                cocontr_state_ = cocontr_idle; // Go back to neutral state
+                currStateDuration = 0;
+                printf("state switch: cocontr_low_again -> cocontr_idle\n\n");
+                printf("----\ndetected: cocontr short\n\n");
+                robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+            }
+            else if (currStateDuration <= releaseMaxDuration)
+            {
+                currStateDuration++;
+            }
+        }
+        break;
+    default:
+        cocontr_state_ = cocontr_idle;
+        currStateDuration = 0;
+        emg_threshold_ = original_emg_threshold_;
+        break;
+    }
+
+                /*
                 if (emgBiceps > c_emgTh[0] && emgBiceps > emgTriceps) {
-                    switch (currState) {
+                    switch (currState) {}
                     case 0:  // Neutral state
-                        currState = 11;  // Start first contraction
-                        currStateDuration = 1;
-                        break;
-                    case 11: case 12: case 13:  // Contraction ongoing (first, second or third)
-                        if (currStateDuration > contractMaxDuration) {  // Contraction is too long
-                            currState = 19;  // Go to "held contraction" state
-                        } else {
-                            currStateDuration++;  // Increase current contraction duration
-                        }
-                        break;
-                    case 01: case 02:  // Release just stopped (first or second)
-                        if (currStateDuration < releaseMinDuration) {  // Release was too short
-                            currState = 0;  // Go back to neutral state
-                            currStateDuration = 0;
-                        } else {
-                            currStateDuration = 1;  // Start next contraction
-                            currState = (currState == 01 ? 12 : 13);
-                        }
-                        break;
-                    case 19:  // Held contraction
-                        // Hand closes more slowly for accuracy-oriented grip patterns
-                        if (globalCurrentGrip > 1 || gripProfile == c_gripProfileSweep) {
-                            // Medium or low closing speed depending on EMG intensity
-                            uint16_t intensity = 1 + 4 * (emgBiceps > c_emgTh[0] * 2);
-                            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity);
-                        } else {
-                            // Close as fast as possible
-                            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 9);
-                        }
-                        break;
-                    default:
-                        currState = 0;
-                        currStateDuration = 0;
-                        break;
-                    }
+                       
                 // Triceps is contracting
                 } else if (emgTriceps > c_emgTh[1] && emgTriceps > emgBiceps) {
                     switch (currState) {
                     case 0:  // Neutral state
                         currState = 21;  // Start first contraction
                         currStateDuration = 1;
-                        break;
-                    case 21: case 22: case 23:  // Contraction ongoing (first, second or third)
-                        if (currStateDuration > contractMaxDuration) {
-                            currState = 29;  // Go to "held contraction" state
-                        } else {
-                            currStateDuration++;
-                        }
-                        break;
-                    case 04: case 05:  // Release just stopped (first or second)
-                        if (currStateDuration < releaseMinDuration) {  // Release was too short
-                            currState = 0;  // Go back to neutral state
-                            currStateDuration = 0;
-                        } else {
-                            currStateDuration = 1;  // Start next contraction
-                            currState = (currState == 04 ? 22 : 23);
-                        }
-                        break;
-                    case 29:  // Held contraction
-                        // Hand opens more slowly for accuracy-oriented grip patterns
-                        if (globalCurrentGrip > 1 || gripProfile == c_gripProfileSweep) {
-                            uint16_t intensity = 1 + 4 * (emgTriceps > c_emgTh[1] * 2);
-                            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, intensity);
-                        } else {
-                            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 9);
-                        }
-                        break;
-                    default:
-                        currState = 0;
-                        currStateDuration = 0;
-                        break;
-                    }
+                        break;}
                 // No contraction
                 } else if (emgBiceps < c_emgTh[0] && emgTriceps < c_emgTh[1]) {
                     switch (currState) {
@@ -435,56 +479,11 @@ void CEAC_2Dof_Chris::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps,
                         currStateDuration = 0;
                         robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
                         break;
-                    case 11: case 12: case 21: case 22:  // case 13: case 23:  // Contraction just stopped (first, second or third)
-                        // $SM Triple disabled
-                        if (currStateDuration < contractMinDuration) {  // Contraction was too short
-                            currState = 0;  // Go back to neutral state
-                            currStateDuration = 0;
-                        } else {
-                            currStateDuration = 1;  // Start first release
-                            // Transition rule: 11-12-13 => 01, 02, 03 and 21-22-23 => 04, 05, 06
-                            currState -= (currState > 20 ? 17 : 10);
-                        }
-                        break;
-                    case 01: case 04:  // First release ongoing
-                        if (currStateDuration > releaseMaxDuration) {  // Release is too long
-                            currState = 0;  // Go back to neutral state
-                            currStateDuration = 0;
-                        } else {
-                            currStateDuration++;
-                        }
-                        break;
-                    case 02: case 05:  // Second release ongoing
-                        if (currStateDuration > releaseMaxDuration) {  // Not followed by third contraction
-                            int defaultGrip = (2 * currState - 4) / 3;  // Grip 0 for biceps (02), grip 2 for triceps (05)
-                            globalCurrentGrip = (globalCurrentGrip == defaultGrip) ? (defaultGrip + 1) : defaultGrip;
-                            profileCurrentGrip = -1;
-                            changeGripPattern(c_gripGlobalSet[globalCurrentGrip]);
-                            b_isGripChanging = true;
-                            robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-                            currState = 0;
-                            currStateDuration = 0;
-                        } else {
-                            currStateDuration++;
-                        }
-                        break;
-                    // $SM disabled triple
-                    /* case 03: case 06:  // Third release ongoing (03 biceps, 06 triceps)
-                        // 0 becomes 1; -1 and 1 become 0
-                        profileCurrentGrip = 1 - profileCurrentGrip * profileCurrentGrip;
-                        globalCurrentGrip = -1;
-                        robot_->joints.hand_taska->setGripPattern(gripProfile[profileCurrentGrip]));
-                        b_isGripChanging = true;
-                        robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
-                        currState = 0;
-                        currStateDuration = 0;
-                        break;*/
-                    default:
-                        currState = 0;
-                        currStateDuration = 0;
-                        break;
-                    }
-                }
+                    */
+                   
+                    
+                
+//////////////////////////////////////////////////////
             }
             prevBtnPress = false;
         }

@@ -267,13 +267,25 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
     }
 
     ///////////////////////////////////////////////////////////////////////////
+    // adjust weights later for more accurate control
     // hand control
-    // if in > 2* out
-    // if out > 2* in
 
+    if (emg_sum <emg_threshold_)
+    {
+        if (emg_handclose > emg_handclose_threshold && emg_handclose > 2*emg_handopen)
+        {
+            ;
+        }
+
+        if (emg_handopen > emg_handopen_threshold && emg_handopen > 2*emg_handclose)
+        {
+            ;
+        }
+    }
+    
     ///////////////////////////////////////////////////////////////////////////
     // lightshow / a bit weird as not all states are represented as states
-    if (cocontr_state_ == cocontr_hold) // doesnt work
+    if (cocontr_state_ == cocontr_hold)
     {
         robot_->user_feedback.leds->set(LedStrip::purple, 10);
     }
