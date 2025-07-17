@@ -37,7 +37,8 @@ public:
     bool getBrakeStatus() { return b_isBrakeOn_; }
 
 protected:
-    bool b_hasBrake_ = false;
+    bool b_hasBrake_ = false,         // Whether actuator is equipped with brake module
+         b_brakeInitStatus_ = false;  // Whether brake should be active when initializing
 
 private:
     static constexpr double c_period = 100.;  // [ms]

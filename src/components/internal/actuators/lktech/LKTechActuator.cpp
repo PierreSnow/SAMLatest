@@ -13,6 +13,12 @@ LKTechActuator::LKTechActuator(std::string name,
 {
     sock_ = CanFactory::getSocket(socketName);
 
+    // Loop should always be running in the background, with no ability to start or stop it manually
+    _menu->removeItem("start");
+    _menu->removeItem("stop");
+    // Loop should not even be stopped when exiting menu
+    _menu->clearExitCallback();
+
     _menu->add_item("cmd", "Send command", [this](std::string arg) { sendCmdRaw(arg); });
     _menu->add_item("s", "Stop", [this](std::string) { stopActuator(); });
     _menu->add_item("r", "Release", [this](std::string) { release(); });
@@ -23,16 +29,15 @@ LKTechActuator::LKTechActuator(std::string name,
                     [this](std::string arg) { if (arg.length() == 0) arg = "0"; setVelocity(std::stod(arg)); });
     _menu->add_item("c", "Set current (mA)",
                     [this](std::string arg) { if (arg.length() == 0) arg = "0"; setCurrent(std::stoi(arg)); });
-    _menu->add_item("b", "Toggle brake", [this](std::string) { setBrake(!b_isBrakeOn_); });
-    _menu->add_item("rb", "Read brake status", [this](std::string) { std::cout << readBrakeStatus() << std::endl; });
     _menu->add_item("reset", "Reset internal controller", [this](std::string) { turnOn(); });
-    // Loop should always be running in the background, with no ability to start or stop it manually
-    _menu->removeItem("start");
-    _menu->removeItem("stop");
-    // Loop should not even be stopped when exiting menu
-    _menu->clearExitCallback();
-
-    readBrakeStatus();
+    if (b_hasBrake_) {
+        _menu->add_item("b", "Toggle brake", [this](std::string) { setBrake(!b_isBrakeOn_); });
+        _menu->add_item("rb", "Read brake status", [this](std::string) { std::cout << readBrakeStatus() << std::endl; });
+        readBrakeStatus();
+        if (b_isBrakeOn_ != b_brakeInitStatus_) {
+            setBrake(!b_isBrakeOn_);
+        }
+    }
 }
 
 LKTechActuator::~LKTechActuator()
@@ -72,9 +77,8 @@ void LKTechActuator::setEncoderZero()
     revCounter_ = 0.;
     // Read current encoder value
     uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    int ans = sendCommand(byteSeq);
     // Set it as offset
-    encOffset_ = (ans >> 16) & 0xFFFF;
+    encOffset_ = sendCommand(byteSeq);
     prevEncVal_ = encOffset_;
 
     b_isCalibrated_ = true;
@@ -84,8 +88,7 @@ void LKTechActuator::updatePosition()
 {
     if (b_isCalibrated_) {
         uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-        int ans = sendCommand(byteSeq);
-        int encVal = (ans >> 16) & 0xFFFF;
+        int encVal = sendCommand(byteSeq);
         int encDiff = encVal - prevEncVal_;
         prevEncVal_ = encVal;
 
@@ -161,7 +164,7 @@ void LKTechActuator::stopActuator()
     setVelocity(0.);
 }
 
-// Brake feature is not available on all LKTech models
+// N.B. Brake module is not included on all LKTech models
 void LKTechActuator::setBrake(bool on)
 {
     if (b_hasBrake_) {
@@ -220,12 +223,8 @@ int LKTechActuator::sendCommand(uint8_t frame[])
     int ans = static_cast<int>(res);
 
     sock_->read(canMsg);
-    if (frame[0] == 0x9C) {
-         ans = (canMsg.data[7] << 24 |
-                canMsg.data[6] << 16 |
-                canMsg.data[5] <<  8 |
-                canMsg.data[4]       |
-                canMsg.data[1]);
+    if (frame[0] == 0x9C) {                             // Returned frame contains all sensor data
+         ans = (canMsg.data[7] << 8 | canMsg.data[6]);  // But we only keep encoder data
     } else if (frame[0] == 0x8C) {
         ans = canMsg.data[1];
     }
