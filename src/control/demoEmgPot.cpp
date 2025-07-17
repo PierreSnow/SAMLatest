@@ -10,7 +10,7 @@ DemoEmgPot::DemoEmgPot(std::shared_ptr<SAM::Components> robot)
     , lightBtn2_(16, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN)  // DIP 9
 {
     // GPIO state HIGH = jumper switch OFF = no wrist encoder = potentiometers are present
-    if (!(robot_->hasEncoderFDS &&
+    if (!(robot_->hasNoEncoderFDS &&
           check_ptr(robot_->joints.wrist_pronation) &&
           check_ptr(robot_->joints.hand_rsl))) {
         throw std::runtime_error("DemoEmgPot is missing components");

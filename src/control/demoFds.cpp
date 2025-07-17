@@ -28,7 +28,7 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     // On prototype with encoder, wrist motor is rated for 12V but powered in 8.5V (2-cell)
     // thus requiring higher feed-forward commands to be put in motion
     // GPIO state HIGH = jumper switch OFF = no wrist encoder = low gain
-    velGain_ = (robot_->hasEncoderFDS ? 1.27 : 4.7);
+    velGain_ = (robot_->hasNoEncoderFDS ? 1.27 : 4.7);
     lawImu_.setParams(2., 4. * M_PI / 180.);
 
     wristActions_ = { [this]() { robot_->joints.wrist_pronation->forward(80); },   // Turn right (supination)

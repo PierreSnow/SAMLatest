@@ -195,7 +195,7 @@ Components::Components()
 {
     if (shield076Epos) {  // Jumper switch 1 OFF means shield v0.76 (designed for EPOS) is used
         mosfet_gpio = GPIO(18, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
-        hasEncoderFDS = GPIO(23, GPIO::DIR_INPUT, GPIO::PULL_UP);  // Jumper switch 4
+        hasNoEncoderFDS = GPIO(23, GPIO::DIR_INPUT, GPIO::PULL_UP);  // Jumper switch 4
         btn1 = GPIO(5, GPIO::DIR_INPUT, GPIO::PULL_UP);
         btn2 = GPIO(6, GPIO::DIR_INPUT, GPIO::PULL_UP);
         btn3 = GPIO(13, GPIO::DIR_INPUT, GPIO::PULL_UP);
@@ -209,7 +209,7 @@ Components::Components()
         }
     } else {
         mosfet_gpio = GPIO(23, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
-        hasEncoderFDS = GPIO(24, GPIO::DIR_INPUT, GPIO::PULL_UP);
+        hasNoEncoderFDS = GPIO(24, GPIO::DIR_INPUT, GPIO::PULL_UP);
         btn1 = GPIO(6, GPIO::DIR_INPUT, GPIO::PULL_UP);   // Right-most switch in the wrist assembly
         btn2 = GPIO(19, GPIO::DIR_INPUT, GPIO::PULL_UP);  // Central switch in the wrist assembly
         btn3 = GPIO(26, GPIO::DIR_INPUT, GPIO::PULL_UP);
@@ -220,5 +220,15 @@ Components::Components()
     user_feedback.buzzer->set_prio(90);
     user_feedback.buzzer->set_preferred_cpu(2);
     user_feedback.leds->init();
+
+    // On FdS prototype with potentiometer, prevent green button from staying lit up
+    // after SAM aborts on start-up
+    if (hasNoEncoderFDS && joints.wrist_pronation) {
+        GPIO lightGreenBtn(7, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
+        lightGreenBtn = false;
+        // Local variable should be deleted when it goes out of scope,
+        // so it should not obstruct the creation of another GPIO object
+        // associated with the same pin
+    }
 }
 }
