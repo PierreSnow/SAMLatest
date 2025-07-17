@@ -221,7 +221,7 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
     euler_arm_[2] =  180 / M_PI * std::atan2(siny_cosp, cosy_cosp);
 
 
-    // printf("Euler Angles: %.2f\t%.2f\t%.2f\n;     Quat Angles: %.2f\t%.2f\t%.2f\t%.2f\n", euler_arm_[0], euler_arm_[1],euler_arm_[2],      quat_arm[0], quat_arm[1],quat_arm[2], quat_arm[3]);  
+    printf("Euler Angles: %.2f\t%.2f\t%.2f\n;     Quat Angles: %.2f\t%.2f\t%.2f\t%.2f\n", euler_arm_[0], euler_arm_[1],euler_arm_[2],      quat_arm[0], quat_arm[1],quat_arm[2], quat_arm[3]);  
 
     switch(wrist_mode_) {
         case wrist_mode_CEAC:
@@ -251,7 +251,7 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
             wrist_vel_combined_ = wrist_vel_torso_+wrist_vel_;
             if(wrist_vel_combined_>0) robot_->joints.wrist_pronation->forward(std::min(127.0,wrist_vel_combined_));
             else robot_->joints.wrist_pronation->backward(std::min(127.0,-wrist_vel_combined_));
-            printf("torso side bend: %.2f, hand rot: %.2f, wrist vel1: %.2f, wrist vel2: %.2f, wrist vel cmobined: %.2f\n",euler_torso_[1],euler_arm_[0], wrist_vel_,wrist_vel_torso_,wrist_vel_combined_);
+            //printf("torso side bend: %.2f, hand rot: %.2f, wrist vel1: %.2f, wrist vel2: %.2f, wrist vel cmobined: %.2f\n",euler_torso_[1],euler_arm_[0], wrist_vel_,wrist_vel_torso_,wrist_vel_combined_);
             //printf("BNO z rot: %.2f, CEAC reference: %.2f, wirst velocity command: %.2f\n",euler_hand_[2],euler_ref_CEAC_hand_[2],wrist_vel_);
             break;
 
@@ -262,7 +262,7 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
             if(wrist_vel_>0) robot_->joints.wrist_pronation->forward(std::min(127.0, wrist_vel_));
             else robot_->joints.wrist_pronation->backward(std::min(127.0, -wrist_vel_));
             //printf("Wrist vel: %.2f\n",wrist_vel_);
-            printf("BNO z rot: %.2f, stabilizing reference: %.2f, wirst velocity command: %.2f\n",euler_arm_[0],euler_ref_STAB_arm_[2],wrist_vel_);
+            //printf("BNO z rot: %.2f, stabilizing reference: %.2f, wirst velocity command: %.2f\n",euler_arm_[0],euler_ref_STAB_arm_[2],wrist_vel_);
             break;
     }
 
@@ -447,7 +447,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                     // Reset wrist encoder position for stabilization mode
                     wrist_mode_ = wrist_mode_STAB;
                     robot_->joints.wrist_pronation->set_encoder_position(0);
-                    euler_ref_STAB_arm_[0] = euler_arm_[0];
+                    euler_ref_STAB_arm_[0] = -euler_arm_[0]; // opposite sign here compare to other code due to euler angles
                 }
                 else if (wrist_mode_==wrist_mode_STAB)
                 {
