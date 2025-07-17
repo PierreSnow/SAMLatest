@@ -55,7 +55,7 @@ private:
     double exec_time;
 
 
-    int controlMode_ = 2;  // Default to mode 2
+    int controlMode_ = 2;  // Default to mode 2, see lawVive
 
 
     // Flag to check VIVE listener
@@ -69,9 +69,9 @@ private:
     double wrist_vel_combined_=0;
     float euler_torso_[3];
     float euler_ref_CEAC_torso_[3];
-    double euler_hand_[3];
-    double euler_ref_CEAC_hand_[3];
-    double euler_ref_stab_hand_[3];
+    // double euler_hand_[3]; // moved downstairs, now called arm
+    // double euler_ref_CEAC_hand_[3]; // moved downstairs, now called arm
+    // double euler_ref_stab_hand_[3];
     double p_prono_stab_=15;
     double p_prono_CEAC_=5;
     double p_prono_CEAC2_=8;
@@ -94,6 +94,12 @@ private:
     int double_input_counter_ = 0;
     const int min_cycles_high = 10;
     const int min_cycles_low = 10;
+
+    enum WristMode {wrist_mode_CEAC, wrist_mode_STAB};
+    WristMode wrist_mode_ = wrist_mode_CEAC;
+    double euler_ref_CEAC_arm_[3];
+    double euler_ref_STAB_arm_[3];
+    double euler_arm_[3];
 
     bool elbow_active_ = true; 
 

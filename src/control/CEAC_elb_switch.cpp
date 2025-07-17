@@ -106,6 +106,7 @@ bool CEAC_elb_switch::setup()
     original_controlGainElbow_ = lawVive_.getElbowGain();
 
     std::cout << "Reference positions initialized successfully" << std::endl;
+    euler_ref_CEAC_arm_[0] = euler_arm_[0];
     startTime_ = clock::now();
     exec_time = samplingPeriod * 0.000001; 
     return true;
@@ -162,7 +163,7 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
     // 2 EMG signals are extracted from all 8 electrodes of the Myo Band: Channel A (inside move), Channel B (outside move), Overall Sum
     processEMG(emg_sum);
 
-
+    ///////////////////////////////////////////////////////////////////////////
     // elbow control
     robot_->sensors.torso_ngimu->get_euler(euler_torso_);
     lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
@@ -189,10 +190,86 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
     
     robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_);
 
+    ///////////////////////////////////////////////////////////////////////////
+    // wrist control (using wrist quad)
 
-    // wrist control (both DOF coupled)
+    double quat_arm[4];
 
+    // get Quat
+    //robot_->sensors.bnoImu->getEuler(euler_arm_); // doesn't work well (or should I say: "at all"?)
+    robot_->sensors.bnoImu->getQuat(quat_arm);
+    //printf("%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3]);
+
+    // move quat to euler conversion to utils?
+
+    // normalized? -> yes!
+    //printf("Quadratic Sum of quat: %.3f\n", (quat[0]*quat[0] + quat[1]*quat[1] + quat[2]*quat[2] + quat[3]*quat[3]));
+
+    // roll (x-axis rotation) this is the one we're interested in for wrist rotation
+    double sinr_cosp = 2 * (quat_arm[0] * quat_arm[1] + quat_arm[2] * quat_arm[3]);
+    double cosr_cosp = 1 - 2 * (quat_arm[1] * quat_arm[1] + quat_arm[2] * quat_arm[2]);
+    euler_arm_[0] = 180 / M_PI * std::atan2(sinr_cosp, cosr_cosp); // including trafo to angle in degrees
+
+    // pitch (y-axis rotation)
+    double sinp = std::sqrt(1 + 2 * (quat_arm[0] * quat_arm[2] - quat_arm[1] * quat_arm[3]));
+    double cosp = std::sqrt(1 - 2 * (quat_arm[0] * quat_arm[2] - quat_arm[1] * quat_arm[3]));
+    euler_arm_[1] = 180 / M_PI * 2 * (std::atan2(sinp, cosp) - M_PI / 2);
+
+    // yaw (z-axis rotation)
+    double siny_cosp = 2 * (quat_arm[0] * quat_arm[3] + quat_arm[1] * quat_arm[2]);
+    double cosy_cosp = 1 - 2 * (quat_arm[2] * quat_arm[2] + quat_arm[3] * quat_arm[3]);
+    euler_arm_[2] =  180 / M_PI * std::atan2(siny_cosp, cosy_cosp);
+
+
+    // printf("Euler Angles: %.2f\t%.2f\t%.2f\n;     Quat Angles: %.2f\t%.2f\t%.2f\t%.2f\n", euler_arm_[0], euler_arm_[1],euler_arm_[2],      quat_arm[0], quat_arm[1],quat_arm[2], quat_arm[3]);  
+
+    switch(wrist_mode_) {
+        case wrist_mode_CEAC:
+            // CEAC mode: Control wrist based on hand orientation relative to reference
+            
+            // Apply deadzone to prevent jitter around reference position
+            // Wrist velocity from hand IMU
+            LowPassFilter(cutoffFrequencyWrist_, euler_arm_[0], euler_ref_CEAC_arm_[0]);
+            if (std::abs(euler_arm_[0] - euler_ref_CEAC_arm_[2]) > deadzoneWristRot_) {
+                // Calculate velocity with deadzone compensation
+                wrist_vel_ = - p_prono_CEAC_ * ((euler_arm_[0] - euler_ref_CEAC_arm_[0]) + 
+                        copysign(deadzoneWristRot_, euler_arm_[0] - euler_ref_CEAC_arm_[0])); // + ... - ...
+            } else {
+                // Within deadzone - stop wrist movement
+                wrist_vel_=0;
+            }
+            // Wrist velocity from torso IMU
+            LowPassFilter(cutoffFrequencyWrist2_, euler_torso_[1], euler_ref_CEAC_torso_[1]);
+            if (std::abs(euler_torso_[1] - euler_ref_CEAC_torso_[1]) > deadzoneWristRot2_) {
+
+                wrist_vel_torso_ = -p_prono_CEAC2_ * ((euler_torso_[1] - euler_ref_CEAC_torso_[1]) - 
+                        copysign(deadzoneWristRot2_, euler_torso_[1] - euler_ref_CEAC_torso_[1]));
+            } else {
+                // Within deadzone - stop wrist movement
+                wrist_vel_torso_=0;
+            }
+            wrist_vel_combined_ = wrist_vel_torso_+wrist_vel_;
+            if(wrist_vel_combined_>0) robot_->joints.wrist_pronation->forward(std::min(127.0,wrist_vel_combined_));
+            else robot_->joints.wrist_pronation->backward(std::min(127.0,-wrist_vel_combined_));
+            printf("torso side bend: %.2f, hand rot: %.2f, wrist vel1: %.2f, wrist vel2: %.2f, wrist vel cmobined: %.2f\n",euler_torso_[1],euler_arm_[0], wrist_vel_,wrist_vel_torso_,wrist_vel_combined_);
+            //printf("BNO z rot: %.2f, CEAC reference: %.2f, wirst velocity command: %.2f\n",euler_hand_[2],euler_ref_CEAC_hand_[2],wrist_vel_);
+            break;
+
+        case wrist_mode_STAB:
+            // Stabilization mode: Compensate for hand rotation to maintain wrist position
+            wrist_vel_ = - p_prono_stab_ * (robot_->joints.wrist_pronation->pos() + (-euler_arm_[0]-euler_ref_STAB_arm_[0])); // - (+... +(-))
+            // Apply stabilization velocity commands
+            if(wrist_vel_>0) robot_->joints.wrist_pronation->forward(std::min(127.0, wrist_vel_));
+            else robot_->joints.wrist_pronation->backward(std::min(127.0, -wrist_vel_));
+            //printf("Wrist vel: %.2f\n",wrist_vel_);
+            printf("BNO z rot: %.2f, stabilizing reference: %.2f, wirst velocity command: %.2f\n",euler_arm_[0],euler_ref_STAB_arm_[2],wrist_vel_);
+            break;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////
     // hand control
+    // if in > 2* out
+    // if out > 2* in
 
 }
 
@@ -262,7 +339,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
     static int currStateDuration = 0;  // Duration of current state
 
 
-    // CONTRACTION STATE MACHIN
+    // CONTRACTION STATE MACHINE
     // state machine logic (highest level) not state-based, but input-based
 
     // Sum of all EMG -> high-level control
@@ -365,6 +442,19 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                 printf("state switch: cocontr_low_again -> cocontr_idle\n\n");
                 printf("----\ndetected: cocontr short\n\n");
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+                if (wrist_mode_==wrist_mode_CEAC)
+                {
+                    // Reset wrist encoder position for stabilization mode
+                    wrist_mode_ = wrist_mode_STAB;
+                    robot_->joints.wrist_pronation->set_encoder_position(0);
+                    euler_ref_STAB_arm_[0] = euler_arm_[0];
+                }
+                else if (wrist_mode_==wrist_mode_STAB)
+                {
+                    // Set reference orientation for CEAC mode
+                    wrist_mode_ = wrist_mode_CEAC; // in reference file: first mode switch, then update of ref values
+                    euler_ref_CEAC_arm_[0] = euler_arm_[0];
+                }
                 // lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch wrist: stab <-> CEAC 
             }
             else if (currStateDuration <= releaseMaxDuration)
@@ -404,6 +494,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                 printf("state switch: cocontr_second_high -> cocontr_again_low_again\n\n");
                 printf("----\ndetected: cocontr short-short\n\n");
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+                lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC <-> CEAC
             }
         }
         else if (current_EMG >= emg_threshold_)
