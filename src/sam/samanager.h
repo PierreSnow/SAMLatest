@@ -5,6 +5,7 @@
 #include "control/CEAC_2Dof.h"
 #include "control/CEAC_3Dof.h"
 #include "control/CEAC_2Dof_Chris.h"
+#include "control/EMG_2Dof.h"
 #include "control/CccRefBtn.h"
 #include "control/AutoTestLpRef.h"
 #include "control/compensation_imu.h"
@@ -86,6 +87,7 @@ private:
     std::unique_ptr<CEAC_2Dof> _CEAC_2Dof;
     std::unique_ptr<CEAC_3Dof> _CEAC_3Dof;
     std::unique_ptr<CEAC_2Dof_Chris> _CEAC_2Dof_Chris;
+    std::unique_ptr<EMG_2Dof> _EMG_2Dof;
 
 
     std::unique_ptr<VoluntaryControl> _vc;
