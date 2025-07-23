@@ -189,7 +189,7 @@ void TwoDofWristController::setFeedForward(int cmdPronosup, int cmdFlexor)
 bool TwoDofWristController::calibrateBoth(bool moveToZero)
 {
     // Reference position: vertical hand, bevel gear at the top
-    // @SM rework
+    // @SM rework with Hall effect sensor
     isCalibrated_ = true;
     return true;
 }

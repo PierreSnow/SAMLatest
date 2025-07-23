@@ -1,9 +1,8 @@
 #include "socketReceiver.h"
 #include "utils/check_ptr.h"
-#include <algorithm>
 
 SocketReceiver::SocketReceiver(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("socket_receiver", 0.01)
+    : ThreadedLoop("socket_receiver", 0.02)
     , robot_(robot)
 {
     int port = 45458;  // Bind UDP socket to listen on dedicated port
@@ -43,5 +42,7 @@ void SocketReceiver::loop(double, clock::time_point)
         } else {
             std::cout << "Received " << buf.size() << " bytes instead of 6" << std::endl;
         }
+    } else {
+        std::cout << "No packet unavailable" << std::endl;
     }
 }

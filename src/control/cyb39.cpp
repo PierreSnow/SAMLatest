@@ -123,9 +123,6 @@ void Cyb39::loop(double dt, clock::time_point time)
             emgValues_[i] = emgFilt[i];
         }
     }
-    // @SM
-    emgValues_[6] = emgValues_[0];
-    emgValues_[7] = emgValues_[1];
 
     // #### ACTUATORS
     activationStr_ = "";

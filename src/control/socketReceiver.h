@@ -4,7 +4,6 @@
 #include "sam/sam.h"
 #include "utils/socket.h"
 #include "utils/threaded_loop.h"
-#include <set>
 
 class SocketReceiver : public ThreadedLoop {
 public:
