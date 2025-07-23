@@ -70,6 +70,7 @@ sam_src = [
     'src/control/CEAC_2Dof.cpp',
     'src/control/CEAC_2Dof_Chris.cpp',
     'src/control/CEAC_3Dof.cpp',
+    'src/control/EMG_2Dof.cpp',
     'src/control/CEAC_elb_switch.cpp',
     'src/control/custom_EMG_WJ.cpp',
     'src/control/AutoTestLpRef.cpp',

@@ -28,6 +28,7 @@ public:
     void setExecTime(double exec_time) { exec_time_ = exec_time; }
     void setFlexLimit(bool flex_limit) { flex_limit_ = flex_limit; }
     void setExtLimit(bool ext_limit) { ext_limit_ = ext_limit; }
+    void setMaxElbowVel(double maxvel) { max_elbow_vel_ = maxvel;}
     bool InitReferencePositions(int vive);
     void CEAC_control_Mode1(double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);
     void CEAC_control_Mode2(int vive, double &elbow_vel_,LedStrip::color &Led_color_);
@@ -83,6 +84,7 @@ private:
     double elbowVelocity_ = 0;
     double elbowVelocityRead_ = 0;
     double wristVelocity_ = 0;
+    double max_elbow_vel_ =35;
 
     // Reference positions and variables
     double x_ref_ = 0.0;  // Initial x displacement in cm

@@ -6,6 +6,7 @@
 #include "control/CEAC_3Dof.h"
 #include "control/CEAC_2Dof_Chris.h"
 #include "control/CEAC_elb_switch.h"
+#include "control/EMG_2Dof.h"
 #include "control/custom_EMG_WJ.h"
 #include "control/CccRefBtn.h"
 #include "control/AutoTestLpRef.h"
@@ -89,6 +90,7 @@ private:
     std::unique_ptr<CEAC_3Dof> _CEAC_3Dof;
     std::unique_ptr<CEAC_2Dof_Chris> _CEAC_2Dof_Chris;
     std::unique_ptr<CEAC_elb_switch> _CEAC_elb_switch;
+    std::unique_ptr<EMG_2Dof> _EMG_2Dof;
     std::unique_ptr<custom_EMG_WJ> _custom_EMG_WJ;
 
 

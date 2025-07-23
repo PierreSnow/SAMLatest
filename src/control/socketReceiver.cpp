@@ -11,7 +11,7 @@ SocketReceiver::SocketReceiver(std::shared_ptr<SAM::Components> robot)
         throw std::runtime_error("Socket Receiver is missing components");
     }
 
-    int port = 45458;  // Bind UDP socket to listen on dedicated port
+    int port = 45459;// 45458;  // Bind UDP socket to listen on dedicated port
     if (!socket_.bind("0.0.0.0", port)) {
         critical() << "Failed to bind on port" << port;
     }

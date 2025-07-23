@@ -274,17 +274,46 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
     {
         if (emg_handclose > emg_handclose_threshold && emg_handclose > 2*emg_handopen)
         {
-            ;
+            above_threshold_counter_handclose_++;
+            // Prevent simultaneous hand gestures
+            above_threshold_counter_handopen_ = std::max(0, above_threshold_counter_handopen_ - 1);
+            // Execute hand close if threshold reached
+            if (above_threshold_counter_handclose_ >= threshold_cycles_handclose_) {
+                printf("Gesture <In> detected. Close rsl steeper hand.\n");
+                robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
+                above_threshold_counter_handclose_ = 0; // maybe do not reset or reset to emg_handopen_threshold_/2 etc
+            }
+        } else {
+            // Decay hand close counter more gradually
+            above_threshold_counter_handclose_ -= 0.5;
         }
 
         if (emg_handopen > emg_handopen_threshold && emg_handopen > 2*emg_handclose)
         {
-            ;
+            above_threshold_counter_handopen_++;
+            // Prevent simultaneous hand gestures
+            above_threshold_counter_handclose_ = std::max(0, above_threshold_counter_handclose_ - 1);
+            
+            // Execute hand open if threshold reached
+            if (above_threshold_counter_handopen_ >= threshold_cycles_handopen_) {
+                printf("Gesture <Out> detected. Open rsl steeper hand.\n");
+                robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
+                above_threshold_counter_handopen_ = 0; // maybe do not reset or reset to emg_handopen_threshold_/2 etc
+            }
+        } else {
+            // Decay hand open counter more gradually
+            above_threshold_counter_handopen_ -= 0.5;
         }
     }
     
+    else // reduce counter
+    {
+        above_threshold_counter_handclose_ = std::max(0, above_threshold_counter_handclose_ - 1);
+        above_threshold_counter_handopen_ = std::max(0, above_threshold_counter_handopen_ - 1);
+    }
+    
     ///////////////////////////////////////////////////////////////////////////
-    // lightshow / a bit weird as not all states are represented as states
+    // lightshow / a bit weird as not all states are represented as states explicitely in code
     if (cocontr_state_ == cocontr_hold)
     {
         robot_->user_feedback.leds->set(LedStrip::purple, 10);
