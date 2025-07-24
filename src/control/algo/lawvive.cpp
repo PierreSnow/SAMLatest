@@ -266,7 +266,7 @@ void LawVive::CEAC_control_Mode2(int vive, double &elbow_vel_,LedStrip::color &L
     if(vive==1) computeRollPitchYaw(0, pitch_, roll_, yaw_);   
     LowPassFilter(cutoffFrequencyElbow_, roll_, roll_reference_);
     // Ensure the reference posture does not go beyond the initial posture
-    if (roll_reference_ <= initial_roll_reference_) roll_reference_ = initial_roll_reference_;
+//if (roll_reference_ <= initial_roll_reference_) roll_reference_ = initial_roll_reference_; // weird when state switch is used.
     // std::cout << "Roll: " << roll_ << "Roll reference: " << roll_reference_ << "Initial roll reference: " << initial_roll_reference_ << std::endl;
     //LowPassFilter(cutoffFrequencyWrist_, yaw_, yaw_reference_);
     // Calculate and set elbow speed

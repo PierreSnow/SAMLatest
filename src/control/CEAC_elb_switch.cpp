@@ -192,7 +192,7 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
 
     ///////////////////////////////////////////////////////////////////////////
     // wrist control (using wrist quad)
-
+/*
     double quat_arm[4];
 
     // get Quat
@@ -266,6 +266,8 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
             break;
     }
 
+    */
+
     ///////////////////////////////////////////////////////////////////////////
     // adjust weights later for more accurate control
     // hand control
@@ -313,7 +315,7 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
     }
     
     ///////////////////////////////////////////////////////////////////////////
-    // lightshow / a bit weird as not all states are represented as states explicitely in code
+    // lightshow / coded in a bit of a weird way as not all states are represented as states explicitely in code
     if (cocontr_state_ == cocontr_hold)
     {
         robot_->user_feedback.leds->set(LedStrip::purple, 10);
@@ -450,7 +452,6 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
         }
         else if (current_EMG >= emg_threshold_)
         {
-            
            //if (currStateDuration >= contractMinDuration/4)
             //{
             //    robot_->user_feedback.leds->set(LedStrip::red, 10* std::min(1,currStateDuration / contractMinDuration));
@@ -493,7 +494,8 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
         {
             printf("no state switch, keep holding tight\n\n");
             // you could also set fc to zero here again every loop cycle
-            // emg_threshold_= emg_threshold_* emg_threshold_decay_;
+            // 50 = lower limit, 0.93 = decay factor
+            emg_threshold_= (emg_threshold_-50)* 0.93 + 50; 
             currStateDuration++;
         }
         break;
@@ -561,6 +563,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
                 printf("----\ndetected: cocontr short-short\n\n");
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
                 lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC <-> CEAC
+                // CECC with adjusted gain that actually maintains EEF position
             }
         }
         else if (current_EMG >= emg_threshold_)
@@ -591,12 +594,13 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
             printf("----\ndetected: cocontr_short_hold released\n\n");
             emg_threshold_ = original_emg_threshold_;
             lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // revert sign of CEAC again
-            lawVive_.setElbowCutoffFrequency(100); // set current pos as reference 
+            lawVive_.setElbowCutoffFrequency(1000); // set current pos as reference 
         }
         else if (current_EMG >= emg_threshold_)
         {
             printf("no state switch, keep holding tight\n\n");
-            // emg_threshold_= emg_threshold_* emg_threshold_decay_;
+            // 50 = lower limit, 0.95 = decay factor
+            emg_threshold_= (emg_threshold_-50)* 0.93 + 50; 
             currStateDuration++; // Increase current contraction duration
         }
         break;
