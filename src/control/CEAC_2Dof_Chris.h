@@ -102,9 +102,14 @@ private:
     int currStateDuration_ = 0;
 
     // EMG threshold logic
-    int emg_threshold_ = 120;
-    int original_emg_threshold_ = 120;
-    double emg_threshold_decay_ = 500;
+    //int emg_threshold_ = 120;
+    //int original_emg_threshold_ = 120;
+
+    int emgTh_decay_ = 500;
+    int emgTh_min_ = 800;
+
+    static inline std::array<uint16_t, c_nElectrodes>
+    temp_c_emgTh_ = { 4000, 4000, 3000, 2500, 1700, 2500, 2500, 2500 }; // to alter thresholds at runtime
 
     // Reference and current arm orientation
     double euler_arm_[3] = {0.0, 0.0, 0.0};
