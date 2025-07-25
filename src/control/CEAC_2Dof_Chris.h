@@ -106,7 +106,7 @@ private:
     //int original_emg_threshold_ = 120;
 
     int emgTh_decay_ = 500;
-    int emgTh_min_ = 800;
+    int emgTh_min_ = 500;
 
     static inline std::array<uint16_t, c_nElectrodes>
     temp_c_emgTh_ = { 4000, 4000, 3000, 2500, 1700, 2500, 2500, 2500 }; // to alter thresholds at runtime
@@ -125,6 +125,8 @@ private:
     int contractMaxDuration = 6;
     int releaseMinDuration = 2;
     int releaseMaxDuration = 8;
+
+    bool CEAC_direction_ = 0;
 
 
 };
