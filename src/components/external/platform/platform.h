@@ -41,14 +41,14 @@ private:
     float i_err_v_ = 0.0;
     float delta_v_ = 0.0;
     float err_v_old_ = 0.0;
-    float kp_p_ = 0.06;
-    float ki_p_ = 0.005;
-    float kd_p_ = 0.007;
+    float kp_p_ = 0.05; // 0.06
+    float ki_p_ = 0.001; // 0.005
+    float kd_p_ = 0.0001; // 0.007
 
     // Parameter loop
     int loop_count_ = 0; // use for time
     int loop_max_ = 20; // use for sinus velocity consigne
-    double dt_ = 0.02; // s (loop period)
+    double dt_ = 0.0125; // s (loop period)
 
     // Platform parameters for velocity control
     float v_motor_; // velocity of the motor in inc/s
@@ -66,6 +66,7 @@ private:
     float eps_dirac_ = 1e-2;
     float freq_sinus_ = 0.2; // Hz
     float dirac_amplitude_ = 0.06; // m/s
+    int i_ = 0;
 
     // Motor
     MotorPlatform actuator_platform_;

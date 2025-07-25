@@ -4,7 +4,7 @@
 
 #include "platform.h"
 
-PLATFORM::PLATFORM() : ThreadedLoop("Plateform_", 0.02) // Loop period of 0.02s = 50Hz
+PLATFORM::PLATFORM() : ThreadedLoop("Plateform_", 0.0125) // Loop period of 0.02s = 50Hz
 {
     actuator_platform_ = MotorPlatform();
     //actuator_platform_->init("/dev/ttyAMA0", B230400, 0x85, RoboClaw::M1);
@@ -16,6 +16,7 @@ PLATFORM::~PLATFORM()
 {
     actuator_platform_.set_velocity(0.0);
     actuator_platform_.forward(0);
+    stop_and_join();
 }
 
 void PLATFORM::init()
@@ -29,6 +30,7 @@ void PLATFORM::init()
     i_err_v_ = 0.0;
     loop_count_ = 0;
     sign = 1;
+    i_ = 0;
 }
 
 void PLATFORM::cleanup()
@@ -41,6 +43,7 @@ void PLATFORM::cleanup()
     i_err_v_ = 0.0;
     loop_count_ = 0;
     sign = 1;
+    i_ = 0;
     actuator_platform_.set_velocity(0.0);
     actuator_platform_.forward(0);
 }
@@ -81,6 +84,7 @@ void PLATFORM::loop(double dt, clock::time_point time){
         err_v_ = 0.0;
         i_err_v_ = 0.0;
         loop_count_ = 0;
+        i_ = 0;
         sign = 1;
         actuator_platform_.set_velocity(0.0);
         actuator_platform_.forward(0);
@@ -123,6 +127,56 @@ void PLATFORM::compute_v_c(int mode_v){
                 v_c_ -= dirac_amplitude_;
             }
             break; }
+        case 5: {
+            // Multiple case
+            if ((fmod(loop_count_*dt_,20) == 0) && (loop_count_!=0)){i_++; if (i_>=4){i_=0;}}
+            switch (i_) {
+                case 0: {
+                    // low sinusoid
+                    freq_sinus_ = 0.2;
+                    v_c_ = inc_v_ * sin(2.0 * M_PI * freq_sinus_ * loop_count_ * dt_);
+                    break;
+                }
+                case 1: {
+                    // high sinusoid
+                    freq_sinus_ = 0.4;
+                    v_c_ = inc_v_ * sin(2.0 * M_PI * freq_sinus_ * loop_count_ * dt_);
+                    break;
+                }
+                case 2: {
+                    // low sinusoid + low perturbations
+                    freq_sinus_ = 0.2;
+                    dirac_amplitude_ = 0.06;
+                    v_c_ = inc_v_ * sin(2.0 * M_PI * freq_sinus_ * loop_count_ * dt_);
+                    float T = 1.0 / 0.6;
+                    float half_T = T / 2.0;
+                    float t_mod = std::fmod(loop_count_ * dt_, T);
+                    double x = std::fmod(0.1, T);
+                    if (std::fabs(t_mod - x) < eps_dirac_) {
+                        v_c_ += dirac_amplitude_;
+                    } else if (std::fabs(t_mod - x - half_T) < eps_dirac_) {
+                        v_c_ -= dirac_amplitude_;
+                    }
+                    break;
+                }
+                case 3: {
+                    // low sinusoid + high perturbations
+                    freq_sinus_ = 0.2;
+                    dirac_amplitude_ = 0.1;
+                    v_c_ = inc_v_ * sin(2.0 * M_PI * freq_sinus_ * loop_count_ * dt_);
+                    float T = 1.0 / 0.6;
+                    float half_T = T / 2.0;
+                    float t_mod = std::fmod(loop_count_ * dt_, T);
+                    double x = std::fmod(0.1, T);
+                    if (std::fabs(t_mod - x) < eps_dirac_) {
+                        v_c_ += dirac_amplitude_;
+                    } else if (std::fabs(t_mod - x - half_T) < eps_dirac_) {
+                        v_c_ -= dirac_amplitude_;
+                    }
+                    break;
+                }
+            }
+        break;}
         default: {
             // Sinusoidal velocity with dirac
             v_c_ = inc_v_ * sin(2.0 * M_PI * freq_sinus_ * loop_count_ * dt_);

@@ -181,7 +181,7 @@ Joints::Joints()
 
     // moteur_test = Components::make_component<MoteurTest>("moteur_test");
     motor_platform_maxon = Components::make_component<MotorPlatform>("motor_acc");
-    platform_acc = Components::make_component<PLATFORM>("platform_acc_");
+    // platform_acc = Components::make_component<PLATFORM>("platform_acc_");
 }
 
 Components::Components()

@@ -126,7 +126,7 @@ public:
     std::unique_ptr<Worm::WormGearPan> wormGearPan;
     std::unique_ptr<Worm::WormGearTilt> wormGearTilt;
 
-    std::unique_ptr<PLATFORM> platform_acc;
+    // std::unique_ptr<PLATFORM> platform_acc;
 };
 
 class Components {

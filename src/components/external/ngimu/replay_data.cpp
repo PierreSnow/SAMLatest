@@ -9,7 +9,7 @@
 #include <unistd.h>
 
 REPLAY_DATA::REPLAY_DATA(std::string filename, const char* DEST_IP, int PORT)
-    : ThreadedLoop(filename, 0.02)  // Loop period of 0.02s = 50Hz
+    : ThreadedLoop(filename, 0.0125)  // Loop period of 0.0125s = 80Hz
 {
     if((sockfd = socket(AF_INET, SOCK_DGRAM,0))<0){
         throw std::runtime_error("UDP server creation failed");
