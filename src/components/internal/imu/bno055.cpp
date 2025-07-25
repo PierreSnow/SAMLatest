@@ -154,8 +154,8 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
     std::cout << "BNO - Debug: ";
     for (int i = 0; i < c_maxAttempts; i++) {
         regRead = i2c_smbus_read_byte_data(i2cPort_, 0x07);
-        std::cout << (int) regRead << " ";
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        std::cout << static_cast<int>(regRead & 0x7F) << " ";
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
     std::cout << std::endl;
 
@@ -199,14 +199,14 @@ bool BNO055::resetDevice(std::string args)
 
 void BNO055::showDeviceIds()
 {
-    printf("Chip: %u\tBL: %u\tSW: %u\n",
-           chipId_,           // 160
-           bootloaderRevId_,  // 21 or 149
-           softwareRevId_);   // 785
-    printf("Gyr: %u\tAcc: %u\tMag: %u\n",
-           gyroRevId_,        // 15 or 141
-           accelRevId_,       // 251
-           magRevId_);        // 50 or 178
+    printf("Chip: 0x%X\tBL: 0x%X\tSW: 0x%X\n",
+           chipId_,           // 0xA0
+           bootloaderRevId_,  // 0x15 or 0x95
+           softwareRevId_);   // 0x311
+    printf("Gyr: 0x%X\tAcc: 0x%X\tMag: 0x%X\n",
+           gyroRevId_,        // 0x0F or 0x8D
+           accelRevId_,       // 0xFB
+           magRevId_);        // 0x32 or 0xB2
 }
 
 void BNO055::showCalibStatus()
@@ -342,5 +342,5 @@ void BNO055::readRegister(std::string arg)
         reg = 0x07;
     }
     uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, reg);
-    printf("Register 0x%X: %u\n", reg, regVal);
+    printf("Register 0x%X: 0x%X\n", reg, regVal);
 }

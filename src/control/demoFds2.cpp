@@ -88,7 +88,7 @@ void DemoFDS2::loop(double dt, clock::time_point time)
 
     if (cnt_ % 50 == 0) {
         double timeDelta = (time - startTime_).count() / 1000000.;
-        printf("%.1f\n", timeDelta);
+        printf("%.0f\n", timeDelta);
     }
 
     cnt_++;

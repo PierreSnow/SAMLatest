@@ -20,7 +20,7 @@ DrillCCC::DrillCCC(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(robot_->joints.wormGearTilt->menu());
     _menu->add_item("lp", "Set low-pass alpha", [this](std::string arg) { if (arg.length() > 0) lowPassAlpha_ = std::stod(arg); });
 
-    lawImu_.setParams(2., 5. * M_PI / 180.);  // Parameters for IMU-based control law
+    lawImu_.setParams(2., 3.);  // Parameters for IMU-based control law
 }
 
 DrillCCC::~DrillCCC()
@@ -69,9 +69,9 @@ void DrillCCC::loop(double dt, clock::time_point time)
     robot_->joints.wormGearPan->set_velocity_safe(panVel);
     robot_->joints.wormGearTilt->set_velocity_safe(tiltVel);
 
-    if (cnt_ % 25 == 0) {
-        double timeDelta = (time - startTime_).count() / 1000000.;
-        printf("%.1f\t\t%.2f\t%.2f\n", timeDelta, lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng());
+    if (cnt_ % 20 == 0) {
+        double timeDelta = (time - startTime_).count() / 1000000.;  // [ms]
+        printf("%.0f\t%.2f\t%.2f\n", timeDelta, lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng());
     }
 
     // Update reference posture with spherical linear interpolation

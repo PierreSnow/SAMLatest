@@ -1,5 +1,6 @@
 #include "lawimu2dof.h"
 #include <algorithm>
+#include <iostream>
 
 LawImu2Dof::LawImu2Dof()
 {

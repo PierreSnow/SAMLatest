@@ -42,15 +42,19 @@ WormGearTilt::WormGearTilt()
 //
 void WormGearPan::calibrate()
 {
-    Actuator::calibrate(-25., -56., 1., false);
-    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    Actuator::calibrate(-25., -55., 1., false);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    forward(25);
+    std::this_thread::sleep_for(std::chrono::milliseconds(600));
     move_to(0., 20., true);
 }
 
 void WormGearTilt::calibrate()
 {
-    Actuator::calibrate(25., 23., 1., false);
-    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    Actuator::calibrate(22., 23., 1., false);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    backward(25);
+    std::this_thread::sleep_for(std::chrono::milliseconds(600));
     move_to(0., 20., true);
 }
 
@@ -63,13 +67,12 @@ void WormGearPan::configLimitSwitches()
 {
     uint8_t inputSettings[3];
     getControlInputs(inputSettings);
-    // Configure limit switches on both ends of both motors' ranges of
-    // motion (S4 and S5) but preserve previous setting for S3
-    if (inputSettings[1] != 0x02 && inputSettings[2] != 0x02) {
-        setControlInputs(inputSettings[0], 0x02, 0x02);
-        // According to RC user manual, 0x32 sets inputs as limits on both ends
-        // However, configuring this behavior with Motion Studio writes 0x02 instead
-        // Maybe this discrepancy is related to a change of firmware?
+    // Configure limit switches connected to input pins S4 and S5
+    // S4: stop pan motor if it is moving backward (0x22)
+    // S5: stop tilt motor if it is moving forward (0x12)
+    // Previous setting for S3 is preserved
+    if (inputSettings[1] != 0x22 && inputSettings[2] != 0x12) {
+        setControlInputs(inputSettings[0], 0x22, 0x12);
     }
 }
 
@@ -77,7 +80,7 @@ void WormGearPan::readInputSettings()
 {
     uint8_t inputSettings[3];
     getControlInputs(inputSettings);
-    printf("%u\t%u\t%u\n", inputSettings[0], inputSettings[1], inputSettings[2]);
+    printf("0x%X\t0x%X\t0x%X\n", inputSettings[0], inputSettings[1], inputSettings[2]);
 }
 
 }

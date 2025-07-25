@@ -89,7 +89,7 @@ void OptiCCC::loop(double dt, clock::time_point time)
 
     if (cnt_ % 50 == 0) {
         double timeDelta = (time - startTime_).count() / 1000000.;
-        printf("%.1f\t\t%.2f\t%.2f\n", timeDelta, lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng());
+        printf("%.0f\t\t%.2f\t%.2f\n", timeDelta, lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng());
     }
 
     cnt_++;

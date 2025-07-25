@@ -32,7 +32,7 @@ private:
     Eigen::Quaterniond quatRecord_;
     LawImu2Dof lawImu_;
     // Parameter for low-pass update of reference posture
-    double lowPassAlpha_ = 0.007;
+    double lowPassAlpha_ = 0.006;
 };
 
 #endif // DRILLCCC_H

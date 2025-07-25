@@ -188,7 +188,7 @@ void DemoFDS::actionLoopImu()
     driveJoint(rightPbValue, leftPbValue, handActions_);
 
     if (cnt_ % 50 == 0) {
-        printf("%.1f°\t%.1f°\t%u\n", lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng(), absVel);
+        printf("%.0f°\t%.1f°\t%u\n", lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng(), absVel);
     }
 }
 
