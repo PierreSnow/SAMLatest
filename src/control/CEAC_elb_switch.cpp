@@ -330,7 +330,17 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
     }   
     else if (emg_sum < emg_threshold_)
     {
+        /*
         if (wrist_mode_ == wrist_mode_CEAC)
+        {
+            robot_->user_feedback.leds->set(LedStrip::green, 10);
+        }
+        else
+        {
+            robot_->user_feedback.leds->set(LedStrip::blue, 10);
+        }
+        */
+       if (lawVive_.getElbowGain() > 0)
         {
             robot_->user_feedback.leds->set(LedStrip::green, 10);
         }

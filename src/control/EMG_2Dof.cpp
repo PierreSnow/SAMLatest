@@ -169,9 +169,8 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
     if (!socket_.available()) return;
 
     std::vector<std::byte> buf = socket_.receive();
-    if (buf.size() != 6) //return;                      // ignore anything else
-        {
-            printf("Received: ");
+    if (buf.size() != 6) return;                      // ignore anything else
+    printf("Received: ");
     size_t elbow_extension = 0;
     size_t elbow_flexion = 1;
     size_t wrist_prono = 2;
@@ -198,6 +197,5 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
         robot_->joints.elbow_flexion->set_velocity_safe(0);
         robot_->joints.wrist_pronation->forward(0);
     }
-}
 
 }
