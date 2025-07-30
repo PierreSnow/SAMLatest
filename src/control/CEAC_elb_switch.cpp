@@ -505,7 +505,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
             printf("no state switch, keep holding tight\n\n");
             // you could also set fc to zero here again every loop cycle
             // 50 = lower limit, 0.93 = decay factor
-            emg_threshold_= (emg_threshold_-50)* 0.93 + 50; 
+            emg_threshold_= (emg_threshold_-emg_threshold_min_)* 0.93 + emg_threshold_min_; 
             currStateDuration++;
         }
         break;
@@ -610,7 +610,7 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
         {
             printf("no state switch, keep holding tight\n\n");
             // 50 = lower limit, 0.95 = decay factor
-            emg_threshold_= (emg_threshold_-50)* 0.93 + 50; 
+            emg_threshold_= (emg_threshold_-emg_threshold_min_)* 0.93 + emg_threshold_min_; 
             currStateDuration++; // Increase current contraction duration
         }
         break;
