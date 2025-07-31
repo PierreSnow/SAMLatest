@@ -30,14 +30,6 @@ LKTechActuator::LKTechActuator(std::string name,
     _menu->add_item("c", "Set current (mA)",
                     [this](std::string arg) { if (arg.length() == 0) arg = "0"; setCurrent(std::stoi(arg)); });
     _menu->add_item("reset", "Reset internal controller", [this](std::string) { turnOn(); });
-    if (b_hasBrake_) {
-        _menu->add_item("b", "Toggle brake", [this](std::string) { setBrake(!b_isBrakeOn_); });
-        _menu->add_item("rb", "Read brake status", [this](std::string) { std::cout << readBrakeStatus() << std::endl; });
-        readBrakeStatus();
-        if (b_isBrakeOn_ != b_brakeInitStatus_) {
-            setBrake(!b_isBrakeOn_);
-        }
-    }
 }
 
 LKTechActuator::~LKTechActuator()
@@ -69,19 +61,6 @@ void LKTechActuator::turnOn()
 {
     uint8_t byteSeq[8] = {0x88, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     sendCommand(byteSeq);
-}
-
-void LKTechActuator::setEncoderZero()
-{
-    pos_ = 0.;
-    revCounter_ = 0.;
-    // Read current encoder value
-    uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    // Set it as offset
-    encOffset_ = sendCommand(byteSeq);
-    prevEncVal_ = encOffset_;
-
-    b_isCalibrated_ = true;
 }
 
 void LKTechActuator::updatePosition()
@@ -164,31 +143,28 @@ void LKTechActuator::stopActuator()
     setVelocity(0.);
 }
 
-// N.B. Brake module is not included on all LKTech models
-void LKTechActuator::setBrake(bool on)
+void LKTechActuator::setEncoderZero()
 {
-    if (b_hasBrake_) {
-        uint8_t byteSeq[8] = {0x8C, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-        if (on) {
-            byteSeq[1] = 0x00;
-        }
-        sendCommand(byteSeq);
-        b_isBrakeOn_ = on;
-    }
+    // Read current encoder value
+    uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    // Set it as offset
+    encOffset_ = sendCommand(byteSeq);
+    prevEncVal_ = encOffset_;
+    pos_ = 0.;
+    revCounter_ = 0;
+
+    b_isCalibrated_ = true;
 }
 
-bool LKTechActuator::readBrakeStatus()
+void LKTechActuator::setEncoderOffset(int offset, int revCounter)
 {
-    bool res = false;
+    revCounter_ = revCounter;
+    uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    int encVal = sendCommand(byteSeq);
+    pos_ = revCounter_ * degsPerRev_ + (encVal - encOffset_) / incsPerDeg_;
+    prevEncVal_ = encVal;
 
-    if (b_hasBrake_) {
-        uint8_t byteSeq[8] = {0x8C, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-        int ans = sendCommand(byteSeq);
-        res = (ans % 2 == 0);
-        b_isBrakeOn_ = res;
-    }
-
-    return res;
+    b_isCalibrated_ = true;
 }
 
 void LKTechActuator::setParamsEncoder(int resolution, double encoderRatio)

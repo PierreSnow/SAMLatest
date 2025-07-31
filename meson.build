@@ -32,6 +32,7 @@ sam_src = [
     'src/components/internal/actuators/roboclaw/message.cpp',
     'src/components/internal/actuators/roboclaw/roboclaw.cpp',
     'src/components/internal/actuators/lktech/LKTechActuator.cpp',
+    'src/components/internal/actuators/lktech/LKTechWithBrake.cpp',
     'src/components/internal/actuators/lktech/MG4005Bowden.cpp',
     'src/components/internal/actuators/lktech/MG4010Elbow.cpp',
     'src/components/internal/actuators/actuator.cpp',

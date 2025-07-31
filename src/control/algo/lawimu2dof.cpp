@@ -84,9 +84,9 @@ void LawImu2Dof::computeJointAngles(double currAngPronoSup, std::string seq)
     else if (seq.compare("zy") == 0) {  // ZY rotation sequence: drill prototype
         // When the base of the drill is horizontal and both joints are at a zero angle,
         // the drill bit is horizontal and facing forward
-        // Pan: rotation around Z axis
+        // Pan: rotation around Z axis, assimilated to pronosupination
         angPronoSup_ = atan2(- diffMatForearm_(0, 1), diffMatForearm_(1, 1)) * 180. / M_PI;
-        // Tilt: rotation around Y axis
+        // Tilt: rotation around Y axis, assimilated to flexion-extension
         double changeBasis20 = cos(currAngPronoSup) * diffMatForearm_(2, 0) + sin(currAngPronoSup) * diffMatForearm_(2, 1);
         angFlexExt_ = atan2(- changeBasis20, diffMatForearm_(2, 2)) * 180. / M_PI;
     }

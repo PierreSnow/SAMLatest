@@ -19,26 +19,23 @@ public:
     void sendCmdRaw(std::string cmd);
 
     void turnOn();
-    void setEncoderZero();
     void updatePosition();
     void setVelocity(double vel);  // [°/s]
     void setCurrent(double curr);  // [mA]
-    void setBrake(bool on);
     void release();
     void stopActuator();
 
-    bool readBrakeStatus();
+    void setEncoderZero();
+    void setEncoderOffset(int offset = 0, int revCount = 0);
     void setParamsEncoder(int resolution, double encoderRatio);
     void setMaxVelocity(double maxVel = 0.);
     void setLimits(double minAngle, double maxAngle) { minAngle_ = minAngle;
                                                        maxAngle_ = maxAngle; }
     bool isCalibrated() { return b_isCalibrated_; }
     double getPosition() { return pos_; }
-    bool getBrakeStatus() { return b_isBrakeOn_; }
 
 protected:
-    bool b_hasBrake_ = false,         // Whether actuator is equipped with brake module
-         b_brakeInitStatus_ = false;  // Whether brake should be active when initializing
+    bool b_brakeInitStatus_ = false;  // Whether brake should be active when initializing
 
 private:
     static constexpr double c_period = 100.;  // [ms]
@@ -48,8 +45,7 @@ private:
     std::shared_ptr<CANopen::Socket> sock_;
 
     bool b_isCalibrated_ = false,
-         b_isReleased_ = true,
-         b_isBrakeOn_ = false;
+         b_isReleased_ = true;
 
     double minAngle_,
            maxAngle_,
