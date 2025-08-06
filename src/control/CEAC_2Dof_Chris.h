@@ -105,7 +105,7 @@ private:
     //int emg_threshold_ = 120;
     //int original_emg_threshold_ = 120;
 
-    int emgTh_decay_ = 500;
+    int emgTh_decay_ = 1000;
     int emgTh_min_ = 500;
 
     static inline std::array<uint16_t, c_nElectrodes>
@@ -118,7 +118,7 @@ private:
 
     // Wrist mode
     enum WristMode { wrist_mode_CEAC, wrist_mode_STAB };
-    WristMode wrist_mode_ = wrist_mode_CEAC;
+    WristMode wrist_mode_ = wrist_mode_CEAC; // STAB; // wrist_mode_CEAC;
 
     // State durations
     int contractMinDuration = 2;
@@ -128,6 +128,9 @@ private:
 
     bool CEAC_direction_ = 0;
 
+    double wrist_vel_stab_gain_ = 1;
+
+    double prev_euler_hand_0_ = 0.0;
 
 };
 

@@ -34,6 +34,16 @@ CEAC_2Dof_Chris::CEAC_2Dof_Chris(std::shared_ptr<SAM::Components> robot)
                     { double temp = std::stod(arg); lawVive_.setElbowCutoffFrequency(temp); });
     _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg)
                     { double temp = std::stod(arg); cutoffFrequencyWrist_=temp; });
+    _menu->add_item("stabgain", "Set gain for stab mode", [this](std::string arg)
+                    { double temp = std::stod(arg); wrist_vel_stab_gain_=temp; });
+    _menu->add_item("emgThDec", "Set difference for start value when hold", [this](std::string arg)
+                    { double temp = std::stod(arg); emgTh_decay_=temp; });
+    _menu->add_item("emgThMin", "Set minimum threshold when hold", [this](std::string arg)
+                    { double temp = std::stod(arg); emgTh_min_=temp; });
+    _menu->add_item("wristMode", "wrist_mode_CEAC vs. wrist_mode_STAB", [this](std::string arg)
+                { wrist_mode_ = static_cast<WristMode>(std::stoi(arg)); });
+
+
     _menu->add_item(robot_->joints.elbow_flexion->menu());
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_taska->menu());
@@ -247,19 +257,28 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
             }
             else
             {
-                LowPassFilter(cutoffFrequencyWrist_, euler_hand_[0], euler_ref_CEAC_hand_[0]);
-                wrist_vel_ = p_prono_CEAC_ * ((euler_hand_[0] - euler_ref_CEAC_hand_[0]) -
+                if (wrist_mode_ == wrist_mode_CEAC)
+                {
+                    LowPassFilter(cutoffFrequencyWrist_, euler_hand_[0], euler_ref_CEAC_hand_[0]);
+                    wrist_vel_ = p_prono_CEAC_ * ((euler_hand_[0] - euler_ref_CEAC_hand_[0]) -
                                               copysign(deadzoneWristRot_, euler_hand_[0] - euler_ref_CEAC_hand_[0]));
-                // Apply velocity commands (forward for positive, backward for negative)
-                // printf("Orientation of hand: %.2f, %.2f, %.2f, Wrist velocity %.2f\n", euler_hand_[0], euler_hand_[1], euler_hand_[2],wrist_vel_);
+                    // Apply velocity commands (forward for positive, backward for negative)
+                    // printf("Orientation of hand: %.2f, %.2f, %.2f, Wrist velocity %.2f\n", euler_hand_[0], euler_hand_[1], euler_hand_[2],wrist_vel_);
                 
-                /* // disabled wrist
-                if (wrist_vel_ > 0)
-                        robot_->joints.wrist_pronation->forward(std::min(127.0, abs(wrist_vel_)));
-                else
-                        robot_->joints.wrist_pronation->backward(std::min(127.0, abs(wrist_vel_)));
-                */
+                }
+                else if (wrist_mode_ == wrist_mode_STAB)
+                {
+                    double derivative_euler_hand_0_ = (euler_hand_[0] - prev_euler_hand_0_) / samplingPeriod;
+                    prev_euler_hand_0_ = euler_hand_[0];
+                    wrist_vel_ = -wrist_vel_stab_gain_ * derivative_euler_hand_0_;
+                }
             }
+            ///* // disabled wrist
+                if (wrist_vel_ > 0)
+                    robot_->joints.wrist_pronation->forward(std::min(127.0, abs(wrist_vel_)));
+                else
+                    robot_->joints.wrist_pronation->backward(std::min(127.0, abs(wrist_vel_)));
+                //*/
         }
         cntImu_++;
         // EMG-based
@@ -453,7 +472,7 @@ void CEAC_2Dof_Chris::processHandMotion(uint16_t emgElb3, uint16_t emgElb5, int1
                 printf("EMG3: %i      EMG5: %i      EMG3_5 %i",emgElb3, emgElb5, sum3_5);
                 
                 // the following part controls temporary CCC when <hold> signal is detected
-                /*
+                ///*
                 
                 switch (cocontr_state_)
                 {
@@ -496,7 +515,7 @@ void CEAC_2Dof_Chris::processHandMotion(uint16_t emgElb3, uint16_t emgElb5, int1
                             currStateDuration = 0;
                             printf("state switch: cocontr_first_high -> cocontr_hold\n\n");
                             printf("----\ncocontr_hold detected\n\n");
-                            temp_c_emgTh_[2] -= 2*emgTh_decay_;    // make sure that holding is easier for user
+                            temp_c_emgTh_[2] -= emgTh_decay_;    // make sure that holding is easier for user
                             lawVive_.setElbowCutoffFrequency(0); // turn control into CCC
                             // lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC
 
@@ -557,12 +576,12 @@ void CEAC_2Dof_Chris::processHandMotion(uint16_t emgElb3, uint16_t emgElb5, int1
                     temp_c_emgTh_ = c_emgTh;
                     break;
                 }
-                */
+                //*/
 
 
                 
                 // the following part controls temporary CECC when <hold> signal is detected
-                ///*
+                /*
                 switch (cocontr_state_)
                 {
                 case cocontr_idle:
@@ -604,7 +623,7 @@ void CEAC_2Dof_Chris::processHandMotion(uint16_t emgElb3, uint16_t emgElb5, int1
                             currStateDuration = 0;
                             printf("state switch: cocontr_first_high -> cocontr_hold\n\n");
                             printf("----\ncocontr_hold detected\n\n");
-                            temp_c_emgTh_[2] -= 2*emgTh_decay_;    // make sure that holding is easier for user
+                            temp_c_emgTh_[2] -= emgTh_decay_;    // make sure that holding is easier for user
                             //lawVive_.setElbowCutoffFrequency(0); // turn control into CCC
                             // lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC
                             
@@ -678,8 +697,8 @@ void CEAC_2Dof_Chris::processHandMotion(uint16_t emgElb3, uint16_t emgElb5, int1
 
             }
 
-            //*/
-
+            */
+            } // new {}
                 /*
                 if (emgBiceps > c_emgTh[0] && emgBiceps > emgTriceps) {
                     switch (currState) {}
