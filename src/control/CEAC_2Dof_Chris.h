@@ -17,7 +17,7 @@ public:
     static const bool c_applyEmgFilter = true;
     static const int c_filterOrder = 3;
     static inline const std::array<uint16_t, c_nElectrodes>
-    c_emgTh = { 4000, 4000, 3000, 2500, 1700, 2500, 2500, 2500 };
+    c_emgTh = { 4000, 4000, 3000, 2500, 1700, 2500, 2500, 2500 }; // Christophe: 6 stronger than 4,  -> adjust thresholds?!
     static inline const std::array<double, c_filterOrder + 1>
     c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
 
@@ -58,7 +58,9 @@ private:
     void readAllADC();
     void changeGripPattern(TaskaHand::GRIP grip);
     void updateColorCode(TaskaHand::GRIP grip);
-    void postureSubStates(uint16_t emgElb3, uint16_t emgElb5, int16_t wristButtonsLevel);
+    void modeEvalMyoPosture(int16_t emgBiceps, int16_t emgTriceps, int16_t wristButtonsLevel);
+    void processWristMotion(int16_t emgWrs4, int16_t emgWrs6, int16_t wristButtonsValue);
+    void processElbowMotion(int16_t emgElb3, int16_t emgElb5, int16_t wristButtonsValue);
     void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
     void processTouch();
     void changeTouch();
@@ -91,13 +93,16 @@ private:
     float euler_ref_CEAC_torso_[3];
     double euler_ref_CEAC_hand_[3];
 
+    float euler_torso_[3];
+    double euler_hand_[3];
+
     bool useTouchSensor_ = false;
 
     int waiter = 0;
     bool has_waited = true;
     LedStrip::color Led_color_= LedStrip::white;
 
-    // State machine for co-contraction detection
+    // State machine for contraction detection
     enum CocontrState { cocontr_idle, cocontr_first_high, cocontr_hold, cocontr_low_again};
     CocontrState cocontr_state_ = cocontr_idle;
     int currStateDuration_ = 0;
@@ -110,7 +115,8 @@ private:
     int emgTh_min_ = 500;
 
     static inline std::array<uint16_t, c_nElectrodes>
-    temp_c_emgTh_ = { 4000, 4000, 3000, 2500, 1700, 2500, 2500, 2500 }; // to alter thresholds at runtime
+    // Christophe: 6 is stronger than 4,  -> adjusted thresholds for temp thresholds
+    temp_c_emgTh_ = { 4000, 4000, 3000, 2300, 1700, 2700, 2500, 2500 }; // { 4000, 4000, 3000, 2500, 1700, 2500, 2500, 2500 }; // to alter thresholds at runtime
 
     // Reference and current arm orientation
     double euler_arm_[3] = {0.0, 0.0, 0.0};
@@ -118,8 +124,12 @@ private:
     double euler_ref_CEAC_arm_[3] = {0.0, 0.0, 0.0};
 
     // Wrist mode
-    enum WristMode { wrist_mode_CEAC, wrist_mode_STAB };
-    WristMode wrist_mode_ = wrist_mode_CEAC; // STAB; // wrist_mode_CEAC;
+    enum WristMode { wrist_mode_CEAC = 0, wrist_mode_STAB = 1 };
+    WristMode wrist_mode_ = wrist_mode_STAB; // STAB; // wrist_mode_CEAC;
+
+    // highest level state machine for switching between myo and posture based control
+    enum MyoPostureState {posture_control, myo_control};
+    MyoPostureState myo_posture_state_ = posture_control;
 
     // State durations
     int contractMinDuration = 2;
