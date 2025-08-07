@@ -86,7 +86,13 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
 
     // Try autostarting an item only if jumper switch 2 or btn1 is ON
     if (!_robot->autoStart || !_robot->btn1) {
-        if (_cyb) {
+        if (_CEAC_2Dof_Chris) {
+            returnValue_ = 2;
+            flashLedStrip(LedStrip::blue);
+            std::cout << "Autostart: cyb_CEAC" << std::endl;
+            _main_menu->activate_item("cyb_CEAC");
+            _CEAC_2Dof_Chris->start();
+        } else if (_cyb) {
             returnValue_ = 2;
             flashLedStrip(LedStrip::blue);
             std::cout << "Autostart: cyb" << std::endl;
