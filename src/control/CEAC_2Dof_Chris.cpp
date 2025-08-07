@@ -41,8 +41,7 @@ CEAC_2Dof_Chris::CEAC_2Dof_Chris(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("emgThMin", "Set minimum threshold when hold", [this](std::string arg)
                     { double temp = std::stod(arg); emgTh_min_=temp; });
     _menu->add_item("wristMode", "wrist_mode_CEAC vs. wrist_mode_STAB", [this](std::string arg)
-                { wrist_mode_ = static_cast<WristMode>(std::stoi(arg)); });
-
+                    { wrist_mode_ = static_cast<WristMode>(std::stoi(arg)); });
 
     _menu->add_item(robot_->joints.elbow_flexion->menu());
     _menu->add_item(robot_->joints.wrist_pronation->menu());
@@ -171,10 +170,22 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
     { // CEAC Mode
 
         // lightshow
-        if (emgValues_[2]>temp_c_emgTh_[2] && emgValues_[4]>temp_c_emgTh_[4]){robot_->user_feedback.leds->set(LedStrip::purple, 10);}
-        else if (emgValues_[2]>temp_c_emgTh_[2]){robot_->user_feedback.leds->set(LedStrip::red, 10);}
-        else if (emgValues_[4]>temp_c_emgTh_[4]){robot_->user_feedback.leds->set(LedStrip::blue, 10);}
-        else {robot_->user_feedback.leds->set(LedStrip::none, 10);}
+        if (emgValues_[2] > temp_c_emgTh_[2] && emgValues_[4] > temp_c_emgTh_[4])
+        {
+            robot_->user_feedback.leds->set(LedStrip::purple, 10);
+        }
+        else if (emgValues_[2] > temp_c_emgTh_[2])
+        {
+            robot_->user_feedback.leds->set(LedStrip::red, 10);
+        }
+        else if (emgValues_[4] > temp_c_emgTh_[4])
+        {
+            robot_->user_feedback.leds->set(LedStrip::blue, 10);
+        }
+        else
+        {
+            robot_->user_feedback.leds->set(LedStrip::none, 10);
+        }
 
         if (!b_isWristCccActive)
         {                // Toggle mode
@@ -212,7 +223,7 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
             printf("Set initial orientation of hand: %.2f, %.2f, %.2f\n", euler_ref_CEAC_hand_[0], euler_ref_CEAC_hand_[1], euler_ref_CEAC_hand_[2]);
             printf("IMUs initialised...\n");
         }
-        else
+        else // actual control, no init
         {
             // elbow
             lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
@@ -221,14 +232,15 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
             if (lawVive_.getElbowGain() > 0)
                 // robot_->user_feedback.leds->set(LedStrip::green, 10); // EDIT Wendelin
 
-                if (CEAC_direction_ == 0){
+                if (CEAC_direction_ == 0)
+                {
                     robot_->joints.elbow_flexion->set_velocity_safe(-elbow_vel_); // - for Cyb-prosthesis
                 }
-                else 
+                else
                 {
                     robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_); // - for Cyb-prosthesis
                 }
-            
+
             // printf("Orientation of torso: %.2f, %.2f, %.2f, Elbow velocity %.2f, \n", euler_torso_[0], euler_torso_[1], euler_torso_[2],-elbow_vel_);
             //  wrist
             if (p_prono_CEAC_ == 0.0)
@@ -261,10 +273,9 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
                 {
                     LowPassFilter(cutoffFrequencyWrist_, euler_hand_[0], euler_ref_CEAC_hand_[0]);
                     wrist_vel_ = p_prono_CEAC_ * ((euler_hand_[0] - euler_ref_CEAC_hand_[0]) -
-                                              copysign(deadzoneWristRot_, euler_hand_[0] - euler_ref_CEAC_hand_[0]));
+                                                  copysign(deadzoneWristRot_, euler_hand_[0] - euler_ref_CEAC_hand_[0]));
                     // Apply velocity commands (forward for positive, backward for negative)
                     // printf("Orientation of hand: %.2f, %.2f, %.2f, Wrist velocity %.2f\n", euler_hand_[0], euler_hand_[1], euler_hand_[2],wrist_vel_);
-                
                 }
                 else if (wrist_mode_ == wrist_mode_STAB)
                 {
@@ -274,18 +285,18 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
                 }
             }
             ///* // disabled wrist
-                if (wrist_vel_ > 0)
-                    robot_->joints.wrist_pronation->forward(std::min(127.0, abs(wrist_vel_)));
-                else
-                    robot_->joints.wrist_pronation->backward(std::min(127.0, abs(wrist_vel_)));
-                //*/
+            if (wrist_vel_ > 0)
+                robot_->joints.wrist_pronation->forward(std::min(127.0, abs(wrist_vel_)));
+            else
+                robot_->joints.wrist_pronation->backward(std::min(127.0, abs(wrist_vel_)));
+            //*/
         }
         cntImu_++;
         // EMG-based
     }
     else // myocontrol mode
     {
-        
+
         // Elbow control: EMG3 and EMG5
         if (emgValues_[2] > c_emgTh[2] && // EMG3 activation
             emgValues_[3] < emgValues_[2] + 500 &&
@@ -360,6 +371,141 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
     } else {
         robot_->user_feedback.leds->set(LedStrip::none, 11);
     }*/
+}
+
+void CEAC_2Dof_Chris::postureSubStates(uint16_t emgElb3, uint16_t emgElb5, int16_t wristButtonsLevel)
+{
+    // This function contains the state machine to switch between different modes when controlling the prosthesis with posture
+    // inputs are EMG signals
+    // contrary to processHandMotion, this state machine uses states on highest level and EMG signals on the level below.
+    
+    // declaration of local variables
+
+    // Valid duration ranges for contraction and release phases
+    const int contractMinDuration = 80 / 40;  // 50 / 25
+    const int contractMaxDuration = 240 / 40; // 200 / 25
+    const int releaseMinDuration = 80 / 40;   // 50 / 25
+    const int releaseMaxDuration = 320 / 40;  // 200 / 25
+    // Current state in state machine detecting multiple contractions
+    static int currState = 0;
+    static int currStateDuration = 0; // Duration of current state
+    
+    // this state machine used to replace the one in processHandMotion, but is moved here for better overview
+    //////////////////////////////////////////////////////
+    // CONTRACTION STATE MACHINE
+
+    if (robot_->btn2)
+    { // CEAC Mode
+        // emgElb3 is contracting
+        int sum3_5 = emgElb3 + emgElb5;
+        printf("EMG3: %i      EMG5: %i      EMG3_5 %i", emgElb3, emgElb5, sum3_5);
+
+        // the following part controls temporary CCC when <hold> signal is detected
+        ///*
+
+        switch (cocontr_state_)
+        {
+        case cocontr_idle:
+            lawVive_.setElbowCutoffFrequency(0.1); // hardcoded
+            if (emgElb3 < temp_c_emgTh_[2])
+            {
+                currStateDuration++; // stay idle
+            }
+            else if (emgElb3 >= temp_c_emgTh_[2])
+            {
+                cocontr_state_ = cocontr_first_high; // Start first contraction
+                printf("state switch: cocontr_idle -> cocontr_first_high\n\n");
+                currStateDuration = 0;
+            }
+            break;
+
+        case cocontr_first_high:
+            if (emgElb3 < temp_c_emgTh_[2])
+            {
+                if (currStateDuration < contractMinDuration) // Contraction was too short
+                {
+                    cocontr_state_ = cocontr_idle; // Go back to neutral state
+                    currStateDuration = 0;
+                    printf("state switch: cocontr_first_high -> cocontr_idle, contraction too short\n\n");
+                }
+                else if (currStateDuration >= contractMinDuration)
+                {
+                    cocontr_state_ = cocontr_low_again; // Start first release
+                    currStateDuration = 0;
+                    printf("state switch: cocontr_first_high -> cocontr_low_again\n\n");
+                }
+            }
+            else if (emgElb3 >= temp_c_emgTh_[2])
+            {
+
+                if (currStateDuration > contractMaxDuration) // Contraction is too long for short signal
+                {
+                    cocontr_state_ = cocontr_hold; // Go to "held contraction" state
+                    currStateDuration = 0;
+                    printf("state switch: cocontr_first_high -> cocontr_hold\n\n");
+                    printf("----\ncocontr_hold detected\n\n");
+                    temp_c_emgTh_[2] -= emgTh_decay_;    // make sure that holding is easier for user
+                    lawVive_.setElbowCutoffFrequency(0); // turn control into CCC
+                    // lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC
+
+                    robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+                }
+                else if (currStateDuration <= contractMaxDuration)
+                {
+                    currStateDuration++;
+                }
+            }
+            break;
+
+        case cocontr_hold:
+            if (emgElb3 < temp_c_emgTh_[2])
+            {
+                // Go back to neutral state, reset all necessary parameters
+                cocontr_state_ = cocontr_idle;
+                currStateDuration = 0;
+                printf("state switch: cocontr_hold -> cocontr_idle\n\n");
+                printf("----\ndetected: cocontr_hold released\n\n");
+                temp_c_emgTh_ = c_emgTh;
+                lawVive_.setElbowCutoffFrequency(0.1);
+                // you could furthermore update the reference position of the elbow joint to immediately stop movement
+                // see setinitialrollreference() in lawvive.cpp (not yet implemented)
+                // no update of reference position here is totally fine in practice, as CCC for small movements
+                // and even leading to a smother movement when stopping
+            }
+            else if (emgElb3 >= temp_c_emgTh_[2])
+            {
+                printf("no state switch, keep holding tight\n\n");
+                // you could also set fc to zero here again every loop cycle
+                // emg_threshold_= emg_threshold_* emg_threshold_decay_;
+                temp_c_emgTh_[2] = (temp_c_emgTh_[2] - emgTh_min_) * 0.93 + emgTh_min_; // make sure that holding is easier for user
+                currStateDuration++;
+            }
+            break;
+
+        case cocontr_low_again:
+            if (emgElb3 < temp_c_emgTh_[2])
+            {
+                if (currStateDuration > releaseMaxDuration)
+                {                                  // Release is long enough not to expect short-short
+                    cocontr_state_ = cocontr_idle; // Go back to neutral state
+                    currStateDuration = 0;
+                    printf("state switch: cocontr_low_again -> cocontr_idle\n\n");
+                    printf("----\ndetected: cocontr short\n\n");
+                    robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+                }
+                else if (currStateDuration <= releaseMaxDuration)
+                {
+                    currStateDuration++;
+                }
+            }
+            break;
+        default:
+            cocontr_state_ = cocontr_idle;
+            currStateDuration = 0;
+            temp_c_emgTh_ = c_emgTh;
+            break;
+        }
+    }
 }
 
 void CEAC_2Dof_Chris::processHandMotion(uint16_t emgElb3, uint16_t emgElb5, int16_t wristButtonsLevel)
@@ -467,238 +613,236 @@ void CEAC_2Dof_Chris::processHandMotion(uint16_t emgElb3, uint16_t emgElb5, int1
 
                 if (robot_->btn2)
                 { // CEAC Mode
-                // emgElb3 is contracting
-                int sum3_5 = emgElb3 + emgElb5;
-                printf("EMG3: %i      EMG5: %i      EMG3_5 %i",emgElb3, emgElb5, sum3_5);
-                
-                // the following part controls temporary CCC when <hold> signal is detected
-                ///*
-                
-                switch (cocontr_state_)
-                {
-                case cocontr_idle:
-                    lawVive_.setElbowCutoffFrequency(0.1); // hardcoded
-                    if (emgElb3 < temp_c_emgTh_[2])
-                    {
-                        currStateDuration++; // stay idle
-                    }
-                    else if (emgElb3 >= temp_c_emgTh_[2])
-                    {
-                        cocontr_state_ = cocontr_first_high; // Start first contraction
-                        printf("state switch: cocontr_idle -> cocontr_first_high\n\n");
-                        currStateDuration = 0;
-                    }
-                    break;
+                    // emgElb3 is contracting
+                    int sum3_5 = emgElb3 + emgElb5;
+                    printf("EMG3: %i      EMG5: %i      EMG3_5 %i", emgElb3, emgElb5, sum3_5);
 
-                case cocontr_first_high:
-                    if (emgElb3 < temp_c_emgTh_[2])
-                    {
-                        if (currStateDuration < contractMinDuration) // Contraction was too short
-                        {
-                            cocontr_state_ = cocontr_idle; // Go back to neutral state
-                            currStateDuration = 0;
-                            printf("state switch: cocontr_first_high -> cocontr_idle, contraction too short\n\n");
-                        }
-                        else if (currStateDuration >= contractMinDuration)
-                        {
-                            cocontr_state_ = cocontr_low_again; // Start first release
-                            currStateDuration = 0;
-                            printf("state switch: cocontr_first_high -> cocontr_low_again\n\n");
-                        }
-                    }
-                    else if (emgElb3 >= temp_c_emgTh_[2])
-                    {
+                    // the following part controls temporary CCC when <hold> signal is detected
+                    ///*
 
-                        if (currStateDuration > contractMaxDuration) // Contraction is too long for short signal
+                    switch (cocontr_state_)
+                    {
+                    case cocontr_idle:
+                        lawVive_.setElbowCutoffFrequency(0.1); // hardcoded
+                        if (emgElb3 < temp_c_emgTh_[2])
                         {
-                            cocontr_state_ = cocontr_hold; // Go to "held contraction" state
-                            currStateDuration = 0;
-                            printf("state switch: cocontr_first_high -> cocontr_hold\n\n");
-                            printf("----\ncocontr_hold detected\n\n");
-                            temp_c_emgTh_[2] -= emgTh_decay_;    // make sure that holding is easier for user
-                            lawVive_.setElbowCutoffFrequency(0); // turn control into CCC
-                            // lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC
-
-                            robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+                            currStateDuration++; // stay idle
                         }
-                        else if (currStateDuration <= contractMaxDuration)
+                        else if (emgElb3 >= temp_c_emgTh_[2])
                         {
+                            cocontr_state_ = cocontr_first_high; // Start first contraction
+                            printf("state switch: cocontr_idle -> cocontr_first_high\n\n");
+                            currStateDuration = 0;
+                        }
+                        break;
+
+                    case cocontr_first_high:
+                        if (emgElb3 < temp_c_emgTh_[2])
+                        {
+                            if (currStateDuration < contractMinDuration) // Contraction was too short
+                            {
+                                cocontr_state_ = cocontr_idle; // Go back to neutral state
+                                currStateDuration = 0;
+                                printf("state switch: cocontr_first_high -> cocontr_idle, contraction too short\n\n");
+                            }
+                            else if (currStateDuration >= contractMinDuration)
+                            {
+                                cocontr_state_ = cocontr_low_again; // Start first release
+                                currStateDuration = 0;
+                                printf("state switch: cocontr_first_high -> cocontr_low_again\n\n");
+                            }
+                        }
+                        else if (emgElb3 >= temp_c_emgTh_[2])
+                        {
+
+                            if (currStateDuration > contractMaxDuration) // Contraction is too long for short signal
+                            {
+                                cocontr_state_ = cocontr_hold; // Go to "held contraction" state
+                                currStateDuration = 0;
+                                printf("state switch: cocontr_first_high -> cocontr_hold\n\n");
+                                printf("----\ncocontr_hold detected\n\n");
+                                temp_c_emgTh_[2] -= emgTh_decay_;    // make sure that holding is easier for user
+                                lawVive_.setElbowCutoffFrequency(0); // turn control into CCC
+                                // lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC
+
+                                robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+                            }
+                            else if (currStateDuration <= contractMaxDuration)
+                            {
+                                currStateDuration++;
+                            }
+                        }
+                        break;
+
+                    case cocontr_hold:
+                        if (emgElb3 < temp_c_emgTh_[2])
+                        {
+                            // Go back to neutral state, reset all necessary parameters
+                            cocontr_state_ = cocontr_idle;
+                            currStateDuration = 0;
+                            printf("state switch: cocontr_hold -> cocontr_idle\n\n");
+                            printf("----\ndetected: cocontr_hold released\n\n");
+                            temp_c_emgTh_ = c_emgTh;
+                            lawVive_.setElbowCutoffFrequency(0.1);
+                            // you could furthermore update the reference position of the elbow joint to immediately stop movement
+                            // see setinitialrollreference() in lawvive.cpp (not yet implemented)
+                            // no update of reference position here is totally fine in practice, as CCC for small movements
+                            // and even leading to a smother movement when stopping
+                        }
+                        else if (emgElb3 >= temp_c_emgTh_[2])
+                        {
+                            printf("no state switch, keep holding tight\n\n");
+                            // you could also set fc to zero here again every loop cycle
+                            // emg_threshold_= emg_threshold_* emg_threshold_decay_;
+                            temp_c_emgTh_[2] = (temp_c_emgTh_[2] - emgTh_min_) * 0.93 + emgTh_min_; // make sure that holding is easier for user
                             currStateDuration++;
                         }
-                    }
-                    break;
+                        break;
 
-                case cocontr_hold:
-                    if (emgElb3 < temp_c_emgTh_[2])
-                    {
-                        // Go back to neutral state, reset all necessary parameters
+                    case cocontr_low_again:
+                        if (emgElb3 < temp_c_emgTh_[2])
+                        {
+                            if (currStateDuration > releaseMaxDuration)
+                            {                                  // Release is long enough not to expect short-short
+                                cocontr_state_ = cocontr_idle; // Go back to neutral state
+                                currStateDuration = 0;
+                                printf("state switch: cocontr_low_again -> cocontr_idle\n\n");
+                                printf("----\ndetected: cocontr short\n\n");
+                                robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+                            }
+                            else if (currStateDuration <= releaseMaxDuration)
+                            {
+                                currStateDuration++;
+                            }
+                        }
+                        break;
+                    default:
                         cocontr_state_ = cocontr_idle;
                         currStateDuration = 0;
-                        printf("state switch: cocontr_hold -> cocontr_idle\n\n");
-                        printf("----\ndetected: cocontr_hold released\n\n");
                         temp_c_emgTh_ = c_emgTh;
-                        lawVive_.setElbowCutoffFrequency(0.1);
-                        // you could furthermore update the reference position of the elbow joint to immediately stop movement
-                        // see setinitialrollreference() in lawvive.cpp (not yet implemented)
-                        // no update of reference position here is totally fine in practice, as CCC for small movements
-                        // and even leading to a smother movement when stopping
+                        break;
                     }
-                    else if (emgElb3 >= temp_c_emgTh_[2])
-                    {
-                        printf("no state switch, keep holding tight\n\n");
-                        // you could also set fc to zero here again every loop cycle
-                        // emg_threshold_= emg_threshold_* emg_threshold_decay_;
-                        temp_c_emgTh_[2] = (temp_c_emgTh_[2] - emgTh_min_) * 0.93 + emgTh_min_; // make sure that holding is easier for user
-                        currStateDuration++;
-                    }
-                    break;
+                    //*/
 
-                case cocontr_low_again:
-                    if (emgElb3 < temp_c_emgTh_[2])
+                    // the following part controls temporary CECC when <hold> signal is detected
+                    /*
+                    switch (cocontr_state_)
                     {
-                        if (currStateDuration > releaseMaxDuration)
-                        {                                  // Release is long enough not to expect short-short
-                            cocontr_state_ = cocontr_idle; // Go back to neutral state
-                            currStateDuration = 0;
-                            printf("state switch: cocontr_low_again -> cocontr_idle\n\n");
-                            printf("----\ndetected: cocontr short\n\n");
-                            robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-                        }
-                        else if (currStateDuration <= releaseMaxDuration)
+                    case cocontr_idle:
+                        lawVive_.setElbowCutoffFrequency(0.1); // hardcoded
+                        if (emgElb3 < temp_c_emgTh_[2])
                         {
-                            currStateDuration++;
+                            currStateDuration++; // stay idle
                         }
-                    }
-                    break;
-                default:
-                    cocontr_state_ = cocontr_idle;
-                    currStateDuration = 0;
-                    temp_c_emgTh_ = c_emgTh;
-                    break;
-                }
-                //*/
-
-
-                
-                // the following part controls temporary CECC when <hold> signal is detected
-                /*
-                switch (cocontr_state_)
-                {
-                case cocontr_idle:
-                    lawVive_.setElbowCutoffFrequency(0.1); // hardcoded
-                    if (emgElb3 < temp_c_emgTh_[2])
-                    {
-                        currStateDuration++; // stay idle
-                    }
-                    else if (emgElb3 >= temp_c_emgTh_[2])
-                    {
-                        cocontr_state_ = cocontr_first_high; // Start first contraction
-                        printf("state switch: cocontr_idle -> cocontr_first_high\n\n");
-                        currStateDuration = 0;
-                    }
-                    break;
-
-                case cocontr_first_high:
-                    if (emgElb3 < temp_c_emgTh_[2])
-                    {
-                        if (currStateDuration < contractMinDuration) // Contraction was too short
+                        else if (emgElb3 >= temp_c_emgTh_[2])
                         {
-                            cocontr_state_ = cocontr_idle; // Go back to neutral state
+                            cocontr_state_ = cocontr_first_high; // Start first contraction
+                            printf("state switch: cocontr_idle -> cocontr_first_high\n\n");
                             currStateDuration = 0;
-                            printf("state switch: cocontr_first_high -> cocontr_idle, contraction too short\n\n");
                         }
-                        else if (currStateDuration >= contractMinDuration)
+                        break;
+
+                    case cocontr_first_high:
+                        if (emgElb3 < temp_c_emgTh_[2])
                         {
-                            cocontr_state_ = cocontr_low_again; // Start first release
-                            currStateDuration = 0;
-                            printf("state switch: cocontr_first_high -> cocontr_low_again\n\n");
+                            if (currStateDuration < contractMinDuration) // Contraction was too short
+                            {
+                                cocontr_state_ = cocontr_idle; // Go back to neutral state
+                                currStateDuration = 0;
+                                printf("state switch: cocontr_first_high -> cocontr_idle, contraction too short\n\n");
+                            }
+                            else if (currStateDuration >= contractMinDuration)
+                            {
+                                cocontr_state_ = cocontr_low_again; // Start first release
+                                currStateDuration = 0;
+                                printf("state switch: cocontr_first_high -> cocontr_low_again\n\n");
+                            }
                         }
-                    }
-                    else if (emgElb3 >= temp_c_emgTh_[2])
-                    {
-
-                        if (currStateDuration > contractMaxDuration) // Contraction is too long for short signal
+                        else if (emgElb3 >= temp_c_emgTh_[2])
                         {
-                            cocontr_state_ = cocontr_hold; // Go to "held contraction" state
-                            currStateDuration = 0;
-                            printf("state switch: cocontr_first_high -> cocontr_hold\n\n");
-                            printf("----\ncocontr_hold detected\n\n");
-                            temp_c_emgTh_[2] -= emgTh_decay_;    // make sure that holding is easier for user
-                            //lawVive_.setElbowCutoffFrequency(0); // turn control into CCC
-                            // lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC
-                            
-                            CEAC_direction_ = 1;
 
+                            if (currStateDuration > contractMaxDuration) // Contraction is too long for short signal
+                            {
+                                cocontr_state_ = cocontr_hold; // Go to "held contraction" state
+                                currStateDuration = 0;
+                                printf("state switch: cocontr_first_high -> cocontr_hold\n\n");
+                                printf("----\ncocontr_hold detected\n\n");
+                                temp_c_emgTh_[2] -= emgTh_decay_;    // make sure that holding is easier for user
+                                //lawVive_.setElbowCutoffFrequency(0); // turn control into CCC
+                                // lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC
+
+                                CEAC_direction_ = 1;
+
+                                //lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC (invert gain)
+
+
+
+                                robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+                            }
+                            else if (currStateDuration <= contractMaxDuration)
+                            {
+                                currStateDuration++;
+                            }
+                        }
+                        break;
+
+                    case cocontr_hold:
+                        if (emgElb3 < temp_c_emgTh_[2])
+                        {
+                            // Go back to neutral state, reset all necessary parameters
+                            cocontr_state_ = cocontr_idle;
+                            currStateDuration = 0;
+                            printf("state switch: cocontr_hold -> cocontr_idle\n\n");
+                            printf("----\ndetected: cocontr_hold released\n\n");
+                            temp_c_emgTh_ = c_emgTh;
+                            lawVive_.setElbowCutoffFrequency(100);
+
+                            CEAC_direction_ = 0;
                             //lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC (invert gain)
-                            
-                            
-                            
-                            robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+
+                            // you could furthermore update the reference position of the elbow joint to immediately stop movement
+                            // see setinitialrollreference() in lawvive.cpp (not yet implemented)
+                            // no update of reference position here is totally fine in practice, as CCC for small movements
+                            // and even leading to a smother movement when stopping
                         }
-                        else if (currStateDuration <= contractMaxDuration)
+                        else if (emgElb3 >= temp_c_emgTh_[2])
                         {
+                            printf("no state switch, keep holding tight\n\n");
+                            // you could also set fc to zero here again every loop cycle
+                            // emg_threshold_= emg_threshold_* emg_threshold_decay_;
+                            temp_c_emgTh_[2] = (temp_c_emgTh_[2] - emgTh_min_) * 0.93 + emgTh_min_; // make sure that holding is easier for user
                             currStateDuration++;
                         }
-                    }
-                    break;
+                        break;
 
-                case cocontr_hold:
-                    if (emgElb3 < temp_c_emgTh_[2])
-                    {
-                        // Go back to neutral state, reset all necessary parameters
+                    case cocontr_low_again:
+                        if (emgElb3 < temp_c_emgTh_[2])
+                        {
+                            if (currStateDuration > releaseMaxDuration)
+                            {                                  // Release is long enough not to expect short-short
+                                cocontr_state_ = cocontr_idle; // Go back to neutral state
+                                currStateDuration = 0;
+                                printf("state switch: cocontr_low_again -> cocontr_idle\n\n");
+                                printf("----\ndetected: cocontr short\n\n");
+                                robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+                            }
+                            else if (currStateDuration <= releaseMaxDuration)
+                            {
+                                currStateDuration++;
+                            }
+                        }
+                        break;
+                    default:
                         cocontr_state_ = cocontr_idle;
                         currStateDuration = 0;
-                        printf("state switch: cocontr_hold -> cocontr_idle\n\n");
-                        printf("----\ndetected: cocontr_hold released\n\n");
                         temp_c_emgTh_ = c_emgTh;
-                        lawVive_.setElbowCutoffFrequency(100);
+                        break;
+                    }
 
-                        CEAC_direction_ = 0;
-                        //lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC (invert gain)
-                        
-                        // you could furthermore update the reference position of the elbow joint to immediately stop movement
-                        // see setinitialrollreference() in lawvive.cpp (not yet implemented)
-                        // no update of reference position here is totally fine in practice, as CCC for small movements
-                        // and even leading to a smother movement when stopping
-                    }
-                    else if (emgElb3 >= temp_c_emgTh_[2])
-                    {
-                        printf("no state switch, keep holding tight\n\n");
-                        // you could also set fc to zero here again every loop cycle
-                        // emg_threshold_= emg_threshold_* emg_threshold_decay_;
-                        temp_c_emgTh_[2] = (temp_c_emgTh_[2] - emgTh_min_) * 0.93 + emgTh_min_; // make sure that holding is easier for user
-                        currStateDuration++;
-                    }
-                    break;
-
-                case cocontr_low_again:
-                    if (emgElb3 < temp_c_emgTh_[2])
-                    {
-                        if (currStateDuration > releaseMaxDuration)
-                        {                                  // Release is long enough not to expect short-short
-                            cocontr_state_ = cocontr_idle; // Go back to neutral state
-                            currStateDuration = 0;
-                            printf("state switch: cocontr_low_again -> cocontr_idle\n\n");
-                            printf("----\ndetected: cocontr short\n\n");
-                            robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-                        }
-                        else if (currStateDuration <= releaseMaxDuration)
-                        {
-                            currStateDuration++;
-                        }
-                    }
-                    break;
-                default:
-                    cocontr_state_ = cocontr_idle;
-                    currStateDuration = 0;
-                    temp_c_emgTh_ = c_emgTh;
-                    break;
                 }
 
-            }
-
-            */
-            } // new {}
+                */
+                } // new {}
                 /*
                 if (emgBiceps > c_emgTh[0] && emgBiceps > emgTriceps) {
                     switch (currState) {}

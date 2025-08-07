@@ -67,7 +67,8 @@
         "set": "cpp",
         "unordered_set": "cpp",
         "geometry": "cpp",
-        "dense": "cpp"
+        "dense": "cpp",
+        "testmyo_old_cpp": "cpp"
     },
     "mesonbuild.configureOnOpen": true,
     "C_Cpp.default.compileCommands": "/home/kulozik/Documents/Codes/SAM/builddir/compile_commands.json",
