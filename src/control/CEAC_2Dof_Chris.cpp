@@ -577,8 +577,8 @@ void CEAC_2Dof_Chris::modeEvalMyoPosture(int16_t emgWrs4, int16_t emgWrs6, int16
         else if (sum4_6 >= temp_c_emgTh_[3] + temp_c_emgTh_[5])
         {
             printf("no state switch, keep holding tight\n\n");
-            temp_c_emgTh_[3] = (temp_c_emgTh_ -emgTh_min_)* 0.93 + emgTh_min_; // make sure that holding is easier for user
-            temp_c_emgTh_[5] = (temp_c_emgTh_ -emgTh_min_)* 0.93 + emgTh_min_; 
+            temp_c_emgTh_[3] = (temp_c_emgTh_[3] -emgTh_min_)* 0.93 + emgTh_min_; // make sure that holding is easier for user
+            temp_c_emgTh_[5] = (temp_c_emgTh_[5] -emgTh_min_)* 0.93 + emgTh_min_; 
             currStateDuration++; // Increase current contraction duration
         }
         break;
