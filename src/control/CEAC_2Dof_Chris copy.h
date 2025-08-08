@@ -106,13 +106,14 @@ private:
     enum CocontrState { cocontr_idle, cocontr_first_high, cocontr_hold, cocontr_low_again, cocontr_second_high, cocontr_short_hold, cocontr_again_low_again};
     CocontrState cocontr_state_ = cocontr_idle;
     int currStateDuration_ = 0;
-
+    
+    int emgTh_decay_ = 1000;
+    int emgTh_min_ = 500;
+    
     // EMG threshold logic
     //int emg_threshold_ = 120;
     //int original_emg_threshold_ = 120;
 
-    int emgTh_decay_ = 1000;
-    int emgTh_min_ = 500;
 
     static inline std::array<uint16_t, c_nElectrodes>
     // Christophe: 6 is stronger than 4,  -> adjusted thresholds for temp thresholds

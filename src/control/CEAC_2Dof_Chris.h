@@ -58,11 +58,17 @@ private:
     void readAllADC();
     void changeGripPattern(TaskaHand::GRIP grip);
     void updateColorCode(TaskaHand::GRIP grip);
+    //void processElbowMotion(int16_t emgElbow3, int16_t emgElbow5, int16_t wristButtonsValue);
+    //void processWristMotion(uint16_t emgWrist4, uint16_t emgWrist6, int16_t wristButtonsLevel);
     void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
     void processTouch();
     void changeTouch();
     void LowPassFilter(double fc, double input, double& output);
     void quat_to_euler(const double* quat, double* euler);
+
+    // Christophe: 6 is stronger than 4,  -> adjusted thresholds for temp thresholds
+    static inline std::array<uint16_t, c_nElectrodes> temp_c_emgTh_ = { 4000, 4000, 3000, 2300, 1700, 2700, 2500, 2500 }; // { 4000, 4000, 3000, 2500, 1700, 2500, 2500, 2500 }; // to alter thresholds at runtime
+
 
     clock::time_point startTime_;
 
@@ -83,6 +89,21 @@ private:
     double p_prono_CEAC_=5;
     double deadzoneWristRot_=1;
     double cutoffFrequencyWrist_=0.05;
+
+    // State machine for contraction detection
+    enum CocontrState { cocontr_idle, cocontr_first_high, cocontr_hold, cocontr_low_again, cocontr_second_high, cocontr_short_hold, cocontr_again_low_again};
+    CocontrState cocontr_state_ = cocontr_idle;
+    int currStateDuration_ = 0;
+    
+    int emgTh_decay_ = 1000;
+    int emgTh_min_ = 500;
+    
+    // Wrist mode
+    enum WristMode { wrist_mode_CEAC = 0, wrist_mode_STAB = 1 };
+    WristMode wrist_mode_ = wrist_mode_STAB; // STAB; // wrist_mode_CEAC;
+
+    double prev_euler_hand_0_ = 0.0;
+    double wrist_vel_stab_gain_ = 1;
 
     double elbow_vel_;
     double wrist_vel_;
