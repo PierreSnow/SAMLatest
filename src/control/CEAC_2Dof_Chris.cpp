@@ -414,9 +414,6 @@ void CEAC_2Dof_Chris::modeEvalMyoPosture(int16_t emgWrs4, int16_t emgWrs6, int16
         int sum4_6 = emgWrs4 + emgWrs6;
         printf("EMG4: %i      EMG6: %i      EMG4_6 %i", emgWrs4, emgWrs6, sum4_6);
 
-        // the following part controls temporary CCC when <hold> signal is detected
-        ///*
-
         switch (cocontr_state_)
         {
         case cocontr_idle:
@@ -459,6 +456,7 @@ void CEAC_2Dof_Chris::modeEvalMyoPosture(int16_t emgWrs4, int16_t emgWrs6, int16
                     printf("----\ncocontr_hold detected\n\n");
                     robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
                     temp_c_emgTh_[3] -= emgTh_decay_;    // make sure that holding is easier for user
+                    temp_c_emgTh_[5] -= emgTh_decay_;
                 }
                 else if (currStateDuration <= contractMaxDuration)
                 {
@@ -514,7 +512,101 @@ void CEAC_2Dof_Chris::modeEvalMyoPosture(int16_t emgWrs4, int16_t emgWrs6, int16
                     currStateDuration++;
                 }
             }
-            break;
+        else if (sum4_6 >= temp_c_emgTh_[3] + temp_c_emgTh_[5])
+        {
+            if (currStateDuration > releaseMinDuration)
+            {
+                cocontr_state_ = cocontr_second_high; // We have spent enough time in the low to let us be lifted up by a high EMG signal.
+                printf("state switch: cocontr_low_again -> cocontr_second_high\n\n");
+                currStateDuration = 0;
+            }
+            else // confusion, noisy signal
+            {
+                cocontr_state_ = cocontr_idle; // maybe go back to first_high?!
+                currStateDuration = 0;
+            }
+        }
+        break;
+
+    case cocontr_second_high:
+        if (sum4_6 < temp_c_emgTh_[3] + temp_c_emgTh_[5])
+        {
+            if (currStateDuration < contractMinDuration) // Contraction was too shortconfusion, noisy signal?! ie duration of second_high
+            {
+                cocontr_state_ = cocontr_idle;           // Go back to neutral state?! Maybe go back to low_again?
+                printf("state switch: cocontr_second_high -> cocontr_idle\n\n");
+                currStateDuration = 0;
+            }
+            else if (currStateDuration >= contractMinDuration) 
+            {
+                cocontr_state_ = cocontr_again_low_again;
+                currStateDuration = 0; // Start second release
+                printf("state switch: cocontr_second_high -> cocontr_again_low_again\n\n");
+                printf("----\ndetected: cocontr short-short\n\n");
+                robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+            }
+        }
+        else if (sum4_6 >= temp_c_emgTh_[3] + temp_c_emgTh_[5])
+        {
+            if (currStateDuration > contractMaxDuration) // Contraction is too long for short-short
+            {
+                cocontr_state_ = cocontr_short_hold;
+                currStateDuration = 0;
+                printf("state switch: cocontr_second_high -> cocontr_short_hold\n\n");
+                printf("----\ndetected: cocontr_short_hold\n\n");
+                temp_c_emgTh_[3] -= emgTh_decay_;
+                temp_c_emgTh_[5] -= emgTh_decay_; // make sure that holding is easier for user
+                robot_->user_feedback.buzzer->makeNoise(Buzzer::QUADRUPLE_BUZZ);
+            }
+            else if (currStateDuration <= contractMaxDuration)
+            {
+                currStateDuration++; // Increase current contraction duration
+            }
+        }
+        break;
+
+    case cocontr_short_hold:
+        if (sum4_6 < temp_c_emgTh_[3] + temp_c_emgTh_[5]) // cocontr short-hold isch over
+        {
+            cocontr_state_ = cocontr_idle; // Go back to neutral state
+            currStateDuration = 0;
+            printf("state switch: cocontr_short_hold -> cocontr_idle\n\n");
+            printf("----\ndetected: cocontr_short_hold released\n\n");
+            temp_c_emgTh_ = c_emgTh;;
+        }
+        else if (sum4_6 >= temp_c_emgTh_[3] + temp_c_emgTh_[5])
+        {
+            printf("no state switch, keep holding tight\n\n");
+            temp_c_emgTh_[3] = (temp_c_emgTh_ -emgTh_min_)* 0.93 + emgTh_min_; // make sure that holding is easier for user
+            temp_c_emgTh_[5] = (temp_c_emgTh_ -emgTh_min_)* 0.93 + emgTh_min_; 
+            currStateDuration++; // Increase current contraction duration
+        }
+        break;
+
+    case cocontr_again_low_again:
+        if (sum4_6 < temp_c_emgTh_[3] + temp_c_emgTh_[5])
+        {
+            if (currStateDuration > releaseMinDuration)
+            {
+                cocontr_state_ = cocontr_idle;
+                currStateDuration = 0;
+            }
+            else
+            {
+                currStateDuration++;
+            }
+        }
+        else if (sum4_6 >= temp_c_emgTh_[3] + temp_c_emgTh_[5]) // stay where we are to avoid triggering another single short contraction
+        {
+            if (currStateDuration > releaseMinDuration) // maybe go back to second_high?! // could be relevant in case of triple contraction
+            {
+                currStateDuration++;
+            }
+            else if (currStateDuration <= releaseMinDuration)
+            cocontr_state_ = cocontr_idle; 
+            currStateDuration = 0;
+        }
+        break;
         default:
             cocontr_state_ = cocontr_idle;
             currStateDuration = 0;

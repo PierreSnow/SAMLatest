@@ -103,7 +103,7 @@ private:
     LedStrip::color Led_color_= LedStrip::white;
 
     // State machine for contraction detection
-    enum CocontrState { cocontr_idle, cocontr_first_high, cocontr_hold, cocontr_low_again};
+    enum CocontrState { cocontr_idle, cocontr_first_high, cocontr_hold, cocontr_low_again, cocontr_second_high, cocontr_short_hold, cocontr_again_low_again};
     CocontrState cocontr_state_ = cocontr_idle;
     int currStateDuration_ = 0;
 
