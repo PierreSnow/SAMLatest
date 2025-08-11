@@ -272,18 +272,5 @@ void TestBNO::loop(double dt, clock::time_point now)
     
 
 
-    //double  x1_d = 0;
-    //double  k = 1;
-
-    //int x1 = robot_->joints.elbow_flexion_KtechMG4010i10->pos();    
-    //int v_a = k*(x1_d-x1);
-    
-    //robot_->joints.elbow_flexion_KtechMG4010i36->set_current(motor_current);
-    //robot_->joints.elbow_flexion_KtechMG4010i10->set_velocity(v_a);
-
-
-    //printf("%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3], roll, pitch, yaw);
-    //outputFile_ << std::fixed << std::setprecision(3) << qw << ' '<< qx << ' ' << qy <<  ' ' << qz << ' '<< roll << ' ' << pitch <<  ' ' << yaw << ' '<<std::endl; 
-
 }
 
