@@ -150,8 +150,7 @@ void TestBNO::loop(double dt, clock::time_point now)
     double tf = 1+2*adc2Value_/26500;
     double sign_e1 = 0;
     double sign_e2 = 0;
-    double alpha = 0.9
-    ; // 0.5
+    double alpha = 0.9; 
     double current = 0;
     double torque =0;
 
@@ -161,8 +160,6 @@ void TestBNO::loop(double dt, clock::time_point now)
     bool indicator_mode_loop;
 
     double xf1 = -90*3.14/180; 
-    //double t_loop = invHermite(theta*3.14/180, xf1, tf);
-    //std::cout << "t_loop: " << t_loop << std::endl; 
     double tau = 0;
     double t_m = invHermite(theta*3.14/180, xf1, tf);
     std::cout << "t_m: " << t_m << std::endl; 
@@ -181,27 +178,15 @@ void TestBNO::loop(double dt, clock::time_point now)
                 first_loop = false;
             }
             indicator = true;
-            //double theta_d = 90;
-            //double dottheta_d = 0;
 
             double xf = -90*3.14/180; 
-            //double t_loop = t-time_loop;
-
-            //double tau = solve_tau(theta, xf);
-            //tf = 1+2*adc2Value_/26500;
-            //double t_loop = invHermite(theta, xf, tf);
-            //double t_m = invHermite(theta*3.14/180, xf, tf);
             double t_loop = t-time_loop+t_m;
 
-            //double tau = t_loop/tf;
             std::cout << "t_loop: " << t_loop << std::endl; 
             std::cout << "tf: " << tf << std::endl; 
-            //std::cout << "t_loop: " << t_loop << std::endl; 
-            //std::cout << "tf: " << tf << std::endl; 
 
             if (t_loop<=tf)
             {
-                //tf = 1+2*adc2Value_/26500;
                 tau = t_loop/tf;
                 theta_d = ((xf)*(6*pow(tau, 5) - 15*pow(tau, 4) + 10*pow(tau, 3))); 
                 dottheta_d = ((xf)*(30*pow(tau, 4) - 60*pow(tau, 3) + 30*pow(tau, 2)));
@@ -212,7 +197,6 @@ void TestBNO::loop(double dt, clock::time_point now)
                 dottheta_d = 0;
             }
 
-            // 加入twisting controller跟踪轨迹 
             double e1 = theta_d - theta*3.14/180;
             double e2 = dottheta_d - dottheta*3.14/180;
             double e3 = prev_e3 + (e1+prev_e1)/2;
@@ -249,13 +233,8 @@ void TestBNO::loop(double dt, clock::time_point now)
             std::cout << "e3: " << e3 << std::endl; 
 
             current = lamda1*pow(abs(e2),alpha)*sign_e2+lamda2*pow(abs(e1),alpha/(2-alpha))*sign_e1+mw*pow(abs(e3),alpha/(3-2*alpha))*sign_e3;
-            //current = torque*1000*0.2*0;
-
             robot_->joints.elbow_flexion_KtechMG4010i36->set_current(current);
 
-
-            //int32_t encoderPosition = roboclaw.read_encoder_position();
-            //float SlaveAngle = static_cast<float>(encoderPosition)*360/(512*4);  
 
             std::cout << "Current: " << current << std::endl; 
             outputFile_ << std::fixed << std::setprecision(3) << t_loop << " "<< theta <<" "<< dottheta << " "<< theta_d << " "<< dottheta_d <<" "<< std::endl; 
@@ -291,8 +270,6 @@ void TestBNO::loop(double dt, clock::time_point now)
         }         
     }
     
-
-
 
 
     //double  x1_d = 0;

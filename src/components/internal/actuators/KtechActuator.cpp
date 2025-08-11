@@ -78,6 +78,11 @@ KtechActuator::KtechActuator(std::string name)
 
     _menu->add_item("s", "Stop motor", [this](std::string) { stop_motor(); });
 
+    _menu->add_item("bf", "Brake off", [this](std::string) { brake_off(); });
+    _menu->add_item("bn", "Brake on", [this](std::string) { brake_on(); });
+
+    _menu->add_item("mn", "Motor on", [this](std::string) { motor_on(); });    
+        
     _menu->add_item("c", "Set current (ma)", [this](std::string args) { if (args.length() == 0) args = "0"; set_current(std::stod(args)); });
     //_menu->add_item("z", "Set encoder zero", [this](std::string) { set_encoder_position(0); });
     _menu->add_item("l", "Read angle loop", [this](std::string) { 
@@ -254,6 +259,14 @@ void KtechActuator::init_encoder()
         std::cout << _offset << std::endl;
 }
 
+void KtechActuator::motor_on()
+{   
+    uint8_t can_command[8] = {0x88, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));               
+    _canSocket.send(can_message); 
+    
+}
+
 
 void KtechActuator::stop_motor()
 {   
@@ -261,6 +274,21 @@ void KtechActuator::stop_motor()
     CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));               
     _canSocket.send(can_message); 
     
+}
+
+
+void KtechActuator::brake_off()
+{   
+    uint8_t can_command[8] = {0x8C, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));               
+    _canSocket.send(can_message); 
+}
+
+void KtechActuator::brake_on()
+{   
+    uint8_t can_command[8] = {0x8C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));               
+    _canSocket.send(can_message); 
 }
 
 

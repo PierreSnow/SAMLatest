@@ -52,23 +52,23 @@ void CharacBowden::cleanup()
 
 }
 
-
 void CharacBowden::loop(double dt, clock::time_point now)
 {
 
+    double freq = 5;
+    double amp = 5;
     double t = std::chrono::duration<double>(now - startTime_).count();
     double K = 60;
-    double theta_d = 36*10*sin(1*2*3.14*t); // Desired angle in degrees, oscillating with time
+    double theta_d = 36*amp*sin(freq*2*3.14*t); // Desired angle in degrees, oscillating with time
 
     theta = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
     //usleep(5000);
     //double external_encoder_pos = robot_->joints.elbow_flexion_KtechMG4010i36->get_external_encoder_pos();  
 
     double e = theta_d-theta;
-    double v_a = 360*2*3.14*cos(1*2*3.14*t);
+    double v_a = 36*amp*freq*2*3.14*cos(freq*2*3.14*t);
 
     //double v_a = 40*10*2*3.14*cos(2*3.14*t)*1000;
-    
 
     int32_t encoderPosition = roboclaw.read_encoder_position();
     float SlaveAngle = -static_cast<float>(encoderPosition)*360/(512*4);           
@@ -89,9 +89,10 @@ void CharacBowden::loop(double dt, clock::time_point now)
     }
     else
     {
-        //robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(v_a);
-        theta = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(360);
+        robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(v_a);
+        //theta = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(360);
         outputFile_ << std::fixed << std::setprecision(3) << t << " "<< theta_d <<" "<< theta << " "<< SlaveAngle << std::endl; 
     }
+    
 
 }
