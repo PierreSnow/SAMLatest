@@ -2,6 +2,7 @@
 #define TESTBNO_H
 
 #include "sam/sam.h"
+#include "utils/socket.h"
 #include "components/internal/imu/bno055.h"
 #include "utils/threaded_loop.h"
 
@@ -15,6 +16,7 @@ private:
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
 
+    Socket socket_;
     std::shared_ptr<SAM::Components> robot_;
 
     clock::time_point startTime_;
