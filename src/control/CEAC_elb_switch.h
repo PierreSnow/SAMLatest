@@ -95,15 +95,22 @@ private:
     const int min_cycles_high = 10;
     const int min_cycles_low = 10;
 
-    
+    enum HandMode {hand_mode_OPEN, hand_mode_CLOSE, hand_mode_OFF};
+    HandMode hand_mode_ = hand_mode_OPEN;
 
-    enum WristMode {wrist_mode_CEAC, wrist_mode_STAB};
+    enum WristMode {wrist_mode_CEAC, wrist_mode_STAB, wrist_mode_OFF};
     WristMode wrist_mode_ = wrist_mode_CEAC;
     double euler_ref_CEAC_arm_[3];
     double euler_ref_STAB_arm_[3];
     double euler_arm_[3];
 
     bool elbow_active_ = true; 
+
+    enum ElbowMode {elbow_mode_CEAC, elbow_mode_CCC, elbow_CECC};
+    ElbowMode elbow_mode_ = elbow_mode_CEAC;
+    // this fails to properly depict the case where one has permanently
+    // switched to CECC and then accesses temporary CCC, which in return leads to
+    // an inverse CCC mode, which is not exisitng in this enum.
 
     int above_threshold_counter_handclose_ = 0;
     int threshold_cycles_handclose_ = 10; // Number of cycles above threshold to switch

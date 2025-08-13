@@ -157,7 +157,6 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
     int emg_handopen = emgs_rms_[0] + emgs_rms_[1]+ emgs_rms_[2];
     int emg_handclose = emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6];
 
-    SendDataMqtt();
 
     if (print_emg_sum_==1) {printf("EMG sum filtered: %i \n",emg_sum);}
     // 2 EMG signals are extracted from all 8 electrodes of the Myo Band: Channel A (inside move), Channel B (outside move), Overall Sum
@@ -283,6 +282,7 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
             if (above_threshold_counter_handclose_ >= threshold_cycles_handclose_) {
                 printf("Gesture <In> detected. Close rsl steeper hand.\n");
                 robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
+                hand_mode_ = hand_mode_CLOSE;
                 above_threshold_counter_handclose_ = 0; // maybe do not reset or reset to emg_handopen_threshold_/2 etc
             }
         } else {
@@ -300,6 +300,7 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
             if (above_threshold_counter_handopen_ >= threshold_cycles_handopen_) {
                 printf("Gesture <Out> detected. Open rsl steeper hand.\n");
                 robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
+                hand_mode_ = hand_mode_OPEN;
                 above_threshold_counter_handopen_ = 0; // maybe do not reset or reset to emg_handopen_threshold_/2 etc
             }
         } else {
@@ -349,6 +350,8 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
             robot_->user_feedback.leds->set(LedStrip::blue, 10);
         }
     }
+    
+    SendDataMqtt();
 }
 
 void CEAC_elb_switch::CheckLimitElbow()
@@ -385,19 +388,51 @@ void CEAC_elb_switch::LowPassFilter(double cutoffFrequency, auto input, auto& ou
 }
 void CEAC_elb_switch::SendDataMqtt()
 {   
-    
+    // IMU Data ((quat)) assuming qw, qx, qy, qz order
+    // get quats of arm
+    robot_->sensors.bnoImu->getQuat(euler_arm_);
+    _mqtt.publish("sam/quat_arm_qw", std::to_string(euler_arm_[0]));
+    _mqtt.publish("sam/quat_arm_qx", std::to_string(euler_arm_[1]));
+    _mqtt.publish("sam/quat_arm_qy", std::to_string(euler_arm_[2]));
+    _mqtt.publish("sam/quat_arm_qz", std::to_string(euler_arm_[3]));
+    // get quats of torso
+    robot_->sensors.torso_ngimu->get_quat(euler_torso_);
+    _mqtt.publish("sam/quat_torso_qw", std::to_string(euler_torso_[0]));
+    _mqtt.publish("sam/quat_torso_qx", std::to_string(euler_torso_[1]));
+    _mqtt.publish("sam/quat_torso_qy", std::to_string(euler_torso_[2]));
+    _mqtt.publish("sam/quat_torso_qz", std::to_string(euler_torso_[3]));
+
+    // Myoband EMG Data
     for (int i = 0; i < 8; i++) {
         _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(emgs_rms_[i]));
+        printf("sam/emg%i = %d \n", i, emgs_rms_[i]);
     }  // buggy mqtt, one electrode missing
+    _mqtt.publish("sam/emg_sum", std::to_string(emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7]));
+    _mqtt.publish("sam/emg_thresh", std::to_string(emg_threshold_)); // emg threshold for cocontraction
+    // myoband signals (hand open/close)
+    _mqtt.publish("sam/hand_mode", std::to_string(hand_mode_));
 
-    // Publish EMG values with MQTT
-    /*
-    for (int i = 0; i < c_nElectrodes; i++) {
-        _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgs_rms_[i]));
-        std::cout << emgs_rms_[i] << "\t";
+    // Elbow Data
+    _mqtt.publish("sam/elbow_fc", std::to_string(lawVive_.getCutoffFrequencyElbow()));
+    _mqtt.publish("sam/elbow_gain", std::to_string(lawVive_.getElbowGain()));
+    if (lawVive_.getCutoffFrequencyElbow() == 0) {
+        _mqtt.publish("sam/elbow_mode", "CCC");
+    } else if (lawVive_.getElbowGain() > 0) {
+        _mqtt.publish("sam/elbow_mode", "CEAC");
+    } else {
+        _mqtt.publish("sam/elbow_mode", "CECC");
     }
-    std::cout << std::endl;
-    */
+    _mqtt.publish("sam/elbow_ref", std::to_string(euler_ref_CEAC_torso_[0])); // euler_ref_CEAC_arm_[1] is the reference angle for elbow CEAC
+    _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_)); // elbow position
+    // elbow position from Optitrack so not here
+
+    // Wrist Data
+    _mqtt.publish("sam/wrist_mode", std::to_string(wrist_mode_));
+    _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_)); // maybe change to wrist_vel_combined
+    _mqtt.publish("sam/wrist_ang", std::to_string(robot_->joints.wrist_pronation->pos())); // angle of wrist
+    _mqtt.publish("sam/wrist_ref_ceac", std::to_string(euler_ref_CEAC_arm_[0])); // euler_ref_CEAC_arm_[0] is the reference angle for wrist CEAC
+    _mqtt.publish("sam/wrist_ref_stab", std::to_string(euler_ref_STAB_arm_[0])); // euler_ref_STAB_arm_[0] is the reference angle for wrist STAB
+    // euler_ref_CEAC_torso_[1]?
 }
 
 // from Cybathlon.cpp, slight changes

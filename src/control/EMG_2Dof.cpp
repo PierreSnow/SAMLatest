@@ -123,14 +123,14 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
     // WRIST CONTROL
     robot_->sensors.bnoImu->getEuler(euler_hand_);
 
-    emgs_rms = robot_-> sensors.myoband->get_emgs_rms();
+    emgs_rms_ = robot_-> sensors.myoband->get_emgs_rms();
 
-    int emg_sum = emgs_rms[0] + emgs_rms[1] + emgs_rms[2] + emgs_rms[3] + emgs_rms[4] + emgs_rms[5] + emgs_rms[6] + emgs_rms[7];
+    int emg_sum = emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7];
     int emg_threshold = 130;
     
-    int emg_handopen =emgs_rms[0] + emgs_rms[1]+ emgs_rms[2];
+    int emg_handopen =emgs_rms_[0] + emgs_rms_[1]+ emgs_rms_[2];
 
-    int emg_handclose = emgs_rms[4] + emgs_rms[5] + emgs_rms[6];
+    int emg_handclose = emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6];
 
     above_threshold_counter_mode_ = std::max(0, above_threshold_counter_mode_);
     
@@ -178,19 +178,19 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
 
     if (static_cast<int>(buf[elbow_extension]) == 0) {
         std::cout << "Elbow extension" << std::endl;
-        robot_->joints.elbow_flexion->set_velocity_safe(18);
+        robot_->joints.elbow_flexion->set_velocity_safe(30);
     }
     else if (static_cast<int>(buf[elbow_flexion]) == 0) {
         std::cout << "Elbow flexion" << std::endl;
-        robot_->joints.elbow_flexion->set_velocity_safe(-18);
+        robot_->joints.elbow_flexion->set_velocity_safe(-30);
     }
     else if (static_cast<int>(buf[wrist_prono]) == 0) {
         std::cout << "Wrist pronation" << std::endl;
-        robot_->joints.wrist_pronation->forward(60);
+        robot_->joints.wrist_pronation->forward(80);
     }
     else if (static_cast<int>(buf[wrist_supna]) == 0) {
         std::cout << "Wrist supination" << std::endl;
-        robot_->joints.wrist_pronation->backward(60);
+        robot_->joints.wrist_pronation->backward(80);
     }
     else{
         std::cout << "No action" << std::endl;
@@ -198,4 +198,47 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
         robot_->joints.wrist_pronation->forward(0);
     }
 
+}
+
+void EMG_2Dof::SendDataMqtt()
+{   
+    
+    for (int i = 0; i < 8; i++) {
+        _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(emgs_rms_[i]));
+    }  // buggy mqtt, one electrode missing
+
+    _mqtt.publish("sam/emg_sum", std::to_string(emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7]));
+
+    _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
+    // get position of elbow joint
+    _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_combined_));
+    // get position of wrist joint
+    _mqtt.publish("sam/euler_torso_0", std::to_string(euler_torso_[0]));
+    _mqtt.publish("sam/euler_torso_1", std::to_string(euler_torso_[1]));
+    _mqtt.publish("sam/euler_torso_2", std::to_string(euler_torso_[2]));
+    // get reference euler angle of torso
+    //_mqtt.publish("sam/euler_arm_0", std::to_string(euler_arm_[0]));
+    //_mqtt.publish("sam/euler_arm_1", std::to_string(euler_arm_[1]));
+    //_mqtt.publish("sam/euler_arm_2", std::to_string(euler_arm_[2]));
+    // get reference euler angles of arm
+    
+    // get emg_threshold?
+
+    // get elbow cutoff frequency
+    _mqtt.publish("sam/elbow_cutoff_frequency", std::to_string(lawVive_.getCutoffFrequencyElbow()));
+
+    // get elbow gain
+    _mqtt.publish("sam/elbow_gain", std::to_string(lawVive_.getElbowGain()));
+
+    // get hand status (open/close)??
+
+
+    // Publish EMG values with MQTT
+    /*
+    for (int i = 0; i < c_nElectrodes; i++) {
+        _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgs_rms_[i]));
+        std::cout << emgs_rms_[i] << "\t";
+    }
+    std::cout << std::endl;
+    */
 }

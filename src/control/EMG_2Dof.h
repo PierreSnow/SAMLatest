@@ -92,7 +92,7 @@ private:
     LawVive lawVive_;
     Socket socket_;
 
-    std::vector<int32_t> emgs_rms;
+    std::vector<int32_t> emgs_rms_;
 };
 
 #endif // EMG_H
