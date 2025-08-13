@@ -389,18 +389,18 @@ void CEAC_elb_switch::LowPassFilter(double cutoffFrequency, auto input, auto& ou
 void CEAC_elb_switch::SendDataMqtt()
 {   
     // IMU Data ((quat)) assuming qw, qx, qy, qz order
-    // get quats of arm
-    robot_->sensors.bnoImu->getQuat(euler_arm_);
-    _mqtt.publish("sam/quat_arm_qw", std::to_string(euler_arm_[0]));
-    _mqtt.publish("sam/quat_arm_qx", std::to_string(euler_arm_[1]));
-    _mqtt.publish("sam/quat_arm_qy", std::to_string(euler_arm_[2]));
-    _mqtt.publish("sam/quat_arm_qz", std::to_string(euler_arm_[3]));
     // get quats of torso
-    robot_->sensors.torso_ngimu->get_quat(euler_torso_);
-    _mqtt.publish("sam/quat_torso_qw", std::to_string(euler_torso_[0]));
-    _mqtt.publish("sam/quat_torso_qx", std::to_string(euler_torso_[1]));
-    _mqtt.publish("sam/quat_torso_qy", std::to_string(euler_torso_[2]));
-    _mqtt.publish("sam/quat_torso_qz", std::to_string(euler_torso_[3]));
+    robot_->sensors.torso_ngimu->get_euler(euler_torso_);
+    //_mqtt.publish("sam/imu_trunk_qw", std::to_string(euler_torso_[0]));
+    _mqtt.publish("sam/imu_trunk_qx", std::to_string(euler_torso_[0]));
+    _mqtt.publish("sam/imu_trunk_qy", std::to_string(euler_torso_[1]));
+    _mqtt.publish("sam/imu_trunk_qz", std::to_string(euler_torso_[2]));
+    // get quats of arm
+    robot_->sensors.bnoImu->getEuler(euler_arm_);
+    //_mqtt.publish("sam/imu_bno_qw", std::to_string(euler_arm_[0]));
+    _mqtt.publish("sam/imu_bno_qx", std::to_string(euler_arm_[0]));
+    _mqtt.publish("sam/imu_bno_qy", std::to_string(euler_arm_[1]));
+    _mqtt.publish("sam/imu_bno_qz", std::to_string(euler_arm_[2]));
 
     // Myoband EMG Data
     for (int i = 0; i < 8; i++) {
@@ -410,10 +410,22 @@ void CEAC_elb_switch::SendDataMqtt()
     _mqtt.publish("sam/emg_sum", std::to_string(emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7]));
     _mqtt.publish("sam/emg_thresh", std::to_string(emg_threshold_)); // emg threshold for cocontraction
     // myoband signals (hand open/close)
-    _mqtt.publish("sam/hand_mode", std::to_string(hand_mode_));
+    switch (hand_mode_) {
+        case hand_mode_OPEN:
+            _mqtt.publish("sam/hand_mode", "hand_open");
+            break;
+        case hand_mode_CLOSE:
+            _mqtt.publish("sam/hand_mode", "hand_close");
+            break;
+        case hand_mode_OFF:
+            _mqtt.publish("sam/hand_mode", "hand_off");
+            break;
+    }
 
     // Elbow Data
     _mqtt.publish("sam/elbow_fc", std::to_string(lawVive_.getCutoffFrequencyElbow()));
+    // der print funktioniert nicht :()
+    printf("sam/elbow_fc = %.2f \n", lawVive_.getCutoffFrequencyElbow());
     _mqtt.publish("sam/elbow_gain", std::to_string(lawVive_.getElbowGain()));
     if (lawVive_.getCutoffFrequencyElbow() == 0) {
         _mqtt.publish("sam/elbow_mode", "CCC");
@@ -423,11 +435,21 @@ void CEAC_elb_switch::SendDataMqtt()
         _mqtt.publish("sam/elbow_mode", "CECC");
     }
     _mqtt.publish("sam/elbow_ref", std::to_string(euler_ref_CEAC_torso_[0])); // euler_ref_CEAC_arm_[1] is the reference angle for elbow CEAC
-    _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_)); // elbow position
+    _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
     // elbow position from Optitrack so not here
 
     // Wrist Data
-    _mqtt.publish("sam/wrist_mode", std::to_string(wrist_mode_));
+    switch (wrist_mode_){
+        case wrist_mode_CEAC:
+            _mqtt.publish("sam/wrist_mode", "wrist_ceac");
+            break;
+        case wrist_mode_STAB:
+            _mqtt.publish("sam/wrist_mode", "wrist_stab");
+            break;
+        case wrist_mode_OFF:
+            _mqtt.publish("sam/wrist_mode", "wrist_off");
+            break;
+    }
     _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_)); // maybe change to wrist_vel_combined
     _mqtt.publish("sam/wrist_ang", std::to_string(robot_->joints.wrist_pronation->pos())); // angle of wrist
     _mqtt.publish("sam/wrist_ref_ceac", std::to_string(euler_ref_CEAC_arm_[0])); // euler_ref_CEAC_arm_[0] is the reference angle for wrist CEAC
