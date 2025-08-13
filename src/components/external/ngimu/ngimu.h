@@ -5,8 +5,8 @@
 
 #include "utils/serial_port.h"
 #include "utils/threaded_loop.h"
-#include <mutex>
 #include "Osc99/Osc99.h"
+#include <mutex>
 #include <string>
 
 #define NGIMU_BAUDRATE B115200

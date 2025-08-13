@@ -13,7 +13,7 @@ scp S99sam root@10.0.0.1:/etc/init.d
 Once the file is copied, its permissions need to be extended in order to allow its execution. Whereas the previous command was executed on the computer, this one must be executed on the RPi through an SSH connection:
 
 ```sh
-chmod a+x /etc/init.d/S99sam 
+chmod a+x /etc/init.d/S99sam
 ```
 
 `a+x` means that for all users (`a`), the permission to execute (`x`) is added (`+`) to previous permissions.
@@ -57,7 +57,7 @@ However, on the Cybathlon prosthesis, physical access to DIP switches is limited
 
 > **NB :** its label on the wrist may be confusing! When the toggle lever is next to the "COUDE ON" label, the switch is OFF.
 
-It is worth noting that the ability to trigger an "autostart" with `btn1` instead of the DIP switches is not limited to the Cybathlon prosthesis, given that the same program is deployed on all prototypes. Therefore, on the demonstrators for « Fête de la Science », by maintaining the red button pressed while the demonstrator's embedded system is starting, it is possible to "autostart" SAM without disassembling the shell to access the DIP switches.
+It is worth noting that the ability to trigger an "autostart" with `btn1` instead of the DIP switches is not limited to the Cybathlon prosthesis, given that the same program is deployed on all prototypes. Therefore, on the demonstrators for « Fête de la Science », by maintaining the right button pressed while the demonstrator's embedded system is starting, it is possible to "autostart" SAM without disassembling the shell to access the DIP switches.
 
 ## Possible cases
 

@@ -10,9 +10,8 @@ Sensors::Sensors()
     }
 
     white_imu = Components::make_component<XIMU>("white_imu", "/dev/ximu_white", XIMU::XIMU_LOGLEVEL_NONE, B115200);
-    red_imu = Components::make_component<XIMU>("red_imu", "/dev/ximu_red", XIMU::XIMU_LOGLEVEL_NONE, B115200);
-    yellow_imu = Components::make_component<XIMU>("yellow_imu", "/dev/ximu_yellow", XIMU::XIMU_LOGLEVEL_NONE, B115200);
 
+    torsoNgimu = Components::make_component<NgimuWifi>("torsoNgimu","torsoNgimu", "10.0.0.1", 8004);
     int cnt = 0;
     do {
         //auto ng_imu = Components::make_component<NGIMU>("ng_imu", "/dev/ngimu"+std::to_string(cnt), B115200);
@@ -20,13 +19,13 @@ Sensors::Sensors()
         if (ng_imu) {
             while(!ng_imu->is_serialnumber_available())
                 ng_imu->send_command_serial_number();
-            if (ng_imu->get_serialnumber()=="0035F6E2") {
+            if (ng_imu->get_serialnumber() == "0035F6E2") {
                 //red_ngimu = std::move(ng_imu);
                 info() << "red_ngimu";
             }
         }
         ++cnt;
-    } while (!ng_imu && cnt<3);
+    } while (!ng_imu && cnt < 3);
 
     try {
         bnoImu = Components::make_component<BNO055>("bno", "/dev/i2c-1", BNO055::c_i2cAddr1);
