@@ -4,6 +4,8 @@
 #include "utils/canopen/factory.h"
 #include "utils/threaded_loop.h"
 
+
+
 class LKTechActuator : public ThreadedLoop {
 public:
     LKTechActuator(std::string name, std::string socketName, uint8_t motorId);
@@ -24,6 +26,10 @@ public:
     void setCurrent(double curr);  // [mA]
     void release();
     void stopActuator();
+
+    void setBrake();
+    void releaseBrake();
+    bool readBrakeStatus();
 
     void setEncoderZero();
     void setEncoderOffset(int offset = 0, int revCount = 0);
@@ -59,6 +65,8 @@ private:
            dirVel_;
     int prevEncVal_;
     int revCounter_;
+
+    bool b_isBrakeOn_ = false;
 };
 
 #endif // LKTECHACTUATOR_H

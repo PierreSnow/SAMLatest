@@ -1,9 +1,48 @@
 #include "testBNO.h"
 #include "utils/check_ptr.h"
 
+double invHermite(double theta_d, double xf, double tf, double tol = 1e-10)
+{
+    double y = theta_d / xf;
+    if (y <= 0.0) return 0.0;
+    if (y >= 1.0) return tf;
+
+    double lo = 0.0, hi = 1.0;
+    while (hi - lo > tol) {
+        double mid = 0.5 * (lo + hi);
+        double g = 6 * pow(mid, 5) - 15 * pow(mid, 4) + 10 * pow(mid, 3);
+        if (g < y)
+            lo = mid;
+        else
+            hi = mid;
+    }
+
+    double tau = 0.5 * (lo + hi);
+    return tau * tf;  // 返回时间 t
+}
+
+
+
 TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("Test BNO", 0.02)
+    : ThreadedLoop("Test BNO", 0.005)
     , robot_(robot)
+    , b1(false)
+    , b2(false)
+    , b3(false)
+    , b4(false)
+    , last_b4(false)
+    , pot1(0)
+    , pot2(0)
+    , first_time(true)
+    , b4_curr(false)
+    , indicator(false)
+    , mode_(0)
+    , time_loop(0)
+    , indicator_trajectory(false)
+    , traj_start_time(0.0)
+    , last_b2(false)
+    , prev_slave(0)   
+    , outputFile_("control_data.txt")
 {
     if (!check_ptr(robot_->sensors.bnoImu)) {
         throw std::runtime_error("Test BNO is missing components");
@@ -13,6 +52,9 @@ TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     if (!socket_.bind("0.0.0.0", port)) {
         critical() << "Failed to bind on port" << port;
     }
+    if (!outputFile_.is_open()) {
+        std::cerr << "无法打开文件" << std::endl;
+    }
 
     _menu->set_code("testbno");
     _menu->set_description("Test BNO055");
@@ -21,6 +63,10 @@ TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("ids", "Show device IDs", [this](std::string) { robot_->sensors.bnoImu->showDeviceIds(); });
     _menu->add_item("units", "Show units", [this](std::string) { robot_->sensors.bnoImu->showUnits(); });
     _menu->add_item("read", "Read register", [this](std::string arg) { robot_->sensors.bnoImu->readRegister(arg); });
+
+    roboclaw.init("/dev/ttyACM0", 115200, 0x80, RC::RoboClaw::M1);
+    roboclaw.set_encoder_position(0);  
+
 }
 
 TestBNO::~TestBNO()
@@ -39,26 +85,228 @@ void TestBNO::cleanup()
 {
 }
 
-void TestBNO::loop(double dt, clock::time_point time)
+void TestBNO::loop(double dt, clock::time_point now)
 {
     double quat[4];
     robot_->sensors.bnoImu->getQuat(quat);
-    printf("%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3]);
+    //printf("%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3]);
+    double t = std::chrono::duration<double>(now - startTime_).count();
 
+    double startTime_loop = t;
+    if (first_loop) {
+        double time_loop = t;
+        first_loop = false;
+    }
+
+//-----get the button information-----------------------------------------------------------------
     if (socket_.available()) {
         std::vector<std::byte> buf = socket_.receive();
         if (buf.size() == 6) {
-            bool b1 = static_cast<int>(buf[0]),
+            /* bool b1 = static_cast<int>(buf[0]),
                  b2 = static_cast<int>(buf[1]),
                  b3 = static_cast<int>(buf[2]),
                  b4 = static_cast<int>(buf[3]);
             int pot1 = static_cast<int>(buf[4]),
-                pot2 = static_cast<int>(buf[5]);
+                pot2 = static_cast<int>(buf[5]);   
             printf("%u\t%u\t%u\t%u\t%u\t%u",
-                   b1, b2, b3, b4, pot1, pot2);
+                   b1, b2, b3, b4, pot1, pot2); */
+
+            this->b1  = std::to_integer<int>(buf[0]) != 0;
+            this->b2  = std::to_integer<int>(buf[1]) != 0;
+            this->b3  = std::to_integer<int>(buf[2]) != 0;
+            this->b4  = std::to_integer<int>(buf[3]) != 0;
+            this->pot1 = std::to_integer<int>(buf[4]);
+            this->pot2 = std::to_integer<int>(buf[5]);
+
+            printf("%u\t%u\t%u\t%u\t%d\t%d\n",
+                this->b1, this->b2, this->b3, this->b4, this->pot1, this->pot2);       
+
+            // 检测b1上升沿
+            if (b1 && !last_b1) {
+                mode_ = (mode_ + 1) % 3; // 假设有3种模式，循环切换
+                std::cout << "模式切换到: " << mode_ << std::endl;
+            }                   
+            last_b1 = b1;
+            b4_curr = b4;   // 仅在拿到有效帧时更新本轮b4      
+            indicator =true;
         } else {
             std::cout << "Received " << buf.size() << " bytes instead of 6" << std::endl;
         }
     }
+//------------------------------------------------------------------------------------ 
+
+    if (indicator&&first_time) {
+        first_time = false; 
+    } else {     
+        if (b4_curr != last_b4)
+        {
+            std::cout << "b4 changed from " << last_b4 << " to " << b4_curr << std::endl;
+            // change the motor brake 
+
+            bool motor_state = robot_->joints.lkTechElbow->readBrakeStatus(); //1代表已经锁住了
+
+            if (motor_state)
+            {
+                robot_->joints.lkTechElbow->releaseBrake();
+            }
+            else
+            {
+                robot_->joints.lkTechElbow->setBrake();
+            }
+            
+        }
+
+    }
+
+    last_b4 = b4_curr;  
+
+    double theta_d = 0;
+    double dottheta_d = 0;
+    //double prev_e3 = 0;
+    //double prev_e1 = 0;
+    double sign_e1 = 0;
+    double sign_e2 = 0;
+    double sign_e3 = 0;
+    double lamda1 = 10;
+    double lamda2 = 500;
+    double mw = 3;
+    double alpha = 0.9;
+
+
+    int32_t encoderPosition = roboclaw.read_encoder_position();
+    float SlaveAngle = static_cast<float>(encoderPosition)*360/(512*4);  
+    std::cout << "SlaveAngle: " << SlaveAngle << std::endl; 
+    double theta = SlaveAngle;
+    double dottheta = theta - prev_slave;
+    prev_slave = theta;
+
+    //double current_torque_control = pot2/255.0*120;
+    switch (mode_) {
+    case 0:
+        std::cout << "No mode" << std::endl;
+        break;
+    case 1: {
+        std::cout << "Torque control mode" << std::endl;
+
+        double current_torque_control = pot2/255.0*120;
+        std::cout << "current_value: " << current_torque_control<< std::endl;  
+
+        robot_->joints.lkTechElbow->setCurrent(current_torque_control);
+
+        break;
+    }
+    case 2:{
+        std::cout << "Trajectory mode" << std::endl;
+
+        //if (b2 && !last_b2)
+        std::cout << "last_b2: " << last_b2 << std::endl;  
+        if (b2 && !last_b2)
+        {
+            std::cout << "Start trajectory!" << std::endl;
+            traj_start_time = t;  // 记录进入该if的时间（秒）
+            std::cout << "t: " << t << std::endl;  
+            indicator_trajectory = true;
+        }
+        if (b3)
+        {
+            indicator_trajectory = false;
+        }
+
+        if (indicator_trajectory)
+        {
+            std::cout << "Starting!" << std::endl;
+            //std::cout << "t: " << t << std::endl;  
+            double t_loop = t-traj_start_time;
+            std::cout << "t_loop: " << t_loop << std::endl;  
+
+            double tf = 6;
+            double xf = -90*3.14/180;
+
+
+            if (t_loop<=tf)
+            {
+                double tau = t_loop/tf;
+                theta_d = ((xf)*(6*pow(tau, 5) - 15*pow(tau, 4) + 10*pow(tau, 3))); 
+                dottheta_d = ((xf)*(30*pow(tau, 4) - 60*pow(tau, 3) + 30*pow(tau, 2)));
+                std::cout << "theta_d: " << theta_d << std::endl; 
+            }
+            else
+            {
+                theta_d = xf;
+                dottheta_d = 0;
+                std::cout << "theta_d: " << theta_d << std::endl; 
+            }
+
+            //theta_d = -90*3.14/180;
+            //dottheta_d = 0;
+            std::cout << "theta: " << theta << std::endl;  
+
+            double e1 = theta_d - theta*3.14/180;
+
+            std::cout << "e1: " << e1 << std::endl; 
+
+            double e2 = dottheta_d - dottheta*3.14/180;
+            double e3 = prev_e3 + (e1+prev_e1)/2;
+            if (e1>=0)
+            {
+                sign_e1 =1.0;    
+            }
+            else
+            {
+                sign_e1 =-1.0; 
+            }
+
+            if (e2>=0)
+            {
+                sign_e2 =1;    
+            }
+            else
+            {
+                sign_e2 =-1; 
+            }        
+
+            if (e3>=0)
+            {
+                sign_e3 =1;    
+            }
+            else
+            {
+                sign_e3 =-1; 
+            }        
+
+            prev_e3 = e3;
+            prev_e1 = e1;
+
+            //double current_a = lamda1*pow(abs(e2),alpha)*sign_e2+lamda2*pow(abs(e1),alpha/(2-alpha))*sign_e1+mw*pow(abs(e3),alpha/(3-2*alpha))*sign_e3;
+            //double current_a = lamda2 * pow(std::abs(e1), alpha / (2.0 - alpha)) * ((e1 > 0) - (e1 < 0));
+
+            //double current_a = lamda1 * pow(std::abs(e2), alpha) * ((e2 > 0) - (e2 < 0))+ lamda2 * pow(std::abs(e1), alpha / (2.0 - alpha)) * ((e1 > 0) - (e1 < 0))
+                //+ mw * pow(std::abs(e3), alpha / (3.0 - 2.0 * alpha)) * ((e3 > 0) - (e3 < 0));            
+
+            double current_a =  lamda1 * pow(std::abs(e2), alpha) * sign_e2 + lamda2 * pow(std::abs(e1), alpha / (2.0 - alpha)) * sign_e1+mw*pow(abs(e3),alpha/(3-2*alpha))*sign_e3;
+            robot_->joints.lkTechElbow->setCurrent(-current_a);
+            std::cout << "current: " << current_a << std::endl; 
+            outputFile_ << std::fixed << std::setprecision(3) << t_loop << " "<< theta <<" "<< dottheta << " "<< theta_d << " "<< dottheta_d <<" "<< std::endl; 
+
+
+        }
+        
+        if (!indicator_trajectory)
+        {
+            std::cout << "Shut down!" << std::endl;
+            robot_->joints.lkTechElbow->setCurrent(0);
+        }        
+        
+        last_b2 = b2;  
+        break;
+    }
     
+    }
+    
+
+
+
 }
+
+
+

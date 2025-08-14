@@ -30,6 +30,8 @@ LKTechActuator::LKTechActuator(std::string name,
     _menu->add_item("c", "Set current (mA)",
                     [this](std::string arg) { if (arg.length() == 0) arg = "0"; setCurrent(std::stoi(arg)); });
     _menu->add_item("reset", "Reset internal controller", [this](std::string) { turnOn(); });
+
+
 }
 
 LKTechActuator::~LKTechActuator()
@@ -110,6 +112,9 @@ void LKTechActuator::setVelocity(double vel)  // [°/s]
     b_isReleased_ = false;
     sendCommand(byteSeq);
 }
+
+
+
 
 void LKTechActuator::setCurrent(double curr)
 {
@@ -215,4 +220,28 @@ void LKTechActuator::sendCmdRaw(std::string byteSeqStr)
     std::ostringstream cmd(cmdBase);
     cmd << std::hex << cobId_ << "#" << byteSeqStr;
     system(cmd.str().c_str());
+}
+
+void LKTechActuator::setBrake()
+{
+    uint8_t byteSeq[8] = {0x8C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    sendCommand(byteSeq);
+}
+
+void LKTechActuator::releaseBrake()
+{
+    uint8_t byteSeq[8] = {0x8C, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    sendCommand(byteSeq);
+}
+
+bool LKTechActuator::readBrakeStatus()
+{
+    bool res = false;
+
+    uint8_t byteSeq[8] = {0x8C, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    int ans = sendCommand(byteSeq);
+    res = (ans % 2 == 0);
+    b_isBrakeOn_ = res;
+
+    return res;
 }

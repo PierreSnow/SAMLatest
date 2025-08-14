@@ -5,6 +5,7 @@
 #include "utils/socket.h"
 #include "components/internal/imu/bno055.h"
 #include "utils/threaded_loop.h"
+#include "roboclaw/roboclaw.h"
 
 class TestBNO : public ThreadedLoop {
 public:
@@ -15,9 +16,32 @@ private:
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
-
+    bool first_time;
+    bool b1;
+    bool b2;
+    bool b3;
+    bool b4;
+    bool last_b4;
+    bool b4_curr;
+    bool motor_state;
+    bool first_loop;
+    int pot1;
+    int pot2;
+    bool indicator;
+    bool last_b1 = false; // 上一帧b1状态
+    int mode_;  
+    double time_loop;
+    bool indicator_trajectory;
+    bool last_b2;
+    double traj_start_time;
+    double prev_slave = 0;
+    double prev_e3 = 0;
+    double prev_e1 = 0;
+    std::ofstream outputFile_;  // 用于记录数据到文件
+    RC::RoboClaw roboclaw;
     Socket socket_;
     std::shared_ptr<SAM::Components> robot_;
+    std::chrono::time_point<std::chrono::steady_clock> case2_enter_time_;
 
     clock::time_point startTime_;
 };
