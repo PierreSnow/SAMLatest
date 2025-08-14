@@ -143,6 +143,7 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
         if (above_threshold_counter_handclose_ >= threshold_cycles_handclose_) {
             printf("Gesture <In> detected. Close rsl steeper hand.\n");
             robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
+            hand_mode_ = hand_mode_CLOSE;
             above_threshold_counter_handclose_ = 0;
         }
     } else {
@@ -159,6 +160,7 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
         if (above_threshold_counter_handopen_ >= threshold_cycles_handopen_) {
             printf("Gesture <Out> detected. Open rsl steeper hand.\n");
             robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
+            hand_mode_ = hand_mode_OPEN;
             above_threshold_counter_handopen_ = 0;
         }
     } else {
@@ -179,10 +181,12 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
     if (static_cast<int>(buf[elbow_extension]) == 0) {
         std::cout << "Elbow extension" << std::endl;
         robot_->joints.elbow_flexion->set_velocity_safe(30);
+        _mqtt.publish("sam/elbow_vel", std::to_string(30));
     }
     else if (static_cast<int>(buf[elbow_flexion]) == 0) {
         std::cout << "Elbow flexion" << std::endl;
         robot_->joints.elbow_flexion->set_velocity_safe(-30);
+        _mqtt.publish("sam/elbow_vel", std::to_string(-30));
     }
     else if (static_cast<int>(buf[wrist_prono]) == 0) {
         std::cout << "Wrist pronation" << std::endl;
@@ -197,48 +201,89 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
         robot_->joints.elbow_flexion->set_velocity_safe(0);
         robot_->joints.wrist_pronation->forward(0);
     }
+SendDataMqtt();
 
 }
 
 void EMG_2Dof::SendDataMqtt()
 {   
-    
+    // conventions for MQTT messages (modes):
+    // 1: CEAC
+    // -1: CECC
+    // -10: OFF
+    // 5: CCC
+    // 0: STAB
+
+    // IMU Data ((quat)) assuming qw, qx, qy, qz order
+    // get quats of torso
+    robot_->sensors.torso_ngimu->get_euler(euler_torso_);
+    //_mqtt.publish("sam/imu_trunk_qw", std::to_string(euler_torso_[0]));
+    _mqtt.publish("sam/imu_trunk_qx", std::to_string(euler_torso_[0]));
+    _mqtt.publish("sam/imu_trunk_qy", std::to_string(euler_torso_[1]));
+    _mqtt.publish("sam/imu_trunk_qz", std::to_string(euler_torso_[2]));
+    // get quats of arm
+    //robot_->sensors.bnoImu->getEuler(euler_arm_);
+    //_mqtt.publish("sam/imu_bno_qw", std::to_string(euler_arm_[0]));
+
+    // Myoband EMG Data
     for (int i = 0; i < 8; i++) {
         _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(emgs_rms_[i]));
-    }  // buggy mqtt, one electrode missing
+        //printf("sam/emg%i = %d \n", i, emgs_rms_[i]);
+    }
 
     _mqtt.publish("sam/emg_sum", std::to_string(emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7]));
+    // myoband signals (hand open/close)
+    switch (hand_mode_) {
+        case hand_mode_OPEN:
+            _mqtt.publish("sam/hand_mode", std::to_string(1));
+            printf("sam/hand_mode = hand_open \n");
+            break;
+        case hand_mode_CLOSE:
+            _mqtt.publish("sam/hand_mode", std::to_string(0));
+            printf("sam/hand_mode = hand_close \n");
+            break;
+        case hand_mode_OFF:
+            _mqtt.publish("sam/hand_mode", std::to_string(-10));
+            printf("sam/hand_mode = hand_off \n");
+            break;
+    }
+
+    
+
+    /*
+    if (lawVive_.getCutoffFrequencyElbow() == 0) {
+        _mqtt.publish("sam/elbow_mode", std::to_string(5));
+        printf("sam/elbow_mode = CCC \n");
+    } else if (lawVive_.getElbowGain() > 0) {
+        _mqtt.publish("sam/elbow_mode", std::to_string(1));
+        printf("sam/elbow_mode = CEAC \n");
+    } else {
+        _mqtt.publish("sam/elbow_mode", std::to_string(-1));
+        printf("sam/elbow_mode = CECC \n");
+    }
+    */
 
     _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
-    // get position of elbow joint
-    _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_combined_));
-    // get position of wrist joint
-    _mqtt.publish("sam/euler_torso_0", std::to_string(euler_torso_[0]));
-    _mqtt.publish("sam/euler_torso_1", std::to_string(euler_torso_[1]));
-    _mqtt.publish("sam/euler_torso_2", std::to_string(euler_torso_[2]));
-    // get reference euler angle of torso
-    //_mqtt.publish("sam/euler_arm_0", std::to_string(euler_arm_[0]));
-    //_mqtt.publish("sam/euler_arm_1", std::to_string(euler_arm_[1]));
-    //_mqtt.publish("sam/euler_arm_2", std::to_string(euler_arm_[2]));
-    // get reference euler angles of arm
-    
-    // get emg_threshold?
+    // elbow position from Optitrack so not here
 
-    // get elbow cutoff frequency
-    _mqtt.publish("sam/elbow_cutoff_frequency", std::to_string(lawVive_.getCutoffFrequencyElbow()));
-
-    // get elbow gain
-    _mqtt.publish("sam/elbow_gain", std::to_string(lawVive_.getElbowGain()));
-
-    // get hand status (open/close)??
-
-
-    // Publish EMG values with MQTT
+    // Wrist Data
     /*
-    for (int i = 0; i < c_nElectrodes; i++) {
-        _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgs_rms_[i]));
-        std::cout << emgs_rms_[i] << "\t";
+    switch (wrist_mode_){
+        case wrist_mode_CEAC:
+            _mqtt.publish("sam/wrist_mode", std::to_string(1));
+            printf("sam/wrist_mode = wrist_ceac \n");
+            break;
+        case wrist_mode_STAB:
+            _mqtt.publish("sam/wrist_mode", std::to_string(0));
+            printf("sam/wrist_mode = wrist_stab \n");
+            break;
+        case wrist_mode_OFF:
+            _mqtt.publish("sam/wrist_mode", std::to_string(-10));
+            printf("sam/wrist_mode = wrist_off \n");
+            break;
     }
-    std::cout << std::endl;
     */
+    _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_)); // maybe change to wrist_vel_combined
+    _mqtt.publish("sam/wrist_ang", std::to_string(robot_->joints.wrist_pronation->pos())); // angle of wrist
+    // euler_ref_CEAC_torso_[1]?
 }

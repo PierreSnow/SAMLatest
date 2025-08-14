@@ -388,6 +388,13 @@ void CEAC_elb_switch::LowPassFilter(double cutoffFrequency, auto input, auto& ou
 }
 void CEAC_elb_switch::SendDataMqtt()
 {   
+    // conventions for MQTT messages (modes):
+    // 1: CEAC
+    // -1: CECC
+    // -10: OFF
+    // 5: CCC
+    // 0: STAB
+
     // IMU Data ((quat)) assuming qw, qx, qy, qz order
     // get quats of torso
     robot_->sensors.torso_ngimu->get_euler(euler_torso_);
@@ -405,49 +412,68 @@ void CEAC_elb_switch::SendDataMqtt()
     // Myoband EMG Data
     for (int i = 0; i < 8; i++) {
         _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(emgs_rms_[i]));
-        printf("sam/emg%i = %d \n", i, emgs_rms_[i]);
-    }  // buggy mqtt, one electrode missing
+        //printf("sam/emg%i = %d \n", i, emgs_rms_[i]);
+    }
     _mqtt.publish("sam/emg_sum", std::to_string(emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7]));
     _mqtt.publish("sam/emg_thresh", std::to_string(emg_threshold_)); // emg threshold for cocontraction
     // myoband signals (hand open/close)
     switch (hand_mode_) {
         case hand_mode_OPEN:
-            _mqtt.publish("sam/hand_mode", "hand_open");
+            _mqtt.publish("sam/hand_mode", std::to_string(1));
+            printf("sam/hand_mode = hand_open \n");
             break;
         case hand_mode_CLOSE:
-            _mqtt.publish("sam/hand_mode", "hand_close");
+            _mqtt.publish("sam/hand_mode", std::to_string(0));
+            printf("sam/hand_mode = hand_close \n");
             break;
         case hand_mode_OFF:
-            _mqtt.publish("sam/hand_mode", "hand_off");
+            _mqtt.publish("sam/hand_mode", std::to_string(-10));
+            printf("sam/hand_mode = hand_off \n");
             break;
     }
 
     // Elbow Data
     _mqtt.publish("sam/elbow_fc", std::to_string(lawVive_.getCutoffFrequencyElbow()));
-    // der print funktioniert nicht :()
-    printf("sam/elbow_fc = %.2f \n", lawVive_.getCutoffFrequencyElbow());
     _mqtt.publish("sam/elbow_gain", std::to_string(lawVive_.getElbowGain()));
+
+    printf("reference for elbow: %.2f\n", lawVive_.getRollReference());
+
+    
     if (lawVive_.getCutoffFrequencyElbow() == 0) {
-        _mqtt.publish("sam/elbow_mode", "CCC");
+        _mqtt.publish("sam/elbow_mode", std::to_string(5));
+        printf("sam/elbow_mode = CCC \n");
     } else if (lawVive_.getElbowGain() > 0) {
-        _mqtt.publish("sam/elbow_mode", "CEAC");
+        _mqtt.publish("sam/elbow_mode", std::to_string(1));
+        printf("sam/elbow_mode = CEAC \n");
     } else {
-        _mqtt.publish("sam/elbow_mode", "CECC");
+        _mqtt.publish("sam/elbow_mode", std::to_string(-1));
+        printf("sam/elbow_mode = CECC \n");
     }
-    _mqtt.publish("sam/elbow_ref", std::to_string(euler_ref_CEAC_torso_[0])); // euler_ref_CEAC_arm_[1] is the reference angle for elbow CEAC
+    
+    _mqtt.publish("sam/elbow_ref", std::to_string(lawVive_.getRollReference())); // euler_ref_CEAC_arm_[1] is the reference angle for elbow CEAC
+    
+    printf("elbow_ref_x: %.2f\n", euler_ref_CEAC_torso_[0]);
+    printf("getRoll(): %d \n", lawVive_.getRoll());
+    printf("elbow_ref_y: %.2f\n", euler_ref_CEAC_torso_[1]);
+    printf("elbow_ref_z: %.2f\n", euler_ref_CEAC_torso_[2]);
+    
+
     _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
     // elbow position from Optitrack so not here
 
     // Wrist Data
     switch (wrist_mode_){
         case wrist_mode_CEAC:
-            _mqtt.publish("sam/wrist_mode", "wrist_ceac");
+            _mqtt.publish("sam/wrist_mode", std::to_string(1));
+            printf("sam/wrist_mode = wrist_ceac \n");
             break;
         case wrist_mode_STAB:
-            _mqtt.publish("sam/wrist_mode", "wrist_stab");
+            _mqtt.publish("sam/wrist_mode", std::to_string(0));
+            printf("sam/wrist_mode = wrist_stab \n");
             break;
         case wrist_mode_OFF:
-            _mqtt.publish("sam/wrist_mode", "wrist_off");
+            _mqtt.publish("sam/wrist_mode", std::to_string(-10));
+            printf("sam/wrist_mode = wrist_off \n");
             break;
     }
     _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_)); // maybe change to wrist_vel_combined

@@ -87,6 +87,9 @@ private:
     int emg_handopen_threshold = 20;
     int emg_handclose_threshold = 20;
 
+    enum HandMode {hand_mode_OPEN, hand_mode_CLOSE, hand_mode_OFF};
+    HandMode hand_mode_ = hand_mode_OPEN;
+
     
     LawImu2Dof lawImu_;
     LawVive lawVive_;
