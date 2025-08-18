@@ -48,7 +48,12 @@ wk_remote_2dof::wk_remote_2dof(std::shared_ptr<SAM::Components> robot)
                     {double temp = std::stod(arg); hand_active_=temp; });
     _menu->add_item("hmyo", "Hand controlled via Myoband?", [this](std::string arg)
                     {double temp = std::stod(arg); hand_myo_=temp; });
-
+    _menu->add_item("print", "Print the current Parameters", [this](std::string arg)
+                    {printf("Parameters:\n");
+                     printf("  wrist_active_ = %d\n", wrist_active_);
+                     printf("  hand_active_ = %d\n", hand_active_);
+                     printf("  hand_myo_ = %d\n", hand_myo_);
+                    });
 }
 
 wk_remote_2dof::~wk_remote_2dof()
@@ -138,6 +143,7 @@ void wk_remote_2dof::loop(double dt, clock::time_point time)
     // WRIST CONTROL
     robot_->sensors.bnoImu->getEuler(euler_hand_);
 
+    
     if (check_ptr(robot_->sensors.myoband) & hand_active_ & hand_myo_)
     {
         emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
@@ -194,6 +200,7 @@ void wk_remote_2dof::loop(double dt, clock::time_point time)
         }
     }
 
+
     // Handle buttons:
     if (!socket_.available())
         return;
@@ -221,12 +228,12 @@ void wk_remote_2dof::loop(double dt, clock::time_point time)
         robot_->joints.elbow_flexion->set_velocity_safe(-25);
         _mqtt.publish("sam/elbow_vel", std::to_string(-25));
     }
-    else if (static_cast<int>(buf[wrist_prono]) == 0)
+    else if (wrist_active_ & static_cast<int>(buf[wrist_prono]) == 0)
     {
         std::cout << "Wrist pronation" << std::endl;
         robot_->joints.wrist_pronation->forward(70);
     }
-    else if (static_cast<int>(buf[wrist_supna]) == 0)
+    else if (wrist_active_ & static_cast<int>(buf[wrist_supna]) == 0)
     {
         std::cout << "Wrist supination" << std::endl;
         robot_->joints.wrist_pronation->backward(70);
@@ -277,13 +284,16 @@ void wk_remote_2dof::SendDataMqtt()
     //_mqtt.publish("sam/imu_bno_qw", std::to_string(euler_arm_[0]));
 
     // Myoband EMG Data
-    for (int i = 0; i < 8; i++)
+    if (check_ptr(robot_->sensors.myoband) & hand_active_ & hand_myo_)
     {
-        _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(emgs_rms_[i]));
-        // printf("sam/emg%i = %d \n", i, emgs_rms_[i]);
+        for (int i = 0; i < 8; i++)
+        {
+            _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(emgs_rms_[i]));
+            // printf("sam/emg%i = %d \n", i, emgs_rms_[i]);
+        }
+        _mqtt.publish("sam/emg_sum", std::to_string(emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7]));
     }
 
-    _mqtt.publish("sam/emg_sum", std::to_string(emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7]));
     // myoband signals (hand open/close)
     switch (hand_mode_)
     {
@@ -301,39 +311,10 @@ void wk_remote_2dof::SendDataMqtt()
         break;
     }
 
-    /*
-    if (lawVive_.getCutoffFrequencyElbow() == 0) {
-        _mqtt.publish("sam/elbow_mode", std::to_string(5));
-        printf("sam/elbow_mode = CCC \n");
-    } else if (lawVive_.getElbowGain() > 0) {
-        _mqtt.publish("sam/elbow_mode", std::to_string(1));
-        printf("sam/elbow_mode = CEAC \n");
-    } else {
-        _mqtt.publish("sam/elbow_mode", std::to_string(-1));
-        printf("sam/elbow_mode = CECC \n");
-    }
-    */
-
     _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
     // elbow position from Optitrack so not here
 
     // Wrist Data
-    /*
-    switch (wrist_mode_){
-        case wrist_mode_CEAC:
-            _mqtt.publish("sam/wrist_mode", std::to_string(1));
-            printf("sam/wrist_mode = wrist_ceac \n");
-            break;
-        case wrist_mode_STAB:
-            _mqtt.publish("sam/wrist_mode", std::to_string(0));
-            printf("sam/wrist_mode = wrist_stab \n");
-            break;
-        case wrist_mode_OFF:
-            _mqtt.publish("sam/wrist_mode", std::to_string(-10));
-            printf("sam/wrist_mode = wrist_off \n");
-            break;
-    }
-    */
     _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));                            // maybe change to wrist_vel_combined
     _mqtt.publish("sam/wrist_ang", std::to_string(robot_->joints.wrist_pronation->pos())); // angle of wrist
     // euler_ref_CEAC_torso_[1]?

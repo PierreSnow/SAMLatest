@@ -167,7 +167,7 @@ void wk_ceac_reach::loop(double dt, clock::time_point time) // new loop sticking
     robot_->sensors.torso_ngimu->get_euler(euler_torso_);
     lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
     
-    // ?CheckLimitElbow();
+    CheckLimitElbow();
     switch (controlMode_) {
         case 1:
             lawVive_.CEAC_control_Mode1(elbow_vel_,wrist_vel_,Led_color_);

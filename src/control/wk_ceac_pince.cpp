@@ -106,7 +106,7 @@ bool wk_ceac_pince::setup()
     original_controlGainElbow_ = lawVive_.getElbowGain();
 
     std::cout << "Reference positions initialized successfully" << std::endl;
-    euler_ref_CEAC_arm_[0] = euler_arm_[0];
+    //euler_ref_CEAC_arm_[0] = - euler_arm_[0];
     startTime_ = clock::now();
     exec_time = samplingPeriod * 0.000001; 
     return true;
@@ -167,7 +167,8 @@ void wk_ceac_pince::loop(double dt, clock::time_point time) // new loop sticking
     robot_->sensors.torso_ngimu->get_euler(euler_torso_);
     lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
     
-    // ?CheckLimitElbow();
+    //CheckLimitElbow();
+    
     switch (controlMode_) {
         case 1:
             lawVive_.CEAC_control_Mode1(elbow_vel_,wrist_vel_,Led_color_);
@@ -191,7 +192,7 @@ void wk_ceac_pince::loop(double dt, clock::time_point time) // new loop sticking
 
     ///////////////////////////////////////////////////////////////////////////
     // wrist control (using wrist quad)
-/*
+
     double quat_arm[4];
 
     // get Quat
@@ -219,8 +220,22 @@ void wk_ceac_pince::loop(double dt, clock::time_point time) // new loop sticking
     double cosy_cosp = 1 - 2 * (quat_arm[2] * quat_arm[2] + quat_arm[3] * quat_arm[3]);
     euler_arm_[2] =  180 / M_PI * std::atan2(siny_cosp, cosy_cosp);
 
+    // euler_arm_[0] derived from quat == -euler_hand_[2] direct acces via get_euler;
+    // -> invert sign to match the reference file
+    euler_arm_[0] = -euler_arm_[0];
 
-    printf("Euler Angles: %.2f\t%.2f\t%.2f\n;     Quat Angles: %.2f\t%.2f\t%.2f\t%.2f\n", euler_arm_[0], euler_arm_[1],euler_arm_[2],      quat_arm[0], quat_arm[1],quat_arm[2], quat_arm[3]);  
+    /*
+    double eulerhand[3];
+    robot_->sensors.bnoImu->getEuler(eulerhand);
+    //eulerhand2 = eulerhand[2];
+    printf("euler_hand_[2] = %.2f", eulerhand[2]);
+    printf("euler_arm_[0] = %.2f", euler_arm_[0]);
+    printf("euler_arm_[1] = %.2f", euler_arm_[1]);
+    printf("euler_arm_[2] = %.2f", euler_arm_[2]);
+    */
+
+
+    //printf("Euler Angles: %.2f\t%.2f\t%.2f\n;     Quat Angles: %.2f\t%.2f\t%.2f\t%.2f\n", euler_arm_[0], euler_arm_[1],euler_arm_[2],      quat_arm[0], quat_arm[1],quat_arm[2], quat_arm[3]);  
 
     switch(wrist_mode_) {
         case wrist_mode_CEAC:
@@ -229,9 +244,9 @@ void wk_ceac_pince::loop(double dt, clock::time_point time) // new loop sticking
             // Apply deadzone to prevent jitter around reference position
             // Wrist velocity from hand IMU
             LowPassFilter(cutoffFrequencyWrist_, euler_arm_[0], euler_ref_CEAC_arm_[0]);
-            if (std::abs(euler_arm_[0] - euler_ref_CEAC_arm_[2]) > deadzoneWristRot_) {
+            if (std::abs(euler_arm_[0] - euler_ref_CEAC_arm_[0]) > deadzoneWristRot_) {
                 // Calculate velocity with deadzone compensation
-                wrist_vel_ = - p_prono_CEAC_ * ((euler_arm_[0] - euler_ref_CEAC_arm_[0]) + 
+                wrist_vel_ = p_prono_CEAC_ * ((euler_arm_[0] - euler_ref_CEAC_arm_[0]) - 
                         copysign(deadzoneWristRot_, euler_arm_[0] - euler_ref_CEAC_arm_[0])); // + ... - ...
             } else {
                 // Within deadzone - stop wrist movement
@@ -256,7 +271,7 @@ void wk_ceac_pince::loop(double dt, clock::time_point time) // new loop sticking
 
         case wrist_mode_STAB:
             // Stabilization mode: Compensate for hand rotation to maintain wrist position
-            wrist_vel_ = - p_prono_stab_ * (robot_->joints.wrist_pronation->pos() + (-euler_arm_[0]-euler_ref_STAB_arm_[0])); // - (+... +(-))
+            wrist_vel_ = - p_prono_stab_ * (robot_->joints.wrist_pronation->pos() + (euler_arm_[0]-euler_ref_STAB_arm_[0])); // - (+... +(-))
             // Apply stabilization velocity commands
             if(wrist_vel_>0) robot_->joints.wrist_pronation->forward(std::min(127.0, wrist_vel_));
             else robot_->joints.wrist_pronation->backward(std::min(127.0, -wrist_vel_));
@@ -265,7 +280,6 @@ void wk_ceac_pince::loop(double dt, clock::time_point time) // new loop sticking
             break;
     }
 
-    */
 
     ///////////////////////////////////////////////////////////////////////////
     // adjust weights later for more accurate control
@@ -317,7 +331,7 @@ void wk_ceac_pince::loop(double dt, clock::time_point time) // new loop sticking
     
     ///////////////////////////////////////////////////////////////////////////
     // lightshow / coded in a bit of a weird way as not all states are represented as states explicitely in code
-    if (cocontr_state_ == cocontr_hold)
+    /*if (cocontr_state_ == cocontr_hold)
     {
         robot_->user_feedback.leds->set(LedStrip::purple, 10);
     }
@@ -325,13 +339,14 @@ void wk_ceac_pince::loop(double dt, clock::time_point time) // new loop sticking
     {
         robot_->user_feedback.leds->set(LedStrip::orange, 10);
     }
-    else if (emg_sum >= emg_threshold_)
+    else */
+    if (emg_sum >= emg_threshold_)
     {
         robot_->user_feedback.leds->set(LedStrip::red, 10);
     }   
     else if (emg_sum < emg_threshold_)
     {
-        /*
+       // /*
         if (wrist_mode_ == wrist_mode_CEAC)
         {
             robot_->user_feedback.leds->set(LedStrip::green, 10);
@@ -340,8 +355,8 @@ void wk_ceac_pince::loop(double dt, clock::time_point time) // new loop sticking
         {
             robot_->user_feedback.leds->set(LedStrip::blue, 10);
         }
-        */
-       if (lawVive_.getElbowGain() > 0)
+       // */
+     /*  if (lawVive_.getElbowGain() > 0)
         {
             robot_->user_feedback.leds->set(LedStrip::green, 10);
         }
@@ -349,6 +364,7 @@ void wk_ceac_pince::loop(double dt, clock::time_point time) // new loop sticking
         {
             robot_->user_feedback.leds->set(LedStrip::blue, 10);
         }
+            */
     }
     
     SendDataMqtt();
@@ -390,10 +406,10 @@ void wk_ceac_pince::SendDataMqtt()
 {   
     // conventions for MQTT messages (modes):
     // 1: CEAC
-    // -1: CECC
+    // 0: OFF
+    // -1: CECC/STAB
     // -10: OFF
     // 5: CCC
-    // 0: STAB
 
     // IMU Data ((quat)) assuming qw, qx, qy, qz order
     // get quats of torso
@@ -423,11 +439,11 @@ void wk_ceac_pince::SendDataMqtt()
             printf("sam/hand_mode = hand_open \n");
             break;
         case hand_mode_CLOSE:
-            _mqtt.publish("sam/hand_mode", std::to_string(0));
+            _mqtt.publish("sam/hand_mode", std::to_string(-1));
             printf("sam/hand_mode = hand_close \n");
             break;
         case hand_mode_OFF:
-            _mqtt.publish("sam/hand_mode", std::to_string(-10));
+            _mqtt.publish("sam/hand_mode", std::to_string(0));
             printf("sam/hand_mode = hand_off \n");
             break;
     }
@@ -451,12 +467,6 @@ void wk_ceac_pince::SendDataMqtt()
     }
     
     _mqtt.publish("sam/elbow_ref", std::to_string(lawVive_.getRollReference())); // euler_ref_CEAC_arm_[1] is the reference angle for elbow CEAC
-    
-    printf("elbow_ref_x: %.2f\n", euler_ref_CEAC_torso_[0]);
-    printf("getRoll(): %d \n", lawVive_.getRoll());
-    printf("elbow_ref_y: %.2f\n", euler_ref_CEAC_torso_[1]);
-    printf("elbow_ref_z: %.2f\n", euler_ref_CEAC_torso_[2]);
-    
 
     _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
     // elbow position from Optitrack so not here
@@ -468,11 +478,11 @@ void wk_ceac_pince::SendDataMqtt()
             printf("sam/wrist_mode = wrist_ceac \n");
             break;
         case wrist_mode_STAB:
-            _mqtt.publish("sam/wrist_mode", std::to_string(0));
+            _mqtt.publish("sam/wrist_mode", std::to_string(-1));
             printf("sam/wrist_mode = wrist_stab \n");
             break;
         case wrist_mode_OFF:
-            _mqtt.publish("sam/wrist_mode", std::to_string(-10));
+            _mqtt.publish("sam/wrist_mode", std::to_string(0));
             printf("sam/wrist_mode = wrist_off \n");
             break;
     }
@@ -483,7 +493,6 @@ void wk_ceac_pince::SendDataMqtt()
     // euler_ref_CEAC_torso_[1]?
 }
 
-// from Cybathlon.cpp, slight changes
 void wk_ceac_pince::processEMG(int current_EMG) // could I also use emg_sum here?
 {    
     // N.B.: All durations are given in number of timesteps (ms divided by loop period)
@@ -556,7 +565,7 @@ void wk_ceac_pince::processEMG(int current_EMG) // could I also use emg_sum here
                 printf("state switch: cocontr_first_high -> cocontr_hold\n\n");
                 printf("----\ncocontr_hold detected\n\n");
                 emg_threshold_ -= emg_threshold_decay_; // make sure that holding is easier for user
-                lawVive_.setElbowCutoffFrequency(0); // turn control into CCC
+                //lawVive_.setElbowCutoffFrequency(0); // turn control into CCC
                  
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
             }
@@ -576,7 +585,7 @@ void wk_ceac_pince::processEMG(int current_EMG) // could I also use emg_sum here
             printf("state switch: cocontr_hold -> cocontr_idle\n\n");
             printf("----\ndetected: cocontr_hold released\n\n");
             emg_threshold_ = original_emg_threshold_;
-            lawVive_.setElbowCutoffFrequency(original_cutoffFrequencyElbow_);
+            //lawVive_.setElbowCutoffFrequency(original_cutoffFrequencyElbow_);
             // you could furthermore update the reference position of the elbow joint to immediately stop movement
             // see setinitialrollreference() in lawvive.cpp (not yet implemented)
             // no update of reference position here is totally fine in practice, as CCC for small movements
@@ -608,7 +617,7 @@ void wk_ceac_pince::processEMG(int current_EMG) // could I also use emg_sum here
                     // Reset wrist encoder position for stabilization mode
                     wrist_mode_ = wrist_mode_STAB;
                     robot_->joints.wrist_pronation->set_encoder_position(0);
-                    euler_ref_STAB_arm_[0] = -euler_arm_[0]; // opposite sign here compare to other code due to euler angles
+                    euler_ref_STAB_arm_[0] = euler_arm_[0];
                 }
                 else if (wrist_mode_==wrist_mode_STAB)
                 {
@@ -616,7 +625,6 @@ void wk_ceac_pince::processEMG(int current_EMG) // could I also use emg_sum here
                     wrist_mode_ = wrist_mode_CEAC; // in reference file: first mode switch, then update of ref values
                     euler_ref_CEAC_arm_[0] = euler_arm_[0];
                 }
-                // lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch wrist: stab <-> CEAC 
             }
             else if (currStateDuration <= releaseMaxDuration)
             {
@@ -655,7 +663,7 @@ void wk_ceac_pince::processEMG(int current_EMG) // could I also use emg_sum here
                 printf("state switch: cocontr_second_high -> cocontr_again_low_again\n\n");
                 printf("----\ndetected: cocontr short-short\n\n");
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-                lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC <-> CEAC
+                //lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC <-> CEAC
                 // CECC with adjusted gain that actually maintains EEF position
             }
         }
@@ -669,7 +677,7 @@ void wk_ceac_pince::processEMG(int current_EMG) // could I also use emg_sum here
                 printf("----\ndetected: cocontr_short_hold\n\n");
                 emg_threshold_ -= emg_threshold_decay_; // make sure that holding is easier for user
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::QUADRUPLE_BUZZ);
-                lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC (invert gain)
+                //lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC (invert gain)
             }
             else if (currStateDuration <= contractMaxDuration)
             {
@@ -686,8 +694,8 @@ void wk_ceac_pince::processEMG(int current_EMG) // could I also use emg_sum here
             printf("state switch: cocontr_short_hold -> cocontr_idle\n\n");
             printf("----\ndetected: cocontr_short_hold released\n\n");
             emg_threshold_ = original_emg_threshold_;
-            lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // revert sign of CEAC again
-            lawVive_.setElbowCutoffFrequency(1000); // set current pos as reference 
+            //lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // revert sign of CEAC again
+            //lawVive_.setElbowCutoffFrequency(1000); // set current pos as reference 
         }
         else if (current_EMG >= emg_threshold_)
         {
