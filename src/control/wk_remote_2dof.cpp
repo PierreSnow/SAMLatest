@@ -32,8 +32,8 @@ wk_remote_2dof::wk_remote_2dof(std::shared_ptr<SAM::Components> robot)
     {
         critical() << "Failed to bind on port" << port;
     }
-    _menu->set_code("wkemg");
-    _menu->set_description("EMG control mode for user study 2025");
+    _menu->set_code("wkrem");
+    _menu->set_description("Remote control mode for user study 2025");
     _menu->add_item("no", "Number of cycles to open", [this](std::string arg)
                     {double temp = std::stod(arg); threshold_cycles_handopen_=temp; });
     _menu->add_item("nc", "Number of cycles to close", [this](std::string arg)
