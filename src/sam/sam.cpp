@@ -10,7 +10,6 @@ Sensors::Sensors()
     }
 
     white_imu = Components::make_component<XIMU>("white_imu", "/dev/ximu_white", XIMU::XIMU_LOGLEVEL_NONE, B115200);
-    red_imu = Components::make_component<XIMU>("red_imu", "/dev/ximu_red", XIMU::XIMU_LOGLEVEL_NONE, B115200);
 
     torsoNgimu = Components::make_component<NgimuWifi>("torsoNgimu","torsoNgimu", "10.0.0.1", 8004);
     int cnt = 0;
@@ -52,6 +51,9 @@ Sensors::Sensors()
         vive->begin(5005);
     }
 
+    // Deprecated
+    // red_imu = Components::make_component<XIMU>("red_imu", "/dev/ximu_red", XIMU::XIMU_LOGLEVEL_NONE, B115200);
+    // yellow_imu = Components::make_component<XIMU>("yellow_imu", "/dev/ximu_yellow", XIMU::XIMU_LOGLEVEL_NONE, B115200);
     // Deprecated 09/22
     // touchsensor = Components::make_component<AT42QT1070>("touch", "/dev/i2c-1");
 }

@@ -17,7 +17,6 @@
 #include "control/hololens.h"
 #include "control/jfoptiorientation.h"
 #include "control/jf_opti.h"
-#include "control/manipCCC.h"
 #include "control/matlab_optimization.h"
 #include "control/matlab_receiver.h"
 #include "control/myo_2electrodes.h"
@@ -76,7 +75,6 @@ private:
     std::unique_ptr<TestBNO> _testBno;
 
     std::unique_ptr<RecordArmband> _recArm;
-    std::unique_ptr<ManipCCC> _manipCcc;
     std::unique_ptr<OptiCCC> _optiCcc;
     std::unique_ptr<TrainingBox> _train;
     std::unique_ptr<SocketReceiver> _sr;

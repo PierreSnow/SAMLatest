@@ -37,7 +37,6 @@ private:
     clock::time_point startTime_;
 
     // IMU control
-    bool b_useExternalImu;
     Eigen::Quaterniond quatRecord_;
     bool b_isImuMode_;  // Whether IMU mode is running (false means push-button mode)
     int cnt_;           // Initialization counter for reference frame calibration

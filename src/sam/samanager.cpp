@@ -271,10 +271,6 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) {
     }
     try {
-        _manipCcc = std::make_unique<ManipCCC>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
         _optiCcc = std::make_unique<OptiCCC>(_robot);
     } catch (std::exception&) {
     }

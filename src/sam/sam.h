@@ -64,8 +64,6 @@ public:
     void readEmgChannels(uint16_t* values);
 
     std::unique_ptr<Myoband> myoband;
-    std::unique_ptr<XIMU> white_imu;
-    std::unique_ptr<XIMU> red_imu;
     std::unique_ptr<NGIMU> ng_imu;
     std::unique_ptr<NGIMU> red_ngimu;
     std::unique_ptr<NgimuWifi> torsoNgimu;
@@ -77,6 +75,10 @@ public:
     std::unique_ptr<OptiListener> optitrack;
     std::unique_ptr<ViveListener> vive;
 
+    // Deprecated
+    std::unique_ptr<XIMU> white_imu;
+    std::unique_ptr<XIMU> yellow_imu;
+    std::unique_ptr<XIMU> red_imu;
     std::unique_ptr<AT42QT1070> touchsensor;
 
 };

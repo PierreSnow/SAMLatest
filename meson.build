@@ -82,7 +82,6 @@ sam_src = [
     'src/control/hololens.cpp',
     'src/control/jf_opti.cpp',
     'src/control/jfoptiorientation.cpp',
-    'src/control/manipCCC.cpp',
     'src/control/matlab_optimization.cpp',
     'src/control/matlab_receiver.cpp',
     'src/control/myo_2electrodes.cpp',

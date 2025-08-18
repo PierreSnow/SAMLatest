@@ -7,15 +7,9 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Demo FDS", 0.01)
     , robot_(robot)
 {
-    b_useExternalImu = check_ptr(robot_->sensors.yellow_imu);
-    bool checkImu = check_ptr(robot_->sensors.bnoImu) || b_useExternalImu;
-
     if (!(check_ptr(robot_->joints.wrist_pronation) &&
-          check_ptr(robot_->joints.hand_rsl) &&
-          checkImu)) {
+          check_ptr(robot_->joints.hand_rsl, robot_->sensors.bnoImu))) {
         throw std::runtime_error("Demo FdS is missing components");
-    } else if (b_useExternalImu) {
-        robot_->sensors.yellow_imu->send_command_algorithm_init_then_tare();
     }
 
     _menu->set_code("demofds");
@@ -195,19 +189,9 @@ void DemoFDS::actionLoopImu()
 void DemoFDS::getQuatFromImu()
 {
     double quat[4];
-
-    if (b_useExternalImu) {
-        robot_->sensors.yellow_imu->get_quat(quat);
-    } else {
-        robot_->sensors.bnoImu->getQuat(quat);
-    }
+    robot_->sensors.bnoImu->getQuat(quat);
 
     quatRecord_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized();
-    if (b_useExternalImu) {
-        // Somehow, this fixes discrepancies with BNO reference frame
-        // Was the yellow x-IMU sensor configured to output its inverse orientation?
-        quatRecord_ = quatRecord_.conjugate();
-    }
 }
 
 void DemoFDS::tareImu()
