@@ -6,6 +6,10 @@
 #include "control/CEAC_3Dof.h"
 #include "control/CEAC_2Dof_Chris.h"
 #include "control/CEAC_elb_switch.h"
+#include "control/wk_ceac_fil.h"
+#include "control/wk_ceac_pince.h"
+#include "control/wk_ceac_reach.h"
+#include "control/wk_remote_2dof.h"
 #include "control/EMG_2Dof.h"
 #include "control/custom_EMG_WJ.h"
 #include "control/CccRefBtn.h"
@@ -90,9 +94,13 @@ private:
     std::unique_ptr<CEAC_3Dof> _CEAC_3Dof;
     std::unique_ptr<CEAC_2Dof_Chris> _CEAC_2Dof_Chris;
     std::unique_ptr<CEAC_elb_switch> _CEAC_elb_switch;
+
+    std::unique_ptr<wk_ceac_fil> _wk_ceac_fil;
+    std::unique_ptr<wk_ceac_pince> _wk_ceac_pince;
+    std::unique_ptr<wk_ceac_reach> _wk_ceac_reach;
+    std::unique_ptr<wk_remote_2dof> _wk_remote_2dof;
     std::unique_ptr<EMG_2Dof> _EMG_2Dof;
     std::unique_ptr<custom_EMG_WJ> _custom_EMG_WJ;
-
 
     std::unique_ptr<VoluntaryControl> _vc;
     std::unique_ptr<pushButtons> _pb;
