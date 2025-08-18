@@ -64,8 +64,11 @@ private:
                           "gobelet", "oppos",           // Cup stacking
                           "sweep" };                    // Clean sweep
     static inline const std::vector<std::string>
-        c_gripSeqShow = { "pincer",
-                          "thumb" };
+        c_gripSeqShow = { "thumb",
+                          "gobelet",
+                          "pincer",
+                          "sweep",
+                          "oppos" };
 
     void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
     void changeGripPattern(std::string gripCode);

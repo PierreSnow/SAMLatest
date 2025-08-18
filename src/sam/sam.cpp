@@ -10,6 +10,7 @@ Sensors::Sensors()
     }
 
     white_imu = Components::make_component<XIMU>("white_imu", "/dev/ximu_white", XIMU::XIMU_LOGLEVEL_NONE, B115200);
+    red_imu = Components::make_component<XIMU>("red_imu", "/dev/ximu_red", XIMU::XIMU_LOGLEVEL_NONE, B115200);
 
     torsoNgimu = Components::make_component<NgimuWifi>("torsoNgimu","torsoNgimu", "10.0.0.1", 8004);
     int cnt = 0;
@@ -44,6 +45,11 @@ Sensors::Sensors()
     optitrack = Components::make_component<OptiListener>("optitrack");
     if (optitrack) {
         optitrack->begin(1511);
+    }
+
+    vive = Components::make_component<ViveListener>("vive");
+    if (vive) {
+        vive->begin(5005);
     }
 
     // Deprecated 09/22

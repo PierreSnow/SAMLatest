@@ -25,6 +25,7 @@ sam_src = [
     'src/components/external/ngimu/ngimu.cpp',
     'src/components/external/ngimu/ngimuWifi.cpp',
     'src/components/external/optitrack/optitrack_listener.cpp',
+    'src/components/external/vive/viveListener.cpp',
     'src/components/external/ximu/ximu.cpp',
     'src/components/internal/actuators/epos/epos.cpp',
     'src/components/internal/actuators/epos/actuator_epos.cpp',

@@ -43,6 +43,6 @@ void SocketReceiver::loop(double, clock::time_point)
             std::cout << "Received " << buf.size() << " bytes instead of 6" << std::endl;
         }
     } else {
-        std::cout << "No packet unavailable" << std::endl;
+        std::cout << "No packet available" << std::endl;
     }
 }
