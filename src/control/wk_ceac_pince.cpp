@@ -160,7 +160,7 @@ void wk_ceac_pince::loop(double dt, clock::time_point time) // new loop sticking
 
     if (print_emg_sum_==1) {printf("EMG sum filtered: %i \n",emg_sum);}
     // 2 EMG signals are extracted from all 8 electrodes of the Myo Band: Channel A (inside move), Channel B (outside move), Overall Sum
-    processEMG(emg_sum);
+
 
     ///////////////////////////////////////////////////////////////////////////
     // elbow control
@@ -196,7 +196,6 @@ void wk_ceac_pince::loop(double dt, clock::time_point time) // new loop sticking
     double quat_arm[4];
 
     // get Quat
-    /*
     robot_->sensors.bnoImu->getQuat(quat_arm);
     //printf("%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3]);
 
@@ -224,7 +223,7 @@ void wk_ceac_pince::loop(double dt, clock::time_point time) // new loop sticking
     // -> invert sign to match the reference file
     euler_arm_[0] = -euler_arm_[0];
 
-    ///*
+    /*
     double eulerhand[3];
     robot_->sensors.bnoImu->getEuler(eulerhand);
     //eulerhand2 = eulerhand[2];
@@ -232,12 +231,15 @@ void wk_ceac_pince::loop(double dt, clock::time_point time) // new loop sticking
     printf("euler_arm_[0] = %.2f", euler_arm_[0]);
     printf("euler_arm_[1] = %.2f", euler_arm_[1]);
     printf("euler_arm_[2] = %.2f", euler_arm_[2]);
-    //*/
+    */
     
+    /*
     double euler_hand[3];
     robot_->sensors.bnoImu->getEuler(euler_hand); // doesn't work well (or should I say: "at all"?)
     euler_arm_[0] = euler_hand[2];
+    */
 
+    processEMG(emg_sum);
 
     //printf("Euler Angles: %.2f\t%.2f\t%.2f\n;     Quat Angles: %.2f\t%.2f\t%.2f\t%.2f\n", euler_arm_[0], euler_arm_[1],euler_arm_[2],      quat_arm[0], quat_arm[1],quat_arm[2], quat_arm[3]);  
 
