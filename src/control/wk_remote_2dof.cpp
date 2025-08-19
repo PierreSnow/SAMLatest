@@ -232,11 +232,13 @@ void wk_remote_2dof::loop(double dt, clock::time_point time)
     {
         std::cout << "Wrist pronation" << std::endl;
         robot_->joints.wrist_pronation->forward(70);
+        _mqtt.publish("sam/wrist_vel", std::to_string(70));
     }
     else if (wrist_active_ & static_cast<int>(buf[wrist_supna]) == 0)
     {
         std::cout << "Wrist supination" << std::endl;
         robot_->joints.wrist_pronation->backward(70);
+        _mqtt.publish("sam/wrist_vel", std::to_string(-70));
     }
     else if (hand_active_ & !hand_myo_ & static_cast<int>(buf[hand_open]) == 0)
     {

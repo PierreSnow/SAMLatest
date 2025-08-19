@@ -286,6 +286,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_wk_ceac_fil);
     _main_menu->add_submenu_from_user(_wk_ceac_pince);
     _main_menu->add_submenu_from_user(_wk_ceac_reach);
+    _main_menu->add_submenu_from_user(_wk_ceac_uni);
     _main_menu->add_submenu_from_user(_wk_remote_2dof);
     _main_menu->add_submenu_from_user(_EMG_2Dof);
     _main_menu->add_submenu_from_user(_custom_EMG_WJ);
@@ -348,6 +349,10 @@ void SAManager::instantiate_controllers()
     }
     try {
         _wk_ceac_reach = std::make_unique<wk_ceac_reach>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _wk_ceac_uni = std::make_unique<wk_ceac_uni>(_robot);
     } catch (std::exception&) {
     }
     try {

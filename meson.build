@@ -75,6 +75,7 @@ sam_src = [
     'src/control/wk_ceac_fil.cpp',
     'src/control/wk_ceac_pince.cpp',
     'src/control/wk_ceac_reach.cpp',
+    'src/control/wk_ceac_uni.cpp',
     'src/control/wk_remote_2dof.cpp',
     'src/control/custom_EMG_WJ.cpp',
     'src/control/AutoTestLpRef.cpp',

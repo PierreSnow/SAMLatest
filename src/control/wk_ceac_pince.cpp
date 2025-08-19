@@ -106,7 +106,7 @@ bool wk_ceac_pince::setup()
     original_controlGainElbow_ = lawVive_.getElbowGain();
 
     std::cout << "Reference positions initialized successfully" << std::endl;
-    //euler_ref_CEAC_arm_[0] = - euler_arm_[0];
+    //euler_ref_CEAC_arm_[0] = euler_arm_[0]; // this line leads to very buggy behavior when switching wrist modes
     startTime_ = clock::now();
     exec_time = samplingPeriod * 0.000001; 
     return true;
@@ -196,7 +196,7 @@ void wk_ceac_pince::loop(double dt, clock::time_point time) // new loop sticking
     double quat_arm[4];
 
     // get Quat
-    //robot_->sensors.bnoImu->getEuler(euler_arm_); // doesn't work well (or should I say: "at all"?)
+    /*
     robot_->sensors.bnoImu->getQuat(quat_arm);
     //printf("%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3]);
 
@@ -224,7 +224,7 @@ void wk_ceac_pince::loop(double dt, clock::time_point time) // new loop sticking
     // -> invert sign to match the reference file
     euler_arm_[0] = -euler_arm_[0];
 
-    /*
+    ///*
     double eulerhand[3];
     robot_->sensors.bnoImu->getEuler(eulerhand);
     //eulerhand2 = eulerhand[2];
@@ -232,7 +232,11 @@ void wk_ceac_pince::loop(double dt, clock::time_point time) // new loop sticking
     printf("euler_arm_[0] = %.2f", euler_arm_[0]);
     printf("euler_arm_[1] = %.2f", euler_arm_[1]);
     printf("euler_arm_[2] = %.2f", euler_arm_[2]);
-    */
+    //*/
+    
+    double euler_hand[3];
+    robot_->sensors.bnoImu->getEuler(euler_hand); // doesn't work well (or should I say: "at all"?)
+    euler_arm_[0] = euler_hand[2];
 
 
     //printf("Euler Angles: %.2f\t%.2f\t%.2f\n;     Quat Angles: %.2f\t%.2f\t%.2f\t%.2f\n", euler_arm_[0], euler_arm_[1],euler_arm_[2],      quat_arm[0], quat_arm[1],quat_arm[2], quat_arm[3]);  
@@ -408,7 +412,6 @@ void wk_ceac_pince::SendDataMqtt()
     // 1: CEAC
     // 0: OFF
     // -1: CECC/STAB
-    // -10: OFF
     // 5: CCC
 
     // IMU Data ((quat)) assuming qw, qx, qy, qz order
@@ -618,13 +621,17 @@ void wk_ceac_pince::processEMG(int current_EMG) // could I also use emg_sum here
                     wrist_mode_ = wrist_mode_STAB;
                     robot_->joints.wrist_pronation->set_encoder_position(0);
                     euler_ref_STAB_arm_[0] = euler_arm_[0];
+                    printf("Just switched to stab. euler_ref_STAB_arm_[0] = %.2f\n", euler_ref_STAB_arm_[0]);
                 }
                 else if (wrist_mode_==wrist_mode_STAB)
                 {
                     // Set reference orientation for CEAC mode
                     wrist_mode_ = wrist_mode_CEAC; // in reference file: first mode switch, then update of ref values
                     euler_ref_CEAC_arm_[0] = euler_arm_[0];
+                    printf("Just switched to CEAC. euler_ref_CEAC_arm_[0] = %.2f\n", euler_ref_CEAC_arm_[0]);
+                    
                 }
+                printf("euler_arm_[0] = %.2f\n", euler_arm_[0]);
             }
             else if (currStateDuration <= releaseMaxDuration)
             {

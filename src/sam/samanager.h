@@ -9,6 +9,7 @@
 #include "control/wk_ceac_fil.h"
 #include "control/wk_ceac_pince.h"
 #include "control/wk_ceac_reach.h"
+#include "control/wk_ceac_uni.h"
 #include "control/wk_remote_2dof.h"
 #include "control/EMG_2Dof.h"
 #include "control/custom_EMG_WJ.h"
@@ -98,6 +99,7 @@ private:
     std::unique_ptr<wk_ceac_fil> _wk_ceac_fil;
     std::unique_ptr<wk_ceac_pince> _wk_ceac_pince;
     std::unique_ptr<wk_ceac_reach> _wk_ceac_reach;
+    std::unique_ptr<wk_ceac_uni> _wk_ceac_uni;
     std::unique_ptr<wk_remote_2dof> _wk_remote_2dof;
     std::unique_ptr<EMG_2Dof> _EMG_2Dof;
     std::unique_ptr<custom_EMG_WJ> _custom_EMG_WJ;

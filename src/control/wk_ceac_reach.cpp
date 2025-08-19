@@ -579,6 +579,7 @@ void wk_ceac_reach::processEMG(int current_EMG) // could I also use emg_sum here
             lawVive_.setElbowCutoffFrequency(original_cutoffFrequencyElbow_);
             // you could furthermore update the reference position of the elbow joint to immediately stop movement
             // see setinitialrollreference() in lawvive.cpp (not yet implemented)
+            // lawVive_.setElbowCutoffFrequency(1000); -> remember to reset fc afterwards
             // no update of reference position here is totally fine in practice, as CCC for small movements
             // and even leading to a smother movement when stopping
 
