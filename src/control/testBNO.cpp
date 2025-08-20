@@ -43,6 +43,12 @@ TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     , last_b2(false)
     , prev_slave(0)   
     , outputFile_("control_data.txt")
+    , z1(0)
+    , z2(0)
+    , z1_plus(0)
+    , z2_plus(0)
+    , h(0.005)
+    , diff_est_vel(0)
 {
     if (!check_ptr(robot_->sensors.bnoImu)) {
         throw std::runtime_error("Test BNO is missing components");
@@ -162,22 +168,32 @@ void TestBNO::loop(double dt, clock::time_point now)
 
     double theta_d = 0;
     double dottheta_d = 0;
-    //double prev_e3 = 0;
-    //double prev_e1 = 0;
     double sign_e1 = 0;
     double sign_e2 = 0;
     double sign_e3 = 0;
-    double lamda1 = 10;
-    double lamda2 = 500;
-    double mw = 3;
-    double alpha = 0.9;
+    //double lamda1 = 50;
+
+    double lamda1 = 30; //
+
+
+    //double lamda2 = 300;
+    double lamda2 = 300;
+
+    double mw = 12.5;
+    double alpha = 0.8;
 
 
     int32_t encoderPosition = roboclaw.read_encoder_position();
     float SlaveAngle = static_cast<float>(encoderPosition)*360/(512*4);  
     std::cout << "SlaveAngle: " << SlaveAngle << std::endl; 
     double theta = SlaveAngle;
-    double dottheta = theta - prev_slave;
+    double dotthetaBD = theta - prev_slave;
+
+
+    double dottheta = diff_est_vel; 
+
+    //double dottheta = robot_->joints.lkTechElbow-; // 角速度转换为弧度每秒
+
     prev_slave = theta;
 
     //double current_torque_control = pot2/255.0*120;
@@ -219,9 +235,10 @@ void TestBNO::loop(double dt, clock::time_point now)
             double t_loop = t-traj_start_time;
             std::cout << "t_loop: " << t_loop << std::endl;  
 
-            double tf = 6;
+            double tf = 4;
             double xf = -90*3.14/180;
 
+            tf = pot1/255.0*2+2;
 
             if (t_loop<=tf)
             {
@@ -283,10 +300,54 @@ void TestBNO::loop(double dt, clock::time_point now)
             //double current_a = lamda1 * pow(std::abs(e2), alpha) * ((e2 > 0) - (e2 < 0))+ lamda2 * pow(std::abs(e1), alpha / (2.0 - alpha)) * ((e1 > 0) - (e1 < 0))
                 //+ mw * pow(std::abs(e3), alpha / (3.0 - 2.0 * alpha)) * ((e3 > 0) - (e3 < 0));            
 
-            double current_a =  lamda1 * pow(std::abs(e2), alpha) * sign_e2 + lamda2 * pow(std::abs(e1), alpha / (2.0 - alpha)) * sign_e1+mw*pow(abs(e3),alpha/(3-2*alpha))*sign_e3;
+            double current_a =  lamda1 * pow(std::abs(e2), alpha) * sign_e2 + lamda2 * pow(std::abs(e1), alpha / (2.0 - alpha)) * sign_e1+ mw*pow(abs(e3),alpha/(3-2*alpha))*sign_e3;
             robot_->joints.lkTechElbow->setCurrent(-current_a);
             std::cout << "current: " << current_a << std::endl; 
-            outputFile_ << std::fixed << std::setprecision(3) << t_loop << " "<< theta <<" "<< dottheta << " "<< theta_d << " "<< dottheta_d <<" "<< std::endl; 
+
+
+            double lamda_1 = 80*0.7; 
+            double lamda_2 = 80*0.7;
+
+            double theta_1 = 0.6;
+            double theta_2 = 0.6;
+
+            double diff_alpha = 0.9;
+            double diff_mu = 10; 
+
+
+            // differentiator 主体
+            double diff_e1 = SlaveAngle - z1;
+            // Projector N_theta1 theta参数用于降低噪声
+            double N_theta1, E1_plus;
+            if ((1-theta_1) * pow(fabs(diff_e1), 1 - diff_alpha) < (lamda_1 * diff_mu * h)) {
+                N_theta1 = (1-theta_1) * pow(fabs(diff_e1), 1 - diff_alpha) * ((diff_e1 > 0) - (diff_e1 < 0)) / (lamda_1 * diff_mu * h);
+                E1_plus = 1.0;
+            } else {
+                N_theta1 = (diff_e1 > 0) - (diff_e1 < 0);  // sign function
+                E1_plus = 0.0;
+            }
+
+            // Projector N_theta2
+            double N_theta2, E2_plus;
+            if ((1-theta_2) * pow(fabs(diff_e1), 2 * (1 - diff_alpha)) < (lamda_2 * diff_mu * diff_mu * h * h)) {
+                N_theta2 = (1-theta_2) * pow(fabs(diff_e1), 2 * (1 - diff_alpha)) * ((diff_e1 > 0) - (diff_e1 < 0)) / (lamda_2 * diff_mu * diff_mu * h * h);
+                E2_plus = 1.0;
+            } else {
+                N_theta2 = (diff_e1 > 0) - (diff_e1 < 0);  // sign function
+                E2_plus = 0.0;
+            }
+
+            // 添加 differentiator 预测的速度
+            z2_plus = z2 + E1_plus * h * lamda_2 * pow(diff_mu, 2) * pow(fabs(diff_e1), 2 * diff_alpha - 1) * N_theta2;
+            z1_plus = z1 + h * (z2_plus + lamda_1 * diff_mu * pow(fabs(diff_e1), diff_alpha) * N_theta1);
+
+            diff_est_vel = z2_plus; 
+
+            z1 = z1_plus;
+            z2 = z2_plus;
+
+
+            outputFile_ << std::fixed << std::setprecision(3) << t_loop << " "<< theta <<" "<< dotthetaBD << " "<< theta_d << " "<< dottheta_d <<" "<< diff_est_vel << " " << std::endl; 
 
 
         }

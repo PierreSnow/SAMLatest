@@ -37,6 +37,14 @@ private:
     double prev_slave = 0;
     double prev_e3 = 0;
     double prev_e1 = 0;
+    double diff_est_vel = 0; // 差分估计的速度
+
+    double h;
+    double z1;
+    double z2;
+    double z1_plus;
+    double z2_plus;
+
     std::ofstream outputFile_;  // 用于记录数据到文件
     RC::RoboClaw roboclaw;
     Socket socket_;
