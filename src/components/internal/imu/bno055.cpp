@@ -344,3 +344,69 @@ void BNO055::readRegister(std::string arg)
     uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, reg);
     printf("Register 0x%X: %u\n", reg, regVal);
 }
+static inline double rad2deg(double r){ return r * 180.0 / M_PI; }
+static inline double clamp(double v, double lo, double hi){
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+
+/////////////////////////////////////
+///////// NEW OWN FUNCTIONS /////////
+/////////////////////////////////////
+
+// bno055.cpp (Hilfsfunktionen + neue Methoden)
+
+static inline void quat_norm(double& w, double& x, double& y, double& z){
+    double n = std::sqrt(w*w + x*x + y*y + z*z);
+    if (n == 0){ w=1; x=y=z=0; return; }
+    w/=n; x/=n; y/=n; z/=n;
+}
+static inline void quat_conj(const double q[4], double qc[4]){
+    qc[0]= q[0]; qc[1]=-q[1]; qc[2]=-q[2]; qc[3]=-q[3];
+}
+static inline void quat_mul(const double a[4], const double b[4], double out[4]){
+    out[0]=a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3];
+    out[1]=a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2];
+    out[2]=a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1];
+    out[3]=a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0];
+}
+
+void BNO055::tare()
+{
+    double q[4]; getQuat(q);                 // (w,x,y,z)
+    quat_norm(q[0], q[1], q[2], q[3]);
+    quat_conj(q, q0_inv_);                   // Inverses (bei Einheitsquat = Konjugiertes)
+    zero_set_ = true;
+}
+
+void BNO055::getQuatZeroed(double* quat_rel)
+{
+    double q[4]; getQuat(q);
+    quat_norm(q[0], q[1], q[2], q[3]);
+    if (!zero_set_) {                        // vor tare(): einfach normiertes aktuelles q
+        quat_rel[0]=q[0]; quat_rel[1]=q[1]; quat_rel[2]=q[2]; quat_rel[3]=q[3];
+        return;
+    }
+    // Relatives Quaternion: q_rel = q0_inv ⊗ q
+    quat_mul(q0_inv_, q, quat_rel);
+}
+
+void BNO055::getEulerZYXZeroed(double* euler) // roll, pitch, yaw in deg
+{
+    double q[4]; getQuatZeroed(q);
+    double w=q[0], x=q[1], y=q[2], z=q[3];
+    // ZYX
+    double sinr_cosp = 2*(w*x + y*z);
+    double cosr_cosp = 1 - 2*(x*x + y*y);
+    double ax = std::atan2(sinr_cosp, cosr_cosp);
+
+    double sinp = 2*(w*y - z*x);
+    double ay = std::asin(clamp(sinp, -1.0, 1.0));
+
+    double siny_cosp = 2*(w*z + x*y);
+    double cosy_cosp = 1 - 2*(y*y + z*z);
+    double az = std::atan2(siny_cosp, cosy_cosp);
+
+    euler[0] = rad2deg(ax);
+    euler[1] = rad2deg(ay);
+    euler[2] = rad2deg(az);
+}

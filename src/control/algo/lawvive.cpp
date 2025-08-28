@@ -140,6 +140,17 @@ void LawVive::ComputeRelativeTransformation(double &x, double &y, double &z)
     z = T_relative.translation().z();
 }
 
+void LawVive::get_tracker_pos(int trackerIndex, double(&pos)[3])
+{
+    if (trackerIndex < 0 || trackerIndex >= data_.rigidBodies.size()) {
+        std::cerr << "Invalid tracker index" << std::endl;
+        return;
+    }
+    pos[0] = data_.rigidBodies[trackerIndex].x;
+    pos[1] = data_.rigidBodies[trackerIndex].y;
+    pos[2] = data_.rigidBodies[trackerIndex].z;
+    // printf("Tracker %d position: (%.2f, %.2f, %.2f)\n", trackerIndex, pos[0], pos[1], pos[2]);
+}
 
 void LawVive::computeRollPitchYaw(int trackerIndex, double &pitch_output, double &roll_output, double &yaw_output)
 {

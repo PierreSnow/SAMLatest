@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 #include <string>
-
+#include <cmath>
 class BNO055 {
 public:
     // Two valid I2C addresses depending on state of pin
@@ -23,11 +23,19 @@ public:
 
     void getQuat(double* quat);
     void getEuler(double* euler);
+    void getEulerXYZ(double* euler);
+    void getEulerYXZ(double* euler);
+    void getEulerZYX(double* euler);
+
     void getGyr(double* gyr);
     void getMag(double* mag);
     void getAcc(double* acc);
 
     void readRegister(std::string arg);
+
+    void tare();                          
+    void getQuatZeroed(double* quat);       
+    void getEulerZYXZeroed(double* euler); 
 
 private:
     int i2cPort_;
@@ -40,6 +48,9 @@ private:
     uint8_t gyroRevId_;
     uint8_t bootloaderRevId_;
     uint16_t softwareRevId_;
+
+    bool   zero_set_ = false;
+    double q0_inv_[4] = {1.0, 0.0, 0.0, 0.0};
 
 };
 
