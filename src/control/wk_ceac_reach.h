@@ -120,6 +120,8 @@ private:
     int emg_handopen_threshold = 20;
     int emg_handclose_threshold = 20;
 
+    double emg_factor_ = 1.0;
+
 
     // cybathlon.h adoption starts here
     enum Cocontr_state {cocontr_idle, cocontr_first_high, cocontr_low_again, cocontr_second_high, cocontr_again_low_again, cocontr_hold, cocontr_short_hold}; 

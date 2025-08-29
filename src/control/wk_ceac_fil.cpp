@@ -40,7 +40,7 @@ wk_ceac_fil::wk_ceac_fil(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) { double temp = std::stod(arg); cutoffFrequencyWrist_=temp; });
     _menu->add_item("fw2", "Set cutoff frequency for the wrist 2", [this](std::string arg) { double temp = std::stod(arg); cutoffFrequencyWrist2_=temp; });
     _menu->add_item("mode", "Set control mode (1: translation, 2: orientation, 3: combined, 4: button control)", [this](std::string arg) { controlMode_ = std::stoi(arg); });
-    
+   
     _menu->add_item("thco", "Threshold cocontraction", [this](std::string arg){double temp = std::stod(arg); emg_threshold_=temp; original_emg_threshold_=temp;});
     _menu->add_item("pemg", "print emg", [this](std::string arg){bool temp = std::stod(arg); print_emg_sum_=temp;}); // when set to "1" before loop is run ("start"), causes weird error
     _menu->add_item("decthr", "Decay of Hold-Threshold", [this](std::string arg){bool temp = std::stod(arg); emg_threshold_decay_=temp;});
@@ -102,7 +102,7 @@ bool wk_ceac_fil::setup()
     original_controlGainElbow_ = lawVive_.getElbowGain();
 
     std::cout << "Reference positions initialized successfully" << std::endl;
-    //euler_ref_CEAC_arm_[0] = - euler_arm_[0]; // this line leads to very buggy behavior when switching wrist modes
+    //euler_ref_CEAC_arm_[0] = euler_arm_[0]; // this line leads to very buggy behavior when switching wrist modes
     startTime_ = clock::now();
     exec_time = samplingPeriod * 0.000001; 
     return true;
@@ -156,7 +156,7 @@ void wk_ceac_fil::loop(double dt, clock::time_point time) // new loop sticking t
 
     if (print_emg_sum_==1) {printf("EMG sum filtered: %i \n",emg_sum);}
     // 2 EMG signals are extracted from all 8 electrodes of the Myo Band: Channel A (inside move), Channel B (outside move), Overall Sum
-    processEMG(emg_sum);
+
 
     ///////////////////////////////////////////////////////////////////////////
     // elbow control
@@ -192,7 +192,6 @@ void wk_ceac_fil::loop(double dt, clock::time_point time) // new loop sticking t
     double quat_arm[4];
 
     // get Quat
-    //robot_->sensors.bnoImu->getEuler(euler_arm_); // doesn't work well (or should I say: "at all"?)
     robot_->sensors.bnoImu->getQuat(quat_arm);
     //printf("%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3]);
 
@@ -220,7 +219,7 @@ void wk_ceac_fil::loop(double dt, clock::time_point time) // new loop sticking t
     // -> invert sign to match the reference file
     euler_arm_[0] = -euler_arm_[0];
 
-    ///*
+    /*
     double eulerhand[3];
     robot_->sensors.bnoImu->getEuler(eulerhand);
     //eulerhand2 = eulerhand[2];
@@ -228,8 +227,15 @@ void wk_ceac_fil::loop(double dt, clock::time_point time) // new loop sticking t
     printf("euler_arm_[0] = %.2f", euler_arm_[0]);
     printf("euler_arm_[1] = %.2f", euler_arm_[1]);
     printf("euler_arm_[2] = %.2f", euler_arm_[2]);
-    //*/
+    */
+    
+    /*
+    double euler_hand[3];
+    robot_->sensors.bnoImu->getEuler(euler_hand); // doesn't work well (or should I say: "at all"?)
+    euler_arm_[0] = euler_hand[2];
+    */
 
+    processEMG(emg_sum);
 
     //printf("Euler Angles: %.2f\t%.2f\t%.2f\n;     Quat Angles: %.2f\t%.2f\t%.2f\t%.2f\n", euler_arm_[0], euler_arm_[1],euler_arm_[2],      quat_arm[0], quat_arm[1],quat_arm[2], quat_arm[3]);  
 
@@ -277,8 +283,10 @@ void wk_ceac_fil::loop(double dt, clock::time_point time) // new loop sticking t
     }
 
 
-    // no hand control, only wrist and elbow
+    ///////////////////////////////////////////////////////////////////////////
+    // no hand control.
 
+    
     ///////////////////////////////////////////////////////////////////////////
     // lightshow / coded in a bit of a weird way as not all states are represented as states explicitely in code
     /*if (cocontr_state_ == cocontr_hold)
@@ -382,20 +390,8 @@ void wk_ceac_fil::SendDataMqtt()
     _mqtt.publish("sam/emg_sum", std::to_string(emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7]));
     _mqtt.publish("sam/emg_thresh", std::to_string(emg_threshold_)); // emg threshold for cocontraction
     // myoband signals (hand open/close)
-    switch (hand_mode_) {
-        case hand_mode_OPEN:
-            _mqtt.publish("sam/hand_mode", std::to_string(1));
-            printf("sam/hand_mode = hand_open \n");
-            break;
-        case hand_mode_CLOSE:
-            _mqtt.publish("sam/hand_mode", std::to_string(-1));
-            printf("sam/hand_mode = hand_close \n");
-            break;
-        case hand_mode_OFF:
-            _mqtt.publish("sam/hand_mode", std::to_string(0));
-            printf("sam/hand_mode = hand_off \n");
-            break;
-    }
+    _mqtt.publish("sam/hand_mode", std::to_string(0)); // 0 = hand_mode_OFF
+ 
 
     // Elbow Data
     _mqtt.publish("sam/elbow_fc", std::to_string(lawVive_.getCutoffFrequencyElbow()));
@@ -435,7 +431,8 @@ void wk_ceac_fil::SendDataMqtt()
             printf("sam/wrist_mode = wrist_off \n");
             break;
     }
-    _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_)); // maybe change to wrist_vel_combined
+    _mqtt.publish("sam/wrist_vel_combined", std::to_string(wrist_vel_combined_));
+    _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));
     _mqtt.publish("sam/wrist_ang", std::to_string(robot_->joints.wrist_pronation->pos())); // angle of wrist
     _mqtt.publish("sam/wrist_ref_ceac", std::to_string(euler_ref_CEAC_arm_[0])); // euler_ref_CEAC_arm_[0] is the reference angle for wrist CEAC
     _mqtt.publish("sam/wrist_ref_stab", std::to_string(euler_ref_STAB_arm_[0])); // euler_ref_STAB_arm_[0] is the reference angle for wrist STAB
@@ -566,14 +563,18 @@ void wk_ceac_fil::processEMG(int current_EMG) // could I also use emg_sum here?
                     // Reset wrist encoder position for stabilization mode
                     wrist_mode_ = wrist_mode_STAB;
                     robot_->joints.wrist_pronation->set_encoder_position(0);
-                    euler_ref_STAB_arm_[0] = -euler_arm_[0];
+                    euler_ref_STAB_arm_[0] = euler_arm_[0];
+                    printf("Just switched to stab. euler_ref_STAB_arm_[0] = %.2f\n", euler_ref_STAB_arm_[0]);
                 }
                 else if (wrist_mode_==wrist_mode_STAB)
                 {
                     // Set reference orientation for CEAC mode
                     wrist_mode_ = wrist_mode_CEAC; // in reference file: first mode switch, then update of ref values
-                    euler_ref_CEAC_arm_[0] = -euler_arm_[0];
+                    euler_ref_CEAC_arm_[0] = euler_arm_[0];
+                    printf("Just switched to CEAC. euler_ref_CEAC_arm_[0] = %.2f\n", euler_ref_CEAC_arm_[0]);
+                    
                 }
+                printf("euler_arm_[0] = %.2f\n", euler_arm_[0]);
             }
             else if (currStateDuration <= releaseMaxDuration)
             {

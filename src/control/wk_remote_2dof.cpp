@@ -221,24 +221,40 @@ void wk_remote_2dof::loop(double dt, clock::time_point time)
         std::cout << "Elbow extension" << std::endl;
         robot_->joints.elbow_flexion->set_velocity_safe(25);
         _mqtt.publish("sam/elbow_vel", std::to_string(25));
+/*
+        robot_->joints.wrist_pronation->set_velocity_safe(0);
+        _mqtt.publish("sam/wrist_vel", std::to_string(0));
+        */
     }
     else if (static_cast<int>(buf[elbow_flexion]) == 0)
     {
         std::cout << "Elbow flexion" << std::endl;
         robot_->joints.elbow_flexion->set_velocity_safe(-25);
         _mqtt.publish("sam/elbow_vel", std::to_string(-25));
+        _mqtt.publish("sam/wrist_vel", std::to_string(0));
+/*
+        robot_->joints.elbow_flexion->set_velocity_safe(0);
+        
+        */
     }
     else if (wrist_active_ & static_cast<int>(buf[wrist_prono]) == 0)
     {
         std::cout << "Wrist pronation" << std::endl;
         robot_->joints.wrist_pronation->forward(70);
         _mqtt.publish("sam/wrist_vel", std::to_string(70));
+        printf("Wrist velocity: %f\n", 70.0);
+
+        robot_->joints.elbow_flexion->set_velocity_safe(0);
+        _mqtt.publish("sam/elbow_vel", std::to_string(0));
     }
     else if (wrist_active_ & static_cast<int>(buf[wrist_supna]) == 0)
     {
         std::cout << "Wrist supination" << std::endl;
         robot_->joints.wrist_pronation->backward(70);
         _mqtt.publish("sam/wrist_vel", std::to_string(-70));
+
+        robot_->joints.elbow_flexion->set_velocity_safe(0);
+        _mqtt.publish("sam/elbow_vel", std::to_string(0));
     }
     else if (hand_active_ & !hand_myo_ & static_cast<int>(buf[hand_open]) == 0)
     {
@@ -257,6 +273,8 @@ void wk_remote_2dof::loop(double dt, clock::time_point time)
         std::cout << "No action" << std::endl;
         robot_->joints.elbow_flexion->set_velocity_safe(0);
         robot_->joints.wrist_pronation->forward(0);
+        _mqtt.publish("sam/elbow_vel", std::to_string(0));
+        _mqtt.publish("sam/wrist_vel", std::to_string(0));
     }
     SendDataMqtt();
 }
@@ -285,6 +303,12 @@ void wk_remote_2dof::SendDataMqtt()
     // robot_->sensors.bnoImu->getEuler(euler_arm_);
     //_mqtt.publish("sam/imu_bno_qw", std::to_string(euler_arm_[0]));
 
+    robot_->sensors.bnoImu->getEuler(euler_arm_);
+    //_mqtt.publish("sam/imu_bno_qw", std::to_string(euler_arm_[0]));
+    _mqtt.publish("sam/imu_bno_qx", std::to_string(euler_arm_[0]));
+    _mqtt.publish("sam/imu_bno_qy", std::to_string(euler_arm_[1]));
+    _mqtt.publish("sam/imu_bno_qz", std::to_string(euler_arm_[2]));
+
     // Myoband EMG Data
     if (check_ptr(robot_->sensors.myoband) & hand_active_ & hand_myo_)
     {
@@ -301,23 +325,25 @@ void wk_remote_2dof::SendDataMqtt()
     {
     case hand_mode_OPEN:
         _mqtt.publish("sam/hand_mode", std::to_string(1));
-        printf("sam/hand_mode = hand_open \n");
+        //printf("sam/hand_mode = hand_open \n");
         break;
     case hand_mode_CLOSE:
         _mqtt.publish("sam/hand_mode", std::to_string(-1));
-        printf("sam/hand_mode = hand_close \n");
+        //printf("sam/hand_mode = hand_close \n");
         break;
     case hand_mode_OFF:
         _mqtt.publish("sam/hand_mode", std::to_string(0));
-        printf("sam/hand_mode = hand_off \n");
+        //printf("sam/hand_mode = hand_off \n");
         break;
     }
 
-    _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
+    //elbow vel already sent in loop //_mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
     // elbow position from Optitrack so not here
 
     // Wrist Data
-    _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));                            // maybe change to wrist_vel_combined
+    // wrist vel already sent in loop // _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));                            // maybe change to wrist_vel_combined
     _mqtt.publish("sam/wrist_ang", std::to_string(robot_->joints.wrist_pronation->pos())); // angle of wrist
+    
+    printf("wrist_pronation: %.2f:\n",robot_->joints.wrist_pronation->pos());
     // euler_ref_CEAC_torso_[1]?
 }

@@ -160,7 +160,6 @@ void wk_ceac_uni::loop(double dt, clock::time_point time) // new loop sticking t
 
     if (print_emg_sum_==1) {printf("EMG sum filtered: %i \n",emg_sum);}
     // 2 EMG signals are extracted from all 8 electrodes of the Myo Band: Channel A (inside move), Channel B (outside move), Overall Sum
-    processEMG(emg_sum);
 
     ///////////////////////////////////////////////////////////////////////////
     // elbow control
@@ -234,6 +233,7 @@ void wk_ceac_uni::loop(double dt, clock::time_point time) // new loop sticking t
     printf("euler_arm_[2] = %.2f", euler_arm_[2]);
     */
 
+    processEMG(emg_sum);
 
     //printf("Euler Angles: %.2f\t%.2f\t%.2f\n;     Quat Angles: %.2f\t%.2f\t%.2f\t%.2f\n", euler_arm_[0], euler_arm_[1],euler_arm_[2],      quat_arm[0], quat_arm[1],quat_arm[2], quat_arm[3]);  
 
@@ -485,7 +485,8 @@ void wk_ceac_uni::SendDataMqtt()
             printf("sam/wrist_mode = wrist_off \n");
             break;
     }
-    _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_)); // maybe change to wrist_vel_combined
+    _mqtt.publish("sam/wrist_vel_combined", std::to_string(wrist_vel_combined_));
+    _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));
     _mqtt.publish("sam/wrist_ang", std::to_string(robot_->joints.wrist_pronation->pos())); // angle of wrist
     _mqtt.publish("sam/wrist_ref_ceac", std::to_string(euler_ref_CEAC_arm_[0])); // euler_ref_CEAC_arm_[0] is the reference angle for wrist CEAC
     _mqtt.publish("sam/wrist_ref_stab", std::to_string(euler_ref_STAB_arm_[0])); // euler_ref_STAB_arm_[0] is the reference angle for wrist STAB

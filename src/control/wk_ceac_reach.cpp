@@ -48,6 +48,7 @@ wk_ceac_reach::wk_ceac_reach(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("thco", "Threshold cocontraction", [this](std::string arg){double temp = std::stod(arg); emg_threshold_=temp; original_emg_threshold_=temp;});
     _menu->add_item("pemg", "print emg", [this](std::string arg){bool temp = std::stod(arg); print_emg_sum_=temp;}); // when set to "1" before loop is run ("start"), causes weird error
     _menu->add_item("decthr", "Decay of Hold-Threshold", [this](std::string arg){bool temp = std::stod(arg); emg_threshold_decay_=temp;});
+    _menu->add_item("emgfac", "initial EMG factor", [this](std::string arg){bool temp = std::stod(arg); emg_factor_=temp;});
  
     //for (int i = 0; i < c_nElectrodes; i++) {
     //    emgs_rms_[i] = 0;
@@ -153,9 +154,9 @@ void wk_ceac_reach::loop(double dt, clock::time_point time) // new loop sticking
     }
 
     // emgs_rms_ is filtered from now on:
-    int emg_sum = emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7];
-    int emg_handopen = emgs_rms_[0] + emgs_rms_[1]+ emgs_rms_[2];
-    int emg_handclose = emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6];
+    int emg_sum = emg_factor_ *(emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7]);
+    int emg_handopen = emg_factor_ *(emgs_rms_[0] + emgs_rms_[1]+ emgs_rms_[2]);
+    int emg_handclose = emg_factor_ *(emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6]);
 
 
     if (print_emg_sum_==1) {printf("EMG sum filtered: %i \n",emg_sum);}
@@ -167,7 +168,7 @@ void wk_ceac_reach::loop(double dt, clock::time_point time) // new loop sticking
     robot_->sensors.torso_ngimu->get_euler(euler_torso_);
     lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
     
-    CheckLimitElbow();
+    //CheckLimitElbow();
     switch (controlMode_) {
         case 1:
             lawVive_.CEAC_control_Mode1(elbow_vel_,wrist_vel_,Led_color_);
@@ -476,7 +477,9 @@ void wk_ceac_reach::SendDataMqtt()
             printf("sam/wrist_mode = wrist_off \n");
             break;
     }
-    _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_)); // maybe change to wrist_vel_combined
+
+    _mqtt.publish("sam/wrist_vel_combined", std::to_string(wrist_vel_combined_));
+    _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));
     _mqtt.publish("sam/wrist_ang", std::to_string(robot_->joints.wrist_pronation->pos())); // angle of wrist
     _mqtt.publish("sam/wrist_ref_ceac", std::to_string(euler_ref_CEAC_arm_[0])); // euler_ref_CEAC_arm_[0] is the reference angle for wrist CEAC
     _mqtt.publish("sam/wrist_ref_stab", std::to_string(euler_ref_STAB_arm_[0])); // euler_ref_STAB_arm_[0] is the reference angle for wrist STAB
@@ -484,7 +487,7 @@ void wk_ceac_reach::SendDataMqtt()
 }
 
 // from Cybathlon.cpp, slight changes
-void wk_ceac_reach::processEMG(int current_EMG) // could I also use emg_sum here?
+void wk_ceac_reach::processEMG(int current_EMG) // could I also use emg_sum here?>
 {    
     // N.B.: All durations are given in number of timesteps (ms divided by loop period)
     // including lightshow to indicate user what mode prosthesis is in.
@@ -656,7 +659,7 @@ void wk_ceac_reach::processEMG(int current_EMG) // could I also use emg_sum here
                 printf("state switch: cocontr_second_high -> cocontr_again_low_again\n\n");
                 printf("----\ndetected: cocontr short-short\n\n");
                 robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-                lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC <-> CEAC
+                //lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // switch to CECC <-> CEAC
                 // CECC with adjusted gain that actually maintains EEF position
             }
         }

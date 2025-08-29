@@ -94,6 +94,7 @@ private:
     enum HandMode {hand_mode_OPEN, hand_mode_CLOSE, hand_mode_OFF};
     HandMode hand_mode_ = hand_mode_OPEN;
 
+    double euler_arm_[3];
     
     LawImu2Dof lawImu_;
     LawVive lawVive_;

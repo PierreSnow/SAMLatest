@@ -491,7 +491,8 @@ void wk_ceac_pince::SendDataMqtt()
             printf("sam/wrist_mode = wrist_off \n");
             break;
     }
-    _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_)); // maybe change to wrist_vel_combined
+    _mqtt.publish("sam/wrist_vel_combined", std::to_string(wrist_vel_combined_));
+    _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));
     _mqtt.publish("sam/wrist_ang", std::to_string(robot_->joints.wrist_pronation->pos())); // angle of wrist
     _mqtt.publish("sam/wrist_ref_ceac", std::to_string(euler_ref_CEAC_arm_[0])); // euler_ref_CEAC_arm_[0] is the reference angle for wrist CEAC
     _mqtt.publish("sam/wrist_ref_stab", std::to_string(euler_ref_STAB_arm_[0])); // euler_ref_STAB_arm_[0] is the reference angle for wrist STAB
