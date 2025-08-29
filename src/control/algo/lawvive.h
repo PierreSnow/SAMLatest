@@ -49,6 +49,7 @@ public:
     Eigen::Vector3d getTControl() const { return t_control; }
     Eigen::Quaterniond getQRef() const { return q_ref; }
     Eigen::Vector3d getTRef() const { return t_ref; }
+    void get_tracker_pos(int trackerIndex, double(&pos)[3]);
 
 private:
     void getVIVEData();

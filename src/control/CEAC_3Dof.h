@@ -56,6 +56,7 @@ private:
 
     double elbow_vel_=0;
     double wrist_vel_=0;
+    double flex_command_=0;
     double wrist_vel_torso_=0; // wrist velocity based on torso IMU
     double wrist_vel_combined_=0;
     float euler_torso_[3];
@@ -63,14 +64,20 @@ private:
     double euler_hand_[3];
     double euler_ref_CEAC_hand_[3];
     double euler_ref_stab_hand_[3];
-    double p_prono_stab_=15;
-    double p_prono_CEAC_=5;
-    double p_prono_CEAC2_=8;
-    double deadzoneWristRot_=1;
+    double p_prono_stab_=2;
+    double p_flex_=-600;
+    double p_flex2_=-3;
+    double p_flex_stab_=4;
+    double p_prono_CEAC_=1;
+    double p_prono_CEAC2_=0;
+    double deadzoneWristRot_=2;
     double deadzoneWristRot2_=5;
     double cutoffFrequencyWrist_=0.05;
     double cutoffFrequencyWrist2_=0.05;
-    
+    double hip_pos_[3];
+    double hip_pos_ref_[3]; 
+    double wrist_rot_=0;
+    double wrist_flex_=0;
     LedStrip::color Led_color_= LedStrip::white;
     enum Mode {Mode_CEAC, Mode_stab};
     Mode mode_ = Mode_CEAC;
@@ -86,7 +93,8 @@ private:
     int emg_handopen_threshold = 20;
     int emg_handclose_threshold = 20;
 
-    
+    int tracker_id = 0;
+
     LawImu2Dof lawImu_;
     LawVive lawVive_;
 
