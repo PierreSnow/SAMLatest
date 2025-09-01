@@ -3,7 +3,7 @@
 
 #include "components/external/myoband/myoband.h"
 #include "components/external/optitrack/optitrack_listener.h"
-#include "components/external/platform/platform.h"
+#include "components/external/platformacc/platformacc.h"
 #include "components/external/ximu/ximu.h"
 #include "components/external/ngimu/ngimu.h"
 #include "components/external/ngimu/replay_data.h"
@@ -39,6 +39,7 @@
 #include "components/internal/actuators/KtechActuator.h"
 #include "components/internal/actuators/KtechMG4005v2.h"
 #include "components/internal/actuators/KtechMG4010i36.h"
+#include "components/internal/actuators/KtechMG8016Ei6.h"
 
 namespace SAM {
 
@@ -110,6 +111,7 @@ public:
     //std::unique_ptr<KtechActuator> elbow_flexion_Ktech;
     std::unique_ptr<KtechMG4005v2> elbow_flexion_KtechMG4005v2;
     std::unique_ptr<KtechMG4010i36> elbow_flexion_KtechMG4010i36;
+	std::unique_ptr<KtechMG8016Ei6> elbow_flexion_KtechMG8016Ei6;
 
     std::unique_ptr<MotorPlatform> motor_platform_maxon;
 

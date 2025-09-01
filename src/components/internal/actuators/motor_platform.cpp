@@ -6,7 +6,7 @@ MotorPlatform::MotorPlatform()
 	init("/dev/ttyAMA0", B230400, 0x85, RoboClaw::M1);
 
     _menu->set_description("Motor Platform" + read_firmware_version());
-    _menu->set_code("platform");
+    _menu->set_code("platformacc");
 
     // set_params_limits(0., 360.);
     set_params_technical(11, 100); // incs per degree and deg/s^2 -> 1024*4/360 = 11.38 incs per degree

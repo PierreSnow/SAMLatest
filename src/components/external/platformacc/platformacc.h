@@ -2,8 +2,8 @@
 // Created by apolline on 7/11/25.
 //
 
-#ifndef PLATFORM_H
-#define PLATFORM_H
+#ifndef PLATFORMACC_H
+#define PLATFORMACC_H
 
 #include "utils/threaded_loop.h"
 #include <string.h>
@@ -16,15 +16,15 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-class PLATFORM : public ThreadedLoop {
+class PLATFORMACC : public ThreadedLoop {
 public:
-    PLATFORM();
-    ~PLATFORM();
-    std::string start_ = "wait";
+    PLATFORMACC();
+    ~PLATFORMACC();
+    int start_ = 2;
     float v_c_ = 0.0; // velocity consigne in m/s
     float acc_imu_platform_;
     float v_platform_; // velocity of the platform in m/s
-    int mode_v_ = 4; // 1 = Constant velocity, 2 = Sinusoidal velocity, 3 = Ramp velocity, 4 = Sinusoidal velocity with dirac
+    int mode_v_ = 5; // 1 = Constant velocity, 2 = Sinusoidal velocity, 3 = Ramp velocity, 4 = Sinusoidal velocity with dirac
     float inc_v_ = 0.04; // 0.07
     void set_enc_value_platform_old(int e);
 

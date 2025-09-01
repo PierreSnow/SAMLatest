@@ -2,9 +2,9 @@
 // Created by apolline on 7/11/25.
 //
 
-#include "platform.h"
+#include "platformacc.h"
 
-PLATFORM::PLATFORM() : ThreadedLoop("Plateform_", 0.0125) // Loop period of 0.02s = 50Hz
+PLATFORMACC::PLATFORMACC() : ThreadedLoop("Plateform_acc", 0.0125) // Loop period of 0.02s = 50Hz
 {
     actuator_platform_ = MotorPlatform();
     //actuator_platform_->init("/dev/ttyAMA0", B230400, 0x85, RoboClaw::M1);
@@ -12,14 +12,14 @@ PLATFORM::PLATFORM() : ThreadedLoop("Plateform_", 0.0125) // Loop period of 0.02
     start();
 }
 
-PLATFORM::~PLATFORM()
+PLATFORMACC::~PLATFORMACC()
 {
     actuator_platform_.set_velocity(0.0);
     actuator_platform_.forward(0);
     stop_and_join();
 }
 
-void PLATFORM::init()
+void PLATFORMACC::init()
 {
     enc_value_old_ = actuator_platform_.get_enc_value();
     v_c_ = 0.0;
@@ -33,7 +33,7 @@ void PLATFORM::init()
     i_ = 0;
 }
 
-void PLATFORM::cleanup()
+void PLATFORMACC::cleanup()
 {
     v_c_ = 0.0;
     v_c_motor_ = 0.0;
@@ -48,8 +48,8 @@ void PLATFORM::cleanup()
     actuator_platform_.forward(0);
 }
 
-void PLATFORM::loop(double dt, clock::time_point time){
-    if(start_=="go"){
+void PLATFORMACC::loop(double dt, clock::time_point time){
+    if(start_==1){
     // Position:
     enc_value_ = actuator_platform_.get_enc_value();
     pos_x = enc_value_ * coeff_mm_inc * 0.001; // position in m
@@ -76,7 +76,7 @@ void PLATFORM::loop(double dt, clock::time_point time){
     if (!actuator_platform_.check_limits()){stop();};
 
     loop_count_++;}
-    else if (start_=="stop"){
+    else if (start_==0){
         v_c_ = 0.0;
         v_c_motor_ = 0.0;
         err_v_old_ = 0.0;
@@ -88,15 +88,15 @@ void PLATFORM::loop(double dt, clock::time_point time){
         sign = 1;
         actuator_platform_.set_velocity(0.0);
         actuator_platform_.forward(0);
-        start_ = "wait";
+        start_ = 2;
 }
 }
 
-void PLATFORM::set_enc_value_platform_old(int e){
+void PLATFORMACC::set_enc_value_platform_old(int e){
     enc_value_old_ = e;
 }
 
-void PLATFORM::compute_v_c(int mode_v){
+void PLATFORMACC::compute_v_c(int mode_v){
     switch (mode_v) {
         case 1: {
             // Constant velocity

@@ -26,7 +26,7 @@ sam_src = [
     'src/components/external/ngimu/wifi/osc/OscReceivedElements.cpp',
     'src/components/external/ngimu/wifi/osc/OscTypes.cpp',
     'src/components/external/optitrack/optitrack_listener.cpp',
-    'src/components/external/platform/platform.cpp',
+    'src/components/external/platformacc/platformacc.cpp',
     'src/components/external/ximu/ximu.cpp',
     'src/components/internal/actuators/epos/epos.cpp',
     'src/components/internal/actuators/epos/actuator_epos.cpp',
@@ -134,6 +134,7 @@ sam_src = [
     'src/components/internal/actuators/KtechActuator.cpp',
     'src/components/internal/actuators/KtechMG4005v2.cpp',
     'src/components/internal/actuators/KtechMG4010i36.cpp',
+    'src/components/internal/actuators/KtechMG8016Ei6.cpp',
 ]
 
 i2c_dep = declare_dependency(link_args : ['-li2c'])

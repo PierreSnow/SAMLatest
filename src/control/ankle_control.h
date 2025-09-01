@@ -17,7 +17,7 @@
 #include <arpa/inet.h>
 #include <string>
 #include <eigen3/Eigen/Dense>
-#include "components/external/platform/platform.h"
+#include "components/external/platformacc/platformacc.h"
 
 class AnkleControl : public ThreadedLoop {
 public:
@@ -28,6 +28,8 @@ public:
     double b_ = 0.002; // Nm.s/degree (derivative gain from Culver 2018) 0.5 impedance ankle
     double km_ = 0.9; // Active mass compensation
     double ka_ = 0.5; // Active acceleration compensation
+	int mode_control_ = 0; // 0 : for active ankle; 1: for passive ankle
+
 private:
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
@@ -50,7 +52,7 @@ private:
 	// Robot parameters
     std::shared_ptr<SAM::Components> robot_;
     clock::time_point startTime_;
-	std::unique_ptr<PLATFORM> platform_acc;
+	std::unique_ptr<PLATFORMACC> platform_acc;
 
 	// FSR sensors
     int16_t force_back_;
@@ -69,12 +71,13 @@ private:
 	double objectif_angle_; // degree
 	double error_angle_; // degree
 	double current_angle_; // degree
-	double consigne_angle_= 5.0; // degree
+	double consigne_angle_= 0.0; // degree
 	double old_angle_ = 0.0; // degree
 	float speed_angle_=0.0; // degree/s
 	float sign[4] = {1.0, -1.0, -1.0, 1.0};
 	int i = 0;
 	double error_angle_int_ = 0.0;
+	bool first_ = true; // for the first loop
 
 	// Slope compensation
 	int theta_slope_ = 0.0; // degree
@@ -108,7 +111,7 @@ private:
 
 	// Ankle parameters
     double l_ = 0.265; // m
-    double m_ = 1.0; // kg
+    double m_ = 0.980; // kg
     double g_ = 9.81; // m/s^2
 
     // Acceleration compensation
