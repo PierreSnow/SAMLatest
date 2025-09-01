@@ -71,7 +71,7 @@ bool wk_ceac_uni::setup()
     }
     //robot_->sensors.vive->begin(5005); 
     robot_->sensors.bnoImu->initDevice();
-        std::this_thread::sleep_for(std::chrono::milliseconds(2000));
+    std::this_thread::sleep_for(std::chrono::milliseconds(2000));
     //robot_->sensors.torso_ngimu->cleanup();
     std::cout << "Setup and calibration done" << std::endl;
     
@@ -100,6 +100,27 @@ bool wk_ceac_uni::setup()
     }
     // --- End Robust Initialization ---
     
+    robot_->sensors.bnoImu->tare();
+
+    //////
+    double euler_temp[3];
+    robot_->sensors.bnoImu->getEulerZYXZeroed(euler_temp);
+    /*
+    euler_arm_[0] = euler_temp[0];                   // Roll
+    euler_arm_[1] = euler_temp[1];                   // Pitch
+    euler_arm_[2] = euler_temp[2];                   // Yaw
+
+
+    euler_ref_CEAC_arm_[0] = euler_arm_[0];
+    euler_ref_CEAC_arm_[1] = euler_arm_[1];
+    euler_ref_CEAC_arm_[2] = euler_arm_[2];
+
+    euler_ref_STAB_arm_[0] = euler_arm_[0];
+    euler_ref_STAB_arm_[1] = euler_arm_[1];
+    euler_ref_STAB_arm_[2] = euler_arm_[2];
+    */
+
+    ////////
     
     // maybe move these two linis to constructor? would require a double check respective comands in menu
     original_cutoffFrequencyElbow_ = lawVive_.getCutoffFrequencyElbow();
@@ -232,6 +253,15 @@ void wk_ceac_uni::loop(double dt, clock::time_point time) // new loop sticking t
     printf("euler_arm_[1] = %.2f", euler_arm_[1]);
     printf("euler_arm_[2] = %.2f", euler_arm_[2]);
     */
+
+    double euler_temp[3];
+    robot_->sensors.bnoImu->getEulerZYXZeroed(euler_temp);
+    printf("euler_temp_[0] = %.2f   ", euler_temp[0]);
+    printf("euler_temp_[1] = %.2f   ", euler_temp[1]);
+    printf("euler_temp_[2] = %.2f   \n", euler_temp[2]);
+    printf("euler_arm_[0] = %.2f    ", euler_arm_[0]);
+    printf("euler_arm_[1] = %.2f    ", euler_arm_[1]);
+    printf("euler_arm_[2] = %.2f    \n", euler_arm_[2]);
 
     processEMG(emg_sum);
 

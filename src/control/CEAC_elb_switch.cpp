@@ -9,7 +9,11 @@
 #include <string>
 #include <cmath> 
 #include <algorithm>
+#include <thread>
+#include <chrono>
 #define samplingPeriod 0.02
+
+#include <iostream>
 
 CEAC_elb_switch::CEAC_elb_switch(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("CEAC_elb_switch.cpp", samplingPeriod)
@@ -49,15 +53,179 @@ CEAC_elb_switch::CEAC_elb_switch(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("pemg", "print emg", [this](std::string arg){bool temp = std::stod(arg); print_emg_sum_=temp;}); // when set to "1" before loop is run ("start"), causes weird error
     _menu->add_item("decthr", "Decay of Hold-Threshold", [this](std::string arg){bool temp = std::stod(arg); emg_threshold_decay_=temp;});
  
+
+    _menu->add_item("emaskop", "measure emg for new open mask", [this](std::string){setEmgMaskOpen();});
+    _menu->add_item("emaskcl", "measure emg for new close mask", [this](std::string){setEmgMaskClose();});
+
+    _menu->add_item("emaskprint", "print current masks of emg", [this](std::string){
+        std::cout << "MaskOpen: ";
+        for (auto v : MaskOpen_) std::cout << static_cast<int>(v);
+        std::cout << "\n";
+        std::cout << "MaskClose: ";
+        for (auto v : MaskClose_) std::cout << static_cast<int>(v);
+        std::cout << "\n";});
+
+    _menu->add_item("emaskres", "reset emg mask to default", [this](std::string){std::vector<int8_t> MaskOpen_  = {1, 1, 1, 0, 0, 0, 0, 0}; MaskClose_ = {0, 0, 0, 0, 1, 1, 1, 0};});
+    
+    // in order to set new close mask: enter emaskcl XXXXXXXX  (XXX... sequecen being 0/1), if not 8 digits: new calibration
+    _menu->add_item("emaskrescl", "set new close mask", [this](std::string arg){
+        if (arg.size() != 8) {
+            std::cerr << "Expected exactly 8 digits (e.g. 11100000)\n";
+            setEmgMaskClose(); // in order to calibrate: call menu item with invalid argument
+            return;
+        }
+
+        MaskClose_.clear();
+        for (char c : arg) {
+            if (c == '0' || c == '1')
+                MaskClose_.push_back(static_cast<int8_t>(c - '0'));
+            else {
+                std::cerr << "Invalid character in mask (must be 0 or 1)\n";
+                return;
+            }
+        }
+
+        std::cout << "Mask updated: ";
+        for (auto v : MaskClose_) std::cout << static_cast<int>(v);
+        std::cout << "\n";
+    });
+
+    _menu->add_item("emaskresop", "set new open mask",  [this](std::string arg) {
+        if (arg.size() != 8) {
+            std::cerr << "Expected exactly 8 digits (e.g. 11100000)\n";
+            setEmgMaskOpen(); // in order to calibrate: call menu item with invalid argument
+            return;
+        }
+
+        MaskOpen_.clear();
+        for (char c : arg) {
+            if (c == '0' || c == '1')
+                MaskOpen_.push_back(static_cast<int8_t>(c - '0'));
+            else {
+                std::cerr << "Invalid character in mask (must be 0 or 1)\n";
+                return;
+            }
+        }
+
+        std::cout << "Mask updated: ";
+        for (auto v : MaskOpen_) std::cout << static_cast<int>(v);
+        std::cout << "\n";
+    });
+
+
+    // to do!
+    // menu items for calibration during loop:
+    // reset all thresholds to standard values
+    // reset all thresholds to extreme values to successively adjust and raise / lower them:
+    // open/close, then cocontr, then lower bound for hold- cmd
+    // print current thresholds
+
     //for (int i = 0; i < c_nElectrodes; i++) {
     //    emgs_rms_[i] = 0;
     //}
     // this causes a crash during startup
 }
 
+// menu: 
+
 CEAC_elb_switch::~CEAC_elb_switch()
 {
     stop_and_join();
+}
+
+// maybe move to utils/myoband library?
+void CEAC_elb_switch::setEmgMaskOpen()
+{
+    std::array<std::array<uint8_t, 8>, 10> emgs_open_history;
+    std::vector<int32_t> emgs_sum = {0,0,0,0,0,0,0,0};
+
+    std::cout << "Recording EMG values for OPEN gesture in ..." << std::endl << "3" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "2" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "1" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "Measureing EMGs for OPEN gesture." << std::endl;
+    
+    for (int i = 0; i < 10; ++i) {
+        emgs_rms_ = robot_-> sensors.myoband->get_emgs_rms();
+        std::transform(emgs_sum.begin(), emgs_sum.end(), emgs_rms_.begin(), emgs_sum.begin(), std::plus<>());
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+
+    // create index vector [0,1,2,3,4,5,6,7], sort based on emgs_sum
+    std::vector<int8_t> indices(8);
+    std::iota(indices.begin(), indices.end(), 0);
+
+    // Partially sort indices based on values in v (top 3 descending)
+    std::partial_sort(
+        indices.begin(),
+        indices.begin() + 3,
+        indices.end(),
+        [&](size_t a, size_t b) { return emgs_sum[a] > emgs_sum[b]; }
+    );
+
+    // Build result vector
+    std::vector<int8_t> temp_MaskOpen(emgs_sum.size(), 0);
+    for (int i = 0; i < 3; i++) {
+        temp_MaskOpen[indices[i]] = 1;
+    }
+
+    // print temp_MaskOpen and if yes -> adopt for MaskOpen_
+    printf("MaskOpen adopted:     ");
+    for (auto x : temp_MaskOpen) std::cout << static_cast<int>(x) << " ";
+    std::cout << "\n";
+
+    MaskOpen_ = temp_MaskOpen;
+}
+
+/////////////////////////////
+
+void CEAC_elb_switch::setEmgMaskClose()
+{
+    std::array<std::array<uint8_t, 8>, 10> emgs_close_history;
+    std::vector<int32_t> emgs_sum = {0,0,0,0,0,0,0,0};
+
+    std::cout << "Recording EMG values for CLOSE gesture in ..." << std::endl << "3" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "2" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "1" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "Measureing EMGs for CLOSE gesture." << std::endl;
+    
+    for (int i = 0; i < 10; ++i) {
+        std::cout << i << std::endl;
+        emgs_rms_ = robot_-> sensors.myoband->get_emgs_rms();
+        std::cout << i << std::endl;
+        std::transform(emgs_sum.begin(), emgs_sum.end(), emgs_rms_.begin(), emgs_sum.begin(), std::plus<>());
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
+    }
+    
+    // create index vector [0,1,2,3,4,5,6,7], sort based on emgs_sum
+    std::vector<int8_t> indices = {0,0,0,0,0,0,0,0};
+    std::iota(indices.begin(), indices.end(), 0);
+
+    // Partially sort indices based on values in v (top 3 descending)
+    std::partial_sort(
+        indices.begin(),
+        indices.begin() + 3,
+        indices.end(),
+        [&](size_t a, size_t b) { return emgs_sum[a] > emgs_sum[b]; }
+    );
+
+    // Build result vector
+    std::vector<int8_t> temp_MaskClose(emgs_sum.size(), 0);
+    for (int i = 0; i < 3; i++) {
+        temp_MaskClose[indices[i]] = 1;
+    }
+
+    // print temp_MaskOpen and if yes -> adopt for MaskOpen_
+    printf("MaskClose adopted:     ");
+    for (auto x : temp_MaskClose) std::cout <<  static_cast<int>(x) << " ";
+    std::cout << "\n";
+    MaskClose_ = temp_MaskClose;
 }
 
 bool CEAC_elb_switch::setup()
@@ -118,6 +286,35 @@ void CEAC_elb_switch::cleanup()
     robot_->joints.elbow_flexion->forward(0);
     robot_->user_feedback.leds->set(LedStrip::white, 11);
 }
+/*
+void CEAC_elb_switch::emgCalib()
+{
+    //-> integrate into loop!
+    // Find 3 electrodes with highest signal for open and close respectively
+    // press enter to register open
+    // 3-2-1 go
+    // measure for one sec
+
+    // press enter to register close
+    // 3-2-1 go
+    // measure for one sec
+
+
+    // Measure average signal for open/close motion (all 6 electrodes)
+    // press enter 
+
+
+    // test part: start with global factor = 0.5
+    // make movement "close" raise factor by .05 every time, until hand actually closes -> add .1 factor and save thresh
+    // make movement "open" lower factor by .05 every time, until hand actually opens -> add .1 factor and save thresh
+    // make <short> co-contraction and raise factor till signal is registered
+
+    // prolonged co-contraction:
+    // hold contraction for 5 sec in uncomfortable position - lower lower bond until <hold> is recognized
+
+
+}
+*/
 
 void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticking to cybathlon loop
 {
@@ -153,13 +350,13 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
     }
 
     // emgs_rms_ is filtered from now on:
-    int emg_sum = emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7];
-    int emg_handopen = emgs_rms_[0] + emgs_rms_[1]+ emgs_rms_[2];
-    int emg_handclose = emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6];
-
+    int emg_handopen  = std::inner_product(MaskOpen_.begin(), MaskOpen_.end(), emgs_rms_.begin(), 0);
+    int emg_handclose = std::inner_product(MaskClose_.begin(), MaskClose_.end(), emgs_rms_.begin(), 0);
+    int emg_sum = emg_handopen + emg_handclose;
 
     if (print_emg_sum_==1) {printf("EMG sum filtered: %i \n",emg_sum);}
     // 2 EMG signals are extracted from all 8 electrodes of the Myo Band: Channel A (inside move), Channel B (outside move), Overall Sum
+    // only do processEMG if emg_handopen and emg_handclose is more/less symmetrical, otherwise: intended signal might be open/close but hand too strong
     processEMG(emg_sum);
 
     ///////////////////////////////////////////////////////////////////////////

@@ -49,6 +49,9 @@ private:
 
     void processEMG(int emg_sum);
 
+    void setEmgMaskOpen(); //(std::string arg);
+    void setEmgMaskClose();
+
     std::shared_ptr<SAM::Components> robot_;
 
     clock::time_point startTime_;
@@ -111,6 +114,10 @@ private:
     // this fails to properly depict the case where one has permanently
     // switched to CECC and then accesses temporary CCC, which in return leads to
     // an inverse CCC mode, which is not exisitng in this enum.
+
+    // EMG calibration
+    std::vector<int8_t> MaskOpen_  = {1, 1, 1, 0, 0, 0, 0, 0}; // channels 1,2,3
+    std::vector<int8_t> MaskClose_ = {0, 0, 0, 0, 1, 1, 1, 0}; // channels 5,6,7
 
     int above_threshold_counter_handclose_ = 0;
     int threshold_cycles_handclose_ = 10; // Number of cycles above threshold to switch
