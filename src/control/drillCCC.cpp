@@ -61,9 +61,9 @@ void DrillCCC::loop(double dt, clock::time_point time)
     lawImu_.computeDiffMat(quatRecord_);
     lawImu_.computeJointAngles(currPanPos, "zy");
     lawImu_.computeJointVelocities();
-    double panVel = lawImu_.getPronoSupVel();
+    double panVel = lawImu_.getDof1Vel();
     // Change sign to account for motor orientation
-    double tiltVel = - lawImu_.getFlexExtVel();
+    double tiltVel = - lawImu_.getDof2Vel();
 
     // Operate pan and tilt actuators accordingly
     robot_->joints.wormGearPan->set_velocity_safe(panVel);
@@ -71,7 +71,7 @@ void DrillCCC::loop(double dt, clock::time_point time)
 
     if (cnt_ % 20 == 0) {
         double timeDelta = (time - startTime_).count() / 1000000.;  // [ms]
-        printf("%.0f\t%.2f\t%.2f\n", timeDelta, lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng());
+        printf("%.0f\t%.2f\t%.2f\n", timeDelta, lawImu_.getDof1Ang(), lawImu_.getDof2Ang());
     }
 
     // Update reference posture with spherical linear interpolation

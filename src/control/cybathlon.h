@@ -12,23 +12,6 @@
 
 class Cybathlon : public ThreadedLoop, public MqttUser {
 public:
-    // Parameters for EMG acquisition
-    static const bool c_applyEmgFilter = true;
-    static const int c_filterOrder = 3;
-    static inline const std::array<uint16_t, SAM::Sensors::c_nElectrodes>
-        c_emgTh = { 5000, 4000, 3000, 2500, 1700, 2500, 3000, 3000 };
-
-    static inline const std::array<double, c_filterOrder + 1>
-        c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
-
-    explicit Cybathlon(std::shared_ptr<SAM::Components> robot);
-    ~Cybathlon() override;
-
-    bool setup() override;
-    void loop(double dt, clock::time_point time) override;
-    void cleanup() override;
-
-private:
     struct GripSetting {
         TaskaHand::GRIP grip;
         LedStrip::color col;
@@ -36,12 +19,6 @@ private:
         int moveSpeedAdd;
         bool isCccActive;
     };
-
-    static const bool c_useLedMatrix = true;
-    static const int c_period = 40;  // [ms]
-    // With 6V motor, fastest feed-forward command (127) results in rotation speed
-    // of about 100°/s, so conversion factor is roughly 127 / 100 = 1.27
-    static constexpr double c_velPronoSupGain = 1.27;
 
     // Settings map attributing a color and speed to each relevant grip pattern
     static inline const std::map<std::string, GripSetting>
@@ -53,6 +30,30 @@ private:
                       {"wireCcc", {TaskaHand::GRIP::CUSTOM3, LedStrip::white, 9, 0, true} },
                       {"gobelet", {TaskaHand::GRIP::CUSTOM1, LedStrip::cyan, 9, 0, false} },      // Cup stacking
                       {"sweep", {TaskaHand::GRIP::CUSTOM2, LedStrip::orange, 1, 0, false} } };    // Clean Sweep
+
+    // Parameters for EMG acquisition
+    static const bool c_applyEmgFilter = true;
+    static const int c_filterOrder = 3;
+    static inline const std::array<uint16_t, SAM::Sensors::c_nElectrodes>
+        c_emgTh = { 5000, 4000, 3000, 2500, 1700, 2500, 3000, 3000 };
+
+    static inline const std::array<double, c_filterOrder + 1>
+        c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
+
+    // With 6V motor, fastest feed-forward command (127) results in rotation speed
+    // of about 100°/s, so conversion factor is roughly 127 / 100 = 1.27
+    static constexpr double c_velPronoSupGain = 1.27;
+
+    explicit Cybathlon(std::shared_ptr<SAM::Components> robot);
+    ~Cybathlon() override;
+
+    bool setup() override;
+    void loop(double dt, clock::time_point time) override;
+    void cleanup() override;
+
+private:
+    static const bool c_useLedMatrix = true;
+    static const int c_period = 40;  // [ms]
 
     // Strategy-specific grip sequences
     // User goes through them with wrist buttons or double contractions
@@ -107,6 +108,7 @@ private:
     Eigen::Quaterniond quatForearm_;
     LawImu2Dof lawImu_;
 
+public:
     enum ButtonColor {
         NONE,
         BLUE,

@@ -15,35 +15,36 @@ public:
 
     void setParams(double lambdaToVel, double angThresh);
     void initialization();
-    void initialPositions(Eigen::Quaterniond quatForearm, bool normalize);
-    void slerpRefQuat(Eigen::Quaterniond quat, double alpha) { refQuatForearm_ = refQuatForearm_.slerp(alpha, quat); }
+    void initialPositions(Eigen::Quaterniond quat, bool normalize);
+    void slerpRefQuat(Eigen::Quaterniond quat, double alpha) { refQuat_ = refQuat_.slerp(alpha, quat); }
     // Similar to a leaky integrator but in the space of rotations rather than a Euclidean space
 
-    void computeDiffMat(Eigen::Quaterniond quatForearm);
-    void computeJointAngles(double currAngPronoSup = 0., std::string seq = "xz");
-    void computeJointVelocity(double lambdaToVel, double angThresh, bool isPronoSup=true);
+    void computeDiffMat(Eigen::Quaterniond quat);
+    void computeJointAngles(double currAngDof1 = 0., std::string seq = "xz");
+    double computeJointVelocity(double lambdaToVel, double angThresh, double angDelta);
+    void computeJointVelocity(double lambdaToVel, double angThresh, bool isDof1=true);
     void computeJointVelocities() { computeJointVelocity(lambdaToVel_, angThresh_, true);
                                     computeJointVelocity(lambdaToVel_, angThresh_, false); }
 
     void printDiffQuat();
     void printDiffQuat(Eigen::Quaterniond refQuat, Eigen::Quaterniond quat);
 
-    double getPronoSupAng() { return angPronoSup_; }
-    double getFlexExtAng() { return angFlexExt_; }
-    double getPronoSupVel() { return velPronoSup_; }
-    double getFlexExtVel() { return velFlexExt_; }
+    double getDof1Ang() { return angDof1_; }
+    double getDof2Ang() { return angDof2_; }
+    double getDof1Vel() { return velDof1_; }
+    double getDof2Vel() { return velDof2_; }
 
 private:
     double lambdaToVel_;  // Gain for converting angles to velocities
     double angThresh_;    // Threshold for joint activation [°]
-    double angPronoSup_, angFlexExt_;  // Two Euler angles of hand frame, expressed as wrist joint angles
-    double velPronoSup_, velFlexExt_;  // Corresponding wrist joint velocities
+    double angDof1_, angDof2_;  // Two Euler angles of rotated frame, expressed as joint angles
+    double velDof1_, velDof2_;  // Corresponding joint velocities
 
     // Quaternions describing forearm orientation
-    Eigen::Quaternion<double, Eigen::DontAlign> currQuatForearm_;   // Current orientation
-    Eigen::Quaternion<double, Eigen::DontAlign> refQuatForearm_;    // Reference orientation
-    Eigen::Quaternion<double, Eigen::DontAlign> diffQuatForearm_;   // Rotation from reference to current orientation
-    Eigen::Matrix<double, 3, 3, Eigen::DontAlign> diffMatForearm_;  // Corresponding rotation matrix
+    Eigen::Quaternion<double, Eigen::DontAlign> currQuat_;   // Current orientation
+    Eigen::Quaternion<double, Eigen::DontAlign> refQuat_;    // Reference orientation
+    Eigen::Quaternion<double, Eigen::DontAlign> diffQuat_;   // Rotation from reference to current orientation
+    Eigen::Matrix<double, 3, 3, Eigen::DontAlign> diffMat_;  // Corresponding rotation matrix
 };
 
 #endif // LAWIMU2DOF_H

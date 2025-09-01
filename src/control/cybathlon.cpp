@@ -21,6 +21,8 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("seq", "Toggle grip sequence", [this](std::string arg) { gripSeq_ = (gripSeq_ == c_gripSeqFast ? c_gripSeqShow : c_gripSeqFast); });
     _menu->add_item("init", "Initialize NG IMU", [this](std::string) { this->initIMU(); });
 
+    lawImu_.setParams(4., 3.);
+
     if (c_useLedMatrix) {
         // 8x4 matrix + 10-LED bracelet + 1 "mock" Led to avoid edge effects
         robot_->user_feedback.leds->setLedCount(32 + 10 + 1);
@@ -191,7 +193,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         lawImu_.computeDiffMat(quatForearm_);
         lawImu_.computeJointAngles();
         lawImu_.computeJointVelocities();
-        double pronoSupVel = lawImu_.getPronoSupVel();
+        double pronoSupVel = lawImu_.getDof1Vel();
         // Without encoder, only feed-forward motor commands are available
         uint8_t absVel = static_cast<uint8_t>(std::min(127., abs(pronoSupVel) * c_velPronoSupGain));
         if (pronoSupVel < 0) {  // Pronation

@@ -25,6 +25,7 @@ public:
     NgimuWifi(std::string filename, const char* DEST_IP, int PORT, int level = NGIMU_LOGLEVEL_NONE);
     ~NgimuWifi() override;
     bool getQuat(float* e);
+    void getQuat(double* q);
     bool getAcc(float* a);
     bool getAccL(float* a);
     bool getAccFiltered(float* a, float fc, float dt);

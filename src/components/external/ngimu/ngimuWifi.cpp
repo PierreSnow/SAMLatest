@@ -52,7 +52,6 @@ void NgimuWifi::init()
 bool NgimuWifi::getQuat(float* q)
 {
     std::lock_guard scopedLock(_mutex); //will be freed on function exit
-    // std::cout << "Received /quaternion: [" << imudata_quat[3] << ", " << imudata_quat[2] << ", " << imudata_quat[1] << ", " << imudata_quat[0] << "]\n";
     //access data
     q[0] = imuDataQuat[0];
     q[1] = imuDataQuat[1];
@@ -60,6 +59,15 @@ bool NgimuWifi::getQuat(float* q)
     q[3] = imuDataQuat[3];
 
     return true;
+}
+
+void NgimuWifi::getQuat(double* q)
+{
+    std::lock_guard scopedLock(_mutex);
+    q[0] = static_cast<double>(imuDataQuat[0]);
+    q[1] = static_cast<double>(imuDataQuat[1]);
+    q[2] = static_cast<double>(imuDataQuat[2]);
+    q[3] = static_cast<double>(imuDataQuat[3]);
 }
 
 bool NgimuWifi::getAcc(float* a)

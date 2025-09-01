@@ -78,7 +78,7 @@ void OptiCCC::loop(double dt, clock::time_point time)
     lawImu_.computeDiffMat(quatRecord_);
     lawImu_.computeJointAngles(currPronoSupPos);
     lawImu_.computeJointVelocities();
-    double pronoSupVel = lawImu_.getPronoSupVel(), flexVel = lawImu_.getFlexExtVel();
+    double pronoSupVel = lawImu_.getDof1Vel(), flexVel = lawImu_.getDof2Vel();
 
     // Operate wrist pronation accordingly
     robot_->joints.wrist_pronation->set_velocity_safe(pronoSupVel);
@@ -89,7 +89,7 @@ void OptiCCC::loop(double dt, clock::time_point time)
 
     if (cnt_ % 50 == 0) {
         double timeDelta = (time - startTime_).count() / 1000000.;
-        printf("%.0f\t\t%.2f\t%.2f\n", timeDelta, lawImu_.getPronoSupAng(), lawImu_.getFlexExtAng());
+        printf("%.0f\t\t%.2f\t%.2f\n", timeDelta, lawImu_.getDof1Ang(), lawImu_.getDof2Ang());
     }
 
     cnt_++;

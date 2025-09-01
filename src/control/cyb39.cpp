@@ -200,16 +200,16 @@ void Cyb39::loop(double dt, clock::time_point time)
         lawImu_.computeJointAngles();
 
         // # Compute angular velocities with asymmetrical gains and thresholds
-        if (lawImu_.getPronoSupAng() < 0) {  // Pronation
+        if (lawImu_.getDof1Ang() < 0) {  // Pronation
             lawImu_.computeJointVelocity(gainPronat_, threshPronat_, true);
         } else {
             lawImu_.computeJointVelocity(gainSupin_, threshSupin_, true);
         }
         lawImu_.computeJointVelocity(gainFlexExt_, threshFlexExt_, false);
-        double flexVel = (b_useWristFlex_ ? lawImu_.getFlexExtVel() : 0);
+        double flexVel = (b_useWristFlex_ ? lawImu_.getDof2Vel() : 0);
 
         // # Move wrist accordingly
-        robot_->joints.twoDofWrist->setVelocities(lawImu_.getPronoSupVel(), flexVel);
+        robot_->joints.twoDofWrist->setVelocities(lawImu_.getDof1Vel(), flexVel);
 
     // ## EMG-BASED
     } else {

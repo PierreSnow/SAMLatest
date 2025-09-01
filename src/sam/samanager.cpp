@@ -184,6 +184,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_cyb);
     _main_menu->add_submenu_from_user(_cybf);
     _main_menu->add_submenu_from_user(_cyb39);
+    _main_menu->add_submenu_from_user(_cybCeac);
     _main_menu->add_submenu_from_user(_demoEmgPot);
     _main_menu->add_submenu_from_user(_demofds);
     _main_menu->add_submenu_from_user(_demofds2);
@@ -195,7 +196,6 @@ void SAManager::fill_menus()
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
     misc_submenu->add_submenu_from_user(_recArm);
     misc_submenu->add_submenu_from_user(_rw);
-    misc_submenu->add_submenu_from_user(_manipCcc);
     misc_submenu->add_submenu_from_user(_optiCcc);
     misc_submenu->add_submenu_from_user(_train);
     misc_submenu->add_submenu_from_user(_sr);
@@ -216,7 +216,7 @@ void SAManager::fill_menus()
     misc_submenu->add_submenu_from_user(_recordData);
     misc_submenu->add_submenu_from_user(_pb);
     misc_submenu->add_submenu_from_user(_opti);*/
-    if (misc_submenu->getSize() > 1)  // Always contains at least "exit"
+    if (misc_submenu->getSize() > 1)  // A sub-menu always contains at least "exit"
         _main_menu->add_item(misc_submenu);
 
     _main_menu->activate();
@@ -234,6 +234,10 @@ void SAManager::instantiate_controllers()
     }
     try {
         _cyb39 = std::make_unique<Cyb39>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _cybCeac = std::make_unique<CybCeac>(_robot);
     } catch (std::exception&) {
     }
     try {
