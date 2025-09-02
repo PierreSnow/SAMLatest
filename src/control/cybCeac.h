@@ -40,6 +40,7 @@ private:
     void getQuat(bool fromTrunk);
     void tareBothImu();
     void initImu();
+    void setAlpha(std::string val, bool forTrunk = true);
 
     clock::time_point startTime_;
 

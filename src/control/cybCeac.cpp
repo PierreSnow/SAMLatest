@@ -20,8 +20,8 @@ CybCeac::CybCeac(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(robot_->joints.elbow_flexion->menu());
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_taska->menu());
-    _menu->add_item("trunka", "Set trunk alpha", [this](std::string arg) { if (arg.length() > 0) alphaTrunk_ = std::stod(arg); });
-    _menu->add_item("arma", "Set arm alpha", [this](std::string arg) { if (arg.length() > 0) alphaForearm_ = std::stod(arg); });
+    _menu->add_item("trunka", "Set trunk alpha", [this](std::string arg) { if (arg.length() > 0) setAlpha(arg, true); });
+    _menu->add_item("arma", "Set arm alpha", [this](std::string arg) { if (arg.length() > 0) setAlpha(arg, false); });
     _menu->add_item("init", "Initialize NG IMU", [this](std::string) { this->initImu(); });
 
     for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
@@ -71,7 +71,7 @@ void CybCeac::loop(double dt, clock::time_point time)
 
     double timeWithDelta = std::chrono::duration_cast<std::chrono::milliseconds>(time - startTime_).count();
 
-    // #### PROCESS EMG
+    // PROCESS EMG
     // Read from ADCs
     std::vector<uint32_t> emgLevels(SAM::Sensors::c_nElectrodes, 0);
     robot_->sensors.readEmgChannels(emgValues_);
@@ -95,7 +95,6 @@ void CybCeac::loop(double dt, clock::time_point time)
             emgValues_[i] = emgFilt[i];
         }
     }
-
     // Publish EMG values with MQTT
     std::string payload = "";
     for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
@@ -105,7 +104,7 @@ void CybCeac::loop(double dt, clock::time_point time)
     std::cout << std::endl;
     _mqtt.publish("sam/emg/values1to8", payload);
 
-    // #### ACTUATORS
+    // ACTUATORS
     // The channel labeled "EMGn" corresponds to emgValues_[n-1]
     // Hand control: EMG1 (biceps) and EMG2 (triceps)
     int16_t wristButtonsValue = robot_->sensors.adc0->readADC_SingleEnded(0);
@@ -114,8 +113,10 @@ void CybCeac::loop(double dt, clock::time_point time)
     processWristMotion(emgValues_[3], emgValues_[5], btn2Value);
     processHandMotion(emgValues_[0], emgValues_[1], wristButtonsValue);
 
+    // USER INTERACTION
+    // Update LED colors
     robot_->user_feedback.leds->setBracelet(braceletColors_);
-
+    // Update short-term memory
     b_prevBtn2Val_ = robot_->btn2;
 }
 
@@ -147,9 +148,9 @@ void CybCeac::processElbowMotion(uint16_t emgFlex, uint16_t emgExt, bool btn2Val
         robot_->joints.elbow_flexion->set_velocity_safe(- lawTrunkImu_.getDof1Vel());
         lawTrunkImu_.slerpRefQuat(quatTrunk_, alphaTrunk_);
     }
-    // Myo control
+    // MYO
     else {
-        // ## EMG3 Flexion
+        // EMG3 Flexion
         if (emgValues_[2] > Cybathlon::c_emgTh[2] &&  // Threshold
             emgValues_[4] < emgValues_[2] &&          // Margin to antagonist site
             !(b_elbowPriority_ &&
@@ -163,7 +164,7 @@ void CybCeac::processElbowMotion(uint16_t emgFlex, uint16_t emgExt, bool btn2Val
                 }
             }
         }
-        // ## EMG5 Extension
+        // EMG5 Extension
         else if (emgValues_[4] > Cybathlon::c_emgTh[4] &&
                 emgValues_[2] < emgValues_[4] &&
                 !(b_elbowPriority_ &&
@@ -177,7 +178,7 @@ void CybCeac::processElbowMotion(uint16_t emgFlex, uint16_t emgExt, bool btn2Val
                 }
             }
         }
-        // ## Stop elbow
+        // Stop elbow
         else if (elbowState_ != SAM::Joints::STOP) {
             robot_->joints.elbow_flexion->set_velocity_safe(0);
             elbowState_ = SAM::Joints::STOP;
@@ -194,9 +195,9 @@ void CybCeac::processWristMotion(uint16_t emgPronat, uint16_t emgSupin, bool btn
     }
     // When switching to CEAC, IMU is already tared in processElbowMotion
 
-    // ## CEAC
+    // CEAC
     if (btn2Val) {
-        // # Compute measured IMU orientation offset
+        // Compute measured IMU orientation offset
         getQuat(false);
         lawForearmImu_.computeDiffMat(quatForearm_);
         lawForearmImu_.computeJointAngles();
@@ -212,9 +213,8 @@ void CybCeac::processWristMotion(uint16_t emgPronat, uint16_t emgSupin, bool btn
         }
         lawForearmImu_.slerpRefQuat(quatForearm_, alphaForearm_);
     }
-    // ## EMG-BASED
+    // MYO
     else {
-        // # PRONO-SUPINATION
         // EMG4 Pronation
         if (emgValues_[3] > Cybathlon::c_emgTh[3] &&
                  emgValues_[5] < emgValues_[3] - 500 &&
@@ -563,4 +563,22 @@ void CybCeac::initImu()
 
     std::this_thread::sleep_for(std::chrono::seconds(6));
     robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+}
+
+void CybCeac::setAlpha(std::string val, bool forTrunk)
+{
+    double alpha;
+
+    try {
+        alpha = std::stod(val);
+        assert(alpha > 0 && alpha < 1);
+    } catch (std::exception&) {
+        return ;
+    }
+
+    if (forTrunk) {
+        alphaTrunk_ = alpha;
+    } else {
+        alphaForearm_ = alpha;
+    }
 }
