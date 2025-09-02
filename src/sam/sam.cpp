@@ -230,7 +230,7 @@ Components::Components()
 
     // On FdS prototype with potentiometer, prevent green button from staying lit up
     // after SAM aborts on start-up
-    if (hasNoEncoderFDS && joints.wrist_pronation) {
+    if (hasNoEncoderFDS && joints.wrist_pronation->address() == 0x180) {
         GPIO lightGreenBtn(7, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
         lightGreenBtn = false;
         // Local variable should be deleted when it goes out of scope,

@@ -19,20 +19,21 @@ public:
         uint16_t intensity;
     };
 
-    // Parameters of linear function converting contraction intensity
-    static const int c_analogSlope = 100, c_analogIntercept = 450;
-
     RSLHand();
     ~RSLHand() override;
 
     void makeContraction(CONTRACTION_TYPE contraction_type=CONTRACTION, int emg=2, uint16_t intensity=4);
 
+    std::unique_ptr<MCP4728> dac_;
+
 private:
+    // Parameters of linear function converting contraction intensity
+    static const int c_analogSlope = 100, c_analogIntercept = 450;
+
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
 
-    std::unique_ptr<MCP4728> dac_;
     ContractionConfig cfg_;
 };
 

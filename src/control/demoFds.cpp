@@ -12,6 +12,12 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
         throw std::runtime_error("Demo FdS is missing components");
     }
 
+    // 02/09/25 Quick fix to operate DAC0 instead of DAC1 for FdS prototype with encoder
+    // GPIO state LOW = jumper switch ON = wrist encoder
+    if (!robot_->hasNoEncoderFDS && robot_->joints.wrist_pronation->address() == 0x180) {
+        robot_->joints.hand_rsl->dac_ = std::make_unique<MCP4728>("/dev/i2c-1", 0x60);
+    }
+
     _menu->set_code("demofds");
     _menu->set_description("Demo Fête de la Science");
     _menu->add_item(robot_->joints.wrist_pronation->menu());
@@ -19,10 +25,9 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "4"; handSpeed_ = std::stoi(arg); });
     _menu->add_item("toggle", "Toggle mode", [this](std::string) { b_isImuMode_ = !b_isImuMode_; });
 
-    // On prototype with encoder, wrist motor is rated for 12V but powered in 8.5V (2-cell)
-    // thus requiring higher feed-forward commands to be put in motion
-    // GPIO state HIGH = jumper switch OFF = no wrist encoder = low gain
-    velGain_ = (robot_->hasNoEncoderFDS ? 1.27 : 4.7);
+    // On FdS prototype with encoder, wrist motor is rated for 12V but powered in 8.5V (2-cell)
+    // So a higher gain is set to provide higher feed-forward commands and achieve similar velocity
+    velGain_ = (robot_->hasNoEncoderFDS ? 1.27 : 3.8);
     lawImu_.setParams(2., 4.);
 
     wristActions_ = { [this]() { robot_->joints.wrist_pronation->forward(80); },   // Turn right (supination)
