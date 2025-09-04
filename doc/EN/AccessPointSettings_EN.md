@@ -80,6 +80,6 @@ address=/sam.wlan/10.0.0.1
     * `10.0.0.10` is the range's start.
     * `10.0.0.100` is the end.
     * `255.255.255.0` is the sub-network mask, forcing address to differ only in the last byte.
-    * `24h` is the "lease"'s duration, for which a device keeps the same address.
+    * `24h` is the "lease" duration, for which a device keeps the same address.
   * `address` defines the RPi board's own IP address.
 
