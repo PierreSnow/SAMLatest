@@ -46,10 +46,10 @@ Dans ce dernier cas, une connexion SPI supplémentaire est nécessaire pour le d
 
 ![Numérotation des ports GPIO](/doc/img/SchematicsGPIOPins.png)
 
-**DIP** : numéro de broche du bloc d'interrupteurs DIP, suivant la convention du schéma électronique du *shield*. Ce numéro est compris entre 9 et 16 (étiquettes commençant par D).
+**DIP** : numéro de l'interrupteur dans le bloc DIP, tel qu'écrit en blanc sur le chassis du composant. Ce numéro est compris entre 1 et 8.
 
-![Numérotation des interrupteurs DIP](/doc/img/SchematicsDIPSwitches.png){width=60%}
+![Photo des interrupteurs DIP](/doc/img/PhotoDIPSwitches.jpg){width=60%}
 
-*N.B.* Le numéro de l'interrupteur, tel qu'écrit en blanc sur le chassis du composant, est : `INT = 17 - DIP`
+*N.B.* Sur le schéma électronique, les numéros de broche (étiquettes commençant par D) sont compris entre 9 et 16, et suivent la formule : `PIN = 17 - DIP`
 
-![Photo des interrupteurs DIP](/doc/img/PhotoDIPSwitches.jpg)
+![Numérotation des interrupteurs DIP](/doc/img/SchematicsDIPSwitches.png)

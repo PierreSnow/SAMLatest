@@ -6,8 +6,8 @@
 DemoEmgPot::DemoEmgPot(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Demo EMG pot", 0.01)
     , robot_(robot)
-    , lightBtn1_(7, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN)   // DIP 11
-    , lightBtn2_(16, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN)  // DIP 9
+    , lightBtn1_(7, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN)   // Replace DIP 6
+    , lightBtn2_(16, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN)  // Replace DIP 8
 {
     // GPIO state HIGH = jumper switch OFF = no wrist encoder = potentiometers are present
     if (!(robot_->hasNoEncoderFDS &&

@@ -52,8 +52,7 @@ public:
 private:
     void fill_menus();
     void instantiate_controllers();
-    bool autostartItem(bool isRunningPostBoot);
-    // void autostart_adc();
+    bool autostartItem();
     void flashLedStrip(LedStrip::color);
     void changeLedColorCli(std::string args);
     void testButtons();

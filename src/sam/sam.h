@@ -136,8 +136,7 @@ public:
 
     GPIO mosfet_gpio;
     GPIO shield076Epos;
-    GPIO autoStart;
-    GPIO runPostBoot;
+    GPIO noAutostart;
     GPIO hasNoEncoderFDS;
     GPIO btn1;
     GPIO btn2;
