@@ -23,8 +23,7 @@ public:
     ~RSLHand() override;
 
     void makeContraction(CONTRACTION_TYPE contraction_type=CONTRACTION, int emg=2, uint16_t intensity=4);
-
-    std::unique_ptr<MCP4728> dac_;
+    void useDac0() { dac_ = std::make_unique<MCP4728>("/dev/i2c-1", 0x60); }
 
 private:
     // Parameters of linear function converting contraction intensity
@@ -35,6 +34,7 @@ private:
     void cleanup() override;
 
     ContractionConfig cfg_;
+    std::unique_ptr<MCP4728> dac_;
 };
 
 #endif // RSLHAND_H
