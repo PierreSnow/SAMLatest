@@ -25,6 +25,7 @@ NgimuWifi::NgimuWifi(std::string filename, const char* DEST_IP, int PORT, int le
 
 NgimuWifi::~NgimuWifi()
 {
+    shutdown(sockfd_, 0);
     stop_and_join();
     close(sockfd_);
 }
@@ -45,7 +46,7 @@ void NgimuWifi::init()
 
     if(bind(sockfd_, (sockaddr*)&localAddr, sizeof(localAddr)) < 0){
         close(sockfd_);
-        throw std::runtime_error("Erreur liaison socket");
+        throw std::runtime_error("Error binding socket");
     }
 }
 
