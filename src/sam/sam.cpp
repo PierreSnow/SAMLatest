@@ -12,6 +12,7 @@ Sensors::Sensors()
     white_imu = Components::make_component<XIMU>("white_imu", "/dev/ximu_white", XIMU::XIMU_LOGLEVEL_NONE, B115200);
 
     torsoNgimu = Components::make_component<NgimuWifi>("torsoNgimu","torsoNgimu", "10.0.0.1", 8004);
+
     int cnt = 0;
     do {
         //auto ng_imu = Components::make_component<NGIMU>("ng_imu", "/dev/ngimu"+std::to_string(cnt), B115200);
@@ -227,11 +228,13 @@ Components::Components()
     user_feedback.buzzer->set_preferred_cpu(2);
     user_feedback.leds->init();
 
-    // On FdS prototype with potentiometer, prevent green button from staying lit up
-    // after SAM aborts on start-up
-    if (hasNoEncoderFDS && joints.wrist_pronation->address() == 0x180) {
-        GPIO lightGreenBtn(7, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
+    // On FdS prototype with potentiometers, prevent buttons from staying
+    // lit up after SAM start-up
+    if (hasNoEncoderFDS && joints.wrist_pronation->address() == 0x80) {
+        GPIO lightGreenBtn(7, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN),
+             lightRedBtn(16, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
         lightGreenBtn = false;
+        lightRedBtn = false;
         // Local variable should be deleted when it goes out of scope,
         // so it should not obstruct the creation of another GPIO object
         // associated with the same pin

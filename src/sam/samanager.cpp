@@ -71,7 +71,7 @@ void SAManager::run(bool calledPostBoot)
         fill_menus();
 
         if (calledPostBoot) {
-            // Abort later if SAM was called post-boot but failed to autostart an item
+            // SAM should also abort if it was called post-boot but failed to autostart an item
             abort = autostartItem();
         } else {
             flashLedStrip(LedStrip::green);
@@ -88,35 +88,30 @@ void SAManager::run(bool calledPostBoot)
 
 bool SAManager::autostartItem()
 {
-    bool ret = false;  // Whether SAM should be stopped after attempting to autostart
+    bool ret = false;  // Whether SAM should abort after this attempt to autostart
 
     // Blue flash if autostart is successful, yellow flash otherwise
     if (_cyb) {
         returnValue_ = 2;
         flashLedStrip(LedStrip::blue);
-        std::cout << "Autostart: cyb" << std::endl;
         _main_menu->activate_item("cyb");
         _cyb->start();
     } else if (_demofds) {
         returnValue_ = 2;
         flashLedStrip(LedStrip::blue);
-        std::cout << "Autostart: demofds" << std::endl;
         _main_menu->activate_item("demofds");
         _demofds->start();
     } else if (_demofds2) {
         returnValue_ = 2;
         flashLedStrip(LedStrip::blue);
-        std::cout << "Autostart: demofds2" << std::endl;
         _main_menu->activate_item("demofds2");
         _demofds2->start();
     } else if (_train) {
         returnValue_ = 2;
         flashLedStrip(LedStrip::blue);
-        std::cout << "Autostart: train>" << std::endl;
         _main_menu->activate_item("train");
         _train->start();
     } else {
-        std::cout << "Found no item to autostart" << std::endl;
         returnValue_ = 3;
         flashLedStrip(LedStrip::yellow);
         // Stop SAM if no autostart is available
@@ -216,136 +211,105 @@ void SAManager::instantiate_controllers()
 {
     try {
         _cyb = std::make_unique<Cybathlon>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _cybf = std::make_unique<CybFeedback>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _cyb39 = std::make_unique<Cyb39>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _cybCeac = std::make_unique<CybCeac>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _demoEmgPot = std::make_unique<DemoEmgPot>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _demofds = std::make_unique<DemoFDS>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _demofds2 = std::make_unique<DemoFDS2>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _drillCcc = std::make_unique<DrillCCC>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _read = std::make_unique<ReadEmg>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _testBno = std::make_unique<TestBNO>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
 
     // Rarely used control sub-programs
     try {
+        _sr = std::make_unique<SocketReceiver>(_robot);
+    } catch (std::exception&) { }
+    try {
         _recArm = std::make_unique<RecordArmband>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _rw = std::make_unique<RelayWrist>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _optiCcc = std::make_unique<OptiCCC>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _train = std::make_unique<TrainingBox>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _sr = std::make_unique<SocketReceiver>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _hololens = std::make_unique<Hololens>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
 
     // Deprecated sub-programs
     /*try {
         _vc = std::make_unique<VoluntaryControl>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _pb = std::make_unique<pushButtons>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _myo2 = std::make_unique<myo_2electrodes>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _rm = std::make_unique<RemoteComputerControl>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _mr = std::make_unique<MatlabReceiver>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _mo = std::make_unique<MatlabOptimization>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _opti = std::make_unique<CompensationOptitrack>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _imu = std::make_unique<CompensationIMU>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _demo = std::make_unique<Demo>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _demoimu = std::make_unique<DemoIMU>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _demoimu2dof = std::make_unique<DemoIMU2dof>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _test = std::make_unique<Test>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _jfOpti = std::make_unique<JacobianFormulationOpti>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _jfOptiOrientation = std::make_unique<JFOptiOrientation>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _recordData = std::make_unique<RecordData>(_robot);
-    } catch (std::exception&) {
-    }
+    } catch (std::exception&) { }
     try {
         _bretelles = std::make_unique<ControleBretelles>(_robot);
-    } catch (std::exception&) {
-    }*/
+    } catch (std::exception&) { }
+    */
 }
 
 void SAManager::flashLedStrip(LedStrip::color col)
