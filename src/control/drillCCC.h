@@ -13,9 +13,6 @@ public:
     ~DrillCCC() override;
 
 private:
-    // Conversion factors to get angular positions in rad from encoder outputs
-    static constexpr double c_encoderPanGain = Worm::c_incsPerDeg * 180. / M_PI;
-
     void getQuatFromImu();
     void tareImu();
 

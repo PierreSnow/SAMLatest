@@ -57,17 +57,14 @@ void DrillCCC::loop(double dt, clock::time_point time)
     getQuatFromImu();
 
     // Compute angular velocities to compensate measured IMU orientation offset
-    double currPanPos = robot_->joints.wormGearPan->read_encoder_position() / c_encoderPanGain;
     lawImu_.computeDiffMat(quatRecord_);
-    lawImu_.computeJointAngles(currPanPos, "zy");
+    lawImu_.computeJointAngles(robot_->joints.wormGearPan->pos(), "zy");
     lawImu_.computeJointVelocities();
-    double panVel = lawImu_.getDof1Vel();
-    // Change sign to account for motor orientation
-    double tiltVel = - lawImu_.getDof2Vel();
 
     // Operate pan and tilt actuators accordingly
-    robot_->joints.wormGearPan->set_velocity_safe(panVel);
-    robot_->joints.wormGearTilt->set_velocity_safe(tiltVel);
+    robot_->joints.wormGearPan->set_velocity_safe(lawImu_.getDof1Vel());
+    // Change sign to account for motor orientation
+    robot_->joints.wormGearTilt->set_velocity_safe(- lawImu_.getDof2Vel());
 
     if (cnt_ % 20 == 0) {
         double timeDelta = (time - startTime_).count() / 1000000.;  // [ms]

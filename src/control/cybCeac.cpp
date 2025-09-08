@@ -203,7 +203,7 @@ void CybCeac::processWristMotion(uint16_t emgPronat, uint16_t emgSupin, bool btn
         lawForearmImu_.computeJointAngles();
         // Combine lateral trunk bend and shoulder abduction to get actual axial forearm rotation angle
         double cumulAng = lawForearmImu_.getDof1Ang() - lawTrunkImu_.getDof2Ang();
-        double pronoSupVel = lawForearmImu_.computeJointVelocity(2., 3., cumulAng);
+        double pronoSupVel = LawImu2Dof::computeJointVelocity(2., 3., cumulAng);
         // Without encoder, only feed-forward motor commands are available
         uint8_t absVel = static_cast<uint8_t>(std::min(127., abs(pronoSupVel) * c_velPronoSupGain));
         if (pronoSupVel < 0) {  // Pronation
