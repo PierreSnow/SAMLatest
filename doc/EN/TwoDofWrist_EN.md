@@ -128,12 +128,12 @@ In order to avoid any ambiguity when driving the prosthesis, the `Joints`-type c
 
 Before the integration of the software components related to this new two-DoF wrist (05/24), the attributes `wrist_pronation` and `wrist_flexion` in the class `Joints` were declared as `unique_ptr<Actuator>`. However, this variety of pointer would not allow the instances of `Pronosup` and `Flexor` to be referenced simultaneously in the container of type `Joints` and the instance of `TwoDofWristController`. To overcome this limit, it was decided to change the type of these attributes, now declared as `shared_ptr<Actuator>`.
 
-This type change generated a notable edge effect related to the calls to function `check_ptr()` in the constructors for the control sub-programs. The role of these calls is to check the availability of the components required by these sub-programs, in order to exclude those that would not work because of missing components. Usually, all the involved components (actuators, sensors, interaction with users) were listed as the arguments of a single call to `check_ptr()`. However, such a call is valid only if all the arguments are pointers of the same variety (either `unique_ptr` or `shared_ptr` but not a mix of both). As a result, it was necessary to change the constructors of (almost) all sub-programs requiring one wrist joint or the other, in order to split the components check into two calls to `check_ptr()`, one for each pointer variety. For instance, in `optiCCC.cpp` :
+This type change generated a notable edge effect related to the calls to function `check_ptr()` in the constructors for the control sub-programs. The role of these calls is to check the availability of the components required by these sub-programs, in order to exclude those that would not work because of missing components. Usually, all the involved components (actuators, sensors, interaction with users) were listed as the arguments of a single call to `check_ptr()`. However, such a call is valid only if all the arguments are pointers of the same variety (either `unique_ptr` or `shared_ptr` but not a mix of both). As a result, it was necessary to change the constructors of (almost) all sub-programs requiring one wrist joint or the other, in order to split the components check into two calls to `check_ptr()`, one for each pointer variety. For instance, in `drillCCC.cpp` :
 
 ```cpp
 if (!(check_ptr(robot_->joints.wrist_pronation) &&  // Argument shared_ptr
-      check_ptr(robot_->joints.wrist_flexion,       // Arguments unique_ptr
-                robot_->sensors.optitrack))) {
-        throw std::runtime_error("Opti CCC is missing components");
-    }
+      check_ptr(robot_->joints.hand_rsl,            // Arguments unique_ptr
+                robot_->sensors.bnoImu))) {
+    throw std::runtime_error("Demo FdS is missing components");
+}
 ```

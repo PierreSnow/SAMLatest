@@ -38,7 +38,7 @@ void SAManager::run(bool calledPostBoot)
 {
     // Necessary first step to read jumper switch states with GPIO
     _robot = std::make_shared<SAM::Components>();
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
     // Abort immediately if SAM was called post-boot but autostart switch is OFF
     // (jumper switch 2 or btn1)
@@ -75,6 +75,7 @@ void SAManager::run(bool calledPostBoot)
             abort = autostartItem();
         } else {
             flashLedStrip(LedStrip::green);
+            std::this_thread::sleep_for(std::chrono::milliseconds(200));
             _robot->user_feedback.leds->setBracelet(LedStrip::white);
         }
     }
@@ -181,7 +182,6 @@ void SAManager::fill_menus()
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
     misc_submenu->add_submenu_from_user(_recArm);
     misc_submenu->add_submenu_from_user(_rw);
-    misc_submenu->add_submenu_from_user(_optiCcc);
     misc_submenu->add_submenu_from_user(_train);
     misc_submenu->add_submenu_from_user(_sr);
     misc_submenu->add_submenu_from_user(_hololens);
@@ -234,6 +234,9 @@ void SAManager::instantiate_controllers()
         _drillCcc = std::make_unique<DrillCCC>(_robot);
     } catch (std::exception&) { }
     try {
+        _drillStab = std::make_unique<DrillStab>(_robot);
+    } catch (std::exception&) { }
+    try {
         _read = std::make_unique<ReadEmg>(_robot);
     } catch (std::exception&) { }
     try {
@@ -249,9 +252,6 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) { }
     try {
         _rw = std::make_unique<RelayWrist>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _optiCcc = std::make_unique<OptiCCC>(_robot);
     } catch (std::exception&) { }
     try {
         _train = std::make_unique<TrainingBox>(_robot);
@@ -319,7 +319,6 @@ void SAManager::flashLedStrip(LedStrip::color col)
         _robot->user_feedback.leds->setBracelet(col);
         std::this_thread::sleep_for(std::chrono::milliseconds(500));
         _robot->user_feedback.leds->setBracelet(LedStrip::none);
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
 }
 

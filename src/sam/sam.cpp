@@ -11,11 +11,10 @@ Sensors::Sensors()
 
     white_imu = Components::make_component<XIMU>("white_imu", "/dev/ximu_white", XIMU::XIMU_LOGLEVEL_NONE, B115200);
 
-    torsoNgimu = Components::make_component<NgimuWifi>("torsoNgimu","torsoNgimu", "10.0.0.1", 8004);
+    torsoNgimu = Components::make_component<NgimuWifi>("torsoNgimu", 8004);
 
     int cnt = 0;
     do {
-        //auto ng_imu = Components::make_component<NGIMU>("ng_imu", "/dev/ngimu"+std::to_string(cnt), B115200);
         ng_imu = Components::make_component<NGIMU>("ng_imu", "/dev/ngimu"+std::to_string(cnt), B115200);
         if (ng_imu) {
             while(!ng_imu->is_serialnumber_available())
@@ -230,7 +229,7 @@ Components::Components()
 
     // On FdS prototype with potentiometers, prevent buttons from staying
     // lit up after SAM start-up
-    if (hasNoEncoderFDS && joints.wrist_pronation->address() == 0x80) {
+    if (hasNoEncoderFDS && joints.wrist_pronation && joints.wrist_pronation->address() == 0x80) {
         GPIO lightGreenBtn(7, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN),
              lightRedBtn(16, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
         lightGreenBtn = false;

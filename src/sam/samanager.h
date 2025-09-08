@@ -15,13 +15,13 @@
 #include "control/demo_imu.h"
 #include "control/demo_imu_2dof.h"
 #include "control/drillCCC.h"
+#include "control/drillStab.h"
 #include "control/hololens.h"
 #include "control/jfoptiorientation.h"
 #include "control/jf_opti.h"
 #include "control/matlab_optimization.h"
 #include "control/matlab_receiver.h"
 #include "control/myo_2electrodes.h"
-#include "control/optiCCC.h"
 #include "control/pushbuttons.h"
 #include "control/readEmg.h"
 #include "control/recorddata.h"
@@ -72,11 +72,11 @@ private:
     std::unique_ptr<DemoFDS> _demofds;
     std::unique_ptr<DemoFDS2> _demofds2;
     std::unique_ptr<DrillCCC> _drillCcc;
+    std::unique_ptr<DrillStab> _drillStab;
     std::unique_ptr<ReadEmg> _read;
     std::unique_ptr<TestBNO> _testBno;
 
     std::unique_ptr<RecordArmband> _recArm;
-    std::unique_ptr<OptiCCC> _optiCcc;
     std::unique_ptr<TrainingBox> _train;
     std::unique_ptr<SocketReceiver> _sr;
     std::unique_ptr<Hololens> _hololens;

@@ -10,6 +10,9 @@ public:
     // How many timesteps are used to compute IMU reference frame
     static const int c_bufferSize = 10;
 
+    static double computeJointVelocity(double lambdaToVel, double angThresh, double angDelta);
+    static void printDiffQuat(Eigen::Quaterniond refQuat, Eigen::Quaterniond quat);
+
     LawImu2Dof();
     ~LawImu2Dof();
 
@@ -21,13 +24,11 @@ public:
 
     void computeDiffMat(Eigen::Quaterniond quat);
     void computeJointAngles(double currAngDof1 = 0., std::string seq = "xz");
-    double computeJointVelocity(double lambdaToVel, double angThresh, double angDelta);
     void computeJointVelocity(double lambdaToVel, double angThresh, bool isDof1=true);
     void computeJointVelocities() { computeJointVelocity(lambdaToVel_, angThresh_, true);
                                     computeJointVelocity(lambdaToVel_, angThresh_, false); }
 
     void printDiffQuat();
-    void printDiffQuat(Eigen::Quaterniond refQuat, Eigen::Quaterniond quat);
 
     double getDof1Ang() { return angDof1_; }
     double getDof2Ang() { return angDof2_; }

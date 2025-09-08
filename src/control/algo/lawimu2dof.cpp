@@ -27,10 +27,6 @@ void LawImu2Dof::initialization()
     diffQuat_ = Eigen::Quaterniond(0., 0., 0., 0.);
 }
 
-/**
- * @brief Compute reference orientation by buffering and averaging quaternions
- * @param quat Quaternion recorded by IMU
- */
 void LawImu2Dof::initialPositions(Eigen::Quaterniond quat, bool normalize)
 {
     refQuat_.w() += quat.w();
@@ -47,10 +43,6 @@ void LawImu2Dof::initialPositions(Eigen::Quaterniond quat, bool normalize)
     }
 }
 
-/**
- * @brief Compute rotation matrix corresponding to current orientation difference
- * @param quat Current quaternion recorded by IMU
- */
 void LawImu2Dof::computeDiffMat(Eigen::Quaterniond quat)
 {
     currQuat_ = quat;
@@ -58,13 +50,9 @@ void LawImu2Dof::computeDiffMat(Eigen::Quaterniond quat)
     diffMat_ = diffQuat_.toRotationMatrix();
 }
 
-/**
- * @brief Compute joint angles to reproduce current orientation with the two DoFs
- * @param quat Current quaternion recorded by IMU
- * Angles are stored in degrees
- */
 void LawImu2Dof::computeJointAngles(double currAngDof1, std::string seq)
 {
+    double dof1rad = currAngDof1 * M_PI / 180.;
     // Default IMU reference frame used for calculations:
     //  * X pointing forward, along forearm's axis
     //  * Y pointing left
@@ -75,7 +63,7 @@ void LawImu2Dof::computeJointAngles(double currAngDof1, std::string seq)
         // Prono-supination: rotation around X axis (positive in supination)
         angDof1_ = atan2(- diffMat_(1, 2), diffMat_(2, 2)) * 180. / M_PI;
         // Flexion-extension: rotation around Z axis (positive in flexion)
-        double changeBasis01 = cos(currAngDof1) * diffMat_(0, 1) + sin(currAngDof1) * diffMat_(0, 2);
+        double changeBasis01 = cos(dof1rad) * diffMat_(0, 1) + sin(dof1rad) * diffMat_(0, 2);
         // For wrist flexion, forearm orientation is not expressed relative to the reference frame.
         // Instead, a change of basis is applied to express it relative to the frame obtained after
         // rotating the reference frame around X by the current pronosupination angle
@@ -87,19 +75,9 @@ void LawImu2Dof::computeJointAngles(double currAngDof1, std::string seq)
         // Pan: rotation around Z axis, assimilated to pronosupination
         angDof1_ = atan2(- diffMat_(0, 1), diffMat_(1, 1)) * 180. / M_PI;
         // Tilt: rotation around Y axis, assimilated to flexion-extension
-        double changeBasis20 = cos(currAngDof1) * diffMat_(2, 0) + sin(currAngDof1) * diffMat_(2, 1);
+        double changeBasis20 = cos(dof1rad) * diffMat_(2, 0) + sin(dof1rad) * diffMat_(2, 1);
         angDof2_ = atan2(- changeBasis20, diffMat_(2, 2)) * 180. / M_PI;
     }
-}
-
-double LawImu2Dof::computeJointVelocity(double lambdaToVel, double angThresh, double angDelta)
-{
-    // Magnitude after applying threshold
-    double absAng = std::max(0., abs(angDelta) - angThresh);
-    // Rotation speed shares sign of angle
-    double vel = lambdaToVel * copysign(absAng, angDelta);
-
-    return vel;
 }
 
 void LawImu2Dof::computeJointVelocity(double lambdaToVel, double angThresh, bool isDof1)
@@ -120,6 +98,10 @@ void LawImu2Dof::printDiffQuat()
            diffQuat_.z());
 }
 
+//
+// STATIC METHODS
+//
+
 void LawImu2Dof::printDiffQuat(Eigen::Quaterniond refQuat, Eigen::Quaterniond quat)
 {
     Eigen::Quaterniond diffQuat = refQuat.conjugate() * quat;
@@ -128,4 +110,14 @@ void LawImu2Dof::printDiffQuat(Eigen::Quaterniond refQuat, Eigen::Quaterniond qu
            diffQuat.x(),
            diffQuat.y(),
            diffQuat.z());
+}
+
+double LawImu2Dof::computeJointVelocity(double lambdaToVel, double angThresh, double angDelta)
+{
+    // Magnitude after applying threshold
+    double absAng = std::max(0., abs(angDelta) - angThresh);
+    // Rotation speed shares sign of angle
+    double vel = lambdaToVel * copysign(absAng, angDelta);
+
+    return vel;
 }
