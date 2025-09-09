@@ -176,7 +176,12 @@ Joints::Joints()
         }
     }
 
-    if (!elbow_flexion) {
+    // Motors for drill prototype
+    wormGearPan = Components::make_component<Worm::WormGearPan>("WormGearPan");
+    wormGearTilt = Components::make_component<Worm::WormGearTilt>("WormGearTilt");
+
+    // LKTech motors
+    if (!elbow_flexion && !wormGearPan) {
         lkTechElbow = Components::make_component<MG4010Elbow>("MG4010Elbow");
         if (lkTechElbow) {
             lkTechElbow->start();
@@ -187,10 +192,6 @@ Joints::Joints()
             }
         }
     }
-
-    // Motors for drill prototype
-    wormGearPan = Components::make_component<Worm::WormGearPan>("WormGearPan");
-    wormGearTilt = Components::make_component<Worm::WormGearTilt>("WormGearTilt");
 
     // moteur_test = Components::make_component<MoteurTest>("moteur_test");
 }

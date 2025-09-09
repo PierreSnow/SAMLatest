@@ -9,7 +9,7 @@ SystemMonitor::SystemMonitor(std::shared_ptr<SAM::Components> robot)
     , robot_(robot)
 {
     // Check for RoboClaw at specific address among generic joints, so that the
-    // battery level monitor is only enabled for « Fête de la Science » demonstrators
+    // battery level monitor is only enabled for « Fête de la Science » prototypes
     if (check_ptr(robot_->joints.wrist_pronation) && robot_->joints.wrist_pronation->address() == 0x80) {
         availableRC_ = *robot_->joints.wrist_pronation;
         b_isRCAvailable = true;

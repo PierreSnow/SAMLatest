@@ -6,7 +6,7 @@
 #include <numeric>
 
 DrillStab::DrillStab(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("DrillStab", 0.02)
+    : ThreadedLoop("DrillStab", 0.025)
     , robot_(robot)
 {
     if (!check_ptr(robot_->joints.wormGearPan,
@@ -14,10 +14,11 @@ DrillStab::DrillStab(std::shared_ptr<SAM::Components> robot)
                    robot_->sensors.bnoImu))
         throw std::runtime_error("DrillStab is missing components");
 
-    _menu->set_code("drill");
+    _menu->set_code("drillstab");
     _menu->set_description("Drill in stabilization mode");
     _menu->add_item(robot_->joints.wormGearPan->menu());
     _menu->add_item(robot_->joints.wormGearTilt->menu());
+    _menu->add_item("kp", "Set proportional gain", [this](std::string arg) { kP_ = std::stod(arg); });
 }
 
 DrillStab::~DrillStab()
@@ -58,18 +59,19 @@ void DrillStab::loop(double dt, clock::time_point time)
     lawImu_.computeJointAngles(0., "zy");
     // For each joint, target angle is opposite to deviation angle computed from
     // rotation matrix. Joint velocity is given by proportional controller
-    double panDelta = robot_->joints.wormGearPan->pos() - lawImu_.getDof1Ang();
-    double panVel = LawImu2Dof::computeJointVelocity(kP_, angThresh_, panDelta);
-    double tiltDelta = robot_->joints.wormGearTilt->pos() - lawImu_.getDof2Ang();
+    double panDelta = robot_->joints.wormGearPan->pos() + lawImu_.getDof1Ang();
+    double panVel = - LawImu2Dof::computeJointVelocity(kP_, angThresh_, panDelta);
+    // Adjust sign of angular position and velocity to account for motor orientation
+    double tiltDelta = - robot_->joints.wormGearTilt->pos() + lawImu_.getDof2Ang();
     double tiltVel = LawImu2Dof::computeJointVelocity(kP_, angThresh_, tiltDelta);
 
     robot_->joints.wormGearPan->set_velocity_safe(panVel);
-    // Change sign to account for motor orientation
-    robot_->joints.wormGearTilt->set_velocity_safe(- tiltVel);
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    robot_->joints.wormGearTilt->set_velocity_safe(tiltVel);
 
-    if (cnt_ % 20 == 0) {
+    if (cnt_ % 10 == 0) {
         double timeDelta = (time - startTime_).count() / 1000000.;  // [ms]
-        printf("%.0f\t%.2f\t%.2f\n", timeDelta, lawImu_.getDof1Ang(), lawImu_.getDof2Ang());
+        printf("%.0f\t%.2f\t%.2f\n", timeDelta, panDelta, tiltDelta);
     }
 
     cnt_++;

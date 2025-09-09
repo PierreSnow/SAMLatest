@@ -43,7 +43,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
     if ((regRead & 0x01) != 0x00) {
         comRes = i2c_smbus_write_byte_data(i2cPort_, 0x07, 0x00);
         if (comRes < 0) {
-            printf("BNO - Failed to set page. Previous value: %u\n", regRead);
+            printf("BNO - Failed to set page. Previous value: 0x%X\n", regRead);
             return false; }
     }
 
@@ -84,7 +84,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
         nAttempts++;
     }
     if (!isAxesConfigOk) {
-        printf("BNO - Failed to set axes mapping. Previous value: %u\n", regRead & 0x3F);
+        printf("BNO - Failed to set axes mapping. Previous value: 0x%X\n", regRead & 0x3F);
         return false; }
 
     // SET AXES SIGNS - Register at 0x42
@@ -102,7 +102,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
         nAttempts++;
     }
     if (!isAxesConfigOk) {
-        printf("BNO - Failed to set axes signs. Previous value: %u\n", regRead & 0x07);
+        printf("BNO - Failed to set axes signs. Previous value: 0x%X\n", regRead & 0x07);
         return false; }
 
     // SET CLOCK - Register at 0x3F

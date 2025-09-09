@@ -6,7 +6,7 @@
 #include <numeric>
 
 DrillCCC::DrillCCC(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("Drill CCC", 0.02)
+    : ThreadedLoop("Drill CCC", 0.025)
     , robot_(robot)
 {
     if (!check_ptr(robot_->joints.wormGearPan,
@@ -63,6 +63,7 @@ void DrillCCC::loop(double dt, clock::time_point time)
 
     // Operate pan and tilt actuators accordingly
     robot_->joints.wormGearPan->set_velocity_safe(lawImu_.getDof1Vel());
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
     // Change sign to account for motor orientation
     robot_->joints.wormGearTilt->set_velocity_safe(- lawImu_.getDof2Vel());
 

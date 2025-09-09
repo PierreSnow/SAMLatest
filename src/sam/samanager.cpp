@@ -175,6 +175,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_demofds);
     _main_menu->add_submenu_from_user(_demofds2);
     _main_menu->add_submenu_from_user(_drillCcc);
+    _main_menu->add_submenu_from_user(_drillStab);
     _main_menu->add_submenu_from_user(_read);
     _main_menu->add_submenu_from_user(_testBno);
 
