@@ -2,6 +2,11 @@
 
 namespace SAM {
 
+UserFeedback::UserFeedback()
+{
+    leds = std::make_unique<LedStrip>();
+}
+
 Sensors::Sensors()
 {
     myoband = Components::make_component<Myoband>("myoband");
@@ -123,11 +128,6 @@ void Sensors::readEmgChannels(uint16_t* values)
             values[i] = 0;
         }
     }
-}
-
-UserFeedback::UserFeedback()
-{
-    leds = std::make_unique<LedStrip>();
 }
 
 Joints::Joints()

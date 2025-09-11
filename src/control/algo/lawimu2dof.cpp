@@ -50,6 +50,13 @@ void LawImu2Dof::computeDiffMat(Eigen::Quaterniond quat)
     diffMat_ = diffQuat_.toRotationMatrix();
 }
 
+void LawImu2Dof::conjugateDiffMat(Eigen::Quaterniond quat)
+{
+    currQuat_ = quat;
+    diffQuat_ = currQuat_.conjugate() * refQuat_;
+    diffMat_ = diffQuat_.toRotationMatrix();
+}
+
 void LawImu2Dof::computeJointAngles(double currAngDof1, std::string seq)
 {
     double dof1rad = currAngDof1 * M_PI / 180.;

@@ -23,6 +23,7 @@ public:
     // Similar to a leaky integrator but in the space of rotations rather than a Euclidean space
 
     void computeDiffMat(Eigen::Quaterniond quat);
+    void conjugateDiffMat(Eigen::Quaterniond quat);
     void computeJointAngles(double currAngDof1 = 0., std::string seq = "xz");
     void computeJointVelocity(double lambdaToVel, double angThresh, bool isDof1=true);
     void computeJointVelocities() { computeJointVelocity(lambdaToVel_, angThresh_, true);

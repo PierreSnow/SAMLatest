@@ -194,7 +194,6 @@ void RC::RoboClaw::getControlInputs(uint8_t* settings)
     for (int i = 0; i < 3; i++) {  // 1 byte for each of the 3 control inputs
         settings[i] = static_cast<uint8_t>(buf[i]);
     }
-    std::cout << std::endl;
 }
 
 void RC::RoboClaw::setControlInputs(uint8_t modeS3, uint8_t modeS4, uint8_t modeS5)
