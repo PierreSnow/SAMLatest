@@ -88,8 +88,9 @@ AnkleControl::~AnkleControl()
 {
     robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
     platform_acc->menu()->activate_item("exit");
-    close(sockfd_data_);
+	shutdown(sockfd_data_, 0);
     stop_and_join();
+	close(sockfd_data_);
 }
 
 char AnkleControl::getKeyPress() {

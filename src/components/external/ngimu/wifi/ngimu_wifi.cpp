@@ -30,6 +30,7 @@ NGIMU_WIFI::NGIMU_WIFI(std::string filename, const char* DEST_IP, int PORT, int 
 
 NGIMU_WIFI::~NGIMU_WIFI()
 {
+    shutdown(sockfd, 0);
     stop_and_join();
     close(sockfd);
 }
