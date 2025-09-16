@@ -5,6 +5,11 @@
 
 KtechMG4010i36::KtechMG4010i36() 
     :KtechActuator("elbow_Ktech_MG4010i36")
+    :LKTechWithBrake("MG4010_Elbow",
+                    "can0",
+                    1,
+                    false)
+
     //, _name(name)
     //, _connected(true)
     //, _calibrated(false)

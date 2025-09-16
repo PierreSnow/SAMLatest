@@ -329,3 +329,36 @@ void KtechActuator::on_exit()
 
 
 
+
+void KtechActuator::setBrake()
+{
+    uint8_t can_command[8] = {0x8C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));               
+    _canSocket.send(can_message);   
+}
+
+void KtechActuator::releaseBrake()
+{
+    uint8_t can_command[8] = {0x8C, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));               
+    _canSocket.send(can_message);  
+}
+
+bool KtechActuator::readBrakeStatus()
+{
+    bool res = false;
+
+    uint8_t can_command[8] = {0x8C, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));               
+    _canSocket.send(can_message);  
+    int32_t brake_state = _canSocket.read(can_message);
+    res = (brake_state % 2 == 0);
+    b_isBrakeOn_ = res;
+
+    return res;
+}
+
+
+
+
+

@@ -1,13 +1,5 @@
 #include "testBNO.h"
 #include "utils/check_ptr.h"
-#include <eigen3/Eigen/Geometry>
-#include "algo/lawimu2dof.h"
-//#include <fstream>  
-//#include <sys/ioctl.h>
-//#include <fcntl.h>
-//#include <unistd.h>
-//#include <sys/ioctl.h>
-//#include <linux/i2c-dev.h>
 
 double invHermite(double theta_d, double xf, double tf, double tol = 1e-10)
 {
@@ -34,17 +26,38 @@ double invHermite(double theta_d, double xf, double tf, double tol = 1e-10)
 TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Test BNO", 0.005)
     , robot_(robot)
-    , outputFile_("imu_data.txt")
+    , b1(false)
+    , b2(false)
+    , b3(false)
+    , b4(false)
+    , last_b4(false)
+    , pot1(0)
+    , pot2(0)
+    , first_time(true)
+    , b4_curr(false)
     , indicator(false)
-    , prev_e1(0)
-    , prev_e3(0)
-    , indicator_mode(false)
+    , mode_(0)
+    , time_loop(0)
+    , indicator_trajectory(false)
+    , traj_start_time(0.0)
+    , last_b2(false)
+    , prev_slave(0)   
+    , outputFile_("control_data.txt")
+    , z1(0)
+    , z2(0)
+    , z1_plus(0)
+    , z2_plus(0)
+    , h(0.005)
+    , diff_est_vel(0)
 {
     if (!check_ptr(robot_->sensors.bnoImu)) {
         throw std::runtime_error("Test BNO is missing components");
     }
 
-
+    int port = 45458;  // Bind UDP socket to listen on dedicated port
+    if (!socket_.bind("0.0.0.0", port)) {
+        critical() << "Failed to bind on port" << port;
+    }
     if (!outputFile_.is_open()) {
         std::cerr << "无法打开文件" << std::endl;
     }
@@ -57,16 +70,14 @@ TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("units", "Show units", [this](std::string) { robot_->sensors.bnoImu->showUnits(); });
     _menu->add_item("read", "Read register", [this](std::string arg) { robot_->sensors.bnoImu->readRegister(arg); });
 
-    //roboclaw.init("/dev/ttyACM0", 115200, 0x80, RC::RoboClaw::M1);
-    //roboclaw.set_encoder_position(0);      
+    roboclaw.init("/dev/ttyACM0", 115200, 0x80, RC::RoboClaw::M1);
+    roboclaw.set_encoder_position(0);  
+
 }
 
 TestBNO::~TestBNO()
 {
     stop_and_join();
-    if (outputFile_.is_open()) {
-        outputFile_.close();
-    }    
 }
 
 bool TestBNO::setup()
@@ -80,29 +91,283 @@ void TestBNO::cleanup()
 {
 }
 
-void quaternionToEulerAngles(double qw, double qx, double qy, double qz, double &roll, double &pitch, double &yaw) {
-    // 计算 Roll (X 轴旋转)
-    double sinr_cosp = 2 * (qw * qx + qy * qz);
-    double cosr_cosp = 1 - 2 * (qx * qx + qy * qy);
-    roll = std::atan2(sinr_cosp, cosr_cosp) * 180 / 3.14;
-
-    // 计算 Pitch (Y 轴旋转)
-    double sinp = 2 * (qw * qy - qz * qx);
-    if (std::abs(sinp) >= 1)
-        pitch = std::copysign(M_PI / 2, sinp) * 180 / 3.14;  // 防止超出范围
-    else
-        pitch = std::asin(sinp) * 180 / 3.14;
-
-    // 计算 Yaw (Z 轴旋转)
-    double siny_cosp = 2 * (qw * qz + qx * qy);
-    double cosy_cosp = 1 - 2 * (qy * qy + qz * qz);
-    yaw = std::atan2(siny_cosp, cosy_cosp) * 180 / 3.14;
-}
-  
-
-
 void TestBNO::loop(double dt, clock::time_point now)
 {
+    double quat[4];
+    robot_->sensors.bnoImu->getQuat(quat);
+    //printf("%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3]);
+    double t = std::chrono::duration<double>(now - startTime_).count();
+
+    double startTime_loop = t;
+    if (first_loop) {
+        double time_loop = t;
+        first_loop = false;
+    }
+
+//-----get the button information-----------------------------------------------------------------
+    if (socket_.available()) {
+        std::vector<std::byte> buf = socket_.receive();
+        if (buf.size() == 6) {
+            /* bool b1 = static_cast<int>(buf[0]),
+                 b2 = static_cast<int>(buf[1]),
+                 b3 = static_cast<int>(buf[2]),
+                 b4 = static_cast<int>(buf[3]);
+            int pot1 = static_cast<int>(buf[4]),
+                pot2 = static_cast<int>(buf[5]);   
+            printf("%u\t%u\t%u\t%u\t%u\t%u",
+                   b1, b2, b3, b4, pot1, pot2); */
+
+            this->b1  = std::to_integer<int>(buf[0]) != 0;
+            this->b2  = std::to_integer<int>(buf[1]) != 0;
+            this->b3  = std::to_integer<int>(buf[2]) != 0;
+            this->b4  = std::to_integer<int>(buf[3]) != 0;
+            this->pot1 = std::to_integer<int>(buf[4]);
+            this->pot2 = std::to_integer<int>(buf[5]);
+
+            printf("%u\t%u\t%u\t%u\t%d\t%d\n",
+                this->b1, this->b2, this->b3, this->b4, this->pot1, this->pot2);       
+
+            // 检测b1上升沿
+            if (b1 && !last_b1) {
+                mode_ = (mode_ + 1) % 3; // 假设有3种模式，循环切换
+                std::cout << "模式切换到: " << mode_ << std::endl;
+            }                   
+            last_b1 = b1;
+            b4_curr = b4;   // 仅在拿到有效帧时更新本轮b4      
+            indicator =true;
+        } else {
+            std::cout << "Received " << buf.size() << " bytes instead of 6" << std::endl;
+        }
+    }
+//------------------------------------------------------------------------------------ 
+
+    if (indicator&&first_time) {
+        first_time = false; 
+    } else {     
+        if (b4_curr != last_b4)
+        {
+            std::cout << "b4 changed from " << last_b4 << " to " << b4_curr << std::endl;
+            // change the motor brake 
+
+            bool motor_state = robot_->joints.elbow_flexion_KtechMG4010i36->readBrakeStatus(); //1代表已经锁住了
+
+            if (motor_state)
+            {
+                robot_->joints.elbow_flexion_KtechMG4010i36->releaseBrake();
+            }
+            else
+            {
+                robot_->joints.elbow_flexion_KtechMG4010i36->setBrake();
+            }
+            
+        }
+
+    }
+
+    last_b4 = b4_curr;  
+
+    double theta_d = 0;
+    double dottheta_d = 0;
+    double sign_e1 = 0;
+    double sign_e2 = 0;
+    double sign_e3 = 0;
+    //double lamda1 = 50;
+
+    double lamda1 = 30; //
+
+
+    //double lamda2 = 300;
+    double lamda2 = 300;
+
+    double mw = 12.5;
+    double alpha = 0.8;
+
+
+    int32_t encoderPosition = roboclaw.read_encoder_position();
+    float SlaveAngle = static_cast<float>(encoderPosition)*360/(512*4);  
+    std::cout << "SlaveAngle: " << SlaveAngle << std::endl; 
+    double theta = SlaveAngle;
+    double dotthetaBD = theta - prev_slave;
+
+
+    double dottheta = diff_est_vel; 
+
+    //double dottheta = robot_->joints.lkTechElbow-; // 角速度转换为弧度每秒
+
+    prev_slave = theta;
+
+    //double current_torque_control = pot2/255.0*120;
+    switch (mode_) {
+    case 0:
+        std::cout << "No mode" << std::endl;
+        break;
+    case 1: {
+        std::cout << "Torque control mode" << std::endl;
+
+        double current_torque_control = pot2/255.0*120;
+        std::cout << "current_value: " << current_torque_control<< std::endl;  
+
+        robot_->joints.elbow_flexion_KtechMG4010i36->set_current(current_torque_control);
+
+        break;
+    }
+    case 2:{
+        std::cout << "Trajectory mode" << std::endl;
+
+        //if (b2 && !last_b2)
+        std::cout << "last_b2: " << last_b2 << std::endl;  
+        if (b2 && !last_b2)
+        {
+            std::cout << "Start trajectory!" << std::endl;
+            traj_start_time = t;  // 记录进入该if的时间（秒）
+            std::cout << "t: " << t << std::endl;  
+            indicator_trajectory = true;
+        }
+        if (b3)
+        {
+            indicator_trajectory = false;
+        }
+
+        if (indicator_trajectory)
+        {
+            std::cout << "Starting!" << std::endl;
+            //std::cout << "t: " << t << std::endl;  
+            double t_loop = t-traj_start_time;
+            std::cout << "t_loop: " << t_loop << std::endl;  
+
+            double tf = 4;
+            double xf = -90*3.14/180;
+
+            tf = pot1/255.0*2+2;
+
+            if (t_loop<=tf)
+            {
+                double tau = t_loop/tf;
+                theta_d = ((xf)*(6*pow(tau, 5) - 15*pow(tau, 4) + 10*pow(tau, 3))); 
+                dottheta_d = ((xf)*(30*pow(tau, 4) - 60*pow(tau, 3) + 30*pow(tau, 2)));
+                std::cout << "theta_d: " << theta_d << std::endl; 
+            }
+            else
+            {
+                theta_d = xf;
+                dottheta_d = 0;
+                std::cout << "theta_d: " << theta_d << std::endl; 
+            }
+
+            //theta_d = -90*3.14/180;
+            //dottheta_d = 0;
+            std::cout << "theta: " << theta << std::endl;  
+
+            double e1 = theta_d - theta*3.14/180;
+
+            std::cout << "e1: " << e1 << std::endl; 
+
+            double e2 = dottheta_d - dottheta*3.14/180;
+            double e3 = prev_e3 + (e1+prev_e1)/2;
+            if (e1>=0)
+            {
+                sign_e1 =1.0;    
+            }
+            else
+            {
+                sign_e1 =-1.0; 
+            }
+
+            if (e2>=0)
+            {
+                sign_e2 =1;    
+            }
+            else
+            {
+                sign_e2 =-1; 
+            }        
+
+            if (e3>=0)
+            {
+                sign_e3 =1;    
+            }
+            else
+            {
+                sign_e3 =-1; 
+            }        
+
+            prev_e3 = e3;
+            prev_e1 = e1;
+
+            //double current_a = lamda1*pow(abs(e2),alpha)*sign_e2+lamda2*pow(abs(e1),alpha/(2-alpha))*sign_e1+mw*pow(abs(e3),alpha/(3-2*alpha))*sign_e3;
+            //double current_a = lamda2 * pow(std::abs(e1), alpha / (2.0 - alpha)) * ((e1 > 0) - (e1 < 0));
+
+            //double current_a = lamda1 * pow(std::abs(e2), alpha) * ((e2 > 0) - (e2 < 0))+ lamda2 * pow(std::abs(e1), alpha / (2.0 - alpha)) * ((e1 > 0) - (e1 < 0))
+                //+ mw * pow(std::abs(e3), alpha / (3.0 - 2.0 * alpha)) * ((e3 > 0) - (e3 < 0));            
+
+            double current_a =  lamda1 * pow(std::abs(e2), alpha) * sign_e2 + lamda2 * pow(std::abs(e1), alpha / (2.0 - alpha)) * sign_e1+ mw*pow(abs(e3),alpha/(3-2*alpha))*sign_e3;
+            robot_->joints.elbow_flexion_KtechMG4010i36->set_current(-current_a);
+            std::cout << "current: " << current_a << std::endl; 
+
+
+            double lamda_1 = 80*0.7; 
+            double lamda_2 = 80*0.7;
+
+            double theta_1 = 0.6;
+            double theta_2 = 0.6;
+
+            double diff_alpha = 0.9;
+            double diff_mu = 10; 
+
+
+            // differentiator 主体
+            double diff_e1 = SlaveAngle - z1;
+            // Projector N_theta1 theta参数用于降低噪声
+            double N_theta1, E1_plus;
+            if ((1-theta_1) * pow(fabs(diff_e1), 1 - diff_alpha) < (lamda_1 * diff_mu * h)) {
+                N_theta1 = (1-theta_1) * pow(fabs(diff_e1), 1 - diff_alpha) * ((diff_e1 > 0) - (diff_e1 < 0)) / (lamda_1 * diff_mu * h);
+                E1_plus = 1.0;
+            } else {
+                N_theta1 = (diff_e1 > 0) - (diff_e1 < 0);  // sign function
+                E1_plus = 0.0;
+            }
+
+            // Projector N_theta2
+            double N_theta2, E2_plus;
+            if ((1-theta_2) * pow(fabs(diff_e1), 2 * (1 - diff_alpha)) < (lamda_2 * diff_mu * diff_mu * h * h)) {
+                N_theta2 = (1-theta_2) * pow(fabs(diff_e1), 2 * (1 - diff_alpha)) * ((diff_e1 > 0) - (diff_e1 < 0)) / (lamda_2 * diff_mu * diff_mu * h * h);
+                E2_plus = 1.0;
+            } else {
+                N_theta2 = (diff_e1 > 0) - (diff_e1 < 0);  // sign function
+                E2_plus = 0.0;
+            }
+
+            // 添加 differentiator 预测的速度
+            z2_plus = z2 + E1_plus * h * lamda_2 * pow(diff_mu, 2) * pow(fabs(diff_e1), 2 * diff_alpha - 1) * N_theta2;
+            z1_plus = z1 + h * (z2_plus + lamda_1 * diff_mu * pow(fabs(diff_e1), diff_alpha) * N_theta1);
+
+            diff_est_vel = z2_plus; 
+
+            z1 = z1_plus;
+            z2 = z2_plus;
+
+
+            outputFile_ << std::fixed << std::setprecision(3) << t_loop << " "<< theta <<" "<< dotthetaBD << " "<< theta_d << " "<< dottheta_d <<" "<< diff_est_vel << " " << std::endl; 
+
+
+        }
+        
+        if (!indicator_trajectory)
+        {
+            std::cout << "Shut down!" << std::endl;
+            robot_->joints.elbow_flexion_KtechMG4010i36->set_current(0);
+        }        
+        
+        last_b2 = b2;  
+        break;
+    }
     
+    }
+    
+
+
+
 }
+
+
 

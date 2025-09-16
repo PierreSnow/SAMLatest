@@ -31,6 +31,10 @@ public:
     //double get_max_angle();
     //double get_min_angle();
     //uint32_t get_acc();
+    void release();
+    void setBrake();
+    void releaseBrake();
+    bool readBrakeStatus();
 
     //添加的线程
     void start_threads();  // 启动多线程
@@ -48,6 +52,8 @@ protected:
 private:
     std::string _name;
     static CANopen::Socket _canSocket; // 将 CAN socket 移到类中
+    std::shared_ptr<CANopen::Socket> sock_;
+    std::string sockName_;
     bool _connected;
     bool _calibrated;
 
@@ -80,6 +86,11 @@ private:
     double _target_velocity; // 存储目标速度
     void pos_loop();
     void velocity_loop();    
+
+    bool b_isCalibrated_ = false,
+         b_isReleased_ = true;
+
+    bool b_isBrakeOn_ = false;         
 };
 
 #endif // ACTUATOR_H
