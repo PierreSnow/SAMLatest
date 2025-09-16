@@ -89,8 +89,8 @@ void CharacBowden::loop(double dt, clock::time_point now)
     }
     else
     {
-        //robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(v_a);
-        theta = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(360);
+        robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(v_a);
+        //theta = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(360);
         outputFile_ << std::fixed << std::setprecision(3) << t << " "<< theta_d <<" "<< theta << " "<< SlaveAngle << std::endl; 
     }
 
