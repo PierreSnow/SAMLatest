@@ -44,6 +44,8 @@ CEAC_3Dof::CEAC_3Dof(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("f", "Set cutoff frequency for the elbow", [this](std::string arg) { double temp = std::stod(arg); lawVive_.setElbowCutoffFrequency(temp); });
     _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) { double temp = std::stod(arg); cutoffFrequencyWrist_=temp; });
     _menu->add_item("fw2", "Set cutoff frequency for the wrist 2", [this](std::string arg) { double temp = std::stod(arg); cutoffFrequencyWrist2_=temp; });
+    _menu->add_item("fh", "Set cutoff frequency for the hip", [this](std::string arg) { double temp = std::stod(arg); fc_hip_=temp; });
+    _menu->add_item("fwf", "Set cutoff frequency for the wrist flexion", [this](std::string arg) { double temp = std::stod(arg); fc_wrist_flex_=temp; });
     _menu->add_item("mode", "Set control mode (1: translation, 2: orientation, 3: combined, 4: button control)", [this](std::string arg) { controlMode_ = std::stoi(arg); });
     _menu->add_item("no", "Number of cycles to open", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handopen_=temp;});
     _menu->add_item("nc", "Number of cycles to close", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handclose_=temp;});
@@ -63,26 +65,28 @@ bool CEAC_3Dof::setup()
     if (!robot_->joints.elbow_flexion->is_calibrated())
     {
         robot_->joints.elbow_flexion->calibrate();
-        std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
     robot_->sensors.vive->begin(5005); 
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
     robot_->sensors.bnoImu->initDevice();
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
     //robot_->sensors.torso_ngimu->cleanup();
     std::cout << "Setup and calibration done" << std::endl;
     
     // --- Robust Initialization Loop (copied from CEAC.cpp) ---
     int init_attempts = 0;
-    const int MAX_INIT_ATTEMPTS = 50;
+    const int MAX_INIT_ATTEMPTS = 10;
     bool initialized = false;
     while (!initialized && init_attempts < MAX_INIT_ATTEMPTS) {
         robot_->sensors.vive->update();
         VIVE_data_t current_data = robot_->sensors.vive->get_last_data();
         lawVive_.setViveData(current_data);
         lawVive_.get_tracker_pos(tracker_id, hip_pos_ref_);
+        robot_->sensors.bnoImu->tare();  // My new tare function just using a inverse quaternion to zero the orientation
+        robot_->sensors.torso_ngimu->tare();
         robot_->sensors.torso_ngimu->get_euler(euler_ref_CEAC_torso_);
-        lawVive_.setNG_IMUData(euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[2]);
+        lawVive_.setNG_IMUData(euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[2]);
         initialized = lawVive_.InitReferencePositions(0); // 0 for Ng IMU, 1 for VIVE
         
         if (!initialized) {
@@ -97,7 +101,7 @@ bool CEAC_3Dof::setup()
         return false;
     }
 
-    robot_->sensors.bnoImu->tare();  // My new tare function just using a inverse quaternion to zero the orientation
+
 
     double euler_temp[3];
     robot_->sensors.bnoImu->getEulerZYXZeroed(euler_temp);
@@ -126,85 +130,75 @@ void CEAC_3Dof::cleanup()
 
 void CEAC_3Dof::loop(double dt, clock::time_point time)
 {
+    robot_->sensors.bnoImu->getXYZanglesZeroed(euler_hand_); // actually not euler angles but Twist angles
+    robot_->sensors.bnoImu->getQuat(q_hand_);
+    robot_->sensors.torso_ngimu->get_quat(q_torso_);
+    // convert to Eigen quaternion
+    Eigen::Quaterniond q_hand_eigen(q_hand_[0], q_hand_[1], q_hand_[2], q_hand_[3]);
+    Eigen::Quaterniond q_torso_eigen(q_torso_[0], q_torso_[1], q_torso_[2], q_torso_[3]);
+    // calculate relative quaternion
+    //q_hand_relative_ = q_torso_eigen.inverse() * q_hand_eigen;
+    q_hand_relative_ = q_hand_eigen.inverse() * q_torso_eigen;
+
+    Eigen::Vector3d euler_hand_rel_ = q_hand_relative_.toRotationMatrix().eulerAngles(2, 1, 0); // ZYX order
+    Eigen::Vector3d euler_hand_rel_deg_ = euler_hand_rel_ * 180.0 / M_PI; // convert to degrees
+
+    // Set forarm orientation to lawVive
+    lawVive_.setBNO_IMUData(euler_hand_[0], euler_hand_[1], euler_hand_[2]);
+    lawVive_.setForearm_eulerRelative(euler_hand_rel_deg_[0], euler_hand_rel_deg_[1], euler_hand_rel_deg_[2]);
+
+    // Get hip position from VIVE
     robot_->sensors.vive->update();
     VIVE_data_t current_data = robot_->sensors.vive->get_last_data();
     lawVive_.setViveData(current_data);
     lawVive_.get_tracker_pos(tracker_id, hip_pos_);
     // printf("Hip x: %.2f, y: %.2f, z: %.2f\n", hip_pos_[0], hip_pos_[1], hip_pos_[2]);
-    robot_->sensors.torso_ngimu->get_euler(euler_torso_);
-    lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
-    //std::cout<<data<<std::endl;
-    //lawVive_.setViveData(data);
 
-    //handleButtons();
-    //CheckLimitElbow();
+    // Get torso IMU data from NG IMU and set to lawVive
+    robot_->sensors.torso_ngimu->getXYZanglesZeroed(euler_torso_); // actually not euler angles but Twist angles
+    lawVive_.setNG_IMUData(euler_torso_[1], euler_torso_[0], euler_torso_[2]);
+
+
     switch (controlMode_) {
         case 1:
-            lawVive_.CEAC_control_Mode1(elbow_vel_,wrist_vel_,Led_color_);
-            break;
-        case 2:
-            lawVive_.CEAC_control_Mode2(0,elbow_vel_,Led_color_);
-            break;
-        case 3:
-            lawVive_.CEAC_control_Mode3(elbow_vel_,wrist_vel_,Led_color_);
-            break;
-        case 4:
-            lawVive_.CEAC_control_Mode4(elbow_vel_,wrist_vel_,Led_color_);
-            break;
-        case 5: //Mode that also controls the cybathlon wrist prosthesis
-            lawVive_.CEAC_control_Mode5(elbow_vel_,wrist_vel_,Led_color_);
+            lawVive_.CEAC_control_Mode1(stab_, elbow_vel_, wrist_vel_, Led_color_); //Jacobian mode
             break;
     }
     lawVive_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
     
     // Set elbow velocity
-    robot_->joints.elbow_flexion->set_velocity_safe(-elbow_vel_);
+    robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_);
+    // Set wrist velocity with saturation at 127
+    if(wrist_vel_>0) robot_->joints.wrist_pronation->forward(std::min(127.0,wrist_vel_));
+    else robot_->joints.wrist_pronation->backward(std::min(127.0,-wrist_vel_));
+    
     // Set wrist velocity
     // if(wrist_vel_>=0) robot_->joints.wrist_pronation->forward(wrist_vel_);
     // else robot_->joints.wrist_pronation->backward(wrist_vel_);
     // Sey LEDs
-    //robot_->user_feedback.leds->set(Led_color_, 11);
+    robot_->user_feedback.leds->set(Led_color_, 11);
 
     //printf("Trunk bend: %.2f, Trunk ref: %.2f, elbow_vel: %.2f\n",lawVive_.getRoll(),lawVive_.getRollReference(),elbow_vel_);
 
-    // WRIST CONTROL
-    double euler_temp[3];
-    robot_->sensors.bnoImu->getEulerZYXZeroed(euler_temp);
 
-    // Optional: kontinuierlich entfalten, um ±180°-Sprünge zu vermeiden
-    static bool   unwrap_valid = false;
-    static double e_prev[3] = {0,0,0};
-    auto unwrapDeg = [](double prev, double curr){
-        double d = curr - prev;
-        if (d >  180.0) curr -= 360.0;
-        if (d < -180.0) curr += 360.0;
-        return curr;
-    };
 
-    if (unwrap_valid) {
-        euler_hand_[0] = unwrapDeg(e_prev[0], euler_temp[0]);
-        euler_hand_[1] = unwrapDeg(e_prev[1], euler_temp[1]);
-        euler_hand_[2] = unwrapDeg(e_prev[2], euler_temp[2]);
-    } else {
-        euler_hand_[0] = euler_temp[0];
-        euler_hand_[1] = euler_temp[1];
-        euler_hand_[2] = euler_temp[2];
-        unwrap_valid = true;
-    }
-    e_prev[0] = euler_hand_[0];
-    e_prev[1] = euler_hand_[1];
-    e_prev[2] = euler_hand_[2];
 
     // Wrist control
-    // if (robot_-> sensors.myoband && !robot_-> sensors.myoband->connected()) {  
-    //     printf("Myoband not connected!\n");
-    //     return;
-    // }
-    //else printf("Myoband instance not available!\n");
+    if (robot_->sensors.myoband && !robot_->sensors.myoband->connected()) {
+        printf("Myoband not connected!\n");
+        return;
+    }
+    else printf("Myoband instance not available!\n");
 
-    //std::vector<int8_t> emgs = robot_-> sensors.myoband->get_emgs();
-    emgs_rms = robot_-> sensors.myoband->get_emgs_rms();
-
+    std::vector<int8_t> emgs = robot_->sensors.myoband->get_emgs();
+    try {
+        emgs_rms = robot_->sensors.myoband->get_emgs_rms();
+    } catch (const std::exception& e) {
+        std::cerr << "Error getting EMG RMS data: " << e.what() << std::endl;
+        // Set default values or handle the error appropriately
+        emgs_rms.assign(8, 0);
+    }
+    //emgs_rms.assign(8, 0);
     int emg_sum = emgs_rms[0] + emgs_rms[1] + emgs_rms[2] + emgs_rms[3] + emgs_rms[4] + emgs_rms[5] + emgs_rms[6] + emgs_rms[7];
     int emg_threshold = 130;
     
@@ -245,9 +239,7 @@ void CEAC_3Dof::loop(double dt, clock::time_point time)
             if (switching_to_stab) {
                 // Reset wrist encoder position for stabilization mode
                 robot_->joints.wrist_pronation->set_encoder_position(0);
-                euler_ref_stab_hand_[0] = euler_hand_[0];
-                euler_ref_stab_hand_[1] = euler_hand_[1];
-                euler_ref_stab_hand_[2] = euler_hand_[2];
+                lawVive_.set_roll_forearm_reference_stab_(euler_hand_[0]);
             } else {
                 // Set reference orientation for CEAC mode
                 euler_ref_CEAC_hand_[0] = euler_hand_[0];
@@ -299,59 +291,62 @@ void CEAC_3Dof::loop(double dt, clock::time_point time)
         
     // Wrist control based on current mode
     wrist_rot_ = robot_->joints.wrist_pronation->pos();
-    wrist_flex_ = robot_->joints.wrist_flexion->pos();
+    lawVive_.setWristRotation(wrist_rot_);
+    // wrist_flex_ = robot_->joints.wrist_flexion->pos();
     switch (mode_) {
         case Mode_CEAC:
-            
-            // CEAC mode: Control wrist based on hand orientation relative to reference
+            stab_ = 0;
+            // // CEAC mode: Control wrist based on hand orientation relative to reference
             
 
-            // Apply deadzone to prevent jitter around reference position
-            // Wrst velocity from hand IMU
-            LowPassFilter(cutoffFrequencyWrist_, euler_hand_[0], euler_ref_CEAC_hand_[0]);
-            if (std::abs(euler_hand_[0] - euler_ref_CEAC_hand_[0]) > deadzoneWristRot_) {
-                // Calculate velocity with deadzone compensation
-                wrist_vel_ = -p_prono_CEAC_ * ((euler_hand_[0] - euler_ref_CEAC_hand_[0]) - 
-                        copysign(deadzoneWristRot_, euler_hand_[0] - euler_ref_CEAC_hand_[0]));
-            } else {
-                // Within deadzone - stop wrist movement
-                wrist_vel_=0;
-            }
-            // Wrist velocity from torso IMU
-            LowPassFilter(cutoffFrequencyWrist2_, euler_torso_[1], euler_ref_CEAC_torso_[1]);
-            if (std::abs(euler_torso_[1] - euler_ref_CEAC_torso_[1]) > deadzoneWristRot2_) {
+            // // Apply deadzone to prevent jitter around reference position
+            // // Wrst velocity from hand IMU
+            // LowPassFilter(cutoffFrequencyWrist_, euler_hand_[0], euler_ref_CEAC_hand_[0]);
+            // if (std::abs(euler_hand_[0] - euler_ref_CEAC_hand_[0]) > deadzoneWristRot_) {
+            //     // Calculate velocity with deadzone compensation
+            //     wrist_vel_ = -p_prono_CEAC_ * ((euler_hand_[0] - euler_ref_CEAC_hand_[0]) - 
+            //             copysign(deadzoneWristRot_, euler_hand_[0] - euler_ref_CEAC_hand_[0]));
+            // } else {
+            //     // Within deadzone - stop wrist movement
+            //     wrist_vel_=0;
+            // }
+            // // Wrist velocity from torso IMU
+            // LowPassFilter(cutoffFrequencyWrist2_, euler_torso_[1], euler_ref_CEAC_torso_[1]);
+            // if (std::abs(euler_torso_[1] - euler_ref_CEAC_torso_[1]) > deadzoneWristRot2_) {
 
-                wrist_vel_torso_ = -p_prono_CEAC2_ * ((euler_torso_[1] - euler_ref_CEAC_torso_[1]) - 
-                        copysign(deadzoneWristRot2_, euler_torso_[1] - euler_ref_CEAC_torso_[1]));
-            } else {
-                // Within deadzone - stop wrist movement
-                wrist_vel_torso_=0;
-            }
-            wrist_vel_combined_ = wrist_vel_torso_+wrist_vel_;
-            if(wrist_vel_combined_>0) robot_->joints.wrist_pronation->forward(std::min(127.0,wrist_vel_combined_));
-            else robot_->joints.wrist_pronation->backward(std::min(127.0,-wrist_vel_combined_));
-            LowPassFilter(0.01, hip_pos_[1], hip_pos_ref_[1]);
-            LowPassFilter(0.05, euler_hand_[1], euler_ref_CEAC_hand_[1]);
-            flex_command_ = -p_flex_ * (hip_pos_[1]-hip_pos_ref_[1])*((90-std::abs(wrist_rot_))/90) - p_flex2_*(std::abs(wrist_rot_)/90)*(euler_hand_[1]-euler_ref_CEAC_hand_[1]);
-            //printf("Euler hand: (%.2f, %.2f, %.2f), Wrist position: %.2f, Flex command: %.2f\n", euler_hand_[0], euler_hand_[1], euler_hand_[2], wrist_rot_, flex_command_);
-            if(flex_command_>0) robot_->joints.wrist_flexion->forward(flex_command_);
-            else robot_->joints.wrist_flexion->backward(-flex_command_);
-            //printf("torso side bend: %.2f, hand rot: %.2f, wrist vel1: %.2f, wrist vel2: %.2f, wrist vel cmobined: %.2f\n",euler_torso_[1],euler_hand_[2], wrist_vel_,wrist_vel_torso_,wrist_vel_combined_);
-            //printf("BNO z rot: %.2f, CEAC reference: %.2f, wirst velocity command: %.2f\n",euler_hand_[2],euler_ref_CEAC_hand_[2],wrist_vel_);
+            //     wrist_vel_torso_ = -p_prono_CEAC2_ * ((euler_torso_[1] - euler_ref_CEAC_torso_[1]) - 
+            //             copysign(deadzoneWristRot2_, euler_torso_[1] - euler_ref_CEAC_torso_[1]));
+            // } else {
+            //     // Within deadzone - stop wrist movement
+            //     wrist_vel_torso_=0;
+            // }
+            // wrist_vel_combined_ = wrist_vel_torso_+wrist_vel_;
+            // if(wrist_vel_combined_>0) robot_->joints.wrist_pronation->forward(std::min(127.0,wrist_vel_combined_));
+            // else robot_->joints.wrist_pronation->backward(std::min(127.0,-wrist_vel_combined_));
+            // LowPassFilter(fc_hip_, hip_pos_[1], hip_pos_ref_[1]);
+            // LowPassFilter(fc_wrist_flex_, euler_hand_[1], euler_ref_CEAC_hand_[1]);
+
+            // flex_command_ = -p_flex_ * (hip_pos_[1]-hip_pos_ref_[1])*((90-std::abs(wrist_rot_))/90) - p_flex2_*(std::abs(wrist_rot_)/90)*(euler_hand_[1]-euler_ref_CEAC_hand_[1]);
+            // //printf("Euler hand: (%.2f, %.2f, %.2f), Wrist position: %.2f, Flex command: %.2f\n", euler_hand_[0], euler_hand_[1], euler_hand_[2], wrist_rot_, flex_command_);
+            // if(flex_command_>0) robot_->joints.wrist_flexion->forward(flex_command_);
+            // else robot_->joints.wrist_flexion->backward(-flex_command_);
+            // //printf("torso side bend: %.2f, hand rot: %.2f, wrist vel1: %.2f, wrist vel2: %.2f, wrist vel cmobined: %.2f\n",euler_torso_[1],euler_hand_[2], wrist_vel_,wrist_vel_torso_,wrist_vel_combined_);
+            // //printf("BNO z rot: %.2f, CEAC reference: %.2f, wirst velocity command: %.2f\n",euler_hand_[2],euler_ref_CEAC_hand_[2],wrist_vel_);
             break;
             
         case Mode_stab:
+            stab_ = 1;
             // Stabilization mode: Compensate for hand rotation to maintain wrist position
-            wrist_vel_ = -p_prono_stab_ * (wrist_rot_ - (euler_hand_[0]-euler_ref_stab_hand_[0]));
-            // Apply stabilization velocity commands
-            flex_command_ = -p_flex_stab_ * (wrist_flex_ - (euler_hand_[2]-euler_ref_stab_hand_[2]));
-            if(flex_command_>0) robot_->joints.wrist_flexion->forward(flex_command_);
-            else robot_->joints.wrist_flexion->backward(-flex_command_);
-            if(wrist_vel_>0) robot_->joints.wrist_pronation->forward(std::min(127.0, wrist_vel_));
-            else robot_->joints.wrist_pronation->backward(std::min(127.0, -wrist_vel_));
-            //printf("Wrist vel: %.2f\n",wrist_vel_);
-            printf("rot_enc: %.2f, BNO x rot: %.2f, stabilizing reference: %.2f, wirst velocity command: %.2f,   ||||| ",wrist_rot_,euler_hand_[0],euler_ref_stab_hand_[0],wrist_vel_);
-            printf("flex_enc: %.2f, BNO z rot: %.2f, stabilizing reference: %.2f, flexion velocity command: %.2f\n",wrist_flex_,euler_hand_[2],euler_ref_stab_hand_[2],flex_command_);
+            // wrist_vel_ = -p_prono_stab_ * (wrist_rot_ - (euler_hand_[0]-euler_ref_stab_hand_[0]));
+            // // Apply stabilization velocity commands
+            // flex_command_ = -p_flex_stab_ * (wrist_flex_ - (euler_hand_[2]-euler_ref_stab_hand_[2]));
+            // if(flex_command_>0) robot_->joints.wrist_flexion->forward(flex_command_);
+            // else robot_->joints.wrist_flexion->backward(-flex_command_);
+            // if(wrist_vel_>0) robot_->joints.wrist_pronation->forward(std::min(127.0, wrist_vel_));
+            // else robot_->joints.wrist_pronation->backward(std::min(127.0, -wrist_vel_));
+            // //printf("Wrist vel: %.2f\n",wrist_vel_);
+            // printf("rot_enc: %.2f, BNO x rot: %.2f, stabilizing reference: %.2f, wirst velocity command: %.2f,   ||||| ",wrist_rot_,euler_hand_[0],euler_ref_stab_hand_[0],wrist_vel_);
+            // printf("flex_enc: %.2f, BNO z rot: %.2f, stabilizing reference: %.2f, flexion velocity command: %.2f\n",wrist_flex_,euler_hand_[2],euler_ref_stab_hand_[2],flex_command_);
             break;
     }
 
@@ -364,34 +359,34 @@ void CEAC_3Dof::loop(double dt, clock::time_point time)
 
 
 
-    // Sey LEDs
+    // Set LEDs
     //robot_->user_feedback.leds->set(Led_color_, 11);
     SendDataMqtt();
     startTime_ = clock::now();
 }
 
-void CEAC_3Dof::CheckLimitElbow()
-{
-    //std::cout << "Elbow angle: " << robot_->joints.elbow_flexion->pos() << std::endl;
-    if (robot_->joints.elbow_flexion->pos()<=0.0)//robot_->joints.elbow_flexion->get_max_angle())
-    {
-        flex_limit_ = true;
-        std::cout << "Extension LIMIT !!!" << std::endl;
+// void CEAC_3Dof::CheckLimitElbow()
+// {
+//     //std::cout << "Elbow angle: " << robot_->joints.elbow_flexion->pos() << std::endl;
+//     if (robot_->joints.elbow_flexion->pos()<=0.0)//robot_->joints.elbow_flexion->get_max_angle())
+//     {
+//         flex_limit_ = true;
+//         std::cout << "Extension LIMIT !!!" << std::endl;
 
-    }
-    else if(robot_->joints.elbow_flexion->pos()>=123.0)//robot_->joints.elbow_flexion->get_min_angle())
-    {
-        ext_limit_ = true;
-        std::cout << "Flexion LIMIT !!!" << std::endl;
-    }
-    else
-    {
-        ext_limit_ = false;
-        flex_limit_ = false;
-    }
-    lawVive_.setFlexLimit(flex_limit_);
-    lawVive_.setExtLimit(ext_limit_);
-}
+//     }
+//     else if(robot_->joints.elbow_flexion->pos()>=123.0)//robot_->joints.elbow_flexion->get_min_angle())
+//     {
+//         ext_limit_ = true;
+//         std::cout << "Flexion LIMIT !!!" << std::endl;
+//     }
+//     else
+//     {
+//         ext_limit_ = false;
+//         flex_limit_ = false;
+//     }
+//     lawVive_.setFlexLimit(flex_limit_);
+//     lawVive_.setExtLimit(ext_limit_);
+// }
 
 void CEAC_3Dof::LowPassFilter(double cutoffFrequency, auto input, auto& output)
 {

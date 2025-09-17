@@ -195,9 +195,9 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
         } else {
             // elbow
             lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
-            lawVive_.CEAC_control_Mode2(0,elbow_vel_,Led_color_);
-            
-            
+            //lawVive_.CEAC_control_Mode2(0,elbow_vel_,Led_color_); ACHTUNG HAB HIER ALLES VERÄNDERT
+
+
             if (waiter > 300 && !has_waited) {
                 has_waited = true;
                 waiter = 0;

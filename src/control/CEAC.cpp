@@ -100,23 +100,23 @@ void CEAC::loop(double dt, clock::time_point time)
     lawVive_.setViveData(data);
     //handleButtons();
     //CheckLimitElbow();
-    switch (controlMode_) {
-        case 1:
-            lawVive_.CEAC_control_Mode1(elbow_vel_,wrist_vel_,Led_color_);
-            break;
-        case 2:
-            lawVive_.CEAC_control_Mode2(1,elbow_vel_,Led_color_);
-            break;
-        case 3:
-            lawVive_.CEAC_control_Mode3(elbow_vel_,wrist_vel_,Led_color_);
-            break;
-        case 4:
-            lawVive_.CEAC_control_Mode4(elbow_vel_,wrist_vel_,Led_color_);
-            break;
-        case 5: //Mode that also controls the cybathlon wrist prosthesis
-            lawVive_.CEAC_control_Mode5(elbow_vel_,wrist_vel_,Led_color_);
-            break;
-    }
+    // switch (controlMode_) {
+    //     case 1:
+    //         lawVive_.CEAC_control_Mode1(elbow_vel_,wrist_vel_,Led_color_);
+    //         break;
+    //     case 2:
+    //         lawVive_.CEAC_control_Mode2(1,elbow_vel_,Led_color_);
+    //         break;
+    //     case 3:
+    //         lawVive_.CEAC_control_Mode3(elbow_vel_,wrist_vel_,Led_color_);
+    //         break;
+    //     case 4:
+    //         lawVive_.CEAC_control_Mode4(elbow_vel_,wrist_vel_,Led_color_);
+    //         break;
+    //     case 5: //Mode that also controls the cybathlon wrist prosthesis
+    //         lawVive_.CEAC_control_Mode5(elbow_vel_,wrist_vel_,Led_color_);
+    //         break;
+    // }
     lawVive_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
     
     // Set elbow velocity

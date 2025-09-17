@@ -10,44 +10,45 @@ class LawVive {
 public:
     LawVive();
     ~LawVive();
-    void setControlMode(int mode);
-    void setElbowControlGain(double gain);
-    void setWristControlGain(double gain);
-    void setElbowDeadzone(double deadzone);
-    void setWristDeadzone(double deadzone);
-    void setElbowCutoffFrequency(double frequency);
-    void setWristCutoffFrequency(double frequency);
     void setViveData(VIVE_data_t data) { data_ = data; }
-    void setNG_IMUData(double roll, double pitch, double yaw) {
-        roll_ = roll;
-        pitch_ = pitch;
-        yaw_ = yaw;
-    }
+    void setNG_IMUData(double roll, double pitch, double yaw) { roll_torso_ = roll; pitch_torso_ = pitch; yaw_torso_ = yaw; }
+    void setBNO_IMUData(double roll, double pitch, double yaw) { roll_forearm_ = roll; pitch_forearm_ = pitch; yaw_forearm_ = yaw; }
+    void setElbowControlGain(double gain) { controlGain_forward_bend_elbow_ = gain; }
+    void setWristControlGain(double gain) { controlGainWrist_ = gain; }
+    void setElbowDeadzone(double deadzone) { deadzoneElbow_ = deadzone; }
+    void setWristDeadzone(double deadzone) { deadzoneWrist_ = deadzone; }
+    void setElbowCutoffFrequency(double frequency) { cutoffFrequencyElbow_forward_bend_ = frequency; }
+    void setWristCutoffFrequency(double frequency) { cutoffFrequencyWrist_ = frequency; }
+    void setControlMode(int mode) { controlMode_ = mode; }
+    void setWristRotation(double rotation) { wrist_rot_ = rotation; }
     void setExecTime(double exec_time) { exec_time_ = exec_time; }
     void setFlexLimit(bool flex_limit) { flex_limit_ = flex_limit; }
     void setExtLimit(bool ext_limit) { ext_limit_ = ext_limit; }
     void setMaxElbowVel(double maxvel) { max_elbow_vel_ = maxvel;}
     bool InitReferencePositions(int vive);
-    void CEAC_control_Mode1(double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);
-    void CEAC_control_Mode2(int vive, double &elbow_vel_,LedStrip::color &Led_color_);
-    void CEAC_control_Mode3(double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);
-    void CEAC_control_Mode4(double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);
-    void CEAC_control_Mode5(double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);
+    void CEAC_control_Mode1(int stab, double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);
+    void CEAC_control_Mode2(int stab, double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);
     double getElbowAngle() const { return elbow_pos_; }
     double getElbowVelocity() const { return elbowVelocity_; }
     double getDeadzoneElbow() const { return deadzoneElbow_; }
-    double getCutoffFrequencyElbow() const { return cutoffFrequencyElbow_; }
-    double getElbowGain() const { return controlGain_; }
+    double getCutoffFrequencyElbow() const { return cutoffFrequencyElbow_forward_bend_; }
+    double getElbowGain() const { return controlGain_forward_bend_elbow_; }
     double getYt() const { return y_t_; }
     double getYref() const { return y_ref_; }
-    double getRoll() const { return roll_; }
-    double getRollReference() const { return roll_reference_; }
+    double getRoll() const { return roll_torso_; }
+    double getRollReference() const { return roll_torso_reference_; }
+    double set_roll_forearm_reference_stab_(double roll) { return roll_forearm_reference_stab_ = roll; }
     // Getter functions for quaternions and translation vectors
     Eigen::Quaterniond getQControl() const { return q_control; }
     Eigen::Vector3d getTControl() const { return t_control; }
     Eigen::Quaterniond getQRef() const { return q_ref; }
     Eigen::Vector3d getTRef() const { return t_ref; }
     void get_tracker_pos(int trackerIndex, double(&pos)[3]);
+    void setForearm_eulerRelative(double roll, double pitch, double yaw) {
+        roll_forearm_relative = roll;
+        pitch_forearm_relative = pitch;
+        yaw_forearm_relative = yaw;
+    }
 
 
 private:
@@ -55,28 +56,47 @@ private:
     void LowPassFilter(double cutoffFrequency, double input, double& output);
     void computeRollPitchYaw(int trackerIndex, double &pitch_output, double &roll_output, double &yaw_output);
     void ComputeRelativeTransformation(double &x, double &y, double &z);
+    double shortest_angle_diff(double angle1, double angle2)
+    {
+        // angle 1 = torso
+        // angle 2 = forearm
+        double diff = angle2 - angle1;
+        while (diff <= -180.0) diff += 360.0;
+        while (diff >= 180.0) diff -= 360.0;
+        return diff;
+    }
     Eigen::Isometry3d T_initial_; 
     Eigen::Quaterniond q_control;
     Eigen::Vector3d t_control;
     Eigen::Quaterniond q_ref;
     Eigen::Vector3d t_ref;
     int buttonMode_ = 1; // Default to mode 1
-    double roll_reference_ = 0.0;
-    double pitch_reference_ = 0.0; //not used for now
-    double yaw_reference_ = 0.0;
-    double roll_ = 0.0;
-    double pitch_ = 0.0; //not used for now
-    double yaw_ = 0.0;
-    double initial_roll_reference_ = 0.0;
+    double roll_torso_reference_ = 0.0;
+    double pitch_torso_reference_ = 0.0; //not used for now
+    double yaw_torso_reference_ = 0.0;
+    double roll_torso_ = 0.0;
+    double pitch_torso_ = 0.0; //not used for now
+    double yaw_torso_ = 0.0;
+    double roll_forearm_ = 0.0;
+    double pitch_forearm_ = 0.0; //not used for now
+    double yaw_forearm_ = 0.0;
+    double roll_forearm_reference_ = 0.0;
+    double pitch_forearm_reference_ = 0.0; //not used for now
+    double yaw_forearm_reference_ = 0.0;
+    double initial_roll_torso_reference_ = 0.0;
     double initial_y_reference_ = 0.0;
+    double shoulder_rot_reference_ = 0.0;
 
     // Control parameters
-    double controlGain_ = 3;
-    double controlGainWrist_ = 0;
+    double controlGain_forward_bend_elbow_ = 3;
+    double controlGain_side_bend_elbow_ = 3;
+    double controlGainWrist_ = 3;
+    double p_prono_stab_ = 2;
     double deadzoneElbow_ = 2;
     double deadzoneWrist_ = 2;
-    double cutoffFrequencyElbow_ = 0.1;
-    double cutoffFrequencyWrist_ = 0.0; 
+    double cutoffFrequencyElbow_forward_bend_ = 0.1;
+    double cutoffFrequencyElbow_side_bend_ = 0.03;
+    double cutoffFrequencyWrist_ = 0.1; 
 
     // Elbow variables
     double elbow_pos_ = 0;
@@ -105,6 +125,14 @@ private:
     double exec_time_ = 0.02;
     double flex_limit_ = false;
     double ext_limit_ = false;
+
+    double roll_forearm_relative = 0.0;
+    double pitch_forearm_relative = 0.0; //not used for now
+    double yaw_forearm_relative = 0.0;
+    int side_bend_sign_=1;
+
+    double wrist_rot_ = 0.0;
+    double roll_forearm_reference_stab_ = 0.0;
 
     VIVE_data_t data_;
 };

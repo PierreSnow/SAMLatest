@@ -36,6 +36,7 @@ public:
     void tare();                          
     void getQuatZeroed(double* quat);       
     void getEulerZYXZeroed(double* euler); 
+    void getXYZanglesZeroed(double* angles);
 
 private:
     int i2cPort_;
