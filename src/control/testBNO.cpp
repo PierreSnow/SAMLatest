@@ -48,6 +48,7 @@ TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     , z2_plus(0)
     , h(0.005)
     , diff_est_vel(0)
+    , t_m(0)
 {
     if (!check_ptr(robot_->sensors.bnoImu)) {
         throw std::runtime_error("Test BNO is missing components");
@@ -100,8 +101,11 @@ void TestBNO::loop(double dt, clock::time_point now)
     double startTime_loop = t;
     if (first_loop) {
         double time_loop = t;
+    
+
         first_loop = false;
     }
+
 
 //-----get the button information-----------------------------------------------------------------
     if (socket_.available()) {
@@ -174,14 +178,7 @@ void TestBNO::loop(double dt, clock::time_point now)
 
     double lamda1 = 30; //
 
-
-    //double lamda2 = 300;
-    //double lamda2 = 300;
-
-    //double mw = 12.5;
-    //double alpha = 0.8;
-
-    double lamda2 = 900;
+    double lamda2 = 600;
 
     double mw = 12.5*2;
     double alpha = 0.95;    
@@ -192,15 +189,16 @@ void TestBNO::loop(double dt, clock::time_point now)
     std::cout << "SlaveAngle: " << SlaveAngle << std::endl; 
     double theta = SlaveAngle;
     double dotthetaBD = theta - prev_slave;
+ 
+    double xf = -90*3.14/180;
+    double tf = pot1/255.0*2+2;
+    double t_m = invHermite(theta*3.14/180, xf, tf); 
+    //std::cout << "t_m: " << t_m << std::endl; 
 
 
     double dottheta = diff_est_vel; 
-
-    //double dottheta = robot_->joints.lkTechElbow-; // 角速度转换为弧度每秒
-
     prev_slave = theta;
 
-    //double current_torque_control = pot2/255.0*120;
     switch (mode_) {
     case 0:
         std::cout << "No mode" << std::endl;
@@ -216,6 +214,8 @@ void TestBNO::loop(double dt, clock::time_point now)
         break;
     }
     case 2:{
+
+
         std::cout << "Trajectory mode" << std::endl;
 
         //if (b2 && !last_b2)
@@ -234,21 +234,32 @@ void TestBNO::loop(double dt, clock::time_point now)
 
         if (indicator_trajectory)
         {
-            std::cout << "Starting!" << std::endl;
-            //std::cout << "t: " << t << std::endl;  
-            double t_loop = t-traj_start_time;
-            std::cout << "t_loop: " << t_loop << std::endl;  
 
-            double tf = 4;
+            if (first_loopV2)
+            {
+                t_0 = t_m;
+                x_init = theta*3.14/180;
+                z1 = theta;
+                first_loopV2 = false;
+            }
+            
+            std::cout << "Starting!" << std::endl;  
+
             double xf = -90*3.14/180;
-
-            tf = pot1/255.0*2+2;
+            double tf = pot1/255.0*2+2;
+            //double t_m = invHermite(theta*3.14/180, xf, tf);
+            //std::cout << "t_m: " << t_m << std::endl;   
+            double t_loop = t-traj_start_time;
+            std::cout << "t_m: " << t_m << std::endl;   
+            std::cout << "t_0: " << t_0 << std::endl;  
+            std::cout << "t_loop: " << t_loop << std::endl;              
+            std::cout << "x_init: " << x_init << std::endl;
 
             if (t_loop<=tf)
             {
                 double tau = t_loop/tf;
-                theta_d = ((xf)*(6*pow(tau, 5) - 15*pow(tau, 4) + 10*pow(tau, 3))); 
-                dottheta_d = ((xf)*(30*pow(tau, 4) - 60*pow(tau, 3) + 30*pow(tau, 2)));
+                theta_d = ((xf-x_init)*(6*pow(tau, 5) - 15*pow(tau, 4) + 10*pow(tau, 3)))+x_init; 
+                dottheta_d = ((xf-x_init)*(30*pow(tau, 4) - 60*pow(tau, 3) + 30*pow(tau, 2)));
                 std::cout << "theta_d: " << theta_d << std::endl; 
             }
             else
@@ -298,13 +309,13 @@ void TestBNO::loop(double dt, clock::time_point now)
             prev_e3 = e3;
             prev_e1 = e1;
 
-            //double current_a = lamda1*pow(abs(e2),alpha)*sign_e2+lamda2*pow(abs(e1),alpha/(2-alpha))*sign_e1+mw*pow(abs(e3),alpha/(3-2*alpha))*sign_e3;
-            //double current_a = lamda2 * pow(std::abs(e1), alpha / (2.0 - alpha)) * ((e1 > 0) - (e1 < 0));
+            double ki = 55;
+            double g = 9.81;
+            double mf = 1.7;
+            double lb = 0.15;
 
-            //double current_a = lamda1 * pow(std::abs(e2), alpha) * ((e2 > 0) - (e2 < 0))+ lamda2 * pow(std::abs(e1), alpha / (2.0 - alpha)) * ((e1 > 0) - (e1 < 0))
-                //+ mw * pow(std::abs(e3), alpha / (3.0 - 2.0 * alpha)) * ((e3 > 0) - (e3 < 0));            
+            double current_a =  (lamda1 * pow(std::abs(e2), alpha) * sign_e2 + lamda2 * pow(std::abs(e1), alpha / (2.0 - alpha)) * sign_e1+ mw*pow(abs(e3),alpha/(3-2*alpha))*sign_e3)+ ki*mf*g*std::sin(theta*3.14/180)*lb;
 
-            double current_a =  lamda1 * pow(std::abs(e2), alpha) * sign_e2 + lamda2 * pow(std::abs(e1), alpha / (2.0 - alpha)) * sign_e1+ mw*pow(abs(e3),alpha/(3-2*alpha))*sign_e3;
             robot_->joints.elbow_flexion_KtechMG4010i36->set_current(-current_a);
             std::cout << "current: " << current_a << std::endl; 
 
@@ -351,7 +362,7 @@ void TestBNO::loop(double dt, clock::time_point now)
             z2 = z2_plus;
 
 
-            outputFile_ << std::fixed << std::setprecision(3) << t_loop << " "<< theta <<" "<< dotthetaBD << " "<< theta_d << " "<< dottheta_d <<" "<< diff_est_vel << " " << std::endl; 
+            outputFile_ << std::fixed << std::setprecision(3) << t_loop << " "<< theta <<" "<< dotthetaBD << " "<< theta_d << " "<< dottheta_d <<" "<< diff_est_vel << " " << -current_a << " " << std::endl; 
 
 
         }
@@ -360,6 +371,9 @@ void TestBNO::loop(double dt, clock::time_point now)
         {
             std::cout << "Shut down!" << std::endl;
             robot_->joints.elbow_flexion_KtechMG4010i36->set_current(0);
+            prev_e1 = 0;
+            prev_e3 = 0;   
+            first_loopV2 = true;
         }        
         
         last_b2 = b2;  

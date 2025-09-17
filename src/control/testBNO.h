@@ -24,7 +24,11 @@ private:
     bool last_b4;
     bool b4_curr;
     bool motor_state;
-    bool first_loop;
+    bool first_loop = true;
+    bool first_loopV2 = true;
+    double t_0;
+    double x_init;
+
     int pot1;
     int pot2;
     bool indicator;
@@ -44,6 +48,7 @@ private:
     double z2;
     double z1_plus;
     double z2_plus;
+    double t_m;
 
     std::ofstream outputFile_;  // 用于记录数据到文件
     RC::RoboClaw roboclaw;

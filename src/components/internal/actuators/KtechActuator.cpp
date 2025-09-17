@@ -122,9 +122,7 @@ void KtechActuator::set_params_technical(unsigned int incs_per_deg, float full_r
 double KtechActuator::set_velocity(double deg_s) //deg_s是啥
 {
     uint8_t can_command[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    //CANopen::Message Encoder_message(_cob_id, can_command, sizeof(can_command));  
-
-    //double velocity_value = 45000*sin(2*M_PI*0.25*time);  
+ 
     double velocity_value = 100*deg_s;  
     int32_t velocity_valueV2 = abs(static_cast<int32_t>(round(velocity_value)));  // 四舍五入为整数
 
