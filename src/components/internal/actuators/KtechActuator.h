@@ -48,7 +48,8 @@ protected:
     //void set_params_technical(unsigned int incs_per_deg, unsigned int deg_s2);
     //void set_params_velocity(float kp, float ki, float kd, unsigned int qpps);
     //void set_params_position(float kp, float ki, float kd, uint32_t i_max, uint32_t deadzone, int32_t lower_limit, int32_t upper_limit);
-
+    bool b_brakeInitStatus_ = false; 
+    
 private:
     std::string _name;
     static CANopen::Socket _canSocket; // 将 CAN socket 移到类中

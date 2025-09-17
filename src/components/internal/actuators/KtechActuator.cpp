@@ -24,6 +24,11 @@ KtechActuator::KtechActuator(std::string name)
 
 
 {
+    //readBrakeStatus();
+    //if (b_isBrakeOn_ != b_brakeInitStatus_) {
+        //releaseBrake();
+    //}
+
     //uint8_t can_command_encoder[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}; // 转-45度,速度是60 
     //uint8_t can_command_velocity[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}; // 转-45度,速度是60
 
@@ -88,6 +93,10 @@ KtechActuator::KtechActuator(std::string name)
             std::this_thread::sleep_for(std::chrono::milliseconds(10)); 
         }
     });
+    readBrakeStatus();
+    if (b_isBrakeOn_ != b_brakeInitStatus_) {
+        releaseBrake();
+    }
 }
 
 
@@ -143,6 +152,8 @@ double KtechActuator::set_velocity(double deg_s) //deg_s是啥
     _canSocket.send(can_message);
 
     int32_t inverse_encoder_value = _canSocket.read(can_message);
+
+
     uint8_t low_byte_c = (inverse_encoder_value >> 16) & 0xFF;     
     uint8_t high_byte_c = (inverse_encoder_value >> 24) & 0xFF;  
     int32_t encoder_value = (high_byte_c << 8) | low_byte_c;      
@@ -354,6 +365,7 @@ bool KtechActuator::readBrakeStatus()
     int32_t brake_state = _canSocket.read(can_message);
     res = (brake_state % 2 == 0);
     b_isBrakeOn_ = res;
+
 
     return res;
 }
