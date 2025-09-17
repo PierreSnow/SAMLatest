@@ -22,7 +22,6 @@ double invHermite(double theta_d, double xf, double tf, double tol = 1e-10)
 }
 
 
-
 TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Test BNO", 0.005)
     , robot_(robot)
@@ -177,10 +176,15 @@ void TestBNO::loop(double dt, clock::time_point now)
 
 
     //double lamda2 = 300;
-    double lamda2 = 300;
+    //double lamda2 = 300;
 
-    double mw = 12.5;
-    double alpha = 0.8;
+    //double mw = 12.5;
+    //double alpha = 0.8;
+
+    double lamda2 = 900;
+
+    double mw = 12.5*2;
+    double alpha = 0.95;    
 
 
     int32_t encoderPosition = roboclaw.read_encoder_position();
@@ -300,7 +304,7 @@ void TestBNO::loop(double dt, clock::time_point now)
             //double current_a = lamda1 * pow(std::abs(e2), alpha) * ((e2 > 0) - (e2 < 0))+ lamda2 * pow(std::abs(e1), alpha / (2.0 - alpha)) * ((e1 > 0) - (e1 < 0))
                 //+ mw * pow(std::abs(e3), alpha / (3.0 - 2.0 * alpha)) * ((e3 > 0) - (e3 < 0));            
 
-            double current_a =  lamda1 * pow(std::abs(e2), alpha) * sign_e2 + lamda2 * pow(std::abs(e1), alpha / (2.0 - alpha)) * sign_e1+ mw*pow(abs(e3),alpha/(3-2*alpha))*sign_e3*0;
+            double current_a =  lamda1 * pow(std::abs(e2), alpha) * sign_e2 + lamda2 * pow(std::abs(e1), alpha / (2.0 - alpha)) * sign_e1+ mw*pow(abs(e3),alpha/(3-2*alpha))*sign_e3;
             robot_->joints.elbow_flexion_KtechMG4010i36->set_current(-current_a);
             std::cout << "current: " << current_a << std::endl; 
 
