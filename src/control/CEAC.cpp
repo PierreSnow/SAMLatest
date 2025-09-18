@@ -24,12 +24,12 @@ CEAC::CEAC(std::shared_ptr<SAM::Components> robot)
     // }
     _menu->set_code("CEAC");
     _menu->set_description("CEAC control mode");
-    _menu->add_item("g", "Set gain CCC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawVive_.setElbowControlGain(temp);});
-    _menu->add_item("gw", "Set gain CCC WRIST", [this](std::string arg){double temp = std::stod(arg); lawVive_.setWristControlGain(temp);});
-    _menu->add_item("d", "Set deadzone CCC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawVive_.setElbowDeadzone(temp);});
-    _menu->add_item("dw", "Set deadzone CCC WRIST", [this](std::string arg){double temp = std::stod(arg); lawVive_.setWristDeadzone(temp);});
-    _menu->add_item("f", "Set cutoff frequency for the elbow", [this](std::string arg) { double temp = std::stod(arg); lawVive_.setElbowCutoffFrequency(temp); });
-    _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) { double temp = std::stod(arg); lawVive_.setWristCutoffFrequency(temp); });
+    _menu->add_item("g", "Set gain CCC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowControlGain(temp);});
+    _menu->add_item("gw", "Set gain CCC WRIST", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristControlGain(temp);});
+    _menu->add_item("d", "Set deadzone CCC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowDeadzone(temp);});
+    _menu->add_item("dw", "Set deadzone CCC WRIST", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristDeadzone(temp);});
+    _menu->add_item("f", "Set cutoff frequency for the elbow", [this](std::string arg) { double temp = std::stod(arg); lawCEAC_.setElbowCutoffFrequency(temp); });
+    _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) { double temp = std::stod(arg); lawCEAC_.setWristCutoffFrequency(temp); });
     _menu->add_item("mode", "Set control mode (1: translation, 2: orientation, 3: combined, 4: button control)", [this](std::string arg) { controlMode_ = std::stoi(arg); });
 }
 
@@ -59,9 +59,9 @@ bool CEAC::setup()
     while (!initialized && init_attempts < MAX_INIT_ATTEMPTS) {
         robot_->sensors.vive->update(); // Fetch latest data
         VIVE_data_t current_data = robot_->sensors.vive->get_last_data();
-        lawVive_.setViveData(current_data); // Pass data to LawVive
+        lawCEAC_.setViveData(current_data); // Pass data to LawVive
 
-        initialized = lawVive_.InitReferencePositions(1); // Attempt initialization
+        initialized = lawCEAC_.InitReferencePositions(1); // Attempt initialization
 
         if (!initialized) {
             std::cout << "Failed to initialize VIVE reference positions (Attempt " << init_attempts + 1 << "/" << MAX_INIT_ATTEMPTS << "). Retrying..."<<std::endl;
@@ -97,27 +97,27 @@ void CEAC::loop(double dt, clock::time_point time)
     robot_->sensors.vive->update();
     auto data = robot_->sensors.vive->get_last_data();
     //std::cout<<data<<std::endl;
-    lawVive_.setViveData(data);
+    lawCEAC_.setViveData(data);
     //handleButtons();
     //CheckLimitElbow();
     // switch (controlMode_) {
     //     case 1:
-    //         lawVive_.CEAC_control_Mode1(elbow_vel_,wrist_vel_,Led_color_);
+    //         lawCEAC_.CEAC_control_Mode1(elbow_vel_,wrist_vel_,Led_color_);
     //         break;
     //     case 2:
-    //         lawVive_.CEAC_control_Mode2(1,elbow_vel_,Led_color_);
+    //         lawCEAC_.CEAC_control_Mode2(1,elbow_vel_,Led_color_);
     //         break;
     //     case 3:
-    //         lawVive_.CEAC_control_Mode3(elbow_vel_,wrist_vel_,Led_color_);
+    //         lawCEAC_.CEAC_control_Mode3(elbow_vel_,wrist_vel_,Led_color_);
     //         break;
     //     case 4:
-    //         lawVive_.CEAC_control_Mode4(elbow_vel_,wrist_vel_,Led_color_);
+    //         lawCEAC_.CEAC_control_Mode4(elbow_vel_,wrist_vel_,Led_color_);
     //         break;
     //     case 5: //Mode that also controls the cybathlon wrist prosthesis
-    //         lawVive_.CEAC_control_Mode5(elbow_vel_,wrist_vel_,Led_color_);
+    //         lawCEAC_.CEAC_control_Mode5(elbow_vel_,wrist_vel_,Led_color_);
     //         break;
     // }
-    lawVive_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
+    lawCEAC_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
     
     // Set elbow velocity
     robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_);
@@ -151,46 +151,46 @@ void CEAC::CheckLimitElbow()
         ext_limit_ = false;
         flex_limit_ = false;
     }
-    lawVive_.setFlexLimit(flex_limit_);
-    lawVive_.setExtLimit(ext_limit_);
+    lawCEAC_.setFlexLimit(flex_limit_);
+    lawCEAC_.setExtLimit(ext_limit_);
 }
 
 void CEAC::SendDataMqtt()
 {
-    _mqtt.publish("sam/elbowPosition",std::to_string(lawVive_.getElbowAngle()));
-    _mqtt.publish("sam/elbowVelocity", std::to_string(lawVive_.getElbowVelocity()));
+    _mqtt.publish("sam/elbowPosition",std::to_string(lawCEAC_.getElbowAngle()));
+    _mqtt.publish("sam/elbowVelocity", std::to_string(lawCEAC_.getElbowVelocity()));
     _mqtt.publish("sam/execTime", std::to_string(exec_time));
-    _mqtt.publish("sam/deadzoneElbow", std::to_string(lawVive_.getDeadzoneElbow()));
-    _mqtt.publish("sam/cutoffElbow", std::to_string(lawVive_.getCutoffFrequencyElbow()));
-    _mqtt.publish("sam/gain", std::to_string(lawVive_.getElbowGain()));
-    _mqtt.publish("sam/y_t",std::to_string(lawVive_.getYt()));
-    _mqtt.publish("sam/y_ref",std::to_string(lawVive_.getYref()));
-    _mqtt.publish("sam/roll",std::to_string(lawVive_.getRoll()));
-    _mqtt.publish("sam/roll_reference",std::to_string(lawVive_.getRollReference()));   
+    _mqtt.publish("sam/deadzoneElbow", std::to_string(lawCEAC_.getDeadzoneElbow()));
+    _mqtt.publish("sam/cutoffElbow", std::to_string(lawCEAC_.getCutoffFrequencyElbow()));
+    _mqtt.publish("sam/gain", std::to_string(lawCEAC_.getElbowGain()));
+    _mqtt.publish("sam/y_t",std::to_string(lawCEAC_.getYt()));
+    _mqtt.publish("sam/y_ref",std::to_string(lawCEAC_.getYref()));
+    _mqtt.publish("sam/roll",std::to_string(lawCEAC_.getRoll()));
+    _mqtt.publish("sam/roll_reference",std::to_string(lawCEAC_.getRollReference()));   
     _mqtt.publish("sam/mode",std::to_string(controlMode_));
 
     // Add quaternion components
-    Eigen::Quaterniond q_control = lawVive_.getQControl();
+    Eigen::Quaterniond q_control = lawCEAC_.getQControl();
     _mqtt.publish("sam/q_control/w", std::to_string(q_control.w()));
     _mqtt.publish("sam/q_control/x", std::to_string(q_control.x()));
     _mqtt.publish("sam/q_control/y", std::to_string(q_control.y()));
     _mqtt.publish("sam/q_control/z", std::to_string(q_control.z()));
     
     // Add translation components
-    Eigen::Vector3d t_control = lawVive_.getTControl();
+    Eigen::Vector3d t_control = lawCEAC_.getTControl();
     _mqtt.publish("sam/t_control/x", std::to_string(t_control.x()));
     _mqtt.publish("sam/t_control/y", std::to_string(t_control.y()));
     _mqtt.publish("sam/t_control/z", std::to_string(t_control.z()));
 
     // Add reference quaternion components
-    Eigen::Quaterniond q_ref = lawVive_.getQRef();
+    Eigen::Quaterniond q_ref = lawCEAC_.getQRef();
     _mqtt.publish("sam/q_ref/w", std::to_string(q_ref.w()));
     _mqtt.publish("sam/q_ref/x", std::to_string(q_ref.x()));
     _mqtt.publish("sam/q_ref/y", std::to_string(q_ref.y()));
     _mqtt.publish("sam/q_ref/z", std::to_string(q_ref.z()));
 
     // Add reference translation components
-    Eigen::Vector3d t_ref = lawVive_.getTRef();
+    Eigen::Vector3d t_ref = lawCEAC_.getTRef();
     _mqtt.publish("sam/t_ref/x", std::to_string(t_ref.x()));
     _mqtt.publish("sam/t_ref/y", std::to_string(t_ref.y()));
     _mqtt.publish("sam/t_ref/z", std::to_string(t_ref.z()));

@@ -22,11 +22,11 @@ CEAC_2Dof_Chris::CEAC_2Dof_Chris(std::shared_ptr<SAM::Components> robot)
     _menu->set_code("cyb_CEAC");
     _menu->add_item("init", "Initialize NG IMU", [this](std::string) { this->initIMU(); });
     _menu->add_item("touch", "(De-)activate touch mode", [this](std::string) { this->changeTouch(); });
-    _menu->add_item("g", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawVive_.setElbowControlGain(temp);});
+    _menu->add_item("g", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowControlGain(temp);});
     _menu->add_item("gw", "Set gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); p_prono_CEAC_=temp;});
-    _menu->add_item("d", "Set deadzone CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawVive_.setElbowDeadzone(temp);});
+    _menu->add_item("d", "Set deadzone CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowDeadzone(temp);});
     _menu->add_item("dw", "Set deadzone CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); deadzoneWristRot_=temp;});
-    _menu->add_item("f", "Set cutoff frequency for the elbow", [this](std::string arg) { double temp = std::stod(arg); lawVive_.setElbowCutoffFrequency(temp); });
+    _menu->add_item("f", "Set cutoff frequency for the elbow", [this](std::string arg) { double temp = std::stod(arg); lawCEAC_.setElbowCutoffFrequency(temp); });
     _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) { double temp = std::stod(arg); cutoffFrequencyWrist_=temp; });
     _menu->add_item(robot_->joints.elbow_flexion->menu());
     _menu->add_item(robot_->joints.wrist_pronation->menu());
@@ -187,15 +187,15 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
             // set initial orientation of wrist and torso
             euler_ref_CEAC_torso_[0]=euler_torso_[0];
             printf("Set initial orientation of torso: %.2f, %.2f, %.2f\n", euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[2]);
-            lawVive_.setNG_IMUData(euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[2]);
-            bool initialized = lawVive_.InitReferencePositions(0); // 0 for Ng IMU, 1 for VIVE
+            lawCEAC_.setNG_IMUData(euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[2]);
+            bool initialized = lawCEAC_.InitReferencePositions(0); // 0 for Ng IMU, 1 for VIVE
             euler_ref_CEAC_hand_[0]=euler_hand_[0];
             printf("Set initial orientation of hand: %.2f, %.2f, %.2f\n", euler_ref_CEAC_hand_[0], euler_ref_CEAC_hand_[1], euler_ref_CEAC_hand_[2]);
             printf("IMUs initialised...\n");
         } else {
             // elbow
-            lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
-            //lawVive_.CEAC_control_Mode2(0,elbow_vel_,Led_color_); ACHTUNG HAB HIER ALLES VERÄNDERT
+            lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
+            //lawCEAC_.CEAC_control_Mode2(0,elbow_vel_,Led_color_); ACHTUNG HAB HIER ALLES VERÄNDERT
 
 
             if (waiter > 300 && !has_waited) {
@@ -204,32 +204,32 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
             }
             if (((emgValues_[0] > c_emgTh[0]) && (emgValues_[1] > c_emgTh[1])) && has_waited)
             {
-                lawVive_.setElbowControlGain(-lawVive_.getElbowGain());
+                lawCEAC_.setElbowControlGain(-lawCEAC_.getElbowGain());
                 has_waited = false;
                 printf("\n\n\nSTATE WAS CHANGED ARGHHHHHHHH!!!!!!!!!!!!\n\n\n");
                 robot_->user_feedback.leds->set(LedStrip::blue, 10);
             }
-            if(lawVive_.getElbowGain()>0) robot_->user_feedback.leds->set(LedStrip::green, 10);
+            if(lawCEAC_.getElbowGain()>0) robot_->user_feedback.leds->set(LedStrip::green, 10);
             else robot_->user_feedback.leds->set(LedStrip::red, 10);
             waiter++;
-            //printf("Orientation of torso: %.0f, %.0f, %.0f, EMG Value bizeps: %.0f, Threshhold bizeps %.0f, EMG Value trizeps: %.0f, Threshhold trizeps %.0f,Elbow velocity %.0f, Elbow gain: %.0f Roll refferene: %.0f\n", euler_torso_[0], euler_torso_[1], euler_torso_[2],emgValues_[0],c_emgTh[0],emgValues_[1],c_emgTh[1],elbow_vel_, lawVive_.getElbowGain(), lawVive_.getRollReference());
+            //printf("Orientation of torso: %.0f, %.0f, %.0f, EMG Value bizeps: %.0f, Threshhold bizeps %.0f, EMG Value trizeps: %.0f, Threshhold trizeps %.0f,Elbow velocity %.0f, Elbow gain: %.0f Roll refferene: %.0f\n", euler_torso_[0], euler_torso_[1], euler_torso_[2],emgValues_[0],c_emgTh[0],emgValues_[1],c_emgTh[1],elbow_vel_, lawCEAC_.getElbowGain(), lawCEAC_.getRollReference());
             printf("Waiter counter: %d, has waited: %s\n", waiter, has_waited ? "true" : "false");
             
 
             // Wendelin SHAIT
             // if (((emgValues_[0] > c_emgTh[0]) && (emgValues_[1] < c_emgTh[1]))) // Biceps activated, Triceps not
             // {
-            //     lawVive_.setElbowCutoffFrequency(0);
+            //     lawCEAC_.setElbowCutoffFrequency(0);
             //     printf("\n\n\nCCC Hell YEAH!!!!!!!!!!!!\n\n\n");
             // }
-            // else if (((emgValues_[1] > c_emgTh[1]) && (emgValues_[0] < c_emgTh[0]))) // Triceps activated, Biceps notlawVive_.setElbowControlGain(-lawVive_.getElbowGain());
+            // else if (((emgValues_[1] > c_emgTh[1]) && (emgValues_[0] < c_emgTh[0]))) // Triceps activated, Biceps notlawCEAC_.setElbowControlGain(-lawCEAC_.getElbowGain());
             // {
-            //     lawVive_.setElbowCutoffFrequency(100);
+            //     lawCEAC_.setElbowCutoffFrequency(100);
             //     printf("\n\n\nHALT!!!!!!!!!!!!\n\n\n");
             // }
             // else
             // {
-            //     lawVive_.setElbowCutoffFrequency(0.1);
+            //     lawCEAC_.setElbowCutoffFrequency(0.1);
             // }
 
 

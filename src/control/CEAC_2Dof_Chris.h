@@ -5,7 +5,7 @@
 #include "control/algo/lawimu_wrist.h"
 #include "utils/interfaces/mqtt_user.h"
 #include "utils/threaded_loop.h"
-#include "control/algo/lawvive.h"
+#include "control/algo/lawCEAC.h"
 #include <fstream>
 #include <array>
 #include <map>
@@ -78,7 +78,7 @@ private:
     std::ifstream paramFile_;
     std::ofstream file_;
 
-    LawVive lawVive_;
+    LawCEAC lawCEAC_;
 
     double p_prono_CEAC_=5;
     double deadzoneWristRot_=1;

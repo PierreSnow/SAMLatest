@@ -1,6 +1,6 @@
 #include "testMYO.h"
 #include "utils/check_ptr.h"
-#include "control/algo/lawvive.h"
+#include "control/algo/lawCEAC.h"
 
 // for wait function
 #include <thread>

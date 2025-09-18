@@ -5,7 +5,7 @@
 #include <components/internal/gpio/gpio.h>
 #include "components/internal/imu/bno055.h"
 #include "control/algo/lawimu2dof.h"
-#include "control/algo/lawvive.h"
+#include "control/algo/lawCEAC.h"
 #include "utils/threaded_loop.h"
 #include "utils/interfaces/mqtt_user.h"
 #include <array>
@@ -46,7 +46,7 @@ private:
     double exec_time;
 
 
-    int controlMode_ = 1;  // Default to mode 2
+    int controlMode_ = 2;  // Default to mode 2
 
 
     // Flag to check VIVE listener
@@ -56,7 +56,7 @@ private:
 
     double elbow_vel_=0;
     double wrist_vel_=0;
-    double flex_command_=0;
+    double flex_vel_=0;
     double wrist_vel_torso_=0; // wrist velocity based on torso IMU
     double wrist_vel_combined_=0;
     float euler_torso_[3];
@@ -91,7 +91,7 @@ private:
     int stab_=0; // 0 no stabilization, 1 stabilization
 
     int above_threshold_counter_mode_ = 0; // counter for emg above threshold
-    int threshold_cycles_mode_ = 15; // Number of cycles above threshold to switch
+    int threshold_cycles_mode_ = 10; // Number of cycles above threshold to switch
 
     int above_threshold_counter_handclose_ = 0;
     int threshold_cycles_handclose_ = 10; // Number of cycles above threshold to switch
@@ -104,7 +104,7 @@ private:
     int tracker_id = 0;
 
     LawImu2Dof lawImu_;
-    LawVive lawVive_;
+    LawCEAC lawCEAC_;
 
     std::vector<int32_t> emgs_rms;
     void keepHemisphere(Eigen::Quaterniond& q, const Eigen::Quaterniond& q_prev);

@@ -5,7 +5,7 @@
 #include <components/internal/gpio/gpio.h>
 #include "components/internal/imu/bno055.h"
 #include "control/algo/lawimu2dof.h"
-#include "control/algo/lawvive.h"
+#include "control/algo/lawCEAC.h"
 #include "utils/threaded_loop.h"
 #include "utils/interfaces/mqtt_user.h"
 #include <array>
@@ -88,7 +88,7 @@ private:
 
     
     LawImu2Dof lawImu_;
-    LawVive lawVive_;
+    LawCEAC lawCEAC_;
 
     std::vector<int32_t> emgs_rms;
 };
