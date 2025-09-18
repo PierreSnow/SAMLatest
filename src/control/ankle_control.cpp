@@ -18,21 +18,17 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
     if((sockfd_data_ = socket(AF_INET, SOCK_DGRAM,0))<0){
       throw std::runtime_error("UDP server creation failed");
     }
-
     // Configure server address
     memset(&serverAddr_, 0, sizeof(serverAddr_));
     serverAddr_.sin_family = AF_INET;
     serverAddr_.sin_port = htons(8080);
     inet_pton(AF_INET, "10.0.0.21", &serverAddr_.sin_addr);
 
-    // Create platform component
-    platform_acc = SAM::Components::make_component<PLATFORMACC>("platform_acc_");
-
     // Menu
     _menu->set_code("AnkleControl");
     _menu->set_description("Control for the ankle");
-    _menu->add_item("s", "Stop motor", [this](std::string) { robot_->joints.motor_platform_maxon->forward(0); robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor(); });
-    _menu->add_item("calib_foot", "Calibrate the angle foot", [this](std::string) {
+    _menu->add_item("s", "Stop motor", [this](std::string) { robot_->joints.platform_acc->motor_platform.forward(0); robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor(); });
+_menu->add_item("calib_foot", "Calibrate the angle foot", [this](std::string) {
             this->angle_foot_calibration();
       });
     _menu->add_item("k", "Set the proportional gain", [this](std::string arg) {
@@ -75,19 +71,18 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
       consigne_angle_ = std::stod(arg);
       std::cout << "Consigne angle set to : " << consigne_angle_ << std::endl;
     });
-	  _menu->add_item(robot_->joints.motor_platform_maxon->menu());
-    _menu->add_item("e", "Read encoder", [this](std::string) { std::cout << "Position: " << robot_->joints.motor_platform_maxon->read_encoder_position() << " steps" << std::endl; platform_acc->set_enc_value_platform_old(robot_->joints.motor_platform_maxon->get_enc_value());});
-    _menu->add_item("z", "Set encoder zero", [this](std::string) { robot_->joints.motor_platform_maxon->set_encoder_position(0); platform_acc->set_enc_value_platform_old(robot_->joints.motor_platform_maxon->get_enc_value());});
-	  _menu->add_item("vc", "Set velocity consigne", [this](std::string arg) {
+    _menu->add_item("e", "Read encoder", [this](std::string) { std::cout << "Position: " << robot_->joints.platform_acc->motor_platform.read_encoder_position() << " steps" << std::endl; robot_->joints.platform_acc->set_enc_value_platform_old(robot_->joints.platform_acc->motor_platform.get_enc_value());});
+ _menu->add_item("z", "Set encoder zero", [this](std::string) { robot_->joints.platform_acc->motor_platform.set_encoder_position(0); robot_->joints.platform_acc->set_enc_value_platform_old(robot_->joints.platform_acc->motor_platform.get_enc_value());});
+_menu->add_item("vc", "Set velocity consigne", [this](std::string arg) {
         this->set_v_c(std::stod(arg));});
-	  _menu->add_item("mv", "Set mode for velocity consigne : 1 = Constant velocity, 2 = Sinusoidal velocity, 3 = Ramp velocity, 4 = Sinusoidal velocity with dirac ", [this](std::string arg) {
-        platform_acc->mode_v_ = std::stoi(arg); std::cout << "Mode velocity set to : " << platform_acc->mode_v_ << std::endl;});
+_menu->add_item("mv", "Set mode for velocity consigne : 1 = Constant velocity, 2 = Sinusoidal velocity, 3 = Ramp velocity, 4 = Sinusoidal velocity with dirac ", [this](std::string arg) {
+        robot_->joints.platform_acc->mode_v_ = std::stoi(arg); std::cout << "Mode velocity set to : " << robot_->joints.platform_acc->mode_v_ << std::endl;});
+
 }
 
 AnkleControl::~AnkleControl()
 {
     robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
-    platform_acc->menu()->activate_item("exit");
 	shutdown(sockfd_data_, 0);
     stop_and_join();
 	close(sockfd_data_);
@@ -126,8 +121,8 @@ void AnkleControl::set_consigne_angle(double consigne_angle){
 }
 
 void AnkleControl::set_v_c(float v){
-    platform_acc->inc_v_ = v;
-    std::cout << "Set velocity consigne to inc : " << platform_acc->inc_v_ << " m/s" << std::endl;
+    robot_->joints.platform_acc->inc_v_ = v;
+    std::cout << "Set velocity consigne to inc : " << robot_->joints.platform_acc->inc_v_ << " m/s" << std::endl;
 }
 
 bool AnkleControl::setup()
@@ -154,7 +149,7 @@ return true;
 void AnkleControl::cleanup()
 {
   std::cout << "Clean" << std::endl;
-  platform_acc->start_ = 0;
+  robot_->joints.platform_acc->start_ = 0;
   loop_count_ = 0;
   robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
   current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos(); // read the current angle
@@ -185,7 +180,7 @@ void AnkleControl::loop(double dt, clock::time_point time) {
         break;
 	  case 5:
 	    pente_control_mode_ = 1;
-        platform_acc->start_ = 1;
+        robot_->joints.platform_acc->start_ = 1;
         control_impedance_mass();
         break;
       case 6:
@@ -387,12 +382,12 @@ void AnkleControl::control_impedance_mass() {
      data["acc_tibias_z"] = acceleration_avant_;
      data["acceleration_torque"] = acceleration_torque_;
 	 data["acc_imu_platform"] = acc_imu_platform_;
-     data["v_consigne"] = platform_acc->v_c_;
-	 data["v_platform"] = platform_acc->v_platform_;
+     data["v_consigne"] = robot_->joints.platform_acc->v_c_;
+	 data["v_platform"] = robot_->joints.platform_acc->v_platform_;
      data["acc_imu_tibias_x"] = acc_tibias_[0];
      data["acc_imu_tibias_y"] = acc_tibias_[1];
      data["acc_imu_tibias_z"] = acc_tibias_[2];
-     data["trigger"] = platform_acc->start_;
+     data["trigger"] = robot_->joints.platform_acc->start_;
 
     // std::cout << "Data to send : " << data.dump().c_str() << std::endl;
     // std::cout << "len data : " << json_data_.size() << std::endl;

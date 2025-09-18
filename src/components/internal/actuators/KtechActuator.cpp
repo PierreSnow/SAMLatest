@@ -116,49 +116,69 @@ double KtechActuator::set_velocity(double deg_s) //deg_s是啥
     //CANopen::Message Encoder_message(_cob_id, can_command, sizeof(can_command));  
 
     //double velocity_value = 45000*sin(2*M_PI*0.25*time);  
-    double velocity_value = 1000*deg_s;  
+    double velocity_value = 100*deg_s;
     int32_t velocity_valueV2 = abs(static_cast<int32_t>(round(velocity_value)));  // 四舍五入为整数
+
+    uint8_t high_byte2 = (velocity_valueV2 >> 16) & 0xFF;  // 获取高字节
     uint8_t high_byte = (velocity_valueV2 >> 8) & 0xFF;  // 获取高字节
     uint8_t low_byte = velocity_valueV2 & 0xFF;          // 获取低字节
+
     if (velocity_value>=0)
     {
         can_command[4] = low_byte;
-        can_command[5] = high_byte;  
-        can_command[6] = 0x00;
-        can_command[7] = 0x00;             
+        can_command[5] = high_byte;
+        can_command[6] = high_byte2;
+        can_command[7] = 0x00;
     }
     if (velocity_value<0)
     {
         can_command[4] = 0xFF-low_byte;
-        can_command[5] = 0xFF-high_byte;            
-        can_command[6] = 0xFF;
-        can_command[7] = 0xFF;   
-    }               
+        can_command[5] = 0xFF-high_byte;
+        can_command[6] = 0xFF-high_byte2;
+        can_command[7] = 0xFF;
+    }
 
     // 发送速度控制指令
-    CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));         
+    CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));
     _canSocket.send(can_message);
 
-    int32_t inverse_encoder_value = _canSocket.read(can_message);
-    uint8_t low_byte_c = (inverse_encoder_value >> 16) & 0xFF;     
-    uint8_t high_byte_c = (inverse_encoder_value >> 24) & 0xFF;  
-    int32_t encoder_value = (high_byte_c << 8) | low_byte_c;      
-    float degree_value = static_cast<float>(encoder_value-_offset)/_incs_per_deg; 
-    _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
-    if (_currentDeg-_prevDeg<-_full_resolution_degree/2)
+
+    // int32_t inverse_encoder_value = _canSocket.read(can_message);
+    // uint8_t low_byte_c = (inverse_encoder_value >> 16) & 0xFF;
+    // uint8_t high_byte_c = (inverse_encoder_value >> 24) & 0xFF;
+    // int32_t encoder_value = (high_byte_c << 8) | low_byte_c;
+    // float degree_value = static_cast<float>(encoder_value-_offset)/_incs_per_deg;
+    // _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
+    // if (_currentDeg-_prevDeg<-_full_resolution_degree/2)
+    // {
+    //     _tenthRev++;
+    //     _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
+    // }
+    // if (_currentDeg-_prevDeg>_full_resolution_degree/2)
+    // {
+    //     _tenthRev--;
+    //     _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
+    // }
+    // _prevDeg = _currentDeg;
+    // //std::cout << _currentDeg << std::endl;
+    //
+    // return static_cast<double>(_currentDeg);
+
+    int32_t mixed_value = _canSocket.read(can_message);
+    uint8_t high_byte_c = (mixed_value >> 8) & 0xFF;
+    uint8_t low_byte_c = mixed_value & 0xFF;
+    int32_t act_velocity = (high_byte_c << 8) | low_byte_c;
+    if (act_velocity>30000)
     {
-        _tenthRev++;
-        _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
+        act_velocity = act_velocity-65535;
     }
-    if (_currentDeg-_prevDeg>_full_resolution_degree/2)
+    else
     {
-        _tenthRev--;
-        _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
+        act_velocity = act_velocity;
     }
-    _prevDeg = _currentDeg;
-    //std::cout << _currentDeg << std::endl;
-    
-    return static_cast<double>(_currentDeg);
+    act_velocity = act_velocity/_reduction_ratio;
+
+    return static_cast<double>(act_velocity);
 
 }
 

@@ -31,6 +31,7 @@
 #include "control/hololens.h"
 #include "control/voluntary_control.h"
 #include "control/impedance_bowden.h"
+#include "control/moteur_tests.h"
 #include "sam/sam.h"
 #include "sam/system_monitor.h"
 #include "ui/menu/menu_console.h"
@@ -74,6 +75,7 @@ private:
     std::unique_ptr<ReadEmg> _read;
     std::unique_ptr<SocketReceiver> _sr;
     std::unique_ptr<AnkleControl> _ankle;
+    std::unique_ptr<MoteurTests> _moteurTests;
 
     // Older control sub-programs
     std::unique_ptr<VoluntaryControl> _vc;

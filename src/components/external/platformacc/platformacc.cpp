@@ -4,24 +4,23 @@
 
 #include "platformacc.h"
 
-PLATFORMACC::PLATFORMACC() : ThreadedLoop("Plateform_acc", 0.0125) // Loop period of 0.02s = 50Hz
+PLATFORMACC::PLATFORMACC() : ThreadedLoop("platform_acc", 0.0125)// Loop period of 0.02s = 50Hz
 {
-    actuator_platform_ = MotorPlatform();
-    //actuator_platform_->init("/dev/ttyAMA0", B230400, 0x85, RoboClaw::M1);
-    init();
+
+	init();
     start();
 }
 
 PLATFORMACC::~PLATFORMACC()
 {
-    actuator_platform_.set_velocity(0.0);
-    actuator_platform_.forward(0);
+    motor_platform.set_velocity(0.0);
+    motor_platform.forward(0);
     stop_and_join();
 }
 
 void PLATFORMACC::init()
 {
-    enc_value_old_ = actuator_platform_.get_enc_value();
+    enc_value_old_ = motor_platform.get_enc_value();
     v_c_ = 0.0;
     v_c_motor_ = 0.0;
     err_v_old_ = 0.0;
@@ -44,14 +43,14 @@ void PLATFORMACC::cleanup()
     loop_count_ = 0;
     sign = 1;
     i_ = 0;
-    actuator_platform_.set_velocity(0.0);
-    actuator_platform_.forward(0);
+    motor_platform.set_velocity(0.0);
+    motor_platform.forward(0);
 }
 
 void PLATFORMACC::loop(double dt, clock::time_point time){
     if(start_==1){
     // Position:
-    enc_value_ = actuator_platform_.get_enc_value();
+    enc_value_ = motor_platform.get_enc_value();
     pos_x = enc_value_ * coeff_mm_inc * 0.001; // position in m
 
     // Velocity:
@@ -71,9 +70,9 @@ void PLATFORMACC::loop(double dt, clock::time_point time){
     v_c_motor_ = (v_c_ + delta_v_) / (coeff_mm_inc * 0.001 * coeff_inc_degre); // velocity consigne in deg/s
 
     // CMD motor
-    if (!actuator_platform_.check_limits()){stop();};
-    actuator_platform_.set_velocity(v_c_motor_);
-    if (!actuator_platform_.check_limits()){stop();};
+    if (!motor_platform.check_limits()){stop();};
+    motor_platform.set_velocity(v_c_motor_);
+    if (!motor_platform.check_limits()){stop();};
 
     loop_count_++;}
     else if (start_==0){
@@ -86,8 +85,8 @@ void PLATFORMACC::loop(double dt, clock::time_point time){
         loop_count_ = 0;
         i_ = 0;
         sign = 1;
-        actuator_platform_.set_velocity(0.0);
-        actuator_platform_.forward(0);
+        motor_platform.set_velocity(0.0);
+        motor_platform.forward(0);
         start_ = 2;
 }
 }

@@ -1,12 +1,12 @@
 #include "motor_platform.h"
 #include <iostream>
 MotorPlatform::MotorPlatform()
-    : Actuator("Motor Platform")
+    : Actuator("motor_platform")
 {
-	init("/dev/ttyAMA0", B230400, 0x85, RoboClaw::M1);
 
+	init("/dev/ttyACM0", B38400, 0x85, RoboClaw::M1);
     _menu->set_description("Motor Platform" + read_firmware_version());
-    _menu->set_code("platformacc");
+	_menu->set_code("motor_platform");
 
     // set_params_limits(0., 360.);
     set_params_technical(11, 100); // incs per degree and deg/s^2 -> 1024*4/360 = 11.38 incs per degree

@@ -52,7 +52,7 @@ private:
 	// Robot parameters
     std::shared_ptr<SAM::Components> robot_;
     clock::time_point startTime_;
-	std::unique_ptr<PLATFORMACC> platform_acc;
+
 
 	// FSR sensors
     int16_t force_back_;

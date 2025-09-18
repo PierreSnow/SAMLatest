@@ -20,6 +20,12 @@ class PLATFORMACC : public ThreadedLoop {
 public:
     PLATFORMACC();
     ~PLATFORMACC();
+
+	MotorPlatform motor_platform;
+	std::shared_ptr<MenuBackend> menu() {
+        return motor_platform.menu();  // forward explicitly to Base2
+    }
+
     int start_ = 2;
     float v_c_ = 0.0; // velocity consigne in m/s
     float acc_imu_platform_;
@@ -69,7 +75,6 @@ private:
     int i_ = 0;
 
     // Motor
-    MotorPlatform actuator_platform_;
     int max_enc_ = 27000;
     int min_enc_ = 0;
 

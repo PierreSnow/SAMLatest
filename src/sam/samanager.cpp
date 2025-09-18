@@ -226,7 +226,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4010i36);
 	_main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG8016Ei6);
 
-    _main_menu->add_submenu_from_user(_robot->joints.motor_platform_maxon);
+    _main_menu->add_submenu_from_user(_robot->joints.platform_acc);
 
     //_main_menu->add_submenu_from_user(_robot->joints.moteur_test);
 
@@ -263,6 +263,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_testBno);
     _main_menu->add_submenu_from_user(_drillCcc);
     _main_menu->add_submenu_from_user(_ankle);
+    _main_menu->add_submenu_from_user(_moteurTests);
     _main_menu->add_submenu_from_user(_impendancebowden);
 
     // Miscellaneous controls (mostly deprecated)
@@ -341,6 +342,10 @@ void SAManager::instantiate_controllers()
     }
     try {
         _ankle = std::make_unique<AnkleControl>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _moteurTests = std::make_unique<MoteurTests>(_robot);
     } catch (std::exception&) {
     }
 
