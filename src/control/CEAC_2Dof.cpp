@@ -335,7 +335,64 @@ void CEAC_2Dof::LowPassFilter(double cutoffFrequency, auto input, auto& output)
 }
 void CEAC_2Dof::SendDataMqtt()
 {   
-    for (int i = 0; i < 8; i++) {
-        _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(emgs_rms[i]));
+    // conventions for MQTT messages (modes):
+    // 1: CEAC
+    // 0: OFF
+    // -1: CECC/STAB
+    // 5: CCC
+
+    // IMU Data ((quat)) assuming qw, qx, qy, qz order
+    // get quats of torso
+    robot_->sensors.torso_ngimu->get_euler(euler_torso_);
+    //_mqtt.publish("sam/imu_trunk_qw", std::to_string(euler_torso_[0]));
+    _mqtt.publish("sam/imu_trunk_qx", std::to_string(euler_torso_[0]));
+    _mqtt.publish("sam/imu_trunk_qy", std::to_string(euler_torso_[1]));
+    _mqtt.publish("sam/imu_trunk_qz", std::to_string(euler_torso_[2]));
+    // get quats of arm
+    robot_->sensors.bnoImu->getEuler(euler_hand_);
+    //_mqtt.publish("sam/imu_bno_qw", std::to_string(euler_arm_[0]));
+    _mqtt.publish("sam/imu_bno_qx", std::to_string(euler_hand_[0]));
+    _mqtt.publish("sam/imu_bno_qy", std::to_string(euler_hand_[1]));
+    _mqtt.publish("sam/imu_bno_qz", std::to_string(euler_hand_[2]));
+
+    // Elbow Data
+    _mqtt.publish("sam/elbow_fc", std::to_string(lawVive_.getCutoffFrequencyElbow()));
+    _mqtt.publish("sam/elbow_gain", std::to_string(lawVive_.getElbowGain()));
+
+    printf("reference for elbow: %.2f\n", lawVive_.getRollReference());
+
+    
+    if (lawVive_.getCutoffFrequencyElbow() == 0) {
+        _mqtt.publish("sam/elbow_mode", std::to_string(5));
+        printf("sam/elbow_mode = CCC \n");
+    } else if (lawVive_.getElbowGain() > 0) {
+        _mqtt.publish("sam/elbow_mode", std::to_string(1));
+        printf("sam/elbow_mode = CEAC \n");
+    } else {
+        _mqtt.publish("sam/elbow_mode", std::to_string(-1));
+        printf("sam/elbow_mode = CECC \n");
     }
+    
+    _mqtt.publish("sam/elbow_ref", std::to_string(lawVive_.getRollReference())); // euler_ref_CEAC_arm_[1] is the reference angle for elbow CEAC
+
+    _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
+    // elbow position from Optitrack so not here
+
+    // Wrist Data
+    switch (mode_){
+        case Mode_CEAC:
+            _mqtt.publish("sam/wrist_mode", std::to_string(1));
+            printf("sam/wrist_mode = wrist_ceac \n");
+            break;
+        case Mode_stab:
+            _mqtt.publish("sam/wrist_mode", std::to_string(-1));
+            printf("sam/wrist_mode = wrist_stab \n");
+            break;
+    }
+    _mqtt.publish("sam/wrist_vel_combined", std::to_string(wrist_vel_combined_));
+    _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));
+    _mqtt.publish("sam/wrist_ang", std::to_string(robot_->joints.wrist_pronation->pos())); // angle of wrist
+    _mqtt.publish("sam/wrist_ref_ceac", std::to_string(euler_ref_CEAC_hand_[0])); // euler_ref_CEAC_arm_[0] is the reference angle for wrist CEAC
+    _mqtt.publish("sam/wrist_ref_stab", std::to_string(euler_ref_stab_hand_[0])); // euler_ref_STAB_arm_[0] is the reference angle for wrist STAB
+    // euler_ref_CEAC_torso_[1]?
 }

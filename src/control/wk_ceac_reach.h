@@ -49,6 +49,9 @@ private:
 
     void processEMG(int emg_sum);
 
+    void setEmgMaskOpen(); //(std::string arg);
+    void setEmgMaskClose();
+
     std::shared_ptr<SAM::Components> robot_;
 
     clock::time_point startTime_;
@@ -112,6 +115,10 @@ private:
     // switched to CECC and then accesses temporary CCC, which in return leads to
     // an inverse CCC mode, which is not exisitng in this enum.
 
+    // EMG calibration
+    std::vector<int8_t> MaskOpen_  = {1, 1, 1, 0, 0, 0, 0, 0}; // channels 1,2,3
+    std::vector<int8_t> MaskClose_ = {0, 0, 0, 0, 1, 1, 1, 0}; // channels 5,6,7
+
     int above_threshold_counter_handclose_ = 0;
     int threshold_cycles_handclose_ = 10; // Number of cycles above threshold to switch
     int above_threshold_counter_handopen_ = 0;
@@ -119,9 +126,6 @@ private:
 
     int emg_handopen_threshold = 20;
     int emg_handclose_threshold = 20;
-
-    double emg_factor_ = 1.0;
-
 
     // cybathlon.h adoption starts here
     enum Cocontr_state {cocontr_idle, cocontr_first_high, cocontr_low_again, cocontr_second_high, cocontr_again_low_again, cocontr_hold, cocontr_short_hold}; 
@@ -134,10 +138,10 @@ private:
     LawImu2Dof lawImu_;
     LawVive lawVive_;
 
-    int emg_threshold_ = 120; // Threshold for EMG signal to trigger state change
-    int original_emg_threshold_ = 120; // so that emg_threshold can be dynamically changed
-    double emg_threshold_decay_ = 35; // 0.95; // factor of exponential decay for cocontr-hold signal, best around 0.95
-    // int emg_threshold_min_ = 35;
+    int emg_threshold_ = 100; // Threshold for EMG signal to trigger state change
+    int original_emg_threshold_ = 100; // so that emg_threshold can be dynamically changed
+    int emg_threshold_decay_ = 40; // 0.95; // factor of exponential decay for cocontr-hold signal, best around 0.95
+    int emg_threshold_min_ = 30;
 
 
     std::vector<int32_t> emgs_rms_;

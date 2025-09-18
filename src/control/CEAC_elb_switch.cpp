@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <thread>
 #include <chrono>
-#define samplingPeriod 0.02
+#define samplingPeriod 0.04 // used to be 0.02
 
 #include <iostream>
 
@@ -53,6 +53,19 @@ CEAC_elb_switch::CEAC_elb_switch(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("pemg", "print emg", [this](std::string arg){bool temp = std::stod(arg); print_emg_sum_=temp;}); // when set to "1" before loop is run ("start"), causes weird error
     _menu->add_item("decthr", "Decay of Hold-Threshold", [this](std::string arg){bool temp = std::stod(arg); emg_threshold_decay_=temp;});
  
+    _menu->add_item("thprint", "print current thresholds", [this](std::string){
+        std::cout << "Cocontr Threshold: ";
+        std::cout << static_cast<int>(emg_threshold_);
+        std::cout << "\n";
+        std::cout << "Open Threshold: ";
+        std::cout << static_cast<int>(emg_handopen_threshold);
+        std::cout << "\n";
+        std::cout << "Close Threshold: ";
+        std::cout << static_cast<int>(emg_handclose_threshold);
+        std::cout << "\n";
+        std::cout << "Negative offset for Hold (decthr): ";
+        std::cout << static_cast<int>(emg_threshold_decay_);
+        std::cout << "\n";});
 
     _menu->add_item("emaskop", "measure emg for new open mask", [this](std::string){setEmgMaskOpen();});
     _menu->add_item("emaskcl", "measure emg for new close mask", [this](std::string){setEmgMaskClose();});
@@ -388,7 +401,7 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
 
     ///////////////////////////////////////////////////////////////////////////
     // wrist control (using wrist quad)
-/*
+
     double quat_arm[4];
 
     // get Quat
@@ -462,7 +475,7 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
             break;
     }
 
-    */
+    
 
     ///////////////////////////////////////////////////////////////////////////
     // adjust weights later for more accurate control
@@ -476,7 +489,7 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
             // Prevent simultaneous hand gestures
             above_threshold_counter_handopen_ = std::max(0, above_threshold_counter_handopen_ - 1);
             // Execute hand close if threshold reached
-            if (above_threshold_counter_handclose_ >= threshold_cycles_handclose_) {
+            if (above_threshold_counter_handclose_ >= threshold_cycles_handclose_/2) {
                 printf("Gesture <In> detected. Close rsl steeper hand.\n");
                 robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
                 hand_mode_ = hand_mode_CLOSE;
@@ -484,7 +497,7 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
             }
         } else {
             // Decay hand close counter more gradually
-            above_threshold_counter_handclose_ -= 0.5;
+            above_threshold_counter_handclose_ -= 1; //0.5;
         }
 
         if (emg_handopen > emg_handopen_threshold && emg_handopen > 2*emg_handclose)
@@ -494,7 +507,7 @@ void CEAC_elb_switch::loop(double dt, clock::time_point time) // new loop sticki
             above_threshold_counter_handclose_ = std::max(0, above_threshold_counter_handclose_ - 1);
             
             // Execute hand open if threshold reached
-            if (above_threshold_counter_handopen_ >= threshold_cycles_handopen_) {
+            if (above_threshold_counter_handopen_ >= threshold_cycles_handopen_/2) {
                 printf("Gesture <Out> detected. Open rsl steeper hand.\n");
                 robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
                 hand_mode_ = hand_mode_OPEN;
@@ -688,10 +701,10 @@ void CEAC_elb_switch::processEMG(int current_EMG) // could I also use emg_sum he
 
     // Valid duration ranges for contraction and release phases
     // probably required a factor 2 (as added) to adjust from 0.04 to 0.02 seconds loop time
-    const int contractMinDuration =  2* 60/40; // 2* 80 / 40;   // 50 / 25
-    const int contractMaxDuration =  20;//2* 240 / 40;  // 200 / 25
-    const int releaseMinDuration = 2* 60/40; // 2* 80 / 40;    // 50 / 25
-    const int releaseMaxDuration =  2* 320 / 40;   // 200 / 25
+    const int contractMinDuration = 60/40; //2* 60/40; // 2* 80 / 40;   // 50 / 25
+    const int contractMaxDuration =  10; //20;//2* 240 / 40;  // 200 / 25
+    const int releaseMinDuration = 60/40;//2* 60/40; // 2* 80 / 40;    // 50 / 25
+    const int releaseMaxDuration = 320/40; // 2* 320 / 40;   // 200 / 25
     // Current state in state machine detecting multiple contractions
     // static int cocontr_state_ = cocontr_idle;
     static int currStateDuration = 0;  // Duration of current state

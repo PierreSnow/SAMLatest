@@ -88,7 +88,7 @@ private:
     int above_threshold_counter_handopen_ = 0;
     int threshold_cycles_handopen_ = 10; // Number of cycles above threshold to switch
 
-    int emg_handopen_threshold = 20;
+    int emg_handopen_threshold = 30;
     int emg_handclose_threshold = 20;
 
     enum HandMode {hand_mode_OPEN, hand_mode_CLOSE, hand_mode_OFF};

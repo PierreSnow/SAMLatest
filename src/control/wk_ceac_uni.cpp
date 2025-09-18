@@ -62,6 +62,18 @@ wk_ceac_uni::~wk_ceac_uni()
 
 bool wk_ceac_uni::setup()
 {
+    if (!robot_-> sensors.myoband) {
+        printf("Myoband Dongle not found.\n");
+        return false;
+    }
+    if (!robot_-> sensors.myoband->connected()) {
+            // Optionally, try to reconnect (if setup() is public)
+            // robot_->Myoband->setup(); // Only if setup() is public and safe to call
+            printf("Myoband not connected!\n");
+            return false;
+            // fun fact: anscheinend braucht return im setup einen Rückgabewert, return in der Loop nicht.
+    }
+    
     
     robot_->joints.wrist_pronation->set_encoder_position(0);
     if (!robot_->joints.elbow_flexion->is_calibrated())
@@ -142,6 +154,7 @@ void wk_ceac_uni::cleanup()
 
 void wk_ceac_uni::loop(double dt, clock::time_point time) // new loop sticking to cybathlon loop
 {
+    printf("Debugflag: Start of loop \n");
     
     static uint16_t tmpEmg[c_nElectrodes][c_filterOrder + 1] = { {0} };
     static double tmpEmgFilt[c_nElectrodes] = {0.};
@@ -153,6 +166,7 @@ void wk_ceac_uni::loop(double dt, clock::time_point time) // new loop sticking t
     // Read and filter EMG signal
     // get EMG values from MyoBand
     emgs_rms_ = robot_-> sensors.myoband->get_emgs_rms();
+    printf("Debugflag: post get_emgs_rms \n");
 
     for (int i = 0; i < c_nElectrodes; i++) {
         for (int j = c_filterOrder; j > 0; j--) {
@@ -185,7 +199,9 @@ void wk_ceac_uni::loop(double dt, clock::time_point time) // new loop sticking t
     ///////////////////////////////////////////////////////////////////////////
     // elbow control
     robot_->sensors.torso_ngimu->get_euler(euler_torso_);
+    printf("Debugflag: post robot_->sensors.torso_ngimu->get_euler(euler_torso_); and pre setNG_IMUData \n");
     lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
+
     
     //CheckLimitElbow();
     
@@ -207,11 +223,16 @@ void wk_ceac_uni::loop(double dt, clock::time_point time) // new loop sticking t
             break;
     }
     lawVive_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
+
+    
+    printf("Debugflag: post setNG_IMUData and pre robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_) \n");
     
     robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_);
 
     ///////////////////////////////////////////////////////////////////////////
     // wrist control (using wrist quad)
+
+    printf("Debugflag: post  robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_) and pre getQuat \n");
 
     double quat_arm[4];
 
@@ -253,6 +274,7 @@ void wk_ceac_uni::loop(double dt, clock::time_point time) // new loop sticking t
     printf("euler_arm_[1] = %.2f", euler_arm_[1]);
     printf("euler_arm_[2] = %.2f", euler_arm_[2]);
     */
+   printf("Debugflag: post getQuat and pre getEulerZYXZeroed \n");
 
     double euler_temp[3];
     robot_->sensors.bnoImu->getEulerZYXZeroed(euler_temp);
@@ -266,6 +288,8 @@ void wk_ceac_uni::loop(double dt, clock::time_point time) // new loop sticking t
     processEMG(emg_sum);
 
     //printf("Euler Angles: %.2f\t%.2f\t%.2f\n;     Quat Angles: %.2f\t%.2f\t%.2f\t%.2f\n", euler_arm_[0], euler_arm_[1],euler_arm_[2],      quat_arm[0], quat_arm[1],quat_arm[2], quat_arm[3]);  
+
+    printf("debugflag post processEMG\n");
 
     switch(wrist_mode_) {
         case wrist_mode_CEAC:
@@ -310,6 +334,7 @@ void wk_ceac_uni::loop(double dt, clock::time_point time) // new loop sticking t
             break;
     }
 
+    printf("debug flag post switch case wrist mode\n");
 
     ///////////////////////////////////////////////////////////////////////////
     // adjust weights later for more accurate control
@@ -395,8 +420,12 @@ void wk_ceac_uni::loop(double dt, clock::time_point time) // new loop sticking t
         }
             */
     }
+
+    printf("debugflag: pre denddatamqtt\n");
     
     SendDataMqtt();
+
+    printf("Debugflag: post sendDataMqtt, End of loop \n");
 }
 
 void wk_ceac_uni::CheckLimitElbow()
@@ -725,7 +754,7 @@ void wk_ceac_uni::processEMG(int current_EMG) // could I also use emg_sum here?
             printf("----\ndetected: cocontr_short_hold released\n\n");
             emg_threshold_ = original_emg_threshold_;
             lawVive_.setElbowControlGain(-lawVive_.getElbowGain()); // revert sign of CEAC again
-            lawVive_.setElbowCutoffFrequency(1000); // set current pos as reference 
+            lawVive_.setElbowCutoffFrequency(1000); // set current pos as reference -> prosthesis stops
         }
         else if (current_EMG >= emg_threshold_)
         {

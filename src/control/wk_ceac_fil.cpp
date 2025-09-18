@@ -1,3 +1,5 @@
+// all myoband related code is erased in an attempt to increase stability
+
 #include "wk_ceac_fil.h"
 #include "utils/check_ptr.h"
 #include <list>
@@ -40,15 +42,6 @@ wk_ceac_fil::wk_ceac_fil(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) { double temp = std::stod(arg); cutoffFrequencyWrist_=temp; });
     _menu->add_item("fw2", "Set cutoff frequency for the wrist 2", [this](std::string arg) { double temp = std::stod(arg); cutoffFrequencyWrist2_=temp; });
     _menu->add_item("mode", "Set control mode (1: translation, 2: orientation, 3: combined, 4: button control)", [this](std::string arg) { controlMode_ = std::stoi(arg); });
-   
-    _menu->add_item("thco", "Threshold cocontraction", [this](std::string arg){double temp = std::stod(arg); emg_threshold_=temp; original_emg_threshold_=temp;});
-    _menu->add_item("pemg", "print emg", [this](std::string arg){bool temp = std::stod(arg); print_emg_sum_=temp;}); // when set to "1" before loop is run ("start"), causes weird error
-    _menu->add_item("decthr", "Decay of Hold-Threshold", [this](std::string arg){bool temp = std::stod(arg); emg_threshold_decay_=temp;});
- 
-    //for (int i = 0; i < c_nElectrodes; i++) {
-    //    emgs_rms_[i] = 0;
-    //}
-    // this causes a crash during startup
 }
 
 wk_ceac_fil::~wk_ceac_fil()
@@ -60,7 +53,7 @@ bool wk_ceac_fil::setup()
 {
     
     robot_->joints.wrist_pronation->set_encoder_position(0);
-    if (!robot_->joints.elbow_flexion->is_calibrated())
+    if (!robot_->joints.elbow_flexion->is_calibrated()) // remove if? -> always calibrate
     {
         robot_->joints.elbow_flexion->calibrate();
         std::this_thread::sleep_for(std::chrono::milliseconds(5000));
@@ -117,46 +110,9 @@ void wk_ceac_fil::cleanup()
 
 void wk_ceac_fil::loop(double dt, clock::time_point time) // new loop sticking to cybathlon loop
 {
-    
-    static uint16_t tmpEmg[c_nElectrodes][c_filterOrder + 1] = { {0} };
-    static double tmpEmgFilt[c_nElectrodes] = {0.};
-    static uint16_t emgFilt[c_nElectrodes] = {0};
     static bool b_isElbowMoving = false;
     static bool b_isWristMoving = false;
     static bool b_isWristCccActive = false;
-
-    // Read and filter EMG signal
-    // get EMG values from MyoBand
-    emgs_rms_ = robot_-> sensors.myoband->get_emgs_rms();
-
-    for (int i = 0; i < c_nElectrodes; i++) {
-        for (int j = c_filterOrder; j > 0; j--) {
-            tmpEmg[i][j] = tmpEmg[i][j - 1];
-        }
-        tmpEmg[i][0] = emgs_rms_[i];
-        tmpEmgFilt[i] = 0.;
-    }
-    for (int i = 0; i < c_nElectrodes; i++) {
-        for (int j = 0; j < c_filterOrder + 1; j++) {
-            tmpEmgFilt[i] = tmpEmgFilt[i] + static_cast<double>(tmpEmg[i][j]) * c_filterCoef[j];
-        }
-        emgFilt[i] = static_cast<uint16_t>(tmpEmgFilt[i]);
-    }
-    if (c_applyEmgFilter) {
-        for (int i = 0; i < c_nElectrodes; i++) {
-            emgs_rms_[i] = emgFilt[i];
-        }
-    }
-
-    // emgs_rms_ is filtered from now on:
-    int emg_sum = emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7];
-    int emg_handopen = emgs_rms_[0] + emgs_rms_[1]+ emgs_rms_[2];
-    int emg_handclose = emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6];
-
-
-    if (print_emg_sum_==1) {printf("EMG sum filtered: %i \n",emg_sum);}
-    // 2 EMG signals are extracted from all 8 electrodes of the Myo Band: Channel A (inside move), Channel B (outside move), Overall Sum
-
 
     ///////////////////////////////////////////////////////////////////////////
     // elbow control
@@ -235,8 +191,6 @@ void wk_ceac_fil::loop(double dt, clock::time_point time) // new loop sticking t
     euler_arm_[0] = euler_hand[2];
     */
 
-    processEMG(emg_sum);
-
     //printf("Euler Angles: %.2f\t%.2f\t%.2f\n;     Quat Angles: %.2f\t%.2f\t%.2f\t%.2f\n", euler_arm_[0], euler_arm_[1],euler_arm_[2],      quat_arm[0], quat_arm[1],quat_arm[2], quat_arm[3]);  
 
     switch(wrist_mode_) {
@@ -289,22 +243,13 @@ void wk_ceac_fil::loop(double dt, clock::time_point time) // new loop sticking t
     
     ///////////////////////////////////////////////////////////////////////////
     // lightshow / coded in a bit of a weird way as not all states are represented as states explicitely in code
-    /*if (cocontr_state_ == cocontr_hold)
+    // could show what joints are active etc.
+    if (true)
     {
-        robot_->user_feedback.leds->set(LedStrip::purple, 10);
-    }
-    else if (cocontr_state_ == cocontr_short_hold)
-    {
-        robot_->user_feedback.leds->set(LedStrip::orange, 10);
-    }
-    else */
-    if (emg_sum >= emg_threshold_)
-    {
-        robot_->user_feedback.leds->set(LedStrip::red, 10);
+        robot_->user_feedback.leds->set(LedStrip::green, 10);
     }   
-    else if (emg_sum < emg_threshold_)
+    else if (true)
     {
-       // /*
         if (wrist_mode_ == wrist_mode_CEAC)
         {
             robot_->user_feedback.leds->set(LedStrip::green, 10);
@@ -313,16 +258,6 @@ void wk_ceac_fil::loop(double dt, clock::time_point time) // new loop sticking t
         {
             robot_->user_feedback.leds->set(LedStrip::blue, 10);
         }
-       // */
-     /*  if (lawVive_.getElbowGain() > 0)
-        {
-            robot_->user_feedback.leds->set(LedStrip::green, 10);
-        }
-        else
-        {
-            robot_->user_feedback.leds->set(LedStrip::blue, 10);
-        }
-            */
     }
     
     SendDataMqtt();
@@ -364,9 +299,10 @@ void wk_ceac_fil::SendDataMqtt()
 {   
     // conventions for MQTT messages (modes):
     // 1: CEAC
-    // 0: OFF
-    // -1: CECC/STAB
+    // -1: CECC
+    // -10: OFF
     // 5: CCC
+    // 0: STAB
 
     // IMU Data ((quat)) assuming qw, qx, qy, qz order
     // get quats of torso
@@ -384,13 +320,13 @@ void wk_ceac_fil::SendDataMqtt()
 
     // Myoband EMG Data
     for (int i = 0; i < 8; i++) {
-        _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(emgs_rms_[i]));
+        _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(0.1));
         //printf("sam/emg%i = %d \n", i, emgs_rms_[i]);
     }
-    _mqtt.publish("sam/emg_sum", std::to_string(emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7]));
-    _mqtt.publish("sam/emg_thresh", std::to_string(emg_threshold_)); // emg threshold for cocontraction
+    _mqtt.publish("sam/emg_sum", std::to_string(0.1));
+    _mqtt.publish("sam/emg_thresh", std::to_string(0.1)); // emg threshold for cocontraction
     // myoband signals (hand open/close)
-    _mqtt.publish("sam/hand_mode", std::to_string(0)); // 0 = hand_mode_OFF
+    _mqtt.publish("sam/hand_mode", std::to_string(-10)); // -10 = hand_mode_OFF
  
 
     // Elbow Data
@@ -412,6 +348,11 @@ void wk_ceac_fil::SendDataMqtt()
     }
     
     _mqtt.publish("sam/elbow_ref", std::to_string(lawVive_.getRollReference())); // euler_ref_CEAC_arm_[1] is the reference angle for elbow CEAC
+
+    printf("elbow_ref_x: %.2f\n", euler_ref_CEAC_torso_[0]);
+    printf("getRoll(): %d \n", lawVive_.getRoll());
+    printf("elbow_ref_y: %.2f\n", euler_ref_CEAC_torso_[1]);
+    printf("elbow_ref_z: %.2f\n", euler_ref_CEAC_torso_[2]);
 
     _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
     // elbow position from Optitrack so not here

@@ -9,7 +9,7 @@
 #include <string>
 #include <cmath> 
 #include <algorithm>
-#define samplingPeriod 0.02
+#define samplingPeriod 0.04
 
 wk_ceac_pince::wk_ceac_pince(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("wk_ceac_pince.cpp", samplingPeriod)
@@ -506,10 +506,10 @@ void wk_ceac_pince::processEMG(int current_EMG) // could I also use emg_sum here
 
     // Valid duration ranges for contraction and release phases
     // probably required a factor 2 (as added) to adjust from 0.04 to 0.02 seconds loop time
-    const int contractMinDuration =  2* 60/40; // 2* 80 / 40;   // 50 / 25
-    const int contractMaxDuration =  20;//2* 240 / 40;  // 200 / 25
-    const int releaseMinDuration = 2* 60/40; // 2* 80 / 40;    // 50 / 25
-    const int releaseMaxDuration =  2* 320 / 40;   // 200 / 25
+    const int contractMinDuration = 60/40; //2* 60/40; // 2* 80 / 40;   // 50 / 25
+    const int contractMaxDuration =  10; //20;//2* 240 / 40;  // 200 / 25
+    const int releaseMinDuration = 60/40; //2* 60/40; // 2* 80 / 40;    // 50 / 25
+    const int releaseMaxDuration = 320/40; // 2* 320 / 40;   // 200 / 25
     // Current state in state machine detecting multiple contractions
     // static int cocontr_state_ = cocontr_idle;
     static int currStateDuration = 0;  // Duration of current state

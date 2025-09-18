@@ -9,6 +9,8 @@
 #include <string>
 #include <cmath> 
 #include <algorithm>
+#include <thread>
+#include <chrono>
 #define samplingPeriod 0.02
 
 wk_ceac_reach::wk_ceac_reach(std::shared_ptr<SAM::Components> robot)
@@ -29,27 +31,107 @@ wk_ceac_reach::wk_ceac_reach(std::shared_ptr<SAM::Components> robot)
     // }
     _menu->set_code("ceacreach");
     _menu->set_description("CEAC for 2025 user study, vertical reaching experiment");
-    _menu->add_item("g", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawVive_.setElbowControlGain(temp);});
-    _menu->add_item("gw", "Set gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); p_prono_CEAC_=temp;});
-    _menu->add_item("gw2", "Set gain CEAC WRIST 2", [this](std::string arg){double temp = std::stod(arg); p_prono_CEAC2_=temp;});
+    //_menu->add_item("g", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawVive_.setElbowControlGain(temp);});
+    //_menu->add_item("gw", "Set gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); p_prono_CEAC_=temp;});
+    //_menu->add_item("gw2", "Set gain CEAC WRIST 2", [this](std::string arg){double temp = std::stod(arg); p_prono_CEAC2_=temp;});
     _menu->add_item("gws", "Set stabilisation gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); p_prono_stab_=temp;});
-    _menu->add_item("d", "Set deadzone CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawVive_.setElbowDeadzone(temp);});
-    _menu->add_item("dw", "Set deadzone CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); deadzoneWristRot_=temp;});
-    _menu->add_item("dw2", "Set deadzone CEAC WRIST 2", [this](std::string arg){double temp = std::stod(arg); deadzoneWristRot2_=temp;});
-    _menu->add_item("f", "Set cutoff frequency for the elbow", [this](std::string arg) { double temp = std::stod(arg); lawVive_.setElbowCutoffFrequency(temp); });
-    _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) { double temp = std::stod(arg); cutoffFrequencyWrist_=temp; });
-    _menu->add_item("fw2", "Set cutoff frequency for the wrist 2", [this](std::string arg) { double temp = std::stod(arg); cutoffFrequencyWrist2_=temp; });
-    _menu->add_item("mode", "Set control mode (1: translation, 2: orientation, 3: combined, 4: button control)", [this](std::string arg) { controlMode_ = std::stoi(arg); });
+    //_menu->add_item("d", "Set deadzone CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawVive_.setElbowDeadzone(temp);});
+    //_menu->add_item("dw", "Set deadzone CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); deadzoneWristRot_=temp;});
+    //_menu->add_item("dw2", "Set deadzone CEAC WRIST 2", [this](std::string arg){double temp = std::stod(arg); deadzoneWristRot2_=temp;});
+    //_menu->add_item("f", "Set cutoff frequency for the elbow", [this](std::string arg) { double temp = std::stod(arg); lawVive_.setElbowCutoffFrequency(temp); });
+    //_menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) { double temp = std::stod(arg); cutoffFrequencyWrist_=temp; });
+    //_menu->add_item("fw2", "Set cutoff frequency for the wrist 2", [this](std::string arg) { double temp = std::stod(arg); cutoffFrequencyWrist2_=temp; });
+    //_menu->add_item("mode", "Set control mode (1: translation, 2: orientation, 3: combined, 4: button control)", [this](std::string arg) { controlMode_ = std::stoi(arg); });
     _menu->add_item("no", "Number of cycles to open", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handopen_=temp;});
     _menu->add_item("nc", "Number of cycles to close", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handclose_=temp;});
     _menu->add_item("to", "Threshold to open", [this](std::string arg){double temp = std::stod(arg); emg_handopen_threshold=temp;});
     _menu->add_item("tc", "Threshold to close", [this](std::string arg){double temp = std::stod(arg); emg_handclose_threshold=temp;});
 
+    _menu->add_item("writecsv", "Write current configuration to .csv file with name (<name>)", [this](std::string arg){
+        // if no csv file yet -> create one
+        std::string temp = arg; ;});
+    _menu->add_item("readcsv", "Read existing configuration with name from .csv file (<name>)", [this](std::string arg){
+        std::string temp = arg; ;});
+
+
+    _menu->add_item("calibhelp", "Help for Calibration of Thresholds", [this](std::string){printf("first use emaskcl and emaskop without any value to measure suitable electrodes for close and open gesture.\n");
+        printf("Then start loop and the open/close/short cocontraction threshholds to very high values, e.g. 80/80/180. Let participant do the movement and iteratively decrease the values until participant feels comfortable.");
+        printf("Let participant do <hold> cocontraction.");
+    });
+
+    _menu->add_item("thmin", "Minimum hold threshold", [this](std::string arg){double temp = std::stod(arg); emg_threshold_min_=temp;});
     _menu->add_item("thco", "Threshold cocontraction", [this](std::string arg){double temp = std::stod(arg); emg_threshold_=temp; original_emg_threshold_=temp;});
-    _menu->add_item("pemg", "print emg", [this](std::string arg){bool temp = std::stod(arg); print_emg_sum_=temp;}); // when set to "1" before loop is run ("start"), causes weird error
-    _menu->add_item("decthr", "Decay of Hold-Threshold", [this](std::string arg){bool temp = std::stod(arg); emg_threshold_decay_=temp;});
-    _menu->add_item("emgfac", "initial EMG factor", [this](std::string arg){bool temp = std::stod(arg); emg_factor_=temp;});
- 
+    _menu->add_item("pemg", "print emg (1/0)", [this](std::string arg){bool temp = std::stod(arg); print_emg_sum_=temp;}); // when set to "1" before loop is run ("start"), causes weird error
+    _menu->add_item("decthr", "Decay of Hold-Threshold", [this](std::string arg){double temp = std::stod(arg); emg_threshold_decay_=temp; printf("test");std::cout << "cout test "; printf("emg_threshold_decay_ set to %i \n",static_cast<int>(emg_threshold_decay_));});
+    _menu->add_item("thprint", "print current thresholds", [this](std::string){
+        std::cout << "Cocontr Threshold: ";
+        std::cout << static_cast<int>(emg_threshold_);
+        std::cout << "\n";
+        std::cout << "Open Threshold: ";
+        std::cout << static_cast<int>(emg_handopen_threshold);
+        std::cout << "\n";
+        std::cout << "Close Threshold: ";
+        std::cout << static_cast<int>(emg_handclose_threshold);
+        std::cout << "\n";
+        std::cout << "Negative offset for Hold (decthr): ";
+        std::cout << static_cast<int>(emg_threshold_decay_);
+        std::cout << "\n";
+    });
+
+    _menu->add_item("emaskprint", "print current masks of emg", [this](std::string){
+        std::cout << "MaskOpen: ";
+        for (auto v : MaskOpen_) std::cout << static_cast<int>(v);
+        std::cout << "\n";
+        std::cout << "MaskClose: ";
+        for (auto v : MaskClose_) std::cout << static_cast<int>(v);
+        std::cout << "\n";});
+
+    _menu->add_item("emaskres", "reset emg mask to default", [this](std::string){std::vector<int8_t> MaskOpen_  = {1, 1, 1, 0, 0, 0, 0, 0}; MaskClose_ = {0, 0, 0, 0, 1, 1, 1, 0};});
+    
+    // in order to set new close mask: enter emaskcl XXXXXXXX  (XXX... sequecen being 0/1), if not 8 digits: new calibration
+    _menu->add_item("emaskcl", "set new close mask", [this](std::string arg){
+        if (arg.size() != 8) {
+            std::cerr << "Expected exactly 8 digits (e.g. 11100000)\n";
+            setEmgMaskClose(); // in order to calibrate: call menu item with invalid argument
+            return;
+        }
+
+        MaskClose_.clear();
+        for (char c : arg) {
+            if (c == '0' || c == '1')
+                MaskClose_.push_back(static_cast<int8_t>(c - '0'));
+            else {
+                std::cerr << "Invalid character in mask (must be 0 or 1)\n";
+                return;
+            }
+        }
+
+        std::cout << "Mask updated: ";
+        for (auto v : MaskClose_) std::cout << static_cast<int>(v);
+        std::cout << "\n";
+    });
+
+    _menu->add_item("emaskop", "set new open mask",  [this](std::string arg) {
+        if (arg.size() != 8) {
+            std::cerr << "Expected exactly 8 digits (e.g. 11100000)\n";
+            setEmgMaskOpen(); // in order to calibrate: call menu item with invalid argument
+            return;
+        }
+
+        MaskOpen_.clear();
+        for (char c : arg) {
+            if (c == '0' || c == '1')
+                MaskOpen_.push_back(static_cast<int8_t>(c - '0'));
+            else {
+                std::cerr << "Invalid character in mask (must be 0 or 1)\n";
+                return;
+            }
+        }
+
+        std::cout << "Mask updated: ";
+        for (auto v : MaskOpen_) std::cout << static_cast<int>(v);
+        std::cout << "\n";
+    });
     //for (int i = 0; i < c_nElectrodes; i++) {
     //    emgs_rms_[i] = 0;
     //}
@@ -61,8 +143,111 @@ wk_ceac_reach::~wk_ceac_reach()
     stop_and_join();
 }
 
+void wk_ceac_reach::setEmgMaskOpen()
+{
+    std::array<std::array<uint8_t, 8>, 10> emgs_open_history;
+    std::vector<int32_t> emgs_sum = {0,0,0,0,0,0,0,0};
+
+    std::cout << "Recording EMG values for OPEN gesture in ..." << std::endl << "3" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "2" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "1" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "Measureing EMGs for OPEN gesture." << std::endl;
+    
+    for (int i = 0; i < 10; ++i) {
+        emgs_rms_ = robot_-> sensors.myoband->get_emgs_rms();
+        std::transform(emgs_sum.begin(), emgs_sum.end(), emgs_rms_.begin(), emgs_sum.begin(), std::plus<>());
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+
+    // create index vector [0,1,2,3,4,5,6,7], sort based on emgs_sum
+    std::vector<int8_t> indices(8);
+    std::iota(indices.begin(), indices.end(), 0);
+
+    // Partially sort indices based on values in v (top 3 descending)
+    std::partial_sort(
+        indices.begin(),
+        indices.begin() + 3,
+        indices.end(),
+        [&](size_t a, size_t b) { return emgs_sum[a] > emgs_sum[b]; }
+    );
+
+    // Build result vector
+    std::vector<int8_t> temp_MaskOpen(emgs_sum.size(), 0);
+    for (int i = 0; i < 3; i++) {
+        temp_MaskOpen[indices[i]] = 1;
+    }
+
+    // print temp_MaskOpen and if yes -> adopt for MaskOpen_
+    printf("MaskOpen adopted:     ");
+    for (auto x : temp_MaskOpen) std::cout << static_cast<int>(x) << " ";
+    std::cout << "\n";
+
+    MaskOpen_ = temp_MaskOpen;
+}
+
+/////////////////////////////
+
+void wk_ceac_reach::setEmgMaskClose()
+{
+    std::array<std::array<uint8_t, 8>, 10> emgs_close_history;
+    std::vector<int32_t> emgs_sum = {0,0,0,0,0,0,0,0};
+
+    std::cout << "Recording EMG values for CLOSE gesture in ..." << std::endl << "3" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "2" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "1" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "Measureing EMGs for CLOSE gesture." << std::endl;
+    
+    for (int i = 0; i < 10; ++i) {
+        emgs_rms_ = robot_-> sensors.myoband->get_emgs_rms();
+        std::transform(emgs_sum.begin(), emgs_sum.end(), emgs_rms_.begin(), emgs_sum.begin(), std::plus<>());
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
+    }
+    
+    // create index vector [0,1,2,3,4,5,6,7], sort based on emgs_sum
+    std::vector<int8_t> indices = {0,0,0,0,0,0,0,0};
+    std::iota(indices.begin(), indices.end(), 0);
+
+    // Partially sort indices based on values in v (top 3 descending)
+    std::partial_sort(
+        indices.begin(),
+        indices.begin() + 3,
+        indices.end(),
+        [&](size_t a, size_t b) { return emgs_sum[a] > emgs_sum[b]; }
+    );
+
+    // Build result vector
+    std::vector<int8_t> temp_MaskClose(emgs_sum.size(), 0);
+    for (int i = 0; i < 3; i++) {
+        temp_MaskClose[indices[i]] = 1;
+    }
+
+    // print temp_MaskOpen and if yes -> adopt for MaskOpen_
+    printf("MaskClose adopted:     ");
+    for (auto x : temp_MaskClose) std::cout <<  static_cast<int>(x) << " ";
+    std::cout << "\n";
+    MaskClose_ = temp_MaskClose;
+}
+
 bool wk_ceac_reach::setup()
 {
+    if (!robot_-> sensors.myoband) {
+        printf("Myoband Dongle not found.\n");
+        return false;
+    }
+    if (!robot_-> sensors.myoband->connected()) {
+            // Optionally, try to reconnect (if setup() is public)
+            // robot_->Myoband->setup(); // Only if setup() is public and safe to call
+            printf("Myoband not connected!\n");
+            return false;
+            // fun fact: anscheinend braucht return im setup einen Rückgabewert, return in der Loop nicht.
+    }
     
     robot_->joints.wrist_pronation->set_encoder_position(0);
     if (!robot_->joints.elbow_flexion->is_calibrated())
@@ -107,7 +292,6 @@ bool wk_ceac_reach::setup()
     original_controlGainElbow_ = lawVive_.getElbowGain();
 
     std::cout << "Reference positions initialized successfully" << std::endl;
-    euler_ref_CEAC_arm_[0] = euler_arm_[0];
     startTime_ = clock::now();
     exec_time = samplingPeriod * 0.000001; 
     return true;
@@ -120,9 +304,19 @@ void wk_ceac_reach::cleanup()
     robot_->user_feedback.leds->set(LedStrip::white, 11);
 }
 
-void wk_ceac_reach::loop(double dt, clock::time_point time) // new loop sticking to cybathlon loop
+void wk_ceac_reach::loop(double dt, clock::time_point time)
 {
-    
+    // this block gives a proper error message when myoband is not connected instead of crashing the code.
+    if (robot_-> sensors.myoband) {
+        printf("Myoband Dongle found.\n");
+        if (!robot_-> sensors.myoband->connected()) {
+            // Optionally, try to reconnect (if setup() is public)
+            // robot_->Myoband->setup(); // Only if setup() is public and safe to call
+            printf("Myoband not connected!\n");
+            return;
+        }
+    }
+
     static uint16_t tmpEmg[c_nElectrodes][c_filterOrder + 1] = { {0} };
     static double tmpEmgFilt[c_nElectrodes] = {0.};
     static uint16_t emgFilt[c_nElectrodes] = {0};
@@ -154,10 +348,9 @@ void wk_ceac_reach::loop(double dt, clock::time_point time) // new loop sticking
     }
 
     // emgs_rms_ is filtered from now on:
-    int emg_sum = emg_factor_ *(emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7]);
-    int emg_handopen = emg_factor_ *(emgs_rms_[0] + emgs_rms_[1]+ emgs_rms_[2]);
-    int emg_handclose = emg_factor_ *(emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6]);
-
+    int emg_handopen  = std::inner_product(MaskOpen_.begin(), MaskOpen_.end(), emgs_rms_.begin(), 0);
+    int emg_handclose = std::inner_product(MaskClose_.begin(), MaskClose_.end(), emgs_rms_.begin(), 0);
+    int emg_sum = emg_handopen + emg_handclose;
 
     if (print_emg_sum_==1) {printf("EMG sum filtered: %i \n",emg_sum);}
     // 2 EMG signals are extracted from all 8 electrodes of the Myo Band: Channel A (inside move), Channel B (outside move), Overall Sum
@@ -355,29 +548,6 @@ void wk_ceac_reach::loop(double dt, clock::time_point time) // new loop sticking
     SendDataMqtt();
 }
 
-void wk_ceac_reach::CheckLimitElbow()
-{
-    //std::cout << "Elbow angle: " << robot_->joints.elbow_flexion->pos() << std::endl;
-    if (robot_->joints.elbow_flexion->pos()<=0.0)//robot_->joints.elbow_flexion->get_max_angle())
-    {
-        flex_limit_ = true;
-        std::cout << "Extension LIMIT !!!" << std::endl;
-
-    }
-    else if(robot_->joints.elbow_flexion->pos()>=123.0)//robot_->joints.elbow_flexion->get_min_angle())
-    {
-        ext_limit_ = true;
-        std::cout << "Flexion LIMIT !!!" << std::endl;
-    }
-    else
-    {
-        ext_limit_ = false;
-        flex_limit_ = false;
-    }
-    lawVive_.setFlexLimit(flex_limit_);
-    lawVive_.setExtLimit(ext_limit_);
-}
-
 void wk_ceac_reach::LowPassFilter(double cutoffFrequency, auto input, auto& output)
 {
     // Ensure exec_time is in seconds
@@ -480,7 +650,7 @@ void wk_ceac_reach::SendDataMqtt()
 
     _mqtt.publish("sam/wrist_vel_combined", std::to_string(wrist_vel_combined_));
     _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));
-    _mqtt.publish("sam/wrist_ang", std::to_string(robot_->joints.wrist_pronation->pos())); // angle of wrist
+    _mqtt.publish("sam/wrist_ang", std::to_string(robot_->joints.wrist_pronation->pos())); // doch kein Problem
     _mqtt.publish("sam/wrist_ref_ceac", std::to_string(euler_ref_CEAC_arm_[0])); // euler_ref_CEAC_arm_[0] is the reference angle for wrist CEAC
     _mqtt.publish("sam/wrist_ref_stab", std::to_string(euler_ref_STAB_arm_[0])); // euler_ref_STAB_arm_[0] is the reference angle for wrist STAB
     // euler_ref_CEAC_torso_[1]?
@@ -592,7 +762,7 @@ void wk_ceac_reach::processEMG(int current_EMG) // could I also use emg_sum here
             printf("no state switch, keep holding tight\n\n");
             // you could also set fc to zero here again every loop cycle
             // 50 = lower limit, 0.93 = decay factor
-            emg_threshold_= (emg_threshold_-35)* 0.93 + 35; 
+            emg_threshold_= (emg_threshold_-emg_threshold_min_)* 0.93 + emg_threshold_min_; 
             currStateDuration++;
         }
         break;
@@ -611,7 +781,7 @@ void wk_ceac_reach::processEMG(int current_EMG) // could I also use emg_sum here
                 {
                     // Reset wrist encoder position for stabilization mode
                     wrist_mode_ = wrist_mode_STAB;
-                    robot_->joints.wrist_pronation->set_encoder_position(0);
+                    robot_->joints.wrist_pronation->set_encoder_position(0); 
                     euler_ref_STAB_arm_[0] = -euler_arm_[0]; // opposite sign here compare to other code due to euler angles
                 }
                 else if (wrist_mode_==wrist_mode_STAB)
@@ -697,7 +867,7 @@ void wk_ceac_reach::processEMG(int current_EMG) // could I also use emg_sum here
         {
             printf("no state switch, keep holding tight\n\n");
             // 50 = lower limit, 0.95 = decay factor
-            emg_threshold_= (emg_threshold_-35)* 0.93 + 35; 
+            emg_threshold_= (emg_threshold_ - emg_threshold_min_)* 0.93 + emg_threshold_min_; 
             currStateDuration++; // Increase current contraction duration
         }
         break;
