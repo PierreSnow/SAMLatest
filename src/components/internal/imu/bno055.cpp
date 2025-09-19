@@ -402,11 +402,36 @@ void BNO055::getEulerZYXZeroed(double* euler) // roll, pitch, yaw in deg
     double sinp = 2*(w*y - z*x);
     double ay = std::asin(clamp(sinp, -1.0, 1.0));
 
-    double siny_cosp = 2*(w*z + x*y);
-    double cosy_cosp = 1 - 2*(y*y + z*z);
-    double az = std::atan2(siny_cosp, cosy_cosp);
+    double yaw_rad = std::atan2(2*(w*z + x*y), 1 - 2*(y*y + z*z));
+    double yaw_deg = rad2deg(yaw_rad);
+    if (yaw_deg < 0) yaw_deg += 360.0;
 
     euler[0] = rad2deg(ax);
     euler[1] = rad2deg(ay);
-    euler[2] = rad2deg(az);
+    euler[2] = yaw_deg;
+}
+
+static inline double twistAxisDeg(double w, double axisComp, int wrap360){
+    double n = std::sqrt(w*w + axisComp*axisComp);
+    if (n == 0.0) return 0.0;
+    w       /= n;
+    axisComp/= n;
+    double ang = 2.0 * std::atan2(axisComp, w);   // (-pi,pi]
+    double deg = rad2deg(ang);
+    if (wrap360 && deg < 0.0) deg += 360.0;
+    return deg;
+}
+
+void BNO055::getXYZanglesZeroed(double* angles)
+{
+    double q[4]; getQuatZeroed(q);          // q = (w,x,y,z)
+    double w=q[0], x=q[1], y=q[2], z=q[3];
+
+    // Enforce canonical sign to reduce flips (q and -q are same rotation)
+    if (w < 0){ w=-w; x=-x; y=-y; z=-z; }
+
+    // Twist about each body axis (swing–twist per axis, independent extractions)
+    angles[0] = twistAxisDeg(w, x, false);  // X
+    angles[1] = twistAxisDeg(w, y, false);  // Y
+    angles[2] = twistAxisDeg(w, z, true);  // Z
 }

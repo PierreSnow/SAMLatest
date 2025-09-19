@@ -17,6 +17,8 @@
 #include <termios.h>
 #include <mutex>
 #include <iostream>
+#include <stdint.h>
+#include <cmath>
 
 #define BUFFER_SIZE 1024
 
@@ -36,6 +38,11 @@ public:
 	bool get_acc_filtred2(float* a);
 	void set_Q(float q);
 	void set_R(float r);
+    void getXYZanglesZeroed(float* angles);
+
+    void tare();
+    void getQuatZeroed(float* quat);
+    void getEulerZYXZeroed(float* euler);
 
     enum NGIMU_LOGLEVEL {
         NGIMU_LOGLEVEL_NONE,
@@ -47,6 +54,7 @@ private:
     void init();
     void loop(double dt, clock::time_point time) override;
     void parseMessage(const osc::ReceivedMessage& message);
+
 
     clock::time_point startTime_;
 
@@ -72,6 +80,9 @@ private:
     float R = 0.1; // measurement noise covariance
 	float P = 1.0; // estimation error covariance
 
+    bool   zero_set_ = false;
+    float q0_inv_[4] = {1.0, 0.0, 0.0, 0.0};
+    float euler_ref_[3] = {0.0, 0.0, 0.0}; // Add this for direct Euler tare
 };
 
 

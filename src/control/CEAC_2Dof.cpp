@@ -107,7 +107,11 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
 {
     // robot_->sensors.vive->update();
     // auto data = robot_->sensors.vive->get_last_data();
+    
+    // old code (as of 18.09.2025):
     robot_->sensors.torso_ngimu->get_euler(euler_torso_);
+    //new code: robot_->sensors.torso_ngimu->get_euler(euler_torso_);
+    
     lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
     //std::cout<<data<<std::endl;
     //lawVive_.setViveData(data);
