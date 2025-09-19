@@ -27,13 +27,12 @@ bool LawCEAC::InitReferencePositions(int vive)
 ////////////////////////////// Control Modes ///////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-
 ////////////////////////////////////// Control Mode 1 /////////////////////////////////////////////////
 /// @brief CCC control mode 1: Elbow control based on roll angle and sideways bending based on rotation of the shoulder. 
 /// @details This mode controls the elbow based on the roll angle of the tracker in the initial frame.
 /// @note This control mode works also with a walking subject).
 
-void LawCEAC::CEAC_control_Mode1(int stab, double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_)
+void LawCEAC::CEAC_control_Mode1(ElbowMode elbow_mode, WristMode wrist_mode, double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_)
 {   
     // Use the first tracker (index 0)
     LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_); //forward bending
@@ -91,8 +90,8 @@ void LawCEAC::CEAC_control_Mode1(int stab, double &elbow_vel_,double &wrist_vel_
         epsilon_wrist = 0;
     } else {
         epsilon_wrist = epsilon_wrist - copysign(deadzoneWrist_, epsilon_wrist);
-    } 
-    if(stab==1) //stabilization of wrist
+    }
+    if(wrist_mode==WristMode::STAB) //stabilization of wrist
     {
         wrist_vel_ = -p_prono_stab_ * (wrist_rot_ - (roll_forearm_-roll_forearm_reference_stab_));
         Led_color_ = LedStrip::green;
@@ -110,7 +109,7 @@ void LawCEAC::CEAC_control_Mode1(int stab, double &elbow_vel_,double &wrist_vel_
 ////////////////////////////////////// Control Mode 2 /////////////////////////////////////////////////
 /// @brief CCC control mode 2: Elbow control based on roll angle with a single tracker
 /// @details This mode controls the elbow based on the roll angle of the tracker in the initial frame.
-void LawCEAC::CEAC_control_Mode2(int stab, double &elbow_vel_,double &wrist_vel_,double &flex_vel_, LedStrip::color &Led_color_)
+void LawCEAC::CEAC_control_Mode2(ElbowMode elbow_mode, WristMode wrist_mode, double &elbow_vel_,double &wrist_vel_,double &flex_vel_, LedStrip::color &Led_color_)
 {   
     // Use the first tracker (index 0)
     LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_); //forward bending
@@ -183,8 +182,8 @@ void LawCEAC::CEAC_control_Mode2(int stab, double &elbow_vel_,double &wrist_vel_
         epsilon_wrist = 0;
     } else {
         epsilon_wrist = epsilon_wrist - copysign(deadzoneWrist_, epsilon_wrist);
-    } 
-    if(stab==1) //stabilization of wrist
+    }
+    if(wrist_mode==WristMode::STAB) //stabilization of wrist
     {
         wrist_vel_ = -p_prono_stab_ * (wrist_rot_ - (roll_forearm_-roll_forearm_reference_stab_));
         flex_vel_ = -p_wrist_flex_stab_ * (wrist_flex_ - (yaw_forearm_-yaw_forearm_ref_stab_))*((90-std::abs(wrist_rot_))/90);

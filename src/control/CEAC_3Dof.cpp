@@ -50,6 +50,8 @@ CEAC_3Dof::CEAC_3Dof(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("to", "Threshold to open", [this](std::string arg){double temp = std::stod(arg); emg_handopen_threshold=temp;});
     _menu->add_item("tc", "Threshold to close", [this](std::string arg){double temp = std::stod(arg); emg_handclose_threshold=temp;});
     _menu->add_item("ID", "Set VIVE hip tracker ID", [this](std::string arg){int temp = std::stoi(arg); tracker_id=temp;});
+    _menu->add_item("emaskop", "measure emg for new open mask", [this](std::string){setEmgMaskOpen();});
+    _menu->add_item("emaskcl", "measure emg for new close mask", [this](std::string){setEmgMaskClose();});
 }
 
 CEAC_3Dof::~CEAC_3Dof()
@@ -145,15 +147,14 @@ void CEAC_3Dof::loop(double dt, clock::time_point time)
     robot_->sensors.torso_ngimu->getXYZanglesZeroed(euler_torso_); // actually not euler angles but Twist angles
     lawCEAC_.setNG_IMUData(euler_torso_[1], euler_torso_[0], euler_torso_[2]);
 
-    // lawEMG_.setEMGvalues(robot_->sensors.myoband->get_emgs_rms());
-    // lawEMG_.ComputeStates(wrist_mode_, elbow_mode_, hand_action_);
+    lawEMG_.ComputeStates(robot_->sensors.myoband->get_emgs_rms(), MaskOpen_, MaskClose_, wrist_mode_, elbow_mode_, hand_action_);
 
     switch (controlMode_) {
         case 1:
-            lawCEAC_.CEAC_control_Mode1(stab_, elbow_vel_, wrist_vel_, Led_color_); //Jacobian mode
+            lawCEAC_.CEAC_control_Mode1(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_, Led_color_); //2 Dof Jacobian mode
             break;
         case 2:
-            lawCEAC_.CEAC_control_Mode2(stab_, elbow_vel_, wrist_vel_, flex_vel_, Led_color_); //3 Dof Jacobian mode
+            lawCEAC_.CEAC_control_Mode2(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_, flex_vel_, Led_color_); //3 Dof Jacobian mode
             break;
     }
     lawCEAC_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
@@ -166,6 +167,8 @@ void CEAC_3Dof::loop(double dt, clock::time_point time)
 
     // Set LED color
     robot_->user_feedback.leds->set(Led_color_, 11);
+
+
 
     //// WENDELINS EMG STUFF ////
     try {
@@ -306,6 +309,7 @@ void CEAC_3Dof::LowPassFilter(double cutoffFrequency, auto input, auto& output)
     const double alpha = samplingPeriod / (tau + samplingPeriod);
     output = alpha * input + (1.0 - alpha) * output;
 }
+
 void CEAC_3Dof::SendDataMqtt()
 {   
     for (int i = 0; i < 8; i++) {
@@ -313,3 +317,96 @@ void CEAC_3Dof::SendDataMqtt()
     }
 }
 
+void CEAC_3Dof::setEmgMaskOpen()
+{
+    std::array<std::array<uint8_t, 8>, 10> emgs_open_history;
+    std::vector<int32_t> emgs_sum = {0,0,0,0,0,0,0,0};
+
+    std::cout << "Recording EMG values for OPEN gesture in ..." << std::endl << "3" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "2" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "1" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "Measureing EMGs for OPEN gesture." << std::endl;
+    
+    for (int i = 0; i < 10; ++i) {
+        emgs_rms_ = robot_-> sensors.myoband->get_emgs_rms();
+        std::transform(emgs_sum.begin(), emgs_sum.end(), emgs_rms_.begin(), emgs_sum.begin(), std::plus<>());
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+
+    // create index vector [0,1,2,3,4,5,6,7], sort based on emgs_sum
+    std::vector<int8_t> indices(8);
+    std::iota(indices.begin(), indices.end(), 0);
+
+    // Partially sort indices based on values in v (top 3 descending)
+    std::partial_sort(
+        indices.begin(),
+        indices.begin() + 3,
+        indices.end(),
+        [&](size_t a, size_t b) { return emgs_sum[a] > emgs_sum[b]; }
+    );
+
+    // Build result vector
+    std::vector<int8_t> temp_MaskOpen(emgs_sum.size(), 0);
+    for (int i = 0; i < 3; i++) {
+        temp_MaskOpen[indices[i]] = 1;
+    }
+
+    // print temp_MaskOpen and if yes -> adopt for MaskOpen_
+    printf("MaskOpen adopted:     ");
+    for (auto x : temp_MaskOpen) std::cout << static_cast<int>(x) << " ";
+    std::cout << "\n";
+
+    MaskOpen_ = temp_MaskOpen;
+}
+
+/////////////////////////////
+
+void CEAC_3Dof::setEmgMaskClose()
+{
+    std::array<std::array<uint8_t, 8>, 10> emgs_close_history;
+    std::vector<int32_t> emgs_sum = {0,0,0,0,0,0,0,0};
+
+    std::cout << "Recording EMG values for CLOSE gesture in ..." << std::endl << "3" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "2" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "1" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::cout << "Measureing EMGs for CLOSE gesture." << std::endl;
+    
+    for (int i = 0; i < 10; ++i) {
+        std::cout << i << std::endl;
+        emgs_rms_ = robot_-> sensors.myoband->get_emgs_rms();
+        std::cout << i << std::endl;
+        std::transform(emgs_sum.begin(), emgs_sum.end(), emgs_rms_.begin(), emgs_sum.begin(), std::plus<>());
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
+    }
+    
+    // create index vector [0,1,2,3,4,5,6,7], sort based on emgs_sum
+    std::vector<int8_t> indices = {0,0,0,0,0,0,0,0};
+    std::iota(indices.begin(), indices.end(), 0);
+
+    // Partially sort indices based on values in v (top 3 descending)
+    std::partial_sort(
+        indices.begin(),
+        indices.begin() + 3,
+        indices.end(),
+        [&](size_t a, size_t b) { return emgs_sum[a] > emgs_sum[b]; }
+    );
+
+    // Build result vector
+    std::vector<int8_t> temp_MaskClose(emgs_sum.size(), 0);
+    for (int i = 0; i < 3; i++) {
+        temp_MaskClose[indices[i]] = 1;
+    }
+
+    // print temp_MaskOpen and if yes -> adopt for MaskOpen_
+    printf("MaskClose adopted:     ");
+    for (auto x : temp_MaskClose) std::cout <<  static_cast<int>(x) << " ";
+    std::cout << "\n";
+    MaskClose_ = temp_MaskClose;
+}

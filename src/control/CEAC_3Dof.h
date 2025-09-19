@@ -6,6 +6,7 @@
 #include "components/internal/imu/bno055.h"
 #include "control/algo/lawimu2dof.h"
 #include "control/algo/lawCEAC.h"
+#include "control/algo/lawEMG.h"
 #include "utils/threaded_loop.h"
 #include "utils/interfaces/mqtt_user.h"
 #include <array>
@@ -105,10 +106,22 @@ private:
 
     LawImu2Dof lawImu_;
     LawCEAC lawCEAC_;
+    LawEMG lawEMG_;
+
+    WristMode wrist_mode_ = WristMode::CEAC;
+    ElbowMode elbow_mode_ = ElbowMode::CEAC;
+    HandAction hand_action_ = HandAction::STOP;
 
     std::vector<int32_t> emgs_rms;
     void keepHemisphere(Eigen::Quaterniond& q, const Eigen::Quaterniond& q_prev);
     double wrapPi(double x);
+
+    void setEmgMaskOpen(); //(std::string arg);
+    void setEmgMaskClose();
+    std::vector<int32_t> emgs_rms_;
+    std::vector<int8_t> MaskOpen_  = {1, 1, 1, 0, 0, 0, 0, 0}; // channels 1,2,3
+    std::vector<int8_t> MaskClose_ = {0, 0, 0, 0, 1, 1, 1, 0}; // channels 5,6,7
+
 
 };
 

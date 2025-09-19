@@ -1,6 +1,7 @@
 #ifndef SAM_H
 #define SAM_H
 
+#include "control/algo/ControlTypes.h"
 #include "components/external/myoband/myoband.h"
 #include "components/external/optitrack/optitrack_listener.h"
 #include "components/external/vive/vive_listener.h"

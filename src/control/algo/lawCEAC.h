@@ -30,8 +30,8 @@ public:
     void setExtLimit(bool ext_limit) { ext_limit_ = ext_limit; }
     void setMaxElbowVel(double maxvel) { max_elbow_vel_ = maxvel;}
     bool InitReferencePositions(int vive);
-    void CEAC_control_Mode1(int stab, double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);
-    void CEAC_control_Mode2(int stab, double &elbow_vel_,double &wrist_vel_, double &flex_vel_,LedStrip::color &Led_color_);
+    void CEAC_control_Mode1(ElbowMode elbow_mode_, WristMode wrist_mode_, double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_);
+    void CEAC_control_Mode2(ElbowMode elbow_mode_, WristMode wrist_mode_, double &elbow_vel_,double &wrist_vel_, double &flex_vel_,LedStrip::color &Led_color_);
     double getElbowAngle() const { return elbow_pos_; }
     double getElbowVelocity() const { return elbowVelocity_; }
     double getDeadzoneElbow() const { return deadzoneElbow_; }
