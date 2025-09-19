@@ -25,7 +25,7 @@ public:
     ~AnkleControl() override;
     int Mode_ = 5; // Select control mode
     double k_ = 0.06; // Nm/degree (proportional gain form Culver 2018) 5 for impedance ankle 0.025
-    double b_ = 0.002; // Nm.s/degree (derivative gain from Culver 2018) 0.5 impedance ankle
+    double b_ = k_ * 10e-1; // Nm.s/degree (derivative gain from Culver 2018) 0.5 impedance ankle
     double km_ = 0.9; // Active mass compensation
     double ka_ = 0.5; // Active acceleration compensation
 	int mode_control_ = 0; // 0 : for active ankle; 1: for passive ankle

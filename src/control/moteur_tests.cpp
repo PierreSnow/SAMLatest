@@ -13,7 +13,11 @@ MoteurTests::MoteurTests(std::shared_ptr<SAM::Components> robot)
     // Menu
     _menu->set_code("MoteurTests");
     _menu->set_description("Tests motor ankle and platform");
-    _menu->add_item("s", "Stop motor", [this](std::string) { if(Mode_==1){robot_->joints.elbow_flexion_KtechMG8016Ei6->stop_motor();}else if(Mode_==2){robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();} });
+    _menu->add_item("s", "Stop motor", [this](std::string) {
+		if(Mode_==1){robot_->joints.elbow_flexion_KtechMG8016Ei6->stop_motor();}
+		else if(Mode_==2){robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();}
+		else if(Mode_==3){robot_->joints.platform_acc->motor_platform.forward(0);}
+		});
     _menu->add_item("motor", "Select the motor to test : 1 = big Ktech, 2 = little ktech, 3 = maxon", [this](std::string arg) {
       Mode_ = std::stoi(arg);
       std::cout << "Motor selected : " << Mode_ << std::endl;
@@ -48,6 +52,8 @@ void MoteurTests::cleanup()
   robot_->joints.elbow_flexion_KtechMG8016Ei6->stop_motor();  }
   else if(Mode_==2){
     robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();  }
+  else if(Mode_==3){
+    robot_->joints.platform_acc->motor_platform.forward(0);  }
 }
 
 void MoteurTests::loop(double dt, clock::time_point time) {
@@ -58,6 +64,9 @@ void MoteurTests::loop(double dt, clock::time_point time) {
         red_ = 6;  }
     else if(Mode_==2){
         red_ = 36;  }
+	else if(Mode_==3){
+		amp_ = 2048./11.;
+		red_ = 1;}
     t_[loop_count_] = std::chrono::duration<double>(time - initTime_).count();
     std::cout << "t: " << t_[loop_count_] << std::endl;
     u_[loop_count_] =  amp_ *  cos(2 * M_PI * f_ * t_[loop_count_]);
@@ -70,6 +79,11 @@ void MoteurTests::loop(double dt, clock::time_point time) {
       y_[loop_count_] = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(v_[loop_count_]);
       a_[loop_count_] = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
       }
+	else if(Mode_==3){
+	  robot_->joints.platform_acc->motor_platform.set_velocity(v_[loop_count_]);
+	  y_[loop_count_] = robot_->joints.platform_acc->motor_platform.get_speed_value() / 11.;
+      a_[loop_count_] = robot_->joints.platform_acc->motor_platform.get_enc_value() / 11.;
+	}
     loop_count_++;}
 }
 

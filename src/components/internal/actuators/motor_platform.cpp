@@ -4,7 +4,7 @@ MotorPlatform::MotorPlatform()
     : Actuator("motor_platform")
 {
 
-	init("/dev/ttyACM0", B38400, 0x85, RoboClaw::M1);
+	init("/dev/ttyACM0", B460800, 0x85, RoboClaw::M1);
     _menu->set_description("Motor Platform" + read_firmware_version());
 	_menu->set_code("motor_platform");
 
@@ -24,10 +24,8 @@ void MotorPlatform::calibrate(int max_inc, int min_inc)
     std::cout << "calibration complete" << std::endl;
 }
 
-bool MotorPlatform::check_limits(){
-    if (read_encoder_position() > max_enc_ || read_encoder_position() < min_enc_){
-        //Actuator::set_velocity(0.0);
-        //Actuator::forward(0);
+bool MotorPlatform::check_limits(int pos){
+    if (pos > max_enc_ || pos < min_enc_){
         std::cout << "Encoder position out of range" << std::endl;
         return false;
     }
@@ -41,3 +39,4 @@ void MotorPlatform::set_velocity(float v){
 int MotorPlatform::get_max_enc()const{return max_enc_;}
 int MotorPlatform::get_min_enc() const{return min_enc_;}
 int MotorPlatform::get_enc_value(){return read_encoder_position();}
+int MotorPlatform::get_speed_value(){return read_encoder_speed();}

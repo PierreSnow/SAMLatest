@@ -9,10 +9,11 @@ public:
 
     void calibrate(int max_inc, int min_inc);
     void set_velocity(float v);
-    bool check_limits();
+    bool check_limits(int pos);
     int get_max_enc() const;
     int get_min_enc() const;
     int get_enc_value();
+    int get_speed_value();
 
 private:
     int max_enc_ = 27000;

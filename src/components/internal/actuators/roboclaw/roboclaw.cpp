@@ -47,7 +47,12 @@ int32_t RC::RoboClaw::read_encoder_speed()
 
 void RC::RoboClaw::set_velocity(int32_t value)
 {
-    send(Message(_address, get_fn_code(35, 36), ff_answer, CastHelper::from(value)));
+try {
+    auto resp = send(Message(_address, get_fn_code(35, 36), ff_answer, CastHelper::from(value)));
+}
+catch (const std::exception& e) {
+    std::cerr << "Error in set_velocity: " << e.what() << std::endl;
+}
 }
 
 std::string RC::RoboClaw::read_firmware_version()
@@ -212,7 +217,7 @@ std::vector<std::byte> RC::RoboClaw::send(const Message& msg)
     std::vector<std::byte> ret;
 
     _serial_port->take_ownership();
-    _serial_port->read_all();
+    // _serial_port->read_all();
 
 
     auto start = std::chrono::steady_clock::now();
@@ -230,6 +235,12 @@ std::vector<std::byte> RC::RoboClaw::send(const Message& msg)
         auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
 
         if (elapsed_ms >= to) {
+			std::cerr << "Timeout waiting for " << msg.to_string() << "\n";
+   			 std::cerr << "Received so far: ";
+    		for (auto b : ret) {
+        		std::cerr << std::hex << std::to_integer<int>(b) << " ";
+    		}
+    		std::cerr << std::dec << "\n";
             _serial_port->release_ownership();
             throw std::runtime_error("Request timed out: " + msg.to_string());
         }

@@ -33,6 +33,7 @@ _menu->add_item("calib_foot", "Calibrate the angle foot", [this](std::string) {
       });
     _menu->add_item("k", "Set the proportional gain", [this](std::string arg) {
         k_ = std::stod(arg);
+        b_ = k_ * 10e-1;
         std::cout << "Proportional gain k_ set to : " << k_ << std::endl;
       });
     _menu->add_item("b", "Set the derivative gain", [this](std::string arg) {
