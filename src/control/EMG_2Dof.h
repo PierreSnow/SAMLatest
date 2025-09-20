@@ -5,7 +5,7 @@
 #include <components/internal/gpio/gpio.h>
 #include "components/internal/imu/bno055.h"
 #include "control/algo/lawimu2dof.h"
-#include "control/algo/lawvive.h"
+#include "control/algo/lawCEAC.h"
 #include "utils/threaded_loop.h"
 #include "utils/interfaces/mqtt_user.h"
 #include "utils/socket.h"
@@ -87,15 +87,13 @@ private:
     int emg_handopen_threshold = 20;
     int emg_handclose_threshold = 20;
 
-    enum HandMode {hand_mode_OPEN, hand_mode_CLOSE, hand_mode_OFF};
-    HandMode hand_mode_ = hand_mode_OPEN;
-
     
     LawImu2Dof lawImu_;
-    LawVive lawVive_;
+    LawCEAC lawCEAC_;
     Socket socket_;
 
-    std::vector<int32_t> emgs_rms_;
+    std::vector<int32_t> emgs_rms;
 };
 
 #endif // EMG_H
+

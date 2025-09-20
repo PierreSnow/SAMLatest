@@ -432,6 +432,6 @@ void BNO055::getXYZanglesZeroed(double* angles)
 
     // Twist about each body axis (swing–twist per axis, independent extractions)
     angles[0] = twistAxisDeg(w, x, false);  // X
-    angles[1] = twistAxisDeg(w, y, false);  // Y
-    angles[2] = twistAxisDeg(w, z, true);  // Z
+    angles[1] = twistAxisDeg(w, y, true);  // Y
+    angles[2] = twistAxisDeg(w, z, false);  // Z
 }

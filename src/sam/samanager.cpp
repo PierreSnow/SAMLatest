@@ -244,18 +244,17 @@ void SAManager::fill_menus()
     std::shared_ptr<MenuBackend> sandbox_submenu = std::make_shared<MenuBackend>("sandbox", "sandbox submenu");
     sandbox_submenu->add_item("tune", "Play Tune", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ); });
     sandbox_submenu->add_item("qb", "Quadruple Buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::QUADRUPLE_BUZZ); }); // added by Wendelin 
-    /*sandbox_submenu->add_item("testbtn", "AltTest buttons", [this](std::string) {
-        if (((_robot->btn1)==0)&&((_robot->btn2)==0)) {
-            _robot->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
-        }
-        else if ((_robot->btn1)==0) {
-            _robot->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
-        }
-        else if ((_robot->btn2)==0) {
-            _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-        }
-    });
-    */
+    // sandbox_submenu->add_item("testbtn", "AltTest buttons", [this](std::string) {
+    //     if (((_robot->btn1)==0)&&((_robot->btn2)==0)) {
+    //         _robot->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+    //     }
+    //     else if ((_robot->btn1)==0) {
+    //         _robot->user_feedback.buzzer->makeNoise(Buzzer::STANDARD_BUZZ);
+    //     }
+    //     else if ((_robot->btn2)==0) {
+    //         _robot->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+    //     }
+    // });
     sandbox_submenu->add_item("myo", "Test Myo Band", [this](std::string) {
         
     });
@@ -325,6 +324,10 @@ void SAManager::instantiate_controllers()
     }   
     try {
         _CEAC_2Dof = std::make_unique<CEAC_2Dof>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _EMG_2Dof = std::make_unique<EMG_2Dof>(_robot);
     } catch (std::exception&) {
     }
     try {

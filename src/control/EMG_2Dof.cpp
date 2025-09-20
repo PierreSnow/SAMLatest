@@ -66,10 +66,10 @@ bool EMG_2Dof::setup()
     while (!initialized && init_attempts < MAX_INIT_ATTEMPTS) {
         //robot_->sensors.vive->update();
         //VIVE_data_t current_data = robot_->sensors.vive->get_last_data();
-        //lawVive_.setViveData(current_data);
+        //lawCEAC_.setViveData(current_data);
         robot_->sensors.torso_ngimu->get_euler(euler_ref_EMG_torso_);
-        lawVive_.setNG_IMUData(euler_ref_EMG_torso_[0], euler_ref_EMG_torso_[1], euler_ref_EMG_torso_[2]);
-        initialized = lawVive_.InitReferencePositions(0); // 0 for Ng IMU, 1 for VIVE
+        lawCEAC_.setNG_IMUData(euler_ref_EMG_torso_[0], euler_ref_EMG_torso_[1], euler_ref_EMG_torso_[2]);
+        initialized = lawCEAC_.InitReferencePositions(0); // 0 for Ng IMU, 1 for VIVE
         
         if (!initialized) {
             std::cout << "Failed to initialize VIVE or NG IMU reference positions (Attempt " << init_attempts + 1 << "/" << MAX_INIT_ATTEMPTS << "). Retrying..." << std::endl;
@@ -87,8 +87,8 @@ bool EMG_2Dof::setup()
     std::cout << "Reference positions initialized successfully" << std::endl;
     robot_->sensors.bnoImu->getEuler(euler_hand_);
     euler_ref_EMG_hand_[2] = euler_hand_[2];
-    lawVive_.setElbowControlGain(3.0);
-    lawVive_.setMaxElbowVel(35.0);
+    lawCEAC_.setElbowControlGain(3.0);
+    lawCEAC_.setMaxElbowVel(35.0);
     startTime_ = clock::now();
     exec_time = samplingPeriod * 0.000001; 
     return true;
@@ -106,9 +106,9 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
     // robot_->sensors.vive->update();
     // auto data = robot_->sensors.vive->get_last_data();
     robot_->sensors.torso_ngimu->get_euler(euler_torso_);
-    lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
+    lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
     //std::cout<<data<<std::endl;
-    //lawVive_.setViveData(data);
+    //lawCEAC_.setViveData(data);
     
     // Set elbow velocity
     //robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_);
@@ -123,14 +123,14 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
     // WRIST CONTROL
     robot_->sensors.bnoImu->getEuler(euler_hand_);
 
-    emgs_rms_ = robot_-> sensors.myoband->get_emgs_rms();
+    emgs_rms = robot_-> sensors.myoband->get_emgs_rms();
 
-    int emg_sum = emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7];
+    int emg_sum = emgs_rms[0] + emgs_rms[1] + emgs_rms[2] + emgs_rms[3] + emgs_rms[4] + emgs_rms[5] + emgs_rms[6] + emgs_rms[7];
     int emg_threshold = 130;
     
-    int emg_handopen =emgs_rms_[0] + emgs_rms_[1]+ emgs_rms_[2];
+    int emg_handopen =emgs_rms[0] + emgs_rms[1]+ emgs_rms[2];
 
-    int emg_handclose = emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6];
+    int emg_handclose = emgs_rms[4] + emgs_rms[5] + emgs_rms[6];
 
     above_threshold_counter_mode_ = std::max(0, above_threshold_counter_mode_);
     
@@ -143,7 +143,6 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
         if (above_threshold_counter_handclose_ >= threshold_cycles_handclose_) {
             printf("Gesture <In> detected. Close rsl steeper hand.\n");
             robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
-            hand_mode_ = hand_mode_CLOSE;
             above_threshold_counter_handclose_ = 0;
         }
     } else {
@@ -160,7 +159,6 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
         if (above_threshold_counter_handopen_ >= threshold_cycles_handopen_) {
             printf("Gesture <Out> detected. Open rsl steeper hand.\n");
             robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
-            hand_mode_ = hand_mode_OPEN;
             above_threshold_counter_handopen_ = 0;
         }
     } else {
@@ -227,27 +225,12 @@ void EMG_2Dof::SendDataMqtt()
 
     // Myoband EMG Data
     for (int i = 0; i < 8; i++) {
-        _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(emgs_rms_[i]));
-        //printf("sam/emg%i = %d \n", i, emgs_rms_[i]);
+        _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(emgs_rms[i]));
+        //printf("sam/emg%i = %d \n", i, emgs_rms[i]);
     }
 
-    _mqtt.publish("sam/emg_sum", std::to_string(emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7]));
+    _mqtt.publish("sam/emg_sum", std::to_string(emgs_rms[0] + emgs_rms[1] + emgs_rms[2] + emgs_rms[3] + emgs_rms[4] + emgs_rms[5] + emgs_rms[6] + emgs_rms[7]));
     // myoband signals (hand open/close)
-    switch (hand_mode_) {
-        case hand_mode_OPEN:
-            _mqtt.publish("sam/hand_mode", std::to_string(1));
-            printf("sam/hand_mode = hand_open \n");
-            break;
-        case hand_mode_CLOSE:
-            _mqtt.publish("sam/hand_mode", std::to_string(0));
-            printf("sam/hand_mode = hand_close \n");
-            break;
-        case hand_mode_OFF:
-            _mqtt.publish("sam/hand_mode", std::to_string(-10));
-            printf("sam/hand_mode = hand_off \n");
-            break;
-    }
-
     
 
     /*

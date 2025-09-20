@@ -5,7 +5,7 @@
 #include <components/internal/gpio/gpio.h>
 #include "components/internal/imu/bno055.h"
 #include "control/algo/lawimu2dof.h"
-#include "control/algo/lawvive.h"
+#include "control/algo/lawCEAC.h"
 #include "utils/threaded_loop.h"
 #include "utils/interfaces/mqtt_user.h"
 #include <array>
@@ -65,7 +65,7 @@ private:
     double euler_ref_stab_hand_[3];
     double p_prono_stab_=15;
     double p_prono_CEAC_=5;
-    double p_prono_CEAC2_=8;
+    double p_prono_CEAC2_=0;
     double deadzoneWristRot_=1;
     double deadzoneWristRot2_=5;
     double cutoffFrequencyWrist_=0.05;
@@ -88,7 +88,7 @@ private:
 
     
     LawImu2Dof lawImu_;
-    LawVive lawVive_;
+    LawCEAC lawCEAC_;
 
     std::vector<int32_t> emgs_rms;
 };

@@ -29,14 +29,14 @@ CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
     // }
     _menu->set_code("CEAC2");
     _menu->set_description("CEAC control mode");
-    _menu->add_item("g", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawVive_.setElbowControlGain(temp);});
+    _menu->add_item("g", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowControlGain(temp);});
     _menu->add_item("gw", "Set gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); p_prono_CEAC_=temp;});
     _menu->add_item("gw2", "Set gain CEAC WRIST 2", [this](std::string arg){double temp = std::stod(arg); p_prono_CEAC2_=temp;});
     _menu->add_item("gws", "Set stabilisation gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); p_prono_stab_=temp;});
-    _menu->add_item("d", "Set deadzone CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawVive_.setElbowDeadzone(temp);});
+    _menu->add_item("d", "Set deadzone CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowDeadzone(temp);});
     _menu->add_item("dw", "Set deadzone CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); deadzoneWristRot_=temp;});
     _menu->add_item("dw2", "Set deadzone CEAC WRIST 2", [this](std::string arg){double temp = std::stod(arg); deadzoneWristRot2_=temp;});
-    _menu->add_item("f", "Set cutoff frequency for the elbow", [this](std::string arg) { double temp = std::stod(arg); lawVive_.setElbowCutoffFrequency(temp); });
+    _menu->add_item("f", "Set cutoff frequency for the elbow", [this](std::string arg) { double temp = std::stod(arg); lawCEAC_.setElbowCutoffFrequency(temp); });
     _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) { double temp = std::stod(arg); cutoffFrequencyWrist_=temp; });
     _menu->add_item("fw2", "Set cutoff frequency for the wrist 2", [this](std::string arg) { double temp = std::stod(arg); cutoffFrequencyWrist2_=temp; });
     _menu->add_item("mode", "Set control mode (1: translation, 2: orientation, 3: combined, 4: button control)", [this](std::string arg) { controlMode_ = std::stoi(arg); });
@@ -72,10 +72,10 @@ bool CEAC_2Dof::setup()
     while (!initialized && init_attempts < MAX_INIT_ATTEMPTS) {
         //robot_->sensors.vive->update();
         //VIVE_data_t current_data = robot_->sensors.vive->get_last_data();
-        //lawVive_.setViveData(current_data);
+        //lawCEAC_.setViveData(current_data);
         robot_->sensors.torso_ngimu->get_euler(euler_ref_CEAC_torso_);
-        lawVive_.setNG_IMUData(euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[2]);
-        initialized = lawVive_.InitReferencePositions(0); // 0 for Ng IMU, 1 for VIVE
+        lawCEAC_.setNG_IMUData(euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[2]);
+        initialized = lawCEAC_.InitReferencePositions(0); // 0 for Ng IMU, 1 for VIVE
         
         if (!initialized) {
             std::cout << "Failed to initialize VIVE or NG IMU reference positions (Attempt " << init_attempts + 1 << "/" << MAX_INIT_ATTEMPTS << "). Retrying..." << std::endl;
@@ -91,6 +91,10 @@ bool CEAC_2Dof::setup()
     // --- End Robust Initialization ---
     
     std::cout << "Reference positions initialized successfully" << std::endl;
+    robot_->sensors.bnoImu->getEuler(euler_hand_);
+    euler_ref_CEAC_hand_[2] = euler_hand_[2];
+    lawCEAC_.setElbowControlGain(3.0);
+    lawCEAC_.setMaxElbowVel(35.0);
     startTime_ = clock::now();
     exec_time = samplingPeriod * 0.000001; 
     return true;
@@ -110,32 +114,18 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     
     // old code (as of 18.09.2025):
     robot_->sensors.torso_ngimu->get_euler(euler_torso_);
-    //new code: robot_->sensors.torso_ngimu->get_euler(euler_torso_);
-    
-    lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
+    lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
     //std::cout<<data<<std::endl;
-    //lawVive_.setViveData(data);
+    //lawCEAC_.setViveData(data);
 
     //handleButtons();
     //CheckLimitElbow();
-    switch (controlMode_) {
-        case 1:
-            lawVive_.CEAC_control_Mode1(elbow_vel_,wrist_vel_,Led_color_);
-            break;
-        case 2:
-            lawVive_.CEAC_control_Mode2(0,elbow_vel_,Led_color_);
-            break;
-        case 3:
-            lawVive_.CEAC_control_Mode3(elbow_vel_,wrist_vel_,Led_color_);
-            break;
-        case 4:
-            lawVive_.CEAC_control_Mode4(elbow_vel_,wrist_vel_,Led_color_);
-            break;
-        case 5: //Mode that also controls the cybathlon wrist prosthesis
-            lawVive_.CEAC_control_Mode5(elbow_vel_,wrist_vel_,Led_color_);
-            break;
-    }
-    lawVive_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
+    // switch (controlMode_) {
+    //     case 1:
+    //         lawCEAC_.CEAC_control_Mode1(elbow_vel_,wrist_vel_,Led_color_);
+    //         break;
+    // }
+    lawCEAC_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
     
     // Set elbow velocity
     robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_);
@@ -324,8 +314,8 @@ void CEAC_2Dof::CheckLimitElbow()
         ext_limit_ = false;
         flex_limit_ = false;
     }
-    lawVive_.setFlexLimit(flex_limit_);
-    lawVive_.setExtLimit(ext_limit_);
+    lawCEAC_.setFlexLimit(flex_limit_);
+    lawCEAC_.setExtLimit(ext_limit_);
 }
 
 void CEAC_2Dof::LowPassFilter(double cutoffFrequency, auto input, auto& output)
@@ -360,16 +350,16 @@ void CEAC_2Dof::SendDataMqtt()
     _mqtt.publish("sam/imu_bno_qz", std::to_string(euler_hand_[2]));
 
     // Elbow Data
-    _mqtt.publish("sam/elbow_fc", std::to_string(lawVive_.getCutoffFrequencyElbow()));
-    _mqtt.publish("sam/elbow_gain", std::to_string(lawVive_.getElbowGain()));
+    _mqtt.publish("sam/elbow_fc", std::to_string(lawCEAC_.getCutoffFrequencyElbow()));
+    _mqtt.publish("sam/elbow_gain", std::to_string(lawCEAC_.getElbowGain()));
 
-    printf("reference for elbow: %.2f\n", lawVive_.getRollReference());
+    printf("reference for elbow: %.2f\n", lawCEAC_.getRollReference());
 
     
-    if (lawVive_.getCutoffFrequencyElbow() == 0) {
+    if (lawCEAC_.getCutoffFrequencyElbow() == 0) {
         _mqtt.publish("sam/elbow_mode", std::to_string(5));
         printf("sam/elbow_mode = CCC \n");
-    } else if (lawVive_.getElbowGain() > 0) {
+    } else if (lawCEAC_.getElbowGain() > 0) {
         _mqtt.publish("sam/elbow_mode", std::to_string(1));
         printf("sam/elbow_mode = CEAC \n");
     } else {
@@ -377,7 +367,7 @@ void CEAC_2Dof::SendDataMqtt()
         printf("sam/elbow_mode = CECC \n");
     }
     
-    _mqtt.publish("sam/elbow_ref", std::to_string(lawVive_.getRollReference())); // euler_ref_CEAC_arm_[1] is the reference angle for elbow CEAC
+    _mqtt.publish("sam/elbow_ref", std::to_string(lawCEAC_.getRollReference())); // euler_ref_CEAC_arm_[1] is the reference angle for elbow CEAC
 
     _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
     // elbow position from Optitrack so not here
