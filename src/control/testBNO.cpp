@@ -178,7 +178,7 @@ void TestBNO::loop(double dt, clock::time_point now)
 
     double lamda1 = 30; //
 
-    double lamda2 = 600;
+    double lamda2 = 700;
 
     double mw = 12.5*2;
     double alpha = 0.95;    
