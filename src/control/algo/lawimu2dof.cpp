@@ -87,6 +87,14 @@ void LawImu2Dof::computeJointAngles(double currAngDof1, std::string seq)
     }
 }
 
+void LawImu2Dof::computeJointStab(int axisIndex)  // For drill prototype
+{
+    if (axisIndex == 0) {  // Stabilize end-effector along X axis
+        angDof1_ = atan2(diffMat_(1, 0), diffMat_(0, 0)) * 180. / M_PI;
+        angDof2_ = asin(- diffMat_(2, 0)) * 180. / M_PI;
+    }
+}
+
 void LawImu2Dof::computeJointVelocity(double lambdaToVel, double angThresh, bool isDof1)
 {
     if (isDof1) {

@@ -19,7 +19,7 @@ public:
     void cleanup() override;
 
 private:
-    static const int c_period = 40;  // [ms]
+    static constexpr double c_period = 40.;  // [ms]
 
     std::shared_ptr<SAM::Components> robot_;
     SAM::Joints::State pronosupState_ = SAM::Joints::STOP,

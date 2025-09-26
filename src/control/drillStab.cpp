@@ -54,10 +54,11 @@ void DrillStab::loop(double dt, clock::time_point time)
     // Read current forearm orientation from IMU
     getQuatFromImu();
 
-    // Compute angular positions that would revert current IMU orientation offset
+    // Compute target joint angles
     lawImu_.conjugateDiffMat(quatRecord_);
-    lawImu_.computeJointAngles(0., "zy");
-    // For each joint, joint velocity is given by proportional controller
+    lawImu_.computeJointStab(0);  // Joint angles that stabilize end-effector's X axis
+    // lawImu_.computeJointAngles(0., "zy");
+    // For each joint, velocity is given by proportional controller
     // with respect to target angle
     double panDelta = lawImu_.getDof1Ang() - robot_->joints.wormGearPan->pos();
     double panVel = LawImu2Dof::computeJointVelocity(kP_, angThresh_, panDelta);
@@ -65,6 +66,7 @@ void DrillStab::loop(double dt, clock::time_point time)
     double tiltDelta = lawImu_.getDof2Ang() + robot_->joints.wormGearTilt->pos();
     double tiltVel = - LawImu2Dof::computeJointVelocity(kP_, angThresh_, tiltDelta);
 
+    // Short pause before sending motor commands to prevent saturating serial port
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
     robot_->joints.wormGearPan->set_velocity_safe(panVel);
     robot_->joints.wormGearTilt->set_velocity_safe(tiltVel);

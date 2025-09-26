@@ -27,7 +27,7 @@ public:
     bool isCalibrated() { return isCalibrated_; }
 
 private:
-    static const int c_period = 10;  // [ms]
+    static constexpr double c_period = 10.;  // [ms]
 
     static const int c_pinGpio = 4;  // GPIO port 4 corresponds to physical pin 7 @SM adapt
 

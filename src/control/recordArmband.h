@@ -17,7 +17,7 @@ public:
     void cleanup() override;
 
 private:
-    static const int c_period = 20;  // [ms]
+    static constexpr double c_period = 20.;  // [ms]
 
     static inline const std::string c_logfileBase = "recArm_",
                                     c_seqFile = "Single";
