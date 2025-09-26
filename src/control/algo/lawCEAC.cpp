@@ -34,14 +34,18 @@ bool LawCEAC::InitReferencePositions(int vive)
 
 void LawCEAC::CEAC_control_Mode1(ElbowMode elbow_mode, WristMode wrist_mode, double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_)
 {   
+    if (elbow_mode == ElbowMode::CEAC) LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_); //forward bending
+    else if (elbow_mode == ElbowMode::CCC) LowPassFilter(0, roll_torso_, roll_torso_reference_);
+    else if (elbow_mode == ElbowMode::CECC) LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_);
+    else if (elbow_mode == ElbowMode::CECC2CEAC) roll_torso_reference_ = roll_torso_;
+
     // Use the first tracker (index 0)
-    LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_); //forward bending
     LowPassFilter(cutoffFrequencyWrist_, yaw_torso_, yaw_torso_reference_); // ?
     LowPassFilter(cutoffFrequencyElbow_side_bend_, pitch_torso_, pitch_torso_reference_); //?
     LowPassFilter(cutoffFrequencyWrist_, roll_forearm_, roll_forearm_reference_); 
     LowPassFilter(cutoffFrequencyWrist_, yaw_forearm_, yaw_forearm_reference_);
     LowPassFilter(cutoffFrequencyWrist_, pitch_forearm_, pitch_forearm_reference_);
-        
+
     /////////////////////////////////////////////////////////////////////////////
     ///////////////////////////// Elbow control /////////////////////////////////
     /////////////////////////////////////////////////////////////////////////////
@@ -77,7 +81,9 @@ void LawCEAC::CEAC_control_Mode1(ElbowMode elbow_mode, WristMode wrist_mode, dou
     {
         elbowVelocity_=copysign(max_elbow_vel_,elbowVelocity_);
     }
-    elbow_vel_=elbowVelocity_;
+    if (elbow_mode==ElbowMode::CEAC) elbow_vel_=elbowVelocity_;
+    else if (elbow_mode==ElbowMode::CCC) elbow_vel_=elbowVelocity_;
+    else if (elbow_mode==ElbowMode::CECC) elbow_vel_=-elbowVelocity_;
 
 
     //////////////////////////////////////////////////////////////////////////////
@@ -112,7 +118,11 @@ void LawCEAC::CEAC_control_Mode1(ElbowMode elbow_mode, WristMode wrist_mode, dou
 void LawCEAC::CEAC_control_Mode2(ElbowMode elbow_mode, WristMode wrist_mode, double &elbow_vel_,double &wrist_vel_,double &flex_vel_, LedStrip::color &Led_color_)
 {   
     // Use the first tracker (index 0)
-    LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_); //forward bending
+    if (elbow_mode == ElbowMode::CEAC) LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_); //forward bending
+    else if (elbow_mode == ElbowMode::CCC) LowPassFilter(0, roll_torso_, roll_torso_reference_);
+    else if (elbow_mode == ElbowMode::CECC) LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_);
+    else if (elbow_mode == ElbowMode::CECC2CEAC) roll_torso_reference_ = roll_torso_;
+
     LowPassFilter(cutoffFrequencyWrist_, yaw_torso_, yaw_torso_reference_); // ?
     LowPassFilter(cutoffFrequencyElbow_side_bend_, pitch_torso_, pitch_torso_reference_); //?
     LowPassFilter(cutoffFrequencyWrist_, roll_forearm_, roll_forearm_reference_); 
@@ -154,8 +164,9 @@ void LawCEAC::CEAC_control_Mode2(ElbowMode elbow_mode, WristMode wrist_mode, dou
     {
         elbowVelocity_=copysign(max_elbow_vel_,elbowVelocity_);
     }
-    elbow_vel_=elbowVelocity_;
-
+    if (elbow_mode==ElbowMode::CEAC) elbow_vel_=elbowVelocity_;
+    else if (elbow_mode==ElbowMode::CCC) elbow_vel_=elbowVelocity_;
+    else if (elbow_mode==ElbowMode::CECC) elbow_vel_=-elbowVelocity_;
 
     //////////////////////////////////////////////////////////////////////////////
     ///////////////////////// Wrist control //////////////////////////////////////
