@@ -71,6 +71,7 @@ TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("read", "Read register", [this](std::string arg) { robot_->sensors.bnoImu->readRegister(arg); });
 
     roboclaw.init("/dev/ttyACM0", 115200, 0x80, RC::RoboClaw::M1);
+    //roboclaw.init("/dev/ttyAMA0", B230400, 0x80, RC::RoboClaw::M1);
     roboclaw.set_encoder_position(0);  
 
 }
