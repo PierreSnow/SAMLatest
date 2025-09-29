@@ -87,8 +87,6 @@ private:
     double wrist_rot_=0;
     double wrist_flex_=0;
     LedStrip::color Led_color_= LedStrip::white;
-    enum Mode {Mode_CEAC, Mode_stab};
-    Mode mode_ = Mode_CEAC;
     int stab_=0; // 0 no stabilization, 1 stabilization
 
     int above_threshold_counter_mode_ = 0; // counter for emg above threshold

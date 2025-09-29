@@ -87,7 +87,7 @@ bool wk_remote_2dof::setup()
         // lawVive_.setViveData(current_data);
         robot_->sensors.torso_ngimu->get_euler(euler_ref_EMG_torso_);
         lawVive_.setNG_IMUData(euler_ref_EMG_torso_[0], euler_ref_EMG_torso_[1], euler_ref_EMG_torso_[2]);
-        initialized = lawVive_.InitReferencePositions(0); // 0 for Ng IMU, 1 for VIVE
+        initialized = lawVive_.InitReferencePositions(0); // 0 for Ng IMU, 1 for VIVE  // () for law ceac
 
         if (!initialized)
         {

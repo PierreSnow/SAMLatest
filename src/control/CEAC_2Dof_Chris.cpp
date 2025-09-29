@@ -188,7 +188,7 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
             euler_ref_CEAC_torso_[0]=euler_torso_[0];
             printf("Set initial orientation of torso: %.2f, %.2f, %.2f\n", euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[2]);
             lawCEAC_.setNG_IMUData(euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[2]);
-            bool initialized = lawCEAC_.InitReferencePositions(0); // 0 for Ng IMU, 1 for VIVE
+            bool initialized = lawCEAC_.InitReferencePositions(); // 0 for Ng IMU, 1 for VIVE
             euler_ref_CEAC_hand_[0]=euler_hand_[0];
             printf("Set initial orientation of hand: %.2f, %.2f, %.2f\n", euler_ref_CEAC_hand_[0], euler_ref_CEAC_hand_[1], euler_ref_CEAC_hand_[2]);
             printf("IMUs initialised...\n");

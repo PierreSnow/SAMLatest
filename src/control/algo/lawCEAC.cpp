@@ -11,7 +11,7 @@ LawCEAC::~LawCEAC()
 {
 }
 
-bool LawCEAC::InitReferencePositions(int vive)
+bool LawCEAC::InitReferencePositions()
 {
     roll_torso_reference_ = roll_torso_;
     pitch_torso_reference_ = pitch_torso_;
@@ -32,16 +32,19 @@ bool LawCEAC::InitReferencePositions(int vive)
 /// @details This mode controls the elbow based on the roll angle of the tracker in the initial frame.
 /// @note This control mode works also with a walking subject).
 
-void LawCEAC::CEAC_control_Mode1(ElbowMode elbow_mode, WristMode wrist_mode, double &elbow_vel_,double &wrist_vel_,LedStrip::color &Led_color_)
+void LawCEAC::CEAC_control_Mode1(ElbowMode elbow_mode, WristMode wrist_mode, double &elbow_vel_,double &wrist_vel_)
 {   
+    if (elbow_mode == ElbowMode::CEAC) LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_); //forward bending
+    else if (elbow_mode == ElbowMode::CCC) LowPassFilter(0, roll_torso_, roll_torso_reference_);
+    else if (elbow_mode == ElbowMode::CECC) LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_);
+
     // Use the first tracker (index 0)
-    LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_); //forward bending
     LowPassFilter(cutoffFrequencyWrist_, yaw_torso_, yaw_torso_reference_); // ?
     LowPassFilter(cutoffFrequencyElbow_side_bend_, pitch_torso_, pitch_torso_reference_); //?
     LowPassFilter(cutoffFrequencyWrist_, roll_forearm_, roll_forearm_reference_); 
     LowPassFilter(cutoffFrequencyWrist_, yaw_forearm_, yaw_forearm_reference_);
     LowPassFilter(cutoffFrequencyWrist_, pitch_forearm_, pitch_forearm_reference_);
-        
+
     /////////////////////////////////////////////////////////////////////////////
     ///////////////////////////// Elbow control /////////////////////////////////
     /////////////////////////////////////////////////////////////////////////////
@@ -77,7 +80,9 @@ void LawCEAC::CEAC_control_Mode1(ElbowMode elbow_mode, WristMode wrist_mode, dou
     {
         elbowVelocity_=copysign(max_elbow_vel_,elbowVelocity_);
     }
-    elbow_vel_=elbowVelocity_;
+    if (elbow_mode==ElbowMode::CEAC) elbow_vel_=elbowVelocity_;
+    else if (elbow_mode==ElbowMode::CCC) elbow_vel_=elbowVelocity_;
+    else if (elbow_mode==ElbowMode::CECC) elbow_vel_=-elbowVelocity_;
 
 
     //////////////////////////////////////////////////////////////////////////////
@@ -94,31 +99,35 @@ void LawCEAC::CEAC_control_Mode1(ElbowMode elbow_mode, WristMode wrist_mode, dou
     if(wrist_mode==WristMode::STAB) //stabilization of wrist
     {
         wrist_vel_ = -p_prono_stab_ * (wrist_rot_ - (roll_forearm_-roll_forearm_reference_stab_));
-        Led_color_ = LedStrip::green;
     }
     else //normal CEAC mode
     {
         wrist_vel_= -controlGainWrist_ * epsilon_wrist;
-        Led_color_ = LedStrip::blue;
     }
     // printf("Wrist velocity: %.2f\n", wrist_vel_);
     // printf("Forearm roll: %.2f (%.2f), Forearm yaw: %.2f (%.2f), Forearm pitch: %.2f (%.2f), Shoulder rotation: %.2f, Rotation factor: %.2f\n", roll_forearm_, roll_forearm_reference_, yaw_forearm_, yaw_forearm_reference_, pitch_forearm_, pitch_forearm_reference_, shoulder_rot_, rotation_factor);
     // printf("Torso forward bend: %.2f (%.2f), Torso side bend: %.2f (%.2f), Elbow velocity: %.2f\n", roll_torso_, roll_torso_reference_, pitch_torso_, pitch_torso_reference_, elbowVelocity_);
+    // printf("Forward bend: %.2f (%.2f), Side bend: %.2f (%.2f), rotation factor: %.2f\n", roll_torso_, roll_torso_reference_, pitch_torso_, pitch_torso_reference_, rotation_factor);
+    // printf("Wrist roll: %.2f (%.2f), Wrist yaw: %.2f (%.2f), Wrist pitch: %.2f (%.2f), shoulder rotation: %.2f (%.2f)\n", roll_forearm_, roll_forearm_reference_, yaw_forearm_, yaw_forearm_reference_, pitch_forearm_, pitch_forearm_reference_, shoulder_rot_, shoulder_rot_reference_);
 }
+
 
 ////////////////////////////////////// Control Mode 2 /////////////////////////////////////////////////
 /// @brief CCC control mode 2: Elbow control based on roll angle with a single tracker
 /// @details This mode controls the elbow based on the roll angle of the tracker in the initial frame.
-void LawCEAC::CEAC_control_Mode2(ElbowMode elbow_mode, WristMode wrist_mode, double &elbow_vel_,double &wrist_vel_,double &flex_vel_, LedStrip::color &Led_color_)
+void LawCEAC::CEAC_control_Mode2(ElbowMode elbow_mode, WristMode wrist_mode, double &elbow_vel_,double &wrist_vel_,double &flex_vel_)
 {   
     // Use the first tracker (index 0)
-    LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_); //forward bending
+    if (elbow_mode == ElbowMode::CEAC) LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_); //forward bending
+    else if (elbow_mode == ElbowMode::CCC) LowPassFilter(0, roll_torso_, roll_torso_reference_);
+    else if (elbow_mode == ElbowMode::CECC) LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_);
+
     LowPassFilter(cutoffFrequencyWrist_, yaw_torso_, yaw_torso_reference_); // ?
     LowPassFilter(cutoffFrequencyElbow_side_bend_, pitch_torso_, pitch_torso_reference_); //?
     LowPassFilter(cutoffFrequencyWrist_, roll_forearm_, roll_forearm_reference_); 
     LowPassFilter(cutoffFrequencyWrist_, yaw_forearm_, yaw_forearm_reference_);
     LowPassFilter(cutoffFrequencyWrist_, pitch_forearm_, pitch_forearm_reference_);
-        
+  
     /////////////////////////////////////////////////////////////////////////////
     ///////////////////////////// Elbow control /////////////////////////////////
     /////////////////////////////////////////////////////////////////////////////
@@ -154,8 +163,9 @@ void LawCEAC::CEAC_control_Mode2(ElbowMode elbow_mode, WristMode wrist_mode, dou
     {
         elbowVelocity_=copysign(max_elbow_vel_,elbowVelocity_);
     }
-    elbow_vel_=elbowVelocity_;
-
+    if (elbow_mode==ElbowMode::CEAC) elbow_vel_=elbowVelocity_;
+    else if (elbow_mode==ElbowMode::CCC) elbow_vel_=elbowVelocity_;
+    else if (elbow_mode==ElbowMode::CECC) elbow_vel_=-elbowVelocity_;
 
     //////////////////////////////////////////////////////////////////////////////
     ///////////////////////// Wrist control //////////////////////////////////////
@@ -188,13 +198,11 @@ void LawCEAC::CEAC_control_Mode2(ElbowMode elbow_mode, WristMode wrist_mode, dou
         wrist_vel_ = -p_prono_stab_ * (wrist_rot_ - (roll_forearm_-roll_forearm_reference_stab_));
         flex_vel_ = -p_wrist_flex_stab_ * (wrist_flex_ - (yaw_forearm_-yaw_forearm_ref_stab_))*((90-std::abs(wrist_rot_))/90);
         printf("Flexion vel: %.2f, wrist flexion: %.2f, yaw: %.2f (%.2f)\n",flex_vel_, wrist_flex_, yaw_forearm_, yaw_forearm_ref_stab_);
-        Led_color_ = LedStrip::green;
     }
     else //normal CEAC mode
     {
         wrist_vel_= -controlGainWrist_ * epsilon_wrist;
         flex_vel_ = 600 * epsilon_hip_ * ((90-std::abs(wrist_rot_))/90) + p_wrist_flex_side_ * (std::abs(wrist_rot_)/90) * epsilon_shoulder_rot;
-        Led_color_ = LedStrip::blue;
     }
     // printf("Wrist velocity: %.2f, Wrist flexion velocity: %.2f\n", wrist_vel_, flex_vel_);
     // printf("Forearm roll: %.2f (%.2f), Forearm yaw: %.2f (%.2f), Forearm pitch: %.2f (%.2f), Shoulder rotation: %.2f, Rotation factor: %.2f\n", roll_forearm_, roll_forearm_reference_, yaw_forearm_, yaw_forearm_reference_, pitch_forearm_, pitch_forearm_reference_, shoulder_rot_, rotation_factor);

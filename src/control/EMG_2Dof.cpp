@@ -69,7 +69,7 @@ bool EMG_2Dof::setup()
         //lawCEAC_.setViveData(current_data);
         robot_->sensors.torso_ngimu->get_euler(euler_ref_EMG_torso_);
         lawCEAC_.setNG_IMUData(euler_ref_EMG_torso_[0], euler_ref_EMG_torso_[1], euler_ref_EMG_torso_[2]);
-        initialized = lawCEAC_.InitReferencePositions(0); // 0 for Ng IMU, 1 for VIVE
+        initialized = lawCEAC_.InitReferencePositions(); // 0 for Ng IMU, 1 for VIVE
         
         if (!initialized) {
             std::cout << "Failed to initialize VIVE or NG IMU reference positions (Attempt " << init_attempts + 1 << "/" << MAX_INIT_ATTEMPTS << "). Retrying..." << std::endl;
