@@ -1,59 +1,76 @@
-//
-// Created by apolline on 1/10/25.
-//
-
 #include "ngimuWifi.h"
 #include "utils/check_ptr.h"
 #include "utils/log/log.h"
-#include <fcntl.h>
-#include <unistd.h>
+#include <iostream>
 
-NgimuWifi::NgimuWifi(std::string filename, const char* DEST_IP, int PORT, int level)
-    : ThreadedLoop(filename, 0.02)  // Loop period of 0.02s = 50Hz
+NgimuWifi::NgimuWifi(int port)
+    : ThreadedLoop("NgimuWifi", c_period / 1000.)
 {
-    if((sockfd_ = socket(AF_INET, SOCK_DGRAM,0))<0){
-        throw std::runtime_error("UDP server creation failed");
+    // https://x-io.co.uk/ngimu/#downloads
+    // Use NGIMU's software tools (Windows only) to configure device
+    // * Which WiFi network to connect to
+    // * Which measurements to send
+    // * At which frequency
+    // * On which port
+    if (!socket_.bind("0.0.0.0", port)) {
+        critical() << "NgimuWifi: Failed to bind socket";
     }
-
-    port_ = PORT;
-    destIp_ = DEST_IP;
-
-    setLogLevel(level);
-    init();
     start();
+    // Unless another socket was previously bound to the same port, objet construction
+    // should always succeed. However, as UDP sockets are agnostic to the other end's
+    // state, it is not certain that the IMU is actually connected until at least one
+    // valid message has been received.
 }
 
 NgimuWifi::~NgimuWifi()
 {
-    shutdown(sockfd_, 0);
     stop_and_join();
-    close(sockfd_);
 }
 
-int NgimuWifi::setLogLevel(int i)
+bool NgimuWifi::setup()
 {
-    logLevel = i;
-    return 0;
+    return true;
 }
 
-void NgimuWifi::init()
+void NgimuWifi::cleanup()
 {
-    startTime_ = clock::now();
-    memset(&localAddr, 0, sizeof(localAddr));
-    localAddr.sin_family = AF_INET;
-    localAddr.sin_port = htons(port_);
-    localAddr.sin_addr.s_addr = inet_addr(destIp_);
+    socket_.close();
+}
 
-    if(bind(sockfd_, (sockaddr*)&localAddr, sizeof(localAddr)) < 0){
-        close(sockfd_);
-        throw std::runtime_error("Error binding socket");
+void NgimuWifi::loop(double dt, clock::time_point time)
+{
+    char cbuf[1024];
+    ssize_t bufSize = socket_.receiveRaw(cbuf);
+    if (bufSize > 0) {
+        cbuf[bufSize] = '\0';  // Termination byte
+        try {
+            osc::ReceivedPacket packet(cbuf, bufSize);
+            if (packet.IsBundle()) {
+                osc::ReceivedBundle bundle(packet);
+                for (auto element = bundle.ElementsBegin(); element != bundle.ElementsEnd(); ++element) {
+                    if (element->IsBundle()) {
+                        osc::ReceivedBundle subBundle(*element);
+                        for (auto sub_element = subBundle.ElementsBegin(); sub_element != subBundle.ElementsEnd(); ++sub_element) {
+                            osc::ReceivedMessage message(*sub_element);
+                            parseMessage(message);
+                        }
+                    } else {
+                        parseMessage(osc::ReceivedMessage(*element));
+                    }
+                }
+            } else {
+                osc::ReceivedMessage message(packet);
+                parseMessage(message);
+            }
+        } catch (const osc::Exception& e) {
+            std::cerr << "Error parsing OSC message: " << e.what() << "\n";
+        }
     }
 }
 
 bool NgimuWifi::getQuat(float* q)
 {
-    std::lock_guard scopedLock(_mutex); //will be freed on function exit
-    //access data
+    std::lock_guard scoped_lock(_mutex);
     q[0] = imuDataQuat[0];
     q[1] = imuDataQuat[1];
     q[2] = imuDataQuat[2];
@@ -64,7 +81,7 @@ bool NgimuWifi::getQuat(float* q)
 
 void NgimuWifi::getQuat(double* q)
 {
-    std::lock_guard scopedLock(_mutex);
+    std::lock_guard scoped_lock(_mutex);
     q[0] = static_cast<double>(imuDataQuat[0]);
     q[1] = static_cast<double>(imuDataQuat[1]);
     q[2] = static_cast<double>(imuDataQuat[2]);
@@ -73,9 +90,7 @@ void NgimuWifi::getQuat(double* q)
 
 bool NgimuWifi::getAcc(float* a)
 {
-    std::lock_guard scopedLock(_mutex); //will be freed on function exit
-
-    //access data
+    std::lock_guard scoped_lock(_mutex);
     a[0] = imuDataAcc[0];
     a[1] = imuDataAcc[1];
     a[2] = imuDataAcc[2];
@@ -85,13 +100,12 @@ bool NgimuWifi::getAcc(float* a)
 
 bool NgimuWifi::getAccFiltered(float* a, float fc, float dt)
 {
-    std::lock_guard scopedLock(_mutex); //will be freed on function exit
+    std::lock_guard scoped_lock(_mutex);
     float alpha = dt / ((1/(2*3.1416*fc))+dt);
     accF[0] = alpha * imuDataAccL[0] + (1.0 - alpha) * accF[0];
     accF[1] = alpha * imuDataAccL[1] + (1.0 - alpha) * accF[1];
     accF[2] = alpha * imuDataAccL[2] + (1.0 - alpha) * accF[2];
 
-    //access data
     a[0] = accF[0];
     a[1] = accF[1];
     a[2] = accF[2];
@@ -101,8 +115,7 @@ bool NgimuWifi::getAccFiltered(float* a, float fc, float dt)
 
 bool NgimuWifi::getAccFiltered2(float* a)
 {
-    std::lock_guard scopedLock(_mutex); //will be freed on function exit
-
+    std::lock_guard scoped_lock(_mutex);
     float xPred = accF[0];
     float yPred = accF[1];
     float zPred = accF[2];
@@ -125,21 +138,17 @@ bool NgimuWifi::getAccFiltered2(float* a)
 
 void NgimuWifi::setR(float r)
 {
-    std::lock_guard scopedLock(_mutex); //will be freed on function exit
     R = r;
 }
 
 void NgimuWifi::setQ(float q)
 {
-    std::lock_guard scopedLock(_mutex); //will be freed on function exit
     Q = q;
 }
 
 bool NgimuWifi::getAccL(float* a)
 {
-    std::lock_guard scopedLock(_mutex); //will be freed on function exit
-
-    //access data
+    std::lock_guard scoped_lock(_mutex);
     a[0] = imuDataAccL[0];
     a[1] = imuDataAccL[1];
     a[2] = imuDataAccL[2];
@@ -149,9 +158,7 @@ bool NgimuWifi::getAccL(float* a)
 
 bool NgimuWifi::getGyro(float* g)
 {
-    std::lock_guard scopedLock(_mutex); //will be freed on function exit
-
-    //access data
+    std::lock_guard scoped_lock(_mutex);
     g[0] = imuDataGyro[0];
     g[1] = imuDataGyro[1];
     g[2] = imuDataGyro[2];
@@ -161,9 +168,7 @@ bool NgimuWifi::getGyro(float* g)
 
 bool NgimuWifi::getMag(float* m)
 {
-    std::lock_guard scopedLock(_mutex); //will be freed on function exit
-
-    //access data
+    std::lock_guard scoped_lock(_mutex);
     m[0] = imuDataMag[0];
     m[1] = imuDataMag[1];
     m[2] = imuDataMag[2];
@@ -173,9 +178,7 @@ bool NgimuWifi::getMag(float* m)
 
 bool NgimuWifi::getBaro(float* b)
 {
-    std::lock_guard scopedLock(_mutex); //will be freed on function exit
-
-    //access data
+    std::lock_guard scoped_lock(_mutex);
     b[0] = imuDataBaro;
 
     return true;
@@ -183,9 +186,7 @@ bool NgimuWifi::getBaro(float* b)
 
 bool NgimuWifi::getEuler(float* e)
 {
-    std::lock_guard scopedLock(_mutex); //will be freed on function exit
-
-    //access data
+    std::lock_guard scoped_lock(_mutex);
     e[0] = imuDataEuler[0];
     e[1] = imuDataEuler[1];
     e[2] = imuDataEuler[2];
@@ -196,58 +197,27 @@ bool NgimuWifi::getEuler(float* e)
 void NgimuWifi::parseMessage(const osc::ReceivedMessage& message)
 {
     try {
-        if (std::strcmp(message.AddressPattern(), "/quaternion")==0) {
+        if (std::strcmp(message.AddressPattern(), "/quaternion") == 0) {
             osc::ReceivedMessageArgumentStream args = message.ArgumentStream();
             args >> imuDataQuat[0] >> imuDataQuat[1] >> imuDataQuat[2] >> imuDataQuat[3] >> osc::EndMessage;
         }
-        else if (std::strcmp(message.AddressPattern(), "/sensors")==0) {
+        else if (std::strcmp(message.AddressPattern(), "/sensors") == 0) {
             osc::ReceivedMessageArgumentStream args = message.ArgumentStream();
             args >> imuDataGyro[0] >> imuDataGyro[1] >> imuDataGyro[2] >> imuDataAcc[0] >> imuDataAcc[1] >> imuDataAcc[2] >> imuDataMag[0] >> imuDataMag[1] >> imuDataMag[2] >> imuDataBaro >> osc::EndMessage;
         }
-        else if (std::strcmp(message.AddressPattern(), "/linear")==0) {
+        else if (std::strcmp(message.AddressPattern(), "/linear") == 0) {
             osc::ReceivedMessageArgumentStream args = message.ArgumentStream();
             args >> imuDataAccL[0] >> imuDataAccL[1] >> imuDataAccL[2] >> osc::EndMessage;
         }
-        else if (std::strcmp(message.AddressPattern(), "/euler")==0) {
+        else if (std::strcmp(message.AddressPattern(), "/euler") == 0) {
             osc::ReceivedMessageArgumentStream args = message.ArgumentStream();
             args >> imuDataEuler[0] >> imuDataEuler[1] >> imuDataEuler[2] >> osc::EndMessage;
+        }
+        // Receiving at least one valid message implies that device is connected
+        if (!isConnected_) {
+            isConnected_ = true;
         }
     } catch (const osc::Exception& e) {
         std::cerr << "Error processing OSC message: " << e.what() << "\n";
     }
 }
-
-void NgimuWifi::loop(double dt, clock::time_point time)
-{
-    ssize_t bytesReceived = recvfrom(sockfd_, buffer, sizeof(buffer) - 1, 0, (sockaddr*)&senderAddress, &senderAddressLen);
-
-    if (bytesReceived > 0) {
-        buffer[bytesReceived] = '\0';
-
-        try {
-            // Parse the OSC packet
-            osc::ReceivedPacket packet(buffer, bytesReceived);
-            if (packet.IsBundle()) {
-                osc::ReceivedBundle bundle(packet);
-                for (auto element = bundle.ElementsBegin(); element != bundle.ElementsEnd(); ++element) {
-                    if (element->IsBundle()) {
-                        osc::ReceivedBundle subBundle(*element);
-                        for (auto sub_element = subBundle.ElementsBegin(); sub_element != subBundle.ElementsEnd(); ++sub_element) {
-                            osc::ReceivedMessage message(*sub_element);
-                            parseMessage(message);
-                        }
-                    } else {
-                        parseMessage(osc::ReceivedMessage(*element));}
-                    }
-            } else {
-                osc::ReceivedMessage message(packet);
-                parseMessage(message);
-            }
-        } catch (const osc::Exception& e) {
-            std::cerr << "Error parsing OSC message: " << e.what() << "\n";
-        }
-    } else {
-        std::cerr << "Error receiving data\n";
-    }
-}
-

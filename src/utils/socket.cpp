@@ -55,13 +55,19 @@ std::vector<std::byte> Socket::receive(struct sockaddr& addr) //receive message 
     }
 }
 
+ssize_t Socket::receiveRaw(char* buf)
+{
+    ssize_t n = ::recv(_sock_fd, buf, _buf_sz, MSG_DONTWAIT);
+
+    return n;
+}
+
 bool Socket::send(const char* message, size_t message_length, const struct sockaddr_in dest_addr)
 {
     errno = 0;
     ssize_t r = ::sendto(_sock_fd, message, message_length, MSG_CONFIRM, (struct sockaddr*)&dest_addr, sizeof dest_addr);
-    return r>=0; //return 1 if success and 0 if an error occured
+    return r>=0; // 1 if success and 0 if an error occured
 }
-
 
 bool Socket::close()
 {

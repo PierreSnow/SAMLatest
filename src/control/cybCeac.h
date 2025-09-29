@@ -21,7 +21,7 @@ public:
     void cleanup() override;
 
 private:
-    static const int c_period = 40;  // [ms]
+    static constexpr double c_period = 40.;  // [ms]
     static constexpr double c_velPronoSupGain = 1.27;
 
     // Strategy-specific grip sequences

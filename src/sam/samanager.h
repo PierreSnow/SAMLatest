@@ -14,7 +14,7 @@
 #include "control/demoFds2.h"
 #include "control/demo_imu.h"
 #include "control/demo_imu_2dof.h"
-#include "control/drillCCC.h"
+#include "control/drillCcc.h"
 #include "control/drillStab.h"
 #include "control/hololens.h"
 #include "control/jfoptiorientation.h"
@@ -30,7 +30,8 @@
 #include "control/remote_computer_control.h"
 #include "control/socketReceiver.h"
 #include "control/test.h"
-#include "control/testBNO.h"
+#include "control/testBno.h"
+#include "control/testNgimuWifi.h"
 #include "control/training_box.h"
 #include "control/voluntary_control.h"
 #include "sam/sam.h"
@@ -62,6 +63,11 @@ private:
     std::condition_variable _cv;
     std::mutex _cv_mutex;
 
+    // Component test sub-programs
+    std::unique_ptr<ReadEmg> _read;
+    std::unique_ptr<TestBNO> _testBno;
+    std::unique_ptr<TestNgimuWifi> _testNg;
+
     // Control sub-programs
     std::unique_ptr<Cybathlon> _cyb;
     std::unique_ptr<CybFeedback> _cybf;
@@ -73,8 +79,6 @@ private:
     std::unique_ptr<DemoFDS2> _demofds2;
     std::unique_ptr<DrillCCC> _drillCcc;
     std::unique_ptr<DrillStab> _drillStab;
-    std::unique_ptr<ReadEmg> _read;
-    std::unique_ptr<TestBNO> _testBno;
 
     std::unique_ptr<RecordArmband> _recArm;
     std::unique_ptr<TrainingBox> _train;

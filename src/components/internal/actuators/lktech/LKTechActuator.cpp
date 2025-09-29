@@ -111,10 +111,10 @@ void LKTechActuator::setVelocity(double vel)  // [°/s]
     sendCommand(byteSeq);
 }
 
-void LKTechActuator::setCurrent(double curr)
+void LKTechActuator::setCurrent(double curr)  // [mA]
 {
     uint8_t byteSeq[8] = {0xA1, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    int absCurr = abs(static_cast<int>(round(curr)));  // [mA]
+    int absCurr = abs(static_cast<int>(round(curr)));
     uint8_t highByte = (absCurr >> 8) & 0xFF;
     uint8_t lowByte = absCurr & 0xFF;
 
@@ -201,8 +201,8 @@ int LKTechActuator::sendCommand(uint8_t frame[])
     sock_->read(canMsg);
     if (frame[0] == 0x9C) {                             // Returned frame contains all sensor data
          ans = (canMsg.data[7] << 8 | canMsg.data[6]);  // But we only keep encoder data
-    } else if (frame[0] == 0x8C) {
-        ans = canMsg.data[1];
+    } else if (frame[0] == 0x8C) {                      // Reading brake status
+        ans = canMsg.data[1];                           // only requires one byte
     }
 
     return ans;

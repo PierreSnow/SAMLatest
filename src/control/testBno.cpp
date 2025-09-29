@@ -1,4 +1,4 @@
-#include "testBNO.h"
+#include "testBno.h"
 #include "utils/check_ptr.h"
 
 TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
@@ -9,7 +9,7 @@ TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
         throw std::runtime_error("Test BNO is missing components");
     }
 
-    _menu->set_code("testbno");
+    _menu->set_code("bno");
     _menu->set_description("Test BNO055");
     _menu->add_item("reset", "Reset BNO", [this](std::string args) { robot_->sensors.bnoImu->resetDevice(args); });
     _menu->add_item("status", "Show calib status", [this](std::string) { robot_->sensors.bnoImu->showCalibStatus(); });

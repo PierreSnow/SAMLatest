@@ -57,9 +57,21 @@ bool CybCeac::setup()
     if (!robot_->joints.elbow_flexion->is_calibrated())
         robot_->joints.elbow_flexion->calibrate();
 
+    int cnt = 0;
+    while (cnt < 5 && !robot_->sensors.torsoNgimu->isConnected()) {
+        cnt++;
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+        std::cout << "Waiting " << cnt << "s for NGIMU to wirelessly connect..." << std::endl;
+    }
+    if (!robot_->sensors.torsoNgimu->isConnected()) {
+        std::cerr << "Failed to connect" << std::endl;
+        return false;
+    }
+
     b_prevBtn2Val_ = robot_->btn2;
     robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
     startTime_ = clock::now();
+
     return true;
 }
 
@@ -533,7 +545,7 @@ void CybCeac::tareBothImu()
         lawTrunkImu_.initialPositions(quatTrunk_, iBuf == LawImu2Dof::c_bufferSize);
         getQuat(false);
         lawForearmImu_.initialPositions(quatForearm_, iBuf == LawImu2Dof::c_bufferSize);
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        std::this_thread::sleep_for(std::chrono::milliseconds(static_cast<int>(c_period)));
     }
 }
 

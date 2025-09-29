@@ -13,6 +13,7 @@ public:
     bool available();
     std::vector<std::byte> receive();
     std::vector<std::byte> receive(struct sockaddr& addr);
+    ssize_t receiveRaw(char* buf);
 
     bool send(const char* message, size_t message_length, const struct sockaddr_in dest_addr);
 

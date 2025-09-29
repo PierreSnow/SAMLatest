@@ -178,6 +178,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_drillStab);
     _main_menu->add_submenu_from_user(_read);
     _main_menu->add_submenu_from_user(_testBno);
+    _main_menu->add_submenu_from_user(_testNg);
 
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
@@ -242,6 +243,9 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) { }
     try {
         _testBno = std::make_unique<TestBNO>(_robot);
+    } catch (std::exception&) { }
+    try {
+        _testNg = std::make_unique<TestNgimuWifi>(_robot);
     } catch (std::exception&) { }
 
     // Rarely used control sub-programs

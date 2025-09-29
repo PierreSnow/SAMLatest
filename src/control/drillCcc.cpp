@@ -1,4 +1,4 @@
-#include "drillCCC.h"
+#include "drillCcc.h"
 #include "ui/visual/ledstrip.h"
 #include "utils/check_ptr.h"
 #include <filesystem>

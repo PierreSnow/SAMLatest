@@ -80,16 +80,16 @@ void ThreadedLoop::_set_preferred_cpu_internal(int cpu)
 
 void ThreadedLoop::run()
 {
-    pthread_setname_np(pthread_self(), _name.c_str());
-
-    std::chrono::microseconds dt;
-
-    _loop_condition = true;
-
     if (!setup()) {
+        // Detach thread from within, otherwise user needs to
+        // call "stop" command before loop can be restarted
+        _thread.detach();
+        // run() function ends right afterward, so that detached
+        // thread exits and resources are freed 
         return;
     }
 
+    pthread_setname_np(pthread_self(), _name.c_str());
     _set_preferred_cpu_internal(_pref_cpu);
     _set_prio_internal(_prio);
 
@@ -97,7 +97,9 @@ void ThreadedLoop::run()
     prev_period = std::chrono::steady_clock::now();
     next_period = prev_period;
 
-    while (true) {
+    std::chrono::microseconds dt;
+    _loop_condition = true;
+    while (_loop_condition) {
         next_period += std::chrono::duration_cast<clock::duration>(std::chrono::duration<double>(_period_s.to()));
         std::this_thread::sleep_until(next_period);
 
@@ -112,9 +114,6 @@ void ThreadedLoop::run()
         if (_prio.changed()) {
             _set_prio_internal(_prio);
         }
-
-        if (!_loop_condition)
-            break;
     }
     cleanup();
 }
