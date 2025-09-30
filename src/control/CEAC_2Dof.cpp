@@ -32,6 +32,7 @@ CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
     _menu->set_code("CEAC2");
     _menu->set_description("CEAC control mode for 2 Dof wrist and osmer elbow");
     _menu->add_item("g", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowControlGain(temp);});
+    _menu->add_item("gs", "Set side gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowControlSideGain(temp);});
     _menu->add_item("gw", "Set gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristControlGain(temp);});
     _menu->add_item("gws", "Set stabilisation gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristStabGain(temp);});
     _menu->add_item("d", "Set deadzone CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowDeadzone(temp);});
@@ -67,7 +68,7 @@ bool CEAC_2Dof::setup()
     //robot_->sensors.torso_ngimu->cleanup();
     std::cout << "Setup and calibration done" << std::endl;
     lawCEAC_.setElbowControlGain(-4.0);
-    lawCEAC_.setElbowControlSideGain(0);
+    lawCEAC_.setElbowControlSideGain(0.0);
     lawCEAC_.setMaxElbowVel(35.0);
     lawCEAC_.setWristControlGain(4.0);
     lawCEAC_.setWristStabGain(4.0);
@@ -101,9 +102,9 @@ bool CEAC_2Dof::setup()
     euler_hand_[1] = euler_temp[1];                   // Pitch
     euler_hand_[2] = euler_temp[2];                   // Yaw
 
-    euler_ref_CEAC_hand_[0] = euler_hand_[0];
-    euler_ref_CEAC_hand_[1] = euler_hand_[1];
-    euler_ref_CEAC_hand_[2] = euler_hand_[2];
+    // euler_ref_CEAC_hand_[0] = euler_hand_[0];
+    // euler_ref_CEAC_hand_[1] = euler_hand_[1];
+    // euler_ref_CEAC_hand_[2] = euler_hand_[2];
     std::cout << "Reference positions initialized successfully" << std::endl;
     startTime_ = clock::now();
     exec_time = samplingPeriod * 0.000001; 
@@ -126,9 +127,9 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
 
     ///// NG IMU on torso /////
     robot_->sensors.torso_ngimu->getXYZanglesZeroed(euler_torso_); // actually not euler angles but Twist angles
-    lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
+    lawCEAC_.setNG_IMUData(euler_torso_[1], euler_torso_[0], euler_torso_[2]);
 
-    lawEMG_.ComputeStates(robot_->sensors.myoband->get_emgs_rms(), hand_action_, wrist_mode_, elbow_mode_, Led_color_);
+    // lawEMG_.ComputeStates(robot_->sensors.myoband->get_emgs_rms(), hand_action_, wrist_mode_, elbow_mode_, Led_color_);
     if(wrist_mode_ == WristMode::STAB) lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->pos()); // only send if needed to avoid unnecessary communication with the roboClaw
     else lawCEAC_.setWristRotation(0);
     if(previous_elbow_mode_ == ElbowMode::CECC && elbow_mode_ != ElbowMode::CECC) lawCEAC_.resetTorsoReference();

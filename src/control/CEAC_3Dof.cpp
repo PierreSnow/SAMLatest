@@ -144,16 +144,10 @@ void CEAC_3Dof::loop(double dt, clock::time_point time)
     robot_->sensors.torso_ngimu->getXYZanglesZeroed(euler_torso_); // actually not euler angles but Twist angles
     lawCEAC_.setNG_IMUData(euler_torso_[1], euler_torso_[0], euler_torso_[2]);
 
-    lawEMG_.ComputeStates(robot_->sensors.myoband->get_emgs_rms(), hand_action_, wrist_mode_, elbow_mode_, Led_color_);
+    // lawEMG_.ComputeStates(robot_->sensors.myoband->get_emgs_rms(), hand_action_, wrist_mode_, elbow_mode_, Led_color_);
 
-    switch (controlMode_) {
-        case 1:
-            lawCEAC_.CEAC_control_Mode1(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_); //2 Dof Jacobian mode
-            break;
-        case 2:
-            lawCEAC_.CEAC_control_Mode2(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_, flex_vel_); //3 Dof Jacobian mode
-            break;
-    }
+    lawCEAC_.CEAC_control_Mode2(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_, flex_vel_); //3 Dof Jacobian mode
+
     lawCEAC_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
     
     // Set elbow velocity (only do closed loop if necessary since elbow is not backdrivable)
