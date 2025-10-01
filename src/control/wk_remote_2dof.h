@@ -6,6 +6,7 @@
 #include "components/internal/imu/bno055.h"
 #include "control/algo/lawimu2dof.h"
 #include "control/algo/lawvive.h"
+#include "control/algo/lawCEAC.h"
 #include "utils/threaded_loop.h"
 #include "utils/interfaces/mqtt_user.h"
 #include "utils/socket.h"
@@ -100,10 +101,9 @@ private:
     LawVive lawVive_;
     Socket socket_;
 
-    std::vector<int32_t> emgs_rms_;
+    LawCEAC lawCEAC_;
 
-    // to add: grasping enable (fil de fer)
-    // to add: wrist enable (vertical reach)
+    std::vector<int32_t> emgs_rms_;
 };
 
 #endif // WK_REMOTE_2DOF_H

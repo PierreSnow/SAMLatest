@@ -32,6 +32,12 @@ wk_remote_2dof::wk_remote_2dof(std::shared_ptr<SAM::Components> robot)
     {
         critical() << "Failed to bind on port" << port;
     }
+
+if (!socket_.available()) {
+    printf("Socket not available\n");
+    
+}
+
     _menu->set_code("wkrem");
     _menu->set_description("Remote control mode for user study 2025");
     _menu->add_item("no", "Number of cycles to open", [this](std::string arg)
@@ -86,8 +92,8 @@ bool wk_remote_2dof::setup()
         // VIVE_data_t current_data = robot_->sensors.vive->get_last_data();
         // lawVive_.setViveData(current_data);
         robot_->sensors.torso_ngimu->get_euler(euler_ref_EMG_torso_);
-        lawVive_.setNG_IMUData(euler_ref_EMG_torso_[0], euler_ref_EMG_torso_[1], euler_ref_EMG_torso_[2]);
-        initialized = lawVive_.InitReferencePositions(0); // 0 for Ng IMU, 1 for VIVE  // () for law ceac
+        lawCEAC_.setNG_IMUData(euler_ref_EMG_torso_[0], euler_ref_EMG_torso_[1], euler_ref_EMG_torso_[2]);
+        initialized = lawCEAC_.InitReferencePositions(); // 0 for Ng IMU, 1 for VIVE  // () for law ceac
 
         if (!initialized)
         {
@@ -107,8 +113,8 @@ bool wk_remote_2dof::setup()
     std::cout << "Reference positions initialized successfully" << std::endl;
     robot_->sensors.bnoImu->getEuler(euler_hand_);
     euler_ref_EMG_hand_[2] = euler_hand_[2];
-    lawVive_.setElbowControlGain(3.0);
-    lawVive_.setMaxElbowVel(35.0);
+    lawCEAC_.setElbowControlGain(3.0);
+    lawCEAC_.setMaxElbowVel(35.0);
     startTime_ = clock::now();
     exec_time = samplingPeriod * 0.000001;
     return true;
@@ -123,10 +129,13 @@ void wk_remote_2dof::cleanup()
 
 void wk_remote_2dof::loop(double dt, clock::time_point time)
 {
+    //printf("loop start print \n");
+    
+    
     // robot_->sensors.vive->update();
     // auto data = robot_->sensors.vive->get_last_data();
     robot_->sensors.torso_ngimu->get_euler(euler_torso_);
-    lawVive_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
+    lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
     // std::cout<<data<<std::endl;
     // lawVive_.setViveData(data);
 
@@ -203,10 +212,12 @@ void wk_remote_2dof::loop(double dt, clock::time_point time)
 
     // Handle buttons:
     if (!socket_.available())
+        printf("Socket not available, loop terminated.\n");
         return;
 
     std::vector<std::byte> buf = socket_.receive();
     if (buf.size() != 6)
+        printf("buf.size != 6\n");
         return; // ignore anything else
     printf("Received: ");
     size_t elbow_extension = 0;
@@ -215,6 +226,8 @@ void wk_remote_2dof::loop(double dt, clock::time_point time)
     size_t wrist_supna = 3;
     size_t hand_open = 4;
     size_t hand_close = 5;
+
+    printf("pre print command\n");
 
     if (static_cast<int>(buf[elbow_extension]) == 0)
     {

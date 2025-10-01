@@ -126,7 +126,7 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
 
     ///// NG IMU on torso /////
     robot_->sensors.torso_ngimu->getXYZanglesZeroed(euler_torso_); // actually not euler angles but Twist angles
-    lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
+    lawCEAC_.setNG_IMUData(euler_torso_[2], euler_torso_[0], euler_torso_[1]); // 012 // 102 // 201: rotation around vert axis -> elbow
 
     lawEMG_.ComputeStates(robot_->sensors.myoband->get_emgs_rms(), hand_action_, wrist_mode_, elbow_mode_, Led_color_);
     if(wrist_mode_ == WristMode::STAB) lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->pos()); // only send if needed to avoid unnecessary communication with the roboClaw

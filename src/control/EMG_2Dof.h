@@ -75,6 +75,10 @@ private:
     LedStrip::color Led_color_= LedStrip::white;
     enum Mode {Mode_EMG, Mode_stab};
     Mode mode_ = Mode_EMG;
+    
+    bool wrist_active_ = true;
+    bool hand_active_ = true;
+    bool hand_myo_ = false;
 
     int above_threshold_counter_mode_ = 0; // counter for emg above threshold
     int threshold_cycles_mode_ = 15; // Number of cycles above threshold to switch
@@ -87,12 +91,16 @@ private:
     int emg_handopen_threshold = 20;
     int emg_handclose_threshold = 20;
 
+    enum HandMode {hand_mode_OPEN, hand_mode_CLOSE, hand_mode_OFF};
+    HandMode hand_mode_ = hand_mode_OPEN;
+
+    double euler_arm_[3];
     
     LawImu2Dof lawImu_;
     LawCEAC lawCEAC_;
     Socket socket_;
 
-    std::vector<int32_t> emgs_rms;
+    std::vector<int32_t> emgs_rms_;
 };
 
 #endif // EMG_H
