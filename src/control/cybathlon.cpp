@@ -32,11 +32,23 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     for (int i = 0; i < c_nElectrodes; i++) {
         emgValues_[i] = 0;
     }
+    // include socket bind in startup or menu item?
+    _menu->add_item("rem", "connect remote and add remote signals to EMG 1-6", [this](std::string) {
+        emg_flag_ = 1;
+        int port = 45458; // Bind UDP socket to listen on dedicated port
+        printf("Listening to remote on port %i\n", port);
+        if (!socket_.bind("0.0.0.0", port))
+        {
+            critical() << "Failed to bind on port" << port;
+        }
+    });
+    // requires socket to close in destructor? (see below)
 }
 
 Cybathlon::~Cybathlon()
 {
     stop_and_join();
+    if (emg_flag_ == 1) {socket_.close();} // necessary?
 }
 
 void Cybathlon::cleanup()
@@ -122,6 +134,9 @@ void Cybathlon::loop(double dt, clock::time_point time)
             emgValues_[i] = emgFilt[i];
         }
     }
+
+    // function call: add switch if flag == 1: add remote signal to EMG values
+    if (emg_flag_ == 1) {addEMG();}
 
     // Publish EMG values with MQTT
     for (int i = 0; i < c_nElectrodes; i++) {
@@ -719,4 +734,60 @@ void Cybathlon::changeTouch()  // Activate or deactivate the use of capacitive s
     } else {
         std::cout << "Tactile mode is now de-activated" << std::endl;
     }
+}
+
+void Cybathlon::addEMG()  // push through threshold when button pressed
+{
+    // Handle buttons:
+    if (!socket_.available())
+        printf("Socket not available.\n");
+        return;
+
+    std::vector<std::byte> buf = socket_.receive();
+    if (buf.size() != 6)
+        return; // ignore anything else
+    printf("Received: ");
+    size_t elbow_extension_5 = 0;
+    size_t elbow_flexion_3 = 1;
+    size_t wrist_prono_4 = 2;
+    size_t wrist_supna_6 = 3;
+    size_t hand_open_2 = 4; 
+    size_t hand_close_1 = 5;
+
+    if (static_cast<int>(buf[elbow_extension_5]) == 0)
+    {
+        std::cout << "Elbow extension" << std::endl;
+        emgValues_[4] += c_emgTh[4];
+    }
+    if (static_cast<int>(buf[elbow_flexion_3]) == 0)
+    {
+        std::cout << "Elbow flexion" << std::endl;
+        emgValues_[2] += c_emgTh[2];
+    }
+    if (static_cast<int>(buf[wrist_prono_4]) == 0)
+    {
+        std::cout << "Wrist pronation" << std::endl;
+        emgValues_[3] += c_emgTh[3];
+    }
+    if (static_cast<int>(buf[wrist_supna_6]) == 0)
+    {
+        std::cout << "Wrist supination" << std::endl;
+        emgValues_[5] += c_emgTh[5];
+    }
+    if (static_cast<int>(buf[hand_open_2]) == 0)
+    {
+        std::cout << "Hand open" << std::endl;
+        emgValues_[1] += c_emgTh[1];
+    }
+    if (static_cast<int>(buf[hand_close_1]) == 0)
+    {
+        std::cout << "Hand close" << std::endl;
+        emgValues_[0] += c_emgTh[0];
+    }
+    
+    /*else
+    {
+        std::cout << "No action" << std::endl;
+    } */
+    printf("\n");
 }

@@ -9,6 +9,8 @@
 #include <array>
 #include <map>
 
+#include "utils/socket.h"
+
 class Cybathlon : public ThreadedLoop, public MqttUser {
 public:
     // Parameters for EMG acquisition
@@ -76,6 +78,12 @@ private:
     std::ofstream file_;
 
     bool useTouchSensor_ = false;
+
+    Socket socket_;
+    bool emg_flag_ = 0; // 0: no remote, 1: remote connected
+
+    void addEMG();
+
 };
 
 #endif // CYBATHLON_H
