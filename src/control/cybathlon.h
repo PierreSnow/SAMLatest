@@ -81,6 +81,7 @@ private:
 
     Socket socket_;
     bool emg_flag_ = 0; // 0: no remote, 1: remote connected
+    double addEmgFactor_ = 2;
 
     void addEMG();
 

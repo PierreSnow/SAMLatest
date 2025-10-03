@@ -17,10 +17,17 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
         throw std::runtime_error("Cybathlon prototype is missing components");
     }
 
+    int port = 45458;  // Bind UDP socket to listen on dedicated port
+    if (!socket_.bind("0.0.0.0", port)) {
+        critical() << "Failed to bind on port" << port;
+    }
+
     _menu->set_description("Cybathlon");
     _menu->set_code("cyb");
     _menu->add_item("init", "Initialize NG IMU", [this](std::string) { this->initIMU(); });
     _menu->add_item("touch", "(De-)activate touch mode", [this](std::string) { this->changeTouch(); });
+
+    _menu->add_item("remfak", "set remote factor", [this](std::string arg) {double temp = std::stod(arg); addEmgFactor_=temp;});
 
     _menu->add_item(robot_->joints.elbow_flexion->menu());
     _menu->add_item(robot_->joints.wrist_pronation->menu());
@@ -33,14 +40,16 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
         emgValues_[i] = 0;
     }
     // include socket bind in startup or menu item?
-    _menu->add_item("rem", "connect remote and add remote signals to EMG 1-6", [this](std::string) {
+    _menu->add_item("rem", "(connect remote and) add remote signals to EMG 1-6", [this](std::string) {
         emg_flag_ = 1;
+        /*
         int port = 45458; // Bind UDP socket to listen on dedicated port
         printf("Listening to remote on port %i\n", port);
         if (!socket_.bind("0.0.0.0", port))
         {
             critical() << "Failed to bind on port" << port;
         }
+            */
     });
     // requires socket to close in destructor? (see below)
 }
@@ -116,6 +125,10 @@ void Cybathlon::loop(double dt, clock::time_point time)
 
     // Read and filter EMG signal
     readAllADC();
+
+    // function call: add switch if flag == 1: add remote signal to EMG values
+    if (emg_flag_ == 1) {addEMG();}
+
     for (int i = 0; i < c_nElectrodes; i++) {
         for (int j = c_filterOrder; j > 0; j--) {
             tmpEmg[i][j] = tmpEmg[i][j - 1];
@@ -135,10 +148,8 @@ void Cybathlon::loop(double dt, clock::time_point time)
         }
     }
 
-    // function call: add switch if flag == 1: add remote signal to EMG values
-    if (emg_flag_ == 1) {addEMG();}
-
     // Publish EMG values with MQTT
+    std::cout << "sum and filtered EMG: \t";
     for (int i = 0; i < c_nElectrodes; i++) {
         _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
         std::cout << emgValues_[i] << "\t";
@@ -738,10 +749,21 @@ void Cybathlon::changeTouch()  // Activate or deactivate the use of capacitive s
 
 void Cybathlon::addEMG()  // push through threshold when button pressed
 {
+
+    // print EMG values
+    std::cout << "original EMG: \t";
+    for (int i = 0; i < c_nElectrodes; i++) {
+        std::cout << emgValues_[i] << "\t";
+    }
+    std::cout << std::endl;
+
     // Handle buttons:
     if (!socket_.available())
+    {   
         printf("Socket not available.\n");
         return;
+    }
+        
 
     std::vector<std::byte> buf = socket_.receive();
     if (buf.size() != 6)
@@ -757,32 +779,32 @@ void Cybathlon::addEMG()  // push through threshold when button pressed
     if (static_cast<int>(buf[elbow_extension_5]) == 0)
     {
         std::cout << "Elbow extension" << std::endl;
-        emgValues_[4] += c_emgTh[4];
+        emgValues_[4] += addEmgFactor_ * c_emgTh[4];
     }
     if (static_cast<int>(buf[elbow_flexion_3]) == 0)
     {
         std::cout << "Elbow flexion" << std::endl;
-        emgValues_[2] += c_emgTh[2];
+        emgValues_[2] += addEmgFactor_ * c_emgTh[2];
     }
     if (static_cast<int>(buf[wrist_prono_4]) == 0)
     {
         std::cout << "Wrist pronation" << std::endl;
-        emgValues_[3] += c_emgTh[3];
+        emgValues_[3] += addEmgFactor_ * c_emgTh[3];
     }
     if (static_cast<int>(buf[wrist_supna_6]) == 0)
     {
         std::cout << "Wrist supination" << std::endl;
-        emgValues_[5] += c_emgTh[5];
+        emgValues_[5] += addEmgFactor_ * c_emgTh[5];
     }
     if (static_cast<int>(buf[hand_open_2]) == 0)
     {
         std::cout << "Hand open" << std::endl;
-        emgValues_[1] += c_emgTh[1];
+        emgValues_[1] += addEmgFactor_ * c_emgTh[1];
     }
     if (static_cast<int>(buf[hand_close_1]) == 0)
     {
         std::cout << "Hand close" << std::endl;
-        emgValues_[0] += c_emgTh[0];
+        emgValues_[0] += addEmgFactor_ * c_emgTh[0];
     }
     
     /*else
