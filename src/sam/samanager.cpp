@@ -223,6 +223,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4005v2);
     _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4010i36);
     _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4010i10);
+    _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4010i36id2);
 
     //_main_menu->add_submenu_from_user(_robot->joints.moteur_test);
 

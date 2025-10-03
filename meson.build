@@ -130,6 +130,7 @@ sam_src = [
     'src/components/internal/actuators/KtechMG4005v2.cpp',
     'src/components/internal/actuators/KtechMG4010i36.cpp',
     'src/components/internal/actuators/KtechMG4010i10.cpp',
+    'src/components/internal/actuators/KtechMG4010i36id2.cpp',
 ]
 
 i2c_dep = declare_dependency(link_args : ['-li2c'])

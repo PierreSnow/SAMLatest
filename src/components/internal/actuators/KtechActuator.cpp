@@ -112,11 +112,12 @@ KtechActuator::KtechActuator(std::string name)
 //}
 
 
-void KtechActuator::set_params_technical(unsigned int incs_per_deg, float full_resolution_degree, int reduction_ratio)
+void KtechActuator::set_params_technical(unsigned int incs_per_deg, float full_resolution_degree, int reduction_ratio, int cob_id)
 {
     _incs_per_deg = incs_per_deg;
     _full_resolution_degree = full_resolution_degree;
     _reduction_ratio = reduction_ratio;
+    _cob_id = 0x140 + cob_id; 
 }
 
 double KtechActuator::set_velocity(double deg_s) //deg_s是啥

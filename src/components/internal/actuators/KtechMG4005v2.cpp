@@ -18,7 +18,7 @@ KtechMG4005v2::KtechMG4005v2()
     //, currentDeg(0)
 
 {
-    set_params_technical((65536*10)/(360),36,10);
+    set_params_technical((65536*10)/(360),36,10,1);
     
 }
 
