@@ -10,6 +10,9 @@
 #include <array>
 #include <map>
 
+#include "utils/socket.h"
+#include "control/algo/lawEMG.h"
+
 class CEAC_2Dof_Chris : public ThreadedLoop, public MqttUser {
 public:
     // Parameters for EMG acquisition
@@ -95,6 +98,37 @@ private:
     int waiter = 0;
     bool has_waited = true;
     LedStrip::color Led_color_= LedStrip::white;
+
+    Socket socket_;
+    bool emg_flag_ = 0; // 0: no remote, 1: remote connected
+    double addEmgFactor_ = 3;
+
+    void addEMG();
+
+    // new state machine-related
+    // seperate 
+    LawEMG lawEMG_elbow_;
+    std::vector<int8_t> MaskElbowExtend_ = {0, 0, 0, 0, 1, 0, 0, 0}; 
+    std::vector<int8_t> MaskElbowFlex_ = {0, 0, 1, 0, 0, 0, 0, 0};
+    WristMode elbow_wrist_mode_ = WristMode::CEAC;
+    ElbowMode elbow_elbow_mode_ = ElbowMode::CEAC;
+    HandAction elbow_hand_action_ = HandAction::STOP;
+
+    LawEMG lawEMG_wrist_;
+    std::vector<int8_t> MaskWristProno_ = {0, 0, 0, 1, 0, 0, 0, 0}; 
+    std::vector<int8_t> MaskWristSupna_ = {0, 0, 0, 0, 0, 1, 0, 0};
+    WristMode wrist_wrist_mode_ = WristMode::CEAC;
+    ElbowMode wrist_elbow_mode_ = ElbowMode::CEAC;
+    HandAction wrist_hand_action_ = HandAction::STOP;
+
+    LawEMG lawEMG_7_8_;
+    std::vector<int8_t> Mask7_ = {0, 0, 0, 0, 0, 0, 1, 0}; 
+    std::vector<int8_t> Mask8_ = {0, 0, 0, 0, 0, 0, 0, 1};
+    WristMode _7_8_wrist_mode_ = WristMode::CEAC;
+    ElbowMode _7_8_elbow_mode_ = ElbowMode::CEAC;
+    HandAction _7_8_hand_action_ = HandAction::STOP;
+    // in setup: set masks for lawEMG for different joints
+
 };
 
 #endif // CEAC_2Dof_Chris_H

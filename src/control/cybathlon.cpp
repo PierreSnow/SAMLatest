@@ -17,11 +17,12 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
         throw std::runtime_error("Cybathlon prototype is missing components");
     }
 
+    /*
     int port = 45458;  // Bind UDP socket to listen on dedicated port
     if (!socket_.bind("0.0.0.0", port)) {
         critical() << "Failed to bind on port" << port;
     }
-
+*/
     _menu->set_description("Cybathlon");
     _menu->set_code("cyb");
     _menu->add_item("init", "Initialize NG IMU", [this](std::string) { this->initIMU(); });
@@ -42,14 +43,14 @@ Cybathlon::Cybathlon(std::shared_ptr<SAM::Components> robot)
     // include socket bind in startup or menu item?
     _menu->add_item("rem", "(connect remote and) add remote signals to EMG 1-6", [this](std::string) {
         emg_flag_ = 1;
-        /*
+        
         int port = 45458; // Bind UDP socket to listen on dedicated port
         printf("Listening to remote on port %i\n", port);
         if (!socket_.bind("0.0.0.0", port))
         {
             critical() << "Failed to bind on port" << port;
         }
-            */
+        
     });
     // requires socket to close in destructor? (see below)
 }

@@ -61,6 +61,7 @@ sam_src = [
     'src/control/algo/lawopti.cpp',
     'src/control/algo/myocontrol.cpp',
     'src/control/algo/lawvive.cpp',
+    'src/control/algo/lawEMG.cpp',
     'src/control/compensation_imu.cpp',
     'src/control/compensation_optitrack.cpp',
     'src/control/controle_bretelles.cpp',
