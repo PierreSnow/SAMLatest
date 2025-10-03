@@ -58,7 +58,7 @@ void LawCEAC::CEAC_control_Mode1(ElbowMode elbow_mode, WristMode wrist_mode, dou
 
     // Treating forward bend for elbow control
     // Ensure the reference posture does not go beyond the initial posture
-    if (roll_torso_reference_ >= initial_roll_torso_reference_) roll_torso_reference_ = initial_roll_torso_reference_; // CCC for backbend
+    if (roll_torso_reference_ <= initial_roll_torso_reference_) roll_torso_reference_ = initial_roll_torso_reference_; // CCC for backbend
     double epsilon_forwardbend = roll_torso_ - roll_torso_reference_;
     // Apply deadzone for forward bend
     if (std::abs(epsilon_forwardbend) <= deadzoneElbow_) {
@@ -67,7 +67,7 @@ void LawCEAC::CEAC_control_Mode1(ElbowMode elbow_mode, WristMode wrist_mode, dou
         epsilon_forwardbend = epsilon_forwardbend - copysign(deadzoneElbow_, epsilon_forwardbend);
     }
     // Compute shoulder rotation out of yaw of torso and pitch of forearm (Jacobian part of the control)
-    double shoulder_rot_ = shortest_angle_diff(yaw_torso_, pitch_forearm_); //rotation of the shoulder
+    double shoulder_rot_ = shortest_angle_diff(-yaw_torso_, pitch_forearm_); //rotation of the shoulder
     LowPassFilter(cutoffFrequencyWrist_, shoulder_rot_, shoulder_rot_reference_);
     double rotation_factor= std::abs(shoulder_rot_)/90;
     if (shoulder_rot_>=0) side_bend_sign_=-1;
@@ -104,13 +104,8 @@ void LawCEAC::CEAC_control_Mode1(ElbowMode elbow_mode, WristMode wrist_mode, dou
     {
         wrist_vel_= -controlGainWrist_ * epsilon_wrist;
     }
-    // printf("Wrist velocity: %.2f\n", wrist_vel_);
-    // printf("Forearm roll: %.2f (%.2f), Forearm yaw: %.2f (%.2f), Forearm pitch: %.2f (%.2f), Shoulder rotation: %.2f, Rotation factor: %.2f\n", roll_forearm_, roll_forearm_reference_, yaw_forearm_, yaw_forearm_reference_, pitch_forearm_, pitch_forearm_reference_, shoulder_rot_, rotation_factor);
-    // printf("Torso forward bend: %.2f (%.2f), Torso side bend: %.2f (%.2f), Elbow velocity: %.2f\n", roll_torso_, roll_torso_reference_, pitch_torso_, pitch_torso_reference_, elbowVelocity_);
-    // printf("Forward bend: %.2f (%.2f), Side bend: %.2f (%.2f), rotation factor: %.2f\n", roll_torso_, roll_torso_reference_, pitch_torso_, pitch_torso_reference_, rotation_factor);
-    // printf("Wrist roll: %.2f (%.2f), Wrist yaw: %.2f (%.2f), Wrist pitch: %.2f (%.2f), shoulder rotation: %.2f (%.2f)\n", roll_forearm_, roll_forearm_reference_, yaw_forearm_, yaw_forearm_reference_, pitch_forearm_, pitch_forearm_reference_, shoulder_rot_, shoulder_rot_reference_);
-    printf("Torso forward bend: %.2f (%.2f), Torso side bend: %.2f (%.2f), Elbow velocity: %.2f, rotation factor: %.2f, sidecontrol gain: %.2f\n", roll_torso_, roll_torso_reference_, pitch_torso_, pitch_torso_reference_, elbowVelocity_, rotation_factor, controlGain_side_bend_elbow_);
-
+    // printf("Torso forward bend (negative forward): %.2f (%.2f),  Torso side bend: %.2f (%.2f), Torso rotation: %.2f (%.2f), rotation_factor: %.2f\n", roll_torso_, roll_torso_reference_, pitch_torso_, pitch_torso_reference_, yaw_torso_, yaw_torso_reference_, rotation_factor);
+    printf("hand roll: %.2f (%.2f), hand pitch: %.2f(), hand yaw: %.2f, rotation_factor: %.2f\n", roll_forearm_, roll_forearm_reference_, pitch_forearm_, yaw_forearm_, rotation_factor);
 }
 
 

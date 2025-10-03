@@ -61,8 +61,6 @@ bool CEAC_2Dof::setup()
         robot_->joints.elbow_flexion->calibrate();
         std::this_thread::sleep_for(std::chrono::milliseconds(4000));
     }
-    robot_->sensors.vive->begin(5005); 
-    std::this_thread::sleep_for(std::chrono::milliseconds(500));
     robot_->sensors.bnoImu->initDevice();
     std::this_thread::sleep_for(std::chrono::milliseconds(500));
     //robot_->sensors.torso_ngimu->cleanup();
@@ -78,7 +76,6 @@ bool CEAC_2Dof::setup()
     const int MAX_INIT_ATTEMPTS = 10;
     bool initialized = false;
     while (!initialized && init_attempts < MAX_INIT_ATTEMPTS) {
-        robot_->sensors.vive->update();
         robot_->sensors.bnoImu->tare();  // My new tare function just using a inverse quaternion to zero the orientation
         robot_->sensors.torso_ngimu->tare();
         robot_->sensors.torso_ngimu->get_euler(euler_ref_CEAC_torso_);
@@ -96,18 +93,13 @@ bool CEAC_2Dof::setup()
         std::cout << "Failed to initialize VIVE reference positions after " << MAX_INIT_ATTEMPTS << " attempts. Check VIVE system and tracker visibility." << std::endl;
         return false;
     }
-    double euler_temp[3];
-    robot_->sensors.bnoImu->getEulerZYXZeroed(euler_temp);
-    euler_hand_[0] = euler_temp[0];                   // Roll
-    euler_hand_[1] = euler_temp[1];                   // Pitch
-    euler_hand_[2] = euler_temp[2];                   // Yaw
+    robot_->sensors.bnoImu->getEulerZYXZeroed(euler_hand_);
 
     // euler_ref_CEAC_hand_[0] = euler_hand_[0];
     // euler_ref_CEAC_hand_[1] = euler_hand_[1];
     // euler_ref_CEAC_hand_[2] = euler_hand_[2];
-    std::cout << "Reference positions initialized successfully" << std::endl;
+    //std::cout << "Reference positions initialized successfully" << std::endl;
     startTime_ = clock::now();
-    exec_time = samplingPeriod * 0.000001; 
     return true;
 }
 

@@ -8,6 +8,10 @@
 #include <mutex>
 #include "Osc99/Osc99.h"
 #include <string>
+#include <stdlib.h>
+#include <stdint.h>
+#include <cmath>
+
 
 #define NGIMU_BAUDRATE B115200
 
@@ -17,8 +21,8 @@ public:
     ~NGIMU() override;
 
     bool get_sensors(double* s);
-    bool get_euler(double* e);
-    bool get_quat(double* q);
+    bool get_euler(float* e);
+    bool get_quat(float* q);
     bool get_battery(double* b);
     bool get_humidity(double h);
     bool get_temperature(double* t);
@@ -32,6 +36,12 @@ public:
     bool send_command_identify();
     bool send_command_algorithm_init();
     bool send_command_serial_number();
+
+    void getXYZanglesZeroed(float* angles);
+
+    void tare();
+    void getQuatZeroed(float* quat);
+    void getEulerZYXZeroed(float* euler);
 
 private:
     void loop(double dt, clock::time_point time) override;
@@ -76,6 +86,10 @@ private:
 
     //interprocess_semaphore  data_access_mutex;
     std::mutex _mutex;
+
+    bool zero_set_ = false;
+    float q0_inv_[4] = {1.0, 0.0, 0.0, 0.0};
+    float euler_ref_[3] = {0.0, 0.0, 0.0}; // Add this for direct Euler tare
 };
 
 #endif // NGIMU_H

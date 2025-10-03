@@ -80,7 +80,7 @@ private:
     float R = 0.1; // measurement noise covariance
 	float P = 1.0; // estimation error covariance
 
-    bool   zero_set_ = false;
+    bool zero_set_ = false;
     float q0_inv_[4] = {1.0, 0.0, 0.0, 0.0};
     float euler_ref_[3] = {0.0, 0.0, 0.0}; // Add this for direct Euler tare
 };

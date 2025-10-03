@@ -171,7 +171,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         }
 
         int initcntImu_ = 10;
-        double qFA[4];
+        float qFA[4];
         if (robot_->sensors.ng_imu) {
             robot_->sensors.ng_imu->get_quat(qFA);
         }

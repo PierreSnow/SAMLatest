@@ -168,104 +168,80 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
             robot_->user_feedback.leds->set(LedStrip::purple, 10);
         }
 
-        int initcntImu_ = 10;
-        float euler_torso_[3];
-        double euler_hand_[3];
-        double qFA[4];
-        if (robot_->sensors.torso_ngimu) {
-            robot_->sensors.torso_ngimu->get_euler(euler_torso_);
-        }
-        //robot_->sensors.ng_imu->get_quat(qFA);//->get_euler(euler_hand_);
-        robot_->sensors.ng_imu->get_euler(euler_hand_);
-        // quat_to_euler(qFA, euler_hand_);
 
-        if (cntImu_ == 0) {
+        if (cntImu_ == 0) { //equivalent to setup
             // init imu bno and ng IMU
-            printf("Start init of IMUs\n");
-
-        } else if (cntImu_ <= initcntImu_) {
-            // set initial orientation of wrist and torso
-            euler_ref_CEAC_torso_[0]=euler_torso_[0];
-            printf("Set initial orientation of torso: %.2f, %.2f, %.2f\n", euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[2]);
-            lawCEAC_.setNG_IMUData(euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[2]);
-            bool initialized = lawCEAC_.InitReferencePositions(); // 0 for Ng IMU, 1 for VIVE
-            euler_ref_CEAC_hand_[0]=euler_hand_[0];
-            printf("Set initial orientation of hand: %.2f, %.2f, %.2f\n", euler_ref_CEAC_hand_[0], euler_ref_CEAC_hand_[1], euler_ref_CEAC_hand_[2]);
-            printf("IMUs initialised...\n");
-        } else {
-            // elbow
-            lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
-            //lawCEAC_.CEAC_control_Mode2(0,elbow_vel_,Led_color_); ACHTUNG HAB HIER ALLES VERÄNDERT
-
-
-            if (waiter > 300 && !has_waited) {
-                has_waited = true;
-                waiter = 0;
-            }
-            if (((emgValues_[0] > c_emgTh[0]) && (emgValues_[1] > c_emgTh[1])) && has_waited)
-            {
-                lawCEAC_.setElbowControlGain(-lawCEAC_.getElbowGain());
-                has_waited = false;
-                printf("\n\n\nSTATE WAS CHANGED ARGHHHHHHHH!!!!!!!!!!!!\n\n\n");
-                robot_->user_feedback.leds->set(LedStrip::blue, 10);
-            }
-            if(lawCEAC_.getElbowGain()>0) robot_->user_feedback.leds->set(LedStrip::green, 10);
-            else robot_->user_feedback.leds->set(LedStrip::red, 10);
-            waiter++;
-            //printf("Orientation of torso: %.0f, %.0f, %.0f, EMG Value bizeps: %.0f, Threshhold bizeps %.0f, EMG Value trizeps: %.0f, Threshhold trizeps %.0f,Elbow velocity %.0f, Elbow gain: %.0f Roll refferene: %.0f\n", euler_torso_[0], euler_torso_[1], euler_torso_[2],emgValues_[0],c_emgTh[0],emgValues_[1],c_emgTh[1],elbow_vel_, lawCEAC_.getElbowGain(), lawCEAC_.getRollReference());
-            printf("Waiter counter: %d, has waited: %s\n", waiter, has_waited ? "true" : "false");
             
+            lawCEAC_.setSamplingTime(samplingPeriod);
+            printf("Start init of IMUs\n");
+            lawCEAC_.setElbowControlGain(4.0);
+            lawCEAC_.setElbowControlSideGain(0.0);
+            lawCEAC_.setMaxElbowVel(35.0);
+            lawCEAC_.setWristControlGain(-4.0);
+            lawCEAC_.setWristStabGain(0.0);
+            lawEMG_.setSamplingPeriod(samplingPeriod);
+            lawEMG_.setEmgMaskOpen("00100000");
+            lawEMG_.setEmgMaskClose("00001000");
+            lawEMG_.setEmgThreshCocontrShort(4000);
+            lawEMG_.setEmgThreshCocontrHold(500);
+            robot_->sensors.ng_imu->tare();  // My new tare function just using a inverse quaternion to zero the orientation
+            robot_->sensors.torso_ngimu->tare();
+            robot_->sensors.torso_ngimu->getEulerZYXZeroed(euler_ref_CEAC_torso_);
+            lawCEAC_.setNG_IMUData(euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[2]);
+            lawCEAC_.InitReferencePositions(); 
 
-            // Wendelin SHAIT
-            // if (((emgValues_[0] > c_emgTh[0]) && (emgValues_[1] < c_emgTh[1]))) // Biceps activated, Triceps not
-            // {
-            //     lawCEAC_.setElbowCutoffFrequency(0);
-            //     printf("\n\n\nCCC Hell YEAH!!!!!!!!!!!!\n\n\n");
-            // }
-            // else if (((emgValues_[1] > c_emgTh[1]) && (emgValues_[0] < c_emgTh[0]))) // Triceps activated, Biceps notlawCEAC_.setElbowControlGain(-lawCEAC_.getElbowGain());
-            // {
-            //     lawCEAC_.setElbowCutoffFrequency(100);
-            //     printf("\n\n\nHALT!!!!!!!!!!!!\n\n\n");
-            // }
-            // else
-            // {
-            //     lawCEAC_.setElbowCutoffFrequency(0.1);
-            // }
+            // robot_->sensors.ng_imu->getEulerZYXZeroed(euler_hand_);
 
+            // euler_ref_CEAC_hand_[0] = euler_hand_[0];
+            // euler_ref_CEAC_hand_[1] = euler_hand_[1];
+            // euler_ref_CEAC_hand_[2] = euler_hand_[2];
+            std::cout << "Reference positions initialized successfully" << std::endl;
+            startTime_ = clock::now();
+        }
+        else {
+            robot_->sensors.ng_imu->get_euler(euler_hand_); // actually not euler angles but Twist angles
+            // float euler_hand_temp[3];
+            // robot_->sensors.ng_imu->getXYZanglesZeroed(euler_hand_); // actually not euler angles but Twist angles
+            // Set forarm orientation to lawVive
+            lawCEAC_.setBNO_IMUData(euler_hand_[0], euler_hand_[2], euler_hand_[1]);
 
-            robot_->joints.elbow_flexion->set_velocity_safe(-elbow_vel_); // - for Cyb-prosthesis
-            //printf("Orientation of torso: %.2f, %.2f, %.2f, Elbow velocity %.2f, \n", euler_torso_[0], euler_torso_[1], euler_torso_[2],-elbow_vel_);
-            // wrist
-            if(p_prono_CEAC_==0.0)
-            {
-                if (emgValues_[5] > c_emgTh[5] &&  // EMG6 activation
-                    emgValues_[2] < emgValues_[5] &&
-                    emgValues_[3] < emgValues_[5] - 500 &&
-                    emgValues_[4] < emgValues_[5] && !b_isElbowMoving) {
-                    robot_->joints.wrist_pronation->forward(127);  // ~ 100°/s
-                    b_isWristMoving = true;
-                } else if (emgValues_[3] > c_emgTh[3] &&  // EMG4 activation
-                    emgValues_[2] < emgValues_[3] &&
-                    emgValues_[4] < emgValues_[3] &&
-                    emgValues_[5] < emgValues_[3] - 500 && !b_isElbowMoving) {
-                    robot_->joints.wrist_pronation->backward(127);
-                    b_isWristMoving = true;
-                } else if (b_isWristMoving) {
-                    robot_->joints.wrist_pronation->forward(0);
-                    b_isWristMoving = false;
-                }
+            ///// NG IMU on torso /////
+            robot_->sensors.torso_ngimu->get_euler(euler_torso_); // actually not euler angles but Twist angles
+            float euler_torso_temp[3];
+            robot_->sensors.torso_ngimu->getEulerZYXZeroed(euler_torso_temp);
+            euler_torso_[2] = euler_torso_temp[2];
+            lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]); // twist angles: 1 0 2, euler angles zeroed: 1 0 2, euler angles : 
+            std::vector<int32_t> emgValues_formatted_(c_nElectrodes);
+            for (int i = 0; i < c_nElectrodes; i++) {
+                emgValues_formatted_[i] = static_cast<int32_t>(emgValues_[i]);
             }
-            else{
-                LowPassFilter(cutoffFrequencyWrist_, euler_hand_[0], euler_ref_CEAC_hand_[0]);
-                wrist_vel_ = p_prono_CEAC_ * ((euler_hand_[0] - euler_ref_CEAC_hand_[0]) - 
-                copysign(deadzoneWristRot_, euler_hand_[0] - euler_ref_CEAC_hand_[0]));
-                // Apply velocity commands (forward for positive, backward for negative)
-                //printf("Orientation of hand: %.2f, %.2f, %.2f, Wrist velocity %.2f\n", euler_hand_[0], euler_hand_[1], euler_hand_[2],wrist_vel_);
-                if(wrist_vel_>0) robot_->joints.wrist_pronation->forward(std::min(127.0,wrist_vel_));
-                else robot_->joints.wrist_pronation->backward(std::min(127.0,-wrist_vel_));
-            }
+            // lawEMG_.ComputeStates(emgValues_formatted_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
+            // if(wrist_mode_ == WristMode::STAB) ? lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->pos()) : lawCEAC_.setWristRotation(0); // only send if needed to avoid unnecessary communication with the roboClaw
+            lawCEAC_.setWristRotation(0);
+            if(previous_elbow_mode_ == ElbowMode::CECC && elbow_mode_ != ElbowMode::CECC) lawCEAC_.resetTorsoReference();
+            lawCEAC_.CEAC_control_Mode1(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_);
+
+            if (previous_elbow_mode_ != elbow_mode_) robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+            if (previous_wrist_mode_ != wrist_mode_) robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+            if (hand_action_==HandAction::CLOSE) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
+            if (hand_action_==HandAction::OPEN) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
+            // if (hand_action_==HandAction::STOP) robot_->joints.hand_rsl->makeContraction(RSLHand::STOP, 2, 4);
+            
+            lawCEAC_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
+            
+            // Set elbow velocity (only do closed loop velocity control if necessary since elbow is not backdrivable)
+            (std::abs(elbow_vel_) > 0) ? robot_->joints.elbow_flexion->set_velocity_safe(-elbow_vel_) : robot_->joints.elbow_flexion->forward(0);
+            // Set wrist velocity with saturation at 127
+            (wrist_vel_ >= 0) ? robot_->joints.wrist_pronation->forward(std::min(127.0, wrist_vel_)) : robot_->joints.wrist_pronation->backward(std::min(127.0, -wrist_vel_));
+            // Set LED color
+            robot_->user_feedback.leds->set(Led_color_, 11);
+            previous_elbow_mode_ = elbow_mode_;
+            previous_wrist_mode_ = wrist_mode_;
+            
         }
         cntImu_++;
+
+
     // EMG-based
     } else {
         if (b_isWristCccActive) {  // Toggle mode

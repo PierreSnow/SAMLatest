@@ -294,10 +294,10 @@ void NGIMU_WIFI::getQuatZeroed(float* quat_rel)
 {
     float q[4]; get_quat(q);
     quat_norm(q[0], q[1], q[2], q[3]);
-    if (!zero_set_) {                        // vor tare(): einfach normiertes aktuelles q
-        quat_rel[0]=q[0]; quat_rel[1]=q[1]; quat_rel[2]=q[2]; quat_rel[3]=q[3];
-        return;
-    }
+    // if (!zero_set_) {                        // vor tare(): einfach normiertes aktuelles q
+    //     quat_rel[0]=q[0]; quat_rel[1]=q[1]; quat_rel[2]=q[2]; quat_rel[3]=q[3];
+    //     return;
+    // }
     // Relatives Quaternion: q_rel = q0_inv ⊗ q
     quat_mul(q0_inv_, q, quat_rel);
 }

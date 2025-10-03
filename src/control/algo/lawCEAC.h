@@ -102,7 +102,7 @@ private:
     double deadzoneElbow_ = 2;
     double deadzoneWrist_ = 3;
     double cutoffFrequencyElbow_forward_bend_ = 0.1;
-    double cutoffFrequencyElbow_side_bend_ = 0.03;
+    double cutoffFrequencyElbow_side_bend_ = 0.1;
     double cutoffFrequencyWrist_ = 0.1; 
 
     // Elbow variables

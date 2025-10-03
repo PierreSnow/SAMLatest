@@ -6,6 +6,7 @@
 #include "utils/interfaces/mqtt_user.h"
 #include "utils/threaded_loop.h"
 #include "control/algo/lawCEAC.h"
+#include "control/algo/lawEMG.h"
 #include <fstream>
 #include <array>
 #include <map>
@@ -68,7 +69,6 @@ private:
 
     std::shared_ptr<SAM::Components> robot_;
 
-    LawIMU_wrist lawImu_;
     int cntImu_;
     Param<int> lambdaW_;
     Param<double> thresholdW_;
@@ -78,7 +78,6 @@ private:
     std::ifstream paramFile_;
     std::ofstream file_;
 
-    LawCEAC lawCEAC_;
 
     double p_prono_CEAC_=5;
     double deadzoneWristRot_=1;
@@ -87,14 +86,30 @@ private:
     double elbow_vel_;
     double wrist_vel_;
 
-    float euler_ref_CEAC_torso_[3];
-    double euler_ref_CEAC_hand_[3];
-
     bool useTouchSensor_ = false;
 
     int waiter = 0;
     bool has_waited = true;
     LedStrip::color Led_color_= LedStrip::white;
+    
+    float euler_torso_[3];
+    float euler_ref_CEAC_torso_[3];
+    float euler_hand_[3];
+    float euler_ref_CEAC_hand_[3];
+    float euler_ref_stab_hand_[3];
+    LawCEAC lawCEAC_;
+    LawEMG lawEMG_;
+
+    WristMode wrist_mode_ = WristMode::CEAC;
+    ElbowMode elbow_mode_ = ElbowMode::CEAC;
+    HandAction hand_action_ = HandAction::STOP;
+
+    std::vector<int8_t> MaskOpen_  = {0, 0, 1, 0, 0, 0, 0, 0}; // channels 1,2,3
+    std::vector<int8_t> MaskClose_ = {0, 0, 0, 0, 1, 0, 0, 0}; // channels 5,6,7
+
+    WristMode previous_wrist_mode_ = WristMode::CEAC;
+    ElbowMode previous_elbow_mode_ = ElbowMode::CEAC;
+
 };
 
 #endif // CEAC_2Dof_Chris_H
