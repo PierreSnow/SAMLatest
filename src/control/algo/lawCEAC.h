@@ -14,6 +14,7 @@ public:
     void setNG_IMUData(double roll, double pitch, double yaw) { roll_torso_ = roll; pitch_torso_ = pitch; yaw_torso_ = yaw; }
     void setBNO_IMUData(double roll, double pitch, double yaw) { roll_forearm_ = roll; pitch_forearm_ = pitch; yaw_forearm_ = yaw; }
     void setElbowControlGain(double gain) { controlGain_forward_bend_elbow_ = gain; }
+    void setWristControlSideGain(double gain) { controlGain_side_bend_wrist_ = gain; }
     void setElbowControlSideGain(double gain) { controlGain_side_bend_elbow_ = gain; }
     void setWristControlGain(double gain) { controlGainWrist_ = gain; }
     void setWristStabGain(double gain) { p_prono_stab_ = gain; }
@@ -32,8 +33,9 @@ public:
     void setExtLimit(bool ext_limit) { ext_limit_ = ext_limit; }
     void setMaxElbowVel(double maxvel) { max_elbow_vel_ = maxvel;}
     bool InitReferencePositions();
-    void CEAC_control_Mode1(ElbowMode elbow_mode_, WristMode wrist_mode_, double &elbow_vel_,double &wrist_vel_);
-    void CEAC_control_Mode2(ElbowMode elbow_mode_, WristMode wrist_mode_, double &elbow_vel_,double &wrist_vel_, double &flex_vel_);
+    void CEAC_control_Mode_2Dof(ElbowMode elbow_mode_, WristMode wrist_mode_, double &elbow_vel_,double &wrist_vel_);
+    void CEAC_control_Mode_3Dof(ElbowMode elbow_mode_, WristMode wrist_mode_, double &elbow_vel_,double &wrist_vel_, double &flex_vel_);
+    void CEAC_control_Mode_Christophe_2Dof(ElbowMode elbow_mode, WristMode wrist_mode, double &elbow_vel_,double &wrist_vel_);
     double getElbowAngle() const { return elbow_pos_; }
     double getElbowVelocity() const { return elbowVelocity_; }
     double getDeadzoneElbow() const { return deadzoneElbow_; }
@@ -95,6 +97,7 @@ private:
     // Control parameters
     double controlGain_forward_bend_elbow_ = 3;
     double controlGain_side_bend_elbow_ = 3;
+    double controlGain_side_bend_wrist_ = -3;
     double controlGainWrist_ = 2;
     double p_prono_stab_ = 2;
     double p_wrist_flex_side_ = 4;
@@ -102,7 +105,7 @@ private:
     double deadzoneElbow_ = 2;
     double deadzoneWrist_ = 3;
     double cutoffFrequencyElbow_forward_bend_ = 0.1;
-    double cutoffFrequencyElbow_side_bend_ = 0.1;
+    double cutoffFrequencyElbow_side_bend_ = 0.03;
     double cutoffFrequencyWrist_ = 0.1; 
 
     // Elbow variables

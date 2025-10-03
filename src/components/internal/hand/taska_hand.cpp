@@ -2,7 +2,7 @@
 #include "utils/log/log.h"
 #include <iostream>
 
-const char TaskaHand::c_TaskaRight[] = "88:6B:0F:A6:67:E3";  // Usual hand. Firmware v11.41
+const char TaskaHand::c_TaskaRight[] = "88:6B:0F:A6:6B:C1";
 const char TaskaHand::c_TaskaLeft[] = "88:6B:0F:A6:68:1D";
 
 TaskaHand::TaskaHand()

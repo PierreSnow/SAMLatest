@@ -19,7 +19,9 @@ CEAC_2Dof_Chris2::CEAC_2Dof_Chris2(std::shared_ptr<SAM::Components> robot)
     _menu->set_description("CEAC Cybathlon");
     _menu->set_code("cyb_CEAC2");
     _menu->add_item("g", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowControlGain(temp);});
-    _menu->add_item("gw", "Set gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); p_prono_CEAC_=temp;});
+    _menu->add_item("gs", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowControlSideGain(temp);});
+    _menu->add_item("gw", "Set gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristControlGain(temp);});
+    _menu->add_item("gws", "Set gain CEAC WRIST (torso driven)", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristControlSideGain(temp);});
     _menu->add_item("d", "Set deadzone CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowDeadzone(temp);});
     _menu->add_item("dw", "Set deadzone CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); deadzoneWristRot_=temp;});
     _menu->add_item("f", "Set cutoff frequency for the elbow", [this](std::string arg) { double temp = std::stod(arg); lawCEAC_.setElbowCutoffFrequency(temp); });
@@ -111,7 +113,7 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
         _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
         //std::cout << emgValues_[i] << "\t";
     }
-    std::cout << std::endl;
+    //std::cout << std::endl;
 
     if (b_toggleModeNext_) { // CEAC Mode
         b_toggleModeNext_ = false;
@@ -134,9 +136,9 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
             lawCEAC_.setSamplingTime(samplingPeriod);
             printf("Start init of IMUs\n");
             lawCEAC_.setElbowControlGain(4.0);
-            lawCEAC_.setElbowControlSideGain(0.0);
+            lawCEAC_.setElbowControlSideGain(-3.0);
             lawCEAC_.setMaxElbowVel(35.0);
-            lawCEAC_.setWristControlGain(-4.0);
+            lawCEAC_.setWristControlGain(-16.0);
             lawCEAC_.setWristStabGain(0.0);
             lawEMG_.setSamplingPeriod(samplingPeriod);
             lawEMG_.setEmgMaskOpen("00100000");
@@ -149,11 +151,11 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
             lawCEAC_.setNG_IMUData(euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[2]);
             lawCEAC_.InitReferencePositions(); 
 
-            // robot_->sensors.ng_imu->getEulerZYXZeroed(euler_hand_);
+            robot_->sensors.ng_imu->get_euler(euler_hand_);
 
-            // euler_ref_CEAC_hand_[0] = euler_hand_[0];
-            // euler_ref_CEAC_hand_[1] = euler_hand_[1];
-            // euler_ref_CEAC_hand_[2] = euler_hand_[2];
+            euler_ref_CEAC_hand_[0] = euler_hand_[0];
+            euler_ref_CEAC_hand_[1] = euler_hand_[1];
+            euler_ref_CEAC_hand_[2] = euler_hand_[2];
             std::cout << "Reference positions initialized successfully" << std::endl;
             startTime_ = clock::now();
         }
@@ -178,7 +180,7 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
             // if(wrist_mode_ == WristMode::STAB) ? lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->pos()) : lawCEAC_.setWristRotation(0); // only send if needed to avoid unnecessary communication with the roboClaw
             lawCEAC_.setWristRotation(0);
             if(previous_elbow_mode_ == ElbowMode::CECC && elbow_mode_ != ElbowMode::CECC) lawCEAC_.resetTorsoReference();
-            lawCEAC_.CEAC_control_Mode1(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_);
+            lawCEAC_.CEAC_control_Mode_Christophe_2Dof(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_);
 
             if (previous_elbow_mode_ != elbow_mode_) robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
             if (previous_wrist_mode_ != wrist_mode_) robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
@@ -341,6 +343,9 @@ void CEAC_2Dof_Chris2::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps
                             robot_->user_feedback.buzzer->makeNoise(Buzzer::ERROR_BUZZ);
                         }
                         break;
+                    case BLUE:
+                        b_toggleModeNext_ = true;
+                        break;
                     default:
                         break;
                     }
@@ -449,8 +454,8 @@ void CEAC_2Dof_Chris2::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps
                     // Contraction just stopped (first, second or third)
                     case BIC_FIRST_CONTRACT: case TRIC_FIRST_CONTRACT:
                     case BIC_SECOND_CONTRACT: case TRIC_SECOND_CONTRACT:
-                    case TRIC_THIRD_CONTRACT:
-                    // case BIC_THIRD_CONTRACT:   // $SM Triple disabled
+                    case BIC_THIRD_CONTRACT:
+                    // case TRIC_THIRD_CONTRACT:   // $SM Triple disabled
                         if (currStateDuration < contractMinDuration) {  // Contraction was too short
                             currState = NEUTRAL;  // Go back to neutral state
                             currStateDuration = 0;
@@ -493,8 +498,8 @@ void CEAC_2Dof_Chris2::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps
                         }
                         break;
                     // Third release ongoing $SM Triple disabled
-                    //case BIC_THIRD_RELEASE: 
-                    case TRIC_THIRD_RELEASE:
+                    //case TRIC_THIRD_RELEASE: 
+                    case BIC_THIRD_RELEASE:
                         b_toggleModeNext_ = true; // Long triceps release triggers mode toggle
                         robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
                         currState = NEUTRAL;
@@ -510,6 +515,7 @@ void CEAC_2Dof_Chris2::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps
             prevBtnPress = false;
         }
     }
+    // std::cout << currState << " / " << currStateDuration << std::endl;
 }
 
 void CEAC_2Dof_Chris2::changeGripPattern(std::string gripCode)

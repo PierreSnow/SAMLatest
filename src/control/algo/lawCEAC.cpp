@@ -32,7 +32,7 @@ bool LawCEAC::InitReferencePositions()
 /// @details This mode controls the elbow based on the roll angle of the tracker in the initial frame.
 /// @note This control mode works also with a walking subject).
 
-void LawCEAC::CEAC_control_Mode1(ElbowMode elbow_mode, WristMode wrist_mode, double &elbow_vel_,double &wrist_vel_)
+void LawCEAC::CEAC_control_Mode_2Dof(ElbowMode elbow_mode, WristMode wrist_mode, double &elbow_vel_,double &wrist_vel_)
 {   
     if (elbow_mode == ElbowMode::CEAC) LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_); //forward bending
     else if (elbow_mode == ElbowMode::CCC) LowPassFilter(0, roll_torso_, roll_torso_reference_);
@@ -58,7 +58,7 @@ void LawCEAC::CEAC_control_Mode1(ElbowMode elbow_mode, WristMode wrist_mode, dou
 
     // Treating forward bend for elbow control
     // Ensure the reference posture does not go beyond the initial posture
-    if (roll_torso_reference_ <= initial_roll_torso_reference_) roll_torso_reference_ = initial_roll_torso_reference_; // CCC for backbend
+    if (roll_torso_reference_ <= initial_roll_torso_reference_-5) roll_torso_reference_ = (initial_roll_torso_reference_-5); // CCC for backbend
     double epsilon_forwardbend = roll_torso_ - roll_torso_reference_;
     // Apply deadzone for forward bend
     if (std::abs(epsilon_forwardbend) <= deadzoneElbow_) {
@@ -102,17 +102,17 @@ void LawCEAC::CEAC_control_Mode1(ElbowMode elbow_mode, WristMode wrist_mode, dou
     }
     else //normal CEAC mode
     {
-        wrist_vel_= -controlGainWrist_ * epsilon_wrist;
+        wrist_vel_= -controlGainWrist_ * epsilon_wrist + controlGain_side_bend_wrist_*epsilon_sidebend * (1-rotation_factor) + controlGain_side_bend_wrist_*epsilon_forwardbend * rotation_factor;
     }
     // printf("Torso forward bend (negative forward): %.2f (%.2f),  Torso side bend: %.2f (%.2f), Torso rotation: %.2f (%.2f), rotation_factor: %.2f\n", roll_torso_, roll_torso_reference_, pitch_torso_, pitch_torso_reference_, yaw_torso_, yaw_torso_reference_, rotation_factor);
-    printf("hand roll: %.2f (%.2f), hand pitch: %.2f(), hand yaw: %.2f, rotation_factor: %.2f\n", roll_forearm_, roll_forearm_reference_, pitch_forearm_, yaw_forearm_, rotation_factor);
+    printf("hand roll: %.2f (%.2f), hand pitch: %.2f(), hand yaw: %.2f, epsilon sidebend %.2f, rotation_factor: %.2f\n", roll_forearm_, roll_forearm_reference_, pitch_forearm_, yaw_forearm_, epsilon_sidebend,rotation_factor);
 }
 
 
 ////////////////////////////////////// Control Mode 2 /////////////////////////////////////////////////
 /// @brief CCC control mode 2: Elbow control based on roll angle with a single tracker
 /// @details This mode controls the elbow based on the roll angle of the tracker in the initial frame.
-void LawCEAC::CEAC_control_Mode2(ElbowMode elbow_mode, WristMode wrist_mode, double &elbow_vel_,double &wrist_vel_,double &flex_vel_)
+void LawCEAC::CEAC_control_Mode_3Dof(ElbowMode elbow_mode, WristMode wrist_mode, double &elbow_vel_,double &wrist_vel_,double &flex_vel_)
 {   
     // Use the first tracker (index 0)
     if (elbow_mode == ElbowMode::CEAC) LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_); //forward bending
@@ -291,7 +291,82 @@ void LawCEAC::getVIVEData()
         last_t_ref = t_ref;
     }
 }
+void LawCEAC::CEAC_control_Mode_Christophe_2Dof(ElbowMode elbow_mode, WristMode wrist_mode, double &elbow_vel_,double &wrist_vel_)
+{   
+    if (elbow_mode == ElbowMode::CEAC) LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_); //forward bending
+    else if (elbow_mode == ElbowMode::CCC) LowPassFilter(0, roll_torso_, roll_torso_reference_);
+    else if (elbow_mode == ElbowMode::CECC) LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_);
 
+    // Use the first tracker (index 0)
+    LowPassFilter(cutoffFrequencyWrist_, yaw_torso_, yaw_torso_reference_); // ?
+    LowPassFilter(cutoffFrequencyElbow_side_bend_, pitch_torso_, pitch_torso_reference_); //?
+    LowPassFilter(cutoffFrequencyWrist_, roll_forearm_, roll_forearm_reference_); 
+    LowPassFilter(cutoffFrequencyWrist_, yaw_forearm_, yaw_forearm_reference_);
+    LowPassFilter(cutoffFrequencyWrist_, pitch_forearm_, pitch_forearm_reference_);
+
+    /////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////// Elbow control /////////////////////////////////
+    /////////////////////////////////////////////////////////////////////////////
+    double epsilon_sidebend = pitch_torso_ - pitch_torso_reference_;
+    // Apply deadzone for side bend
+    if (std::abs(epsilon_sidebend) <= deadzoneElbow_) {
+        epsilon_sidebend = 0;
+    } else {
+        epsilon_sidebend = epsilon_sidebend - copysign(deadzoneElbow_, epsilon_sidebend);
+    }
+
+    // Treating forward bend for elbow control
+    // Ensure the reference posture does not go beyond the initial posture
+    if (roll_torso_reference_ <= initial_roll_torso_reference_-5) roll_torso_reference_ = (initial_roll_torso_reference_-5); // CCC for backbend
+    double epsilon_forwardbend = roll_torso_ - roll_torso_reference_;
+    // Apply deadzone for forward bend
+    if (std::abs(epsilon_forwardbend) <= deadzoneElbow_) {
+        epsilon_forwardbend = 0;
+    } else {
+        epsilon_forwardbend = epsilon_forwardbend - copysign(deadzoneElbow_, epsilon_forwardbend);
+    }
+    // Compute shoulder rotation out of yaw of torso and pitch of forearm (Jacobian part of the control)
+    double shoulder_rot_ = shortest_angle_diff(-yaw_torso_, pitch_forearm_); //rotation of the shoulder
+    LowPassFilter(cutoffFrequencyWrist_, shoulder_rot_, shoulder_rot_reference_);
+    double rotation_factor= std::abs(shoulder_rot_)/90;
+    rotation_factor=0;
+    if (shoulder_rot_>=0) side_bend_sign_=-1;
+    else side_bend_sign_=1;
+    if (rotation_factor>1) rotation_factor=1; //max at 90 degree
+    // Compute elbow velocity command
+    elbowVelocity_ = controlGain_forward_bend_elbow_ * epsilon_forwardbend * (1-rotation_factor) -  side_bend_sign_*controlGain_side_bend_elbow_*epsilon_sidebend* rotation_factor;
+    // Saturate elbow velocity
+    if (abs(elbowVelocity_)>max_elbow_vel_)
+    {
+        elbowVelocity_=copysign(max_elbow_vel_,elbowVelocity_);
+    }
+    if (elbow_mode==ElbowMode::CEAC) elbow_vel_=elbowVelocity_;
+    else if (elbow_mode==ElbowMode::CCC) elbow_vel_=elbowVelocity_;
+    else if (elbow_mode==ElbowMode::CECC) elbow_vel_=-elbowVelocity_;
+
+
+    //////////////////////////////////////////////////////////////////////////////
+    ///////////////////////// Wrist control //////////////////////////////////////
+    //////////////////////////////////////////////////////////////////////////////
+
+    double epsilon_wrist = roll_forearm_ - roll_forearm_reference_;
+    // Apply deadzone for wrist
+    if (std::abs(epsilon_wrist) <= deadzoneWrist_) {
+        epsilon_wrist = 0;
+    } else {
+        epsilon_wrist = epsilon_wrist - copysign(deadzoneWrist_, epsilon_wrist);
+    }
+    if(wrist_mode==WristMode::STAB) //stabilization of wrist
+    {
+        wrist_vel_ = -p_prono_stab_ * (wrist_rot_ - (roll_forearm_-roll_forearm_reference_stab_));
+    }
+    else //normal CEAC mode
+    {
+        wrist_vel_= -controlGainWrist_ * epsilon_wrist + controlGain_side_bend_wrist_*epsilon_sidebend;
+    }
+    // printf("Torso forward bend (negative forward): %.2f (%.2f),  Torso side bend: %.2f (%.2f), Torso rotation: %.2f (%.2f), rotation_factor: %.2f\n", roll_torso_, roll_torso_reference_, pitch_torso_, pitch_torso_reference_, yaw_torso_, yaw_torso_reference_, rotation_factor);
+    printf("hand roll: %.2f (%.2f), hand pitch: %.2f(), hand yaw: %.2f, epsilon sidebend %.2f, rotation_factor: %.2f\n", roll_forearm_, roll_forearm_reference_, pitch_forearm_, yaw_forearm_, epsilon_sidebend,rotation_factor);
+}
 
 void LawCEAC::get_tracker_pos(int trackerIndex, double(&pos)[3])
 {

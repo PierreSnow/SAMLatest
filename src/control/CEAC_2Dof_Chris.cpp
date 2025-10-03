@@ -18,7 +18,7 @@ CEAC_2Dof_Chris::CEAC_2Dof_Chris(std::shared_ptr<SAM::Components> robot)
         throw std::runtime_error("CEAC_2Dof_Chris prototype is missing components");
     }
 
-    _menu->set_description("CEAC_2Dof_Chris");
+    _menu->set_description("CEAC_2Dof_Chris (OLD!)");
     _menu->set_code("cyb_CEAC");
     _menu->add_item("g", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowControlGain(temp);});
     _menu->add_item("gw", "Set gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); p_prono_CEAC_=temp;});
