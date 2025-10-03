@@ -30,14 +30,15 @@ public:
 
     static const uint8_t c_ledValue = 50;
     static inline const color
-        white =      {c_ledValue,         c_ledValue, c_ledValue, 1},
-        red =        {c_ledValue,         0,          0,          1},
-        red_bright = {3 * c_ledValue,     0,          0,          1},
-        green =      {0,                  c_ledValue, 0,          1},
-        blue =       {0,                  0,          c_ledValue, 1},
-        yellow =     {5 * c_ledValue / 2, c_ledValue, 0,          1},
-        purple =     {c_ledValue,         0,          c_ledValue, 1},
-        none =       {0,                  0,          0,          0};
+        white     = {100, 40, 50, 1},
+        red       = { 70,  0,  0, 1},
+        green     = {  0, 50,  0, 1},
+        blue      = {  0,  0, 50, 1},
+        yellow    = { 80, 30,  0, 1},
+        purple    = { 60,  0, 50, 1},
+        cyan      = {  0, 35, 50, 1},
+        orange    = {110, 15,  0, 1},
+        none      = {  0,  0,  0, 0};
 
     static std::vector<color> getCenteredGauge(unsigned int level, LedStrip::color col);
 

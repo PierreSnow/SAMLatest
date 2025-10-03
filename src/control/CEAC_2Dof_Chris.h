@@ -29,8 +29,6 @@ public:
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
 
-    void initIMU();
-
 private:
     // With 6V motor, fastest feed-forward command (127) results in rotation speed
     // of about 100°/s, so conversion factor is roughly 127 / 100 = 1.27
@@ -38,10 +36,10 @@ private:
 
     // Global set of four grips, available with double contractions
     static inline const std::array<TaskaHand::GRIP, 4>
-    c_gripGlobalSet = { TaskaHand::GRIP::GRIP_OPPOSITION,  // Stack cups, grab door handle, carry pan
-                        TaskaHand::GRIP::GRIP_CUSTOM3,     // Wire: Grab handle of loop tool
-                        TaskaHand::GRIP::GRIP_CUSTOM5,     // Clothes: Grab clothespin
-                        TaskaHand::GRIP::GRIP_CUSTOM2 };   // Sweep: Grasp tiny objects
+    c_gripGlobalSet = { TaskaHand::GRIP::OPPOSITION,  // Stack cups, grab door handle, carry pan
+                        TaskaHand::GRIP::CUSTOM3,     // Wire: Grab handle of loop tool
+                        TaskaHand::GRIP::CUSTOM5,     // Clothes: Grab clothespin
+                        TaskaHand::GRIP::CUSTOM2 };   // Sweep: Grasp tiny objects
 
     // Color map to indicate which grip pattern is active 
     static inline const std::map<TaskaHand::GRIP, LedStrip::color>
@@ -52,18 +50,14 @@ private:
 
     // Task-specific grip profiles, available with wrist buttons
     static inline const std::array<TaskaHand::GRIP, 2>
-        c_gripProfileBottle = { TaskaHand::GRIP::GRIP_CUSTOM4, c_gripGlobalSet[0] },      // Red
-        c_gripProfileCup =    { TaskaHand::GRIP::GRIP_CUSTOM1, c_gripGlobalSet[0] },      // White
-        c_gripProfileSweep =  { c_gripGlobalSet[3], TaskaHand::GRIP::GRIP_CLOSEPINCER };  // Blue
+        c_gripProfileBottle = { TaskaHand::GRIP::CUSTOM4, c_gripGlobalSet[0] },      // Red
+        c_gripProfileCup =    { TaskaHand::GRIP::CUSTOM1, c_gripGlobalSet[0] },      // White
+        c_gripProfileSweep =  { c_gripGlobalSet[3], TaskaHand::GRIP::CLOSEPINCER };  // Blue
 
     void readAllADC();
     void changeGripPattern(TaskaHand::GRIP grip);
     void updateColorCode(TaskaHand::GRIP grip);
     void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
-    void processTouch();
-    void changeTouch();
-    void LowPassFilter(double fc, double input, double& output);
-    void quat_to_euler(const double* quat, double* euler);
 
     clock::time_point startTime_;
 

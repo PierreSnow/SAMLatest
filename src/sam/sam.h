@@ -88,6 +88,13 @@ class Joints {
 public:
     Joints();
 
+    enum State {
+        STOP = 0,
+        SUPIN_FLEX_OPEN = 1,
+        PRONAT_EXTEND_CLOSE = -1
+    };
+
+
     std::unique_ptr<Actuator> wrist_pronation;
     std::unique_ptr<WristFlexor> wrist_flexion;
 

@@ -86,31 +86,13 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
 
     // Try autostarting an item only if jumper switch 2 or btn1 is ON
     if (!_robot->autoStart || !_robot->btn1) {
-        if (_cyb) {
-            returnValue_ = 2;
-            flashLedStrip(LedStrip::blue);
-            std::cout << "Autostart: cyb" << std::endl;
-            _main_menu->activate_item("cyb");
-            _cyb->start();
-        } else if (_demofds) {
+        if (_demofds) {
             returnValue_ = 2;
             flashLedStrip(LedStrip::blue);
             std::cout << "Autostart: demofds" << std::endl;
             _main_menu->activate_item("demofds");
             _demofds->start();
-        } else if (_demofds2) {
-            returnValue_ = 2;
-            flashLedStrip(LedStrip::blue);
-            std::cout << "Autostart: demofds2" << std::endl;
-            _main_menu->activate_item("demofds2");
-            _demofds2->start();
-        } else if (_train) {
-            returnValue_ = 2;
-            flashLedStrip(LedStrip::blue);
-            std::cout << "Autostart: train>" << std::endl;
-            _main_menu->activate_item("train");
-            _train->start();
-        }
+        } 
         else {
             std::cout << "Found no item to autostart" << std::endl;
             returnValue_ = 3;
@@ -259,10 +241,6 @@ void SAManager::fill_menus()
     
     // Main controls
     _main_menu->add_submenu_from_user(_adc);
-    _main_menu->add_submenu_from_user(_cyb);
-    _main_menu->add_submenu_from_user(_train);
-    _main_menu->add_submenu_from_user(_demofds);
-    _main_menu->add_submenu_from_user(_demofds2);
     _main_menu->add_submenu_from_user(_manipCcc);
     _main_menu->add_submenu_from_user(_optiCcc);
     _main_menu->add_submenu_from_user(_sr);
@@ -286,7 +264,6 @@ void SAManager::fill_menus()
     misc_submenu->add_submenu_from_user(_imu);
     misc_submenu->add_submenu_from_user(_demo);
     misc_submenu->add_submenu_from_user(_test);
-    misc_submenu->add_submenu_from_user(_hololens);
     misc_submenu->add_submenu_from_user(_demoimu);
     misc_submenu->add_submenu_from_user(_demoimu2dof);
     misc_submenu->add_submenu_from_user(_myo2);
@@ -313,12 +290,17 @@ void SAManager::instantiate_controllers()
         _CEAC_2Dof = std::make_unique<CEAC_2Dof>(_robot);
     } catch (std::exception&) {
     }
+
     try {
         _EMG_2Dof = std::make_unique<EMG_2Dof>(_robot);
     } catch (std::exception&) {
     }
     try {
         _CEAC_2Dof_Chris = std::make_unique<CEAC_2Dof_Chris>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _CEAC_2Dof_Chris2 = std::make_unique<CEAC_2Dof_Chris2>(_robot);
     } catch (std::exception&) {
     }
     try {
@@ -335,10 +317,6 @@ void SAManager::instantiate_controllers()
     }       
     try {
         _demofds = std::make_unique<DemoFDS>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _demofds2 = std::make_unique<DemoFDS2>(_robot);
     } catch (std::exception&) {
     }
     try {
@@ -359,14 +337,6 @@ void SAManager::instantiate_controllers()
     }
     try {
         _adc = std::make_unique<ReadADC>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _cyb = std::make_unique<Cybathlon>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _train = std::make_unique<TrainingBox>(_robot);
     } catch (std::exception&) {
     }
     try {
@@ -429,10 +399,6 @@ void SAManager::instantiate_controllers()
     }
     try {
         _test = std::make_unique<Test>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _hololens = std::make_unique<Hololens>(_robot);
     } catch (std::exception&) {
     }
     try {

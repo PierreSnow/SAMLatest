@@ -30,29 +30,29 @@ public:
 
     enum class GRIP : uint8_t {
         ERROR = 0,
-        GRIP_RELAXED = 1,
-        GRIP_OPENPALM = 2,
-        GRIP_KEYBOARD = 3,
-        GRIP_DONDOFF = 4,
-        GRIP_POINTER = 5,
-        GRIP_KEY = 6,
-        GRIP_OPPOSITION = 7,
-        GRIP_SPHERICAL = 8,
-        GRIP_TRIPOD = 9,
-        GRIP_MUG_CLOSE_ONLY = 10,
-        GRIP_CLOSEPINCER = 11,
-        GRIP_HOOK = 12,
-        GRIP_FLEXITOOL = 13,
-        GRIP_PRECISION = 14,
-        GRIP_GRAB_N_GO = 15,
-        GRIP_MOUSE = 16,
-        GRIP_ACTIVEINDEX = 17,
-        GRIP_ACTIVEINDEX2 = 18,
-        GRIP_CUSTOM1 = 19,  // Gobelet
-        GRIP_CUSTOM2 = 20,  // Sweep
-        GRIP_CUSTOM3 = 21,  // Wire
-        GRIP_CUSTOM4 = 22,  // Bottles
-        GRIP_CUSTOM5 = 23,  // Clothes
+        RELAXED = 1,
+        OPENPALM = 2,
+        KEYBOARD = 3,
+        DONDOFF = 4,
+        POINTER = 5,
+        KEY = 6,
+        OPPOSITION = 7,
+        SPHERICAL = 8,
+        TRIPOD = 9,
+        MUG_CLOSE_ONLY = 10,
+        CLOSEPINCER = 11,
+        HOOK = 12,
+        FLEXITOOL = 13,
+        PRECISION = 14,
+        GRAB_N_GO = 15,
+        MOUSE = 16,
+        ACTIVEINDEX = 17,
+        ACTIVEINDEX2 = 18,
+        CUSTOM1 = 19,  // Gobelet
+        CUSTOM2 = 20,  // Sweep
+        CUSTOM3 = 21,  // Wire
+        CUSTOM4 = 22,  // Bottles
+        CUSTOM5 = 23,  // Clothes
     };
 
     enum class FINGER : uint8_t {

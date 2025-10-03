@@ -20,8 +20,6 @@ CEAC_2Dof_Chris::CEAC_2Dof_Chris(std::shared_ptr<SAM::Components> robot)
 
     _menu->set_description("CEAC_2Dof_Chris");
     _menu->set_code("cyb_CEAC");
-    _menu->add_item("init", "Initialize NG IMU", [this](std::string) { this->initIMU(); });
-    _menu->add_item("touch", "(De-)activate touch mode", [this](std::string) { this->changeTouch(); });
     _menu->add_item("g", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowControlGain(temp);});
     _menu->add_item("gw", "Set gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); p_prono_CEAC_=temp;});
     _menu->add_item("d", "Set deadzone CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowDeadzone(temp);});
@@ -79,16 +77,6 @@ bool CEAC_2Dof_Chris::setup()
     startTime_ = clock::now();
     return true;
 }
-void CEAC_2Dof_Chris::initIMU()
-{
-    if (robot_->sensors.ng_imu)
-        robot_->sensors.ng_imu->send_command_algorithm_init();
-
-    debug("Wait...");
-
-    std::this_thread::sleep_for(std::chrono::seconds(6));
-    robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
-}
 void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
 {
     static uint16_t tmpEmg[c_nElectrodes][c_filterOrder + 1] = { {0} };
@@ -127,10 +115,6 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
         //std::cout << emgValues_[i] << "\t";
     }
     std::cout << std::endl;
-
-    // CAPACITIVE SENSORS
-    if (useTouchSensor_)
-        processTouch();
 
     // ACTUATORS
     // Notation: the channel labeled EMGn corresponds to emgValues_[n-1]
@@ -583,183 +567,4 @@ void CEAC_2Dof_Chris::readAllADC() // Optimized function to read all 8 electrode
             emgValues_[i] = 0;
         }
     }
-}
-
-void CEAC_2Dof_Chris::processTouch() // Try to use capacitive sensors to trigger actions
-{
-    static int etatCourant = 0;
-    static int cntTouch_ = 0;
-    static int previous = 0;
-    int keyStatus = robot_->sensors.touchsensor->readKeyStatus();
-
-    switch (etatCourant) {
-    case 0:
-        cntTouch_ = 0;
-        previous = 0;
-        if (keyStatus==8)
-            etatCourant = 1;
-        else if (keyStatus == 2)
-            etatCourant = 5;
-        else if (keyStatus == 1)
-            etatCourant = 9;
-        else if (keyStatus == 4)
-            etatCourant = 13;
-        break;
-    case 1:
-        if (keyStatus==10)
-            etatCourant = 2;
-        else if (keyStatus != 8)
-            etatCourant = 17;
-        previous = 8;
-        break;
-    case 2:
-        if (keyStatus==2)
-            etatCourant = 3;
-        else if (keyStatus != 10)
-            etatCourant = 0;
-        break;
-    case 3:
-        if (keyStatus==0) {
-            robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            robot_->joints.hand_quantum->makeContraction(QuantumHand::CO_CONTRACTION);
-            etatCourant = 0;
-        } else if (keyStatus != 2)
-            etatCourant = 0;
-        break;
-    case 4 :
-        if (keyStatus==0) {
-            robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            etatCourant = 0;
-        } else if (keyStatus != 4)
-            etatCourant = 0;
-        break;
-    case 5:
-        if (keyStatus==10)
-            etatCourant = 6;
-        else if (keyStatus != 2)
-            etatCourant = 17;
-        previous = 2;
-        break;
-    case 6:
-        if (keyStatus==8)
-            etatCourant = 7;
-        else if (keyStatus != 10)
-            etatCourant = 0;
-        break;
-    case 7:
-        if (keyStatus==0) {
-            robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            robot_->joints.hand_quantum->makeContraction(QuantumHand::DOUBLE_CONTRACTION);
-            etatCourant = 0;
-        } else if (keyStatus != 8)
-            etatCourant = 0;
-        break;
-    case 8:
-        if (keyStatus==0) {
-            robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            etatCourant = 0;
-        } else if (keyStatus != 1)
-            etatCourant = 0;
-        break;
-    case 9:
-        if (keyStatus==5)
-            etatCourant = 10;
-        else if (keyStatus != 1)
-            etatCourant = 17;
-        previous = 1;
-        break;
-    case 10:
-        if (keyStatus==4)
-            etatCourant = 11;
-        else if (keyStatus != 5)
-            etatCourant = 0;
-        break;
-    case 11:
-        if (keyStatus==0) {
-            robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            robot_->joints.hand_quantum->makeContraction(QuantumHand::TRIPLE_CONTRACTION);
-            etatCourant = 0;
-        } else if (keyStatus != 4)
-            etatCourant = 0;
-        break;
-    case 12:
-        if (keyStatus==0) {
-            robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            etatCourant = 0;
-        } else if (keyStatus != 2)
-            etatCourant = 0;
-        break;
-    case 13:
-        if (keyStatus==5)
-            etatCourant = 14;
-        else if (keyStatus != 4)
-            etatCourant = 17;
-        previous = 4;
-        break;
-    case 14:
-        if (keyStatus==1)
-            etatCourant = 15;
-        else if (keyStatus != 5)
-            etatCourant = 0;
-        break;
-    case 15:
-        if (keyStatus==0) {
-            robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            etatCourant = 0;
-        } else if (keyStatus != 1)
-            etatCourant = 0;
-        break;
-    case 16:
-        if (keyStatus==0) {
-            robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
-            etatCourant = 0;
-        } else if (keyStatus != 8)
-            etatCourant = 0;
-        break;
-    case 17:
-        if (cntTouch_ > 15) {
-            etatCourant = 0;
-        } else {
-            if (keyStatus==1 && previous==2) {
-                etatCourant = 8;
-            } else if (keyStatus==2 && previous==1) {
-                etatCourant = 12;
-            } else if (keyStatus==4 && previous==8) {
-                etatCourant = 4;
-            } else if (keyStatus==8 && previous==4) {
-                etatCourant = 16;
-            } else if (keyStatus==0) {
-                cntTouch_++;
-            } else {
-                etatCourant = 0;
-            }
-        }
-        break;
-    }
-}
-
-void CEAC_2Dof_Chris::changeTouch()  // Activate or deactivate the use of capacitive sensors
-{
-    useTouchSensor_= !useTouchSensor_;
-    if (useTouchSensor_) {
-        std::cout << "Tactile mode is now activated" << std::endl;
-    } else {
-        std::cout << "Tactile mode is now de-activated" << std::endl;
-    }
-}
-void CEAC_2Dof_Chris::LowPassFilter(double cutoffFrequency, double input, double& output)
-{
-    // Ensure exec_time is in seconds
-    // exec_time is set constant, dangerous...
-    // Simple first-order low-pass filter
-    const double tau = 1.0 / (2.0 * M_PI * cutoffFrequency);  // Time constant
-    const double alpha = samplingPeriod / (tau + samplingPeriod);
-    output = alpha * input + (1.0 - alpha) * output;
-}
-void CEAC_2Dof_Chris::quat_to_euler(const double* quat, double* euler) 
-{
-    euler[0] = (180.0/M_PI) * atan2(2.0 * (quat[0] * quat[1] + quat[2] * quat[3]), 1.0 - 2.0 * (quat[1] * quat[1] + quat[2] * quat[2]));
-    euler[1] = (180.0/M_PI) * asin(2.0 * (quat[0] * quat[2] - quat[3] * quat[1]));
-    euler[2] = (180.0/M_PI) * atan2(2.0 * (quat[0] * quat[3] + quat[1] * quat[2]), 1.0 - 2.0 * (quat[2] * quat[2] + quat[3] * quat[3]));
-
 }

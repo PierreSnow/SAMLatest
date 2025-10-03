@@ -5,16 +5,15 @@
 #include "control/CEAC_2Dof.h"
 #include "control/CEAC_3Dof.h"
 #include "control/CEAC_2Dof_Chris.h"
+#include "control/CEAC_2Dof_Chris2.h"
 #include "control/EMG_2Dof.h"
 #include "control/CccRefBtn.h"
 #include "control/AutoTestLpRef.h"
 #include "control/compensation_imu.h"
 #include "control/compensation_optitrack.h"
-#include "control/cybathlon.h"
 #include "control/controle_bretelles.h"
 #include "control/demo.h"
 #include "control/demoFds.h"
-#include "control/demoFds2.h"
 #include "control/demo_imu.h"
 #include "control/demo_imu_2dof.h"
 #include "control/drillCCC.h"
@@ -34,8 +33,6 @@
 #include "control/testBNO.h"
 #include "control/testNGIMU.h"
 #include "control/testMYO.h"
-#include "control/training_box.h"
-#include "control/hololens.h"
 #include "control/voluntary_control.h"
 #include "sam/sam.h"
 #include "sam/system_monitor.h"
@@ -69,10 +66,7 @@ private:
     std::mutex _cv_mutex;
 
     // Control sub-programs
-    std::unique_ptr<Cybathlon> _cyb;
     std::unique_ptr<DemoFDS> _demofds;
-    std::unique_ptr<DemoFDS2> _demofds2;
-    std::unique_ptr<TrainingBox> _train;
     std::unique_ptr<ManipCCC> _manipCcc;
     std::unique_ptr<OptiCCC> _optiCcc;
     std::unique_ptr<DrillCCC> _drillCcc;
@@ -87,6 +81,7 @@ private:
     std::unique_ptr<CEAC_2Dof> _CEAC_2Dof;
     std::unique_ptr<CEAC_3Dof> _CEAC_3Dof;
     std::unique_ptr<CEAC_2Dof_Chris> _CEAC_2Dof_Chris;
+    std::unique_ptr<CEAC_2Dof_Chris2> _CEAC_2Dof_Chris2;
     std::unique_ptr<EMG_2Dof> _EMG_2Dof;
 
 
@@ -107,7 +102,6 @@ private:
     std::unique_ptr<CompensationIMU> _imu;
     std::unique_ptr<Test> _test;
     std::unique_ptr<ControleBretelles> _bretelles;
-    std::unique_ptr<Hololens> _hololens;
 
     // Menu
     std::unique_ptr<MenuBackend> _main_menu;
