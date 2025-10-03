@@ -78,7 +78,7 @@ class MqttSubscriber(object):
                 if RECEIVE_ANGLES:
                     self.posture = [float(ang) for ang in data.split(",")]
                 else:
-                    acts = [int(char) for char in data if int(char) > 1]
+                    acts = [int(char) for char in data if int(char) > 1]  # Filter out hand activation
                     for act in acts:
                         joint = ACT_JOINT_SWAP[act]
                         minv, maxv = ANG_LIMITS[joint]

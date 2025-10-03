@@ -27,14 +27,15 @@ private:
     // Strategy-specific grip sequences
     // User goes through them with wrist buttons or double contractions
     static inline const std::vector<std::string>
-        c_gripSeq = { "bottle", "oppos",     // Bottles
-                      "thumb",               // Dishes
-                      "wireMyo", "wireCcc",  // Wire
-                      "gobelet", "oppos",    // Cup stacking
-                      "sweep" };             // Clean sweep
+        c_gripSeq = { "oppos", "bottle",  // Bottles
+                      "thumb",            // Dishes
+                      "pincer",
+                      "wireMyo",          // Wire
+                      "sweep"             // Clean sweep
+                      "gobelet" };        // Cup stacking
 
-    void processElbowMotion(uint16_t emgFlex, uint16_t emgExt, bool btn2Val);
-    void processWristMotion(uint16_t emgPronat, uint16_t emgSupin, bool btn2Val);
+    void processElbowMotion(uint16_t emgFlex, uint16_t emgExt);
+    void processWristMotion(uint16_t emgPronat, uint16_t emgSupin);
     void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
     void changeGripPattern(std::string gripCode);
     void getQuat(bool fromTrunk);
@@ -61,6 +62,8 @@ private:
     TaskaHand::GRIP currentGrip_;
     int gripSpeedBase_, gripSpeedAdd_;
 
+    bool b_isCeacActive_ = false,
+         b_toggleCeacNext_ = false;
     Eigen::Quaterniond quatTrunk_;    // From external NGIMU
     Eigen::Quaterniond quatForearm_;  // From internal NGIMU
     LawImu2Dof lawTrunkImu_;

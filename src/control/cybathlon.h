@@ -52,7 +52,7 @@ public:
     void cleanup() override;
 
 private:
-    static const bool c_useLedMatrix = true;
+    static const bool c_useLedMatrix = false;
     static const int c_period = 40;  // [ms]
 
     // Strategy-specific grip sequences
@@ -131,7 +131,12 @@ public:
         TRIC_SECOND_RELEASE,
         TRIC_THIRD_CONTRACT,
         TRIC_THIRD_RELEASE,
-        TRIC_HELD_CONTRACT
+        TRIC_HELD_CONTRACT,
+        CO_FIRST_CONTRACT,
+        CO_FIRST_RELEASE,
+        CO_SECOND_CONTRACT,
+        CO_SECOND_RELEASE,
+        CO_HELD_CONTRACT
     };
 };
 

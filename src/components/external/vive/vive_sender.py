@@ -16,6 +16,7 @@ import openvr
 # %% CONSTANTS
 
 
+# %% METHODS
 def rotation_matrix_to_quaternion(R):
     """
     Converts a rotation matrix to a quaternion.

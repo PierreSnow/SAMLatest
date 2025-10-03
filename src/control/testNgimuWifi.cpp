@@ -23,11 +23,11 @@ bool TestNgimuWifi::setup()
     int cnt = 0;
     while (cnt < 5 && !robot_->sensors.torsoNgimu->isConnected()) {
         cnt++;
-        std::cout << "Waiting " << cnt << "s for NGIMU to wirelessly connect..." << std::endl;
         std::this_thread::sleep_for(std::chrono::seconds(1));
+        std::cout << "Waited " << cnt << "s for NGIMU to wirelessly connect..." << std::endl;
     }
     if (!robot_->sensors.torsoNgimu->isConnected()) {
-        std::cerr << "Failed to connect" << std::endl;
+        std::cerr << "No connection yet" << std::endl;
         return false;
     } else {
         startTime_ = clock::now();
@@ -37,7 +37,6 @@ bool TestNgimuWifi::setup()
 
 void TestNgimuWifi::cleanup()
 {
-    std::cout << "cleanup" << std::endl;
 }
 
 void TestNgimuWifi::loop(double dt, clock::time_point time)
