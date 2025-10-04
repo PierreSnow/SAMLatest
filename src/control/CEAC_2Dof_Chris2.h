@@ -12,6 +12,8 @@
 #include <vector>
 #include <map>
 
+#include "utils/socket.h"
+
 class CEAC_2Dof_Chris2 : public ThreadedLoop, public MqttUser {
 public:
     struct GripSetting {
@@ -166,6 +168,17 @@ public:
         TRIC_THIRD_RELEASE,
         TRIC_HELD_CONTRACT
     };
+
+    // addition from Wendelin
+
+    // Remote Control Input for EMG simulation
+    Socket socket_;
+    bool emg_flag_ = 0; // 0: no remote, 1: remote connected
+    double addEmgFactor_ = 3;
+
+    void addEMG();
+
+
 };
 
 #endif // CYBATHLON_H

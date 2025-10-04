@@ -203,7 +203,7 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
             // if(wrist_mode_ == WristMode::STAB) ? lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->pos()) : lawCEAC_.setWristRotation(0); // only send if needed to avoid unnecessary communication with the roboClaw
             lawCEAC_.setWristRotation(0);
             if(previous_elbow_mode_ == ElbowMode::CECC && elbow_mode_ != ElbowMode::CECC) lawCEAC_.resetTorsoReference();
-            lawCEAC_.CEAC_control_Mode1(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_);
+            lawCEAC_.CEAC_control_Mode_2Dof(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_);
 
             if (previous_elbow_mode_ != elbow_mode_) robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
             if (previous_wrist_mode_ != wrist_mode_) robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);

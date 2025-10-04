@@ -36,10 +36,25 @@ CEAC_2Dof_Chris2::CEAC_2Dof_Chris2(std::shared_ptr<SAM::Components> robot)
     for (int i = 0; i < 8; i++) {
         emgValues_[i] = 0;
     }
+
+    _menu->add_item("remfak", "set remote factor", [this](std::string arg) {double temp = std::stod(arg); addEmgFactor_=temp;});
+    _menu->add_item("rem", "connect remote and add remote signals to EMG 1-6", [this](std::string) {
+        emg_flag_ = 1;
+        
+        int port = 45458; // Bind UDP socket to listen on dedicated port
+        printf("Listening to remote on port %i\n", port);
+        if (!socket_.bind("0.0.0.0", port))
+        {
+            critical() << "Failed to bind on port" << port;
+        }
+        
+    });
+
 }
 
 CEAC_2Dof_Chris2::~CEAC_2Dof_Chris2()
 {
+    if (emg_flag_ == 1) {socket_.close();} // necessary?
     stop_and_join();
 }
 
@@ -89,6 +104,10 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
 
     // Read and filter EMG signal
     readAllADC();
+
+    // if remote control is activated, add remote EMG signals to actual EMG signals, done before filtering as added signals regularly get lost
+    if (emg_flag_ == 1) {addEMG();}
+
     for (int i = 0; i < c_nElectrodes; i++) {
         for (int j = c_filterOrder; j > 0; j--) {
             tmpEmg[i][j] = tmpEmg[i][j - 1];
@@ -611,4 +630,71 @@ void CEAC_2Dof_Chris2::readAllADC() // Optimized function to read all 8 electrod
             emgValues_[i] = 0;
         }
     }
+}
+
+void CEAC_2Dof_Chris2::addEMG()  // push through threshold when button pressed
+{
+
+    // print EMG values
+    std::cout << "original EMG: \t";
+    for (int i = 0; i < c_nElectrodes; i++) {
+        std::cout << emgValues_[i] << "\t";
+    }
+    std::cout << std::endl;
+
+    // Handle buttons:
+    if (!socket_.available())
+    {   
+        printf("Socket not available.\n");
+        return;
+    }
+        
+
+    std::vector<std::byte> buf = socket_.receive();
+    if (buf.size() != 6)
+        return; // ignore anything else
+    printf("Received: ");
+    size_t elbow_extension_5 = 0;
+    size_t elbow_flexion_3 = 1;
+    size_t wrist_prono_4 = 2;
+    size_t wrist_supna_6 = 3;
+    size_t hand_open_2 = 4; 
+    size_t hand_close_1 = 5;
+
+    if (static_cast<int>(buf[elbow_extension_5]) == 0)
+    {
+        std::cout << "Elbow extension" << std::endl;
+        emgValues_[4] += addEmgFactor_ * c_emgTh[4];
+    }
+    if (static_cast<int>(buf[elbow_flexion_3]) == 0)
+    {
+        std::cout << "Elbow flexion" << std::endl;
+        emgValues_[2] += addEmgFactor_ * c_emgTh[2];
+    }
+    if (static_cast<int>(buf[wrist_prono_4]) == 0)
+    {
+        std::cout << "Wrist pronation" << std::endl;
+        emgValues_[3] += addEmgFactor_ * c_emgTh[3];
+    }
+    if (static_cast<int>(buf[wrist_supna_6]) == 0)
+    {
+        std::cout << "Wrist supination" << std::endl;
+        emgValues_[5] += addEmgFactor_ * c_emgTh[5];
+    }
+    if (static_cast<int>(buf[hand_open_2]) == 0)
+    {
+        std::cout << "Hand open" << std::endl;
+        emgValues_[1] += addEmgFactor_ * c_emgTh[1];
+    }
+    if (static_cast<int>(buf[hand_close_1]) == 0)
+    {
+        std::cout << "Hand close" << std::endl;
+        emgValues_[0] += addEmgFactor_ * c_emgTh[0];
+    }
+    
+    /*else
+    {
+        std::cout << "No action" << std::endl;
+    } */
+    printf("\n");
 }

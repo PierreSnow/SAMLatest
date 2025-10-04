@@ -146,7 +146,7 @@ void CEAC_3Dof::loop(double dt, clock::time_point time)
 
     // lawEMG_.ComputeStates(robot_->sensors.myoband->get_emgs_rms(), hand_action_, wrist_mode_, elbow_mode_, Led_color_);
 
-    lawCEAC_.CEAC_control_Mode2(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_, flex_vel_); //3 Dof Jacobian mode
+    lawCEAC_.CEAC_control_Mode_3Dof(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_, flex_vel_); //3 Dof Jacobian mode
 
     lawCEAC_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
     
