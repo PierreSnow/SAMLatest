@@ -258,6 +258,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_train);
     _main_menu->add_submenu_from_user(_read);
     _main_menu->add_submenu_from_user(_testBno);
+    _main_menu->add_submenu_from_user(_tmechcontrol);
     _main_menu->add_submenu_from_user(_characbowden);
     _main_menu->add_submenu_from_user(_test);    
     _main_menu->add_submenu_from_user(_testnonbackdrivable); 
@@ -339,6 +340,10 @@ void SAManager::instantiate_controllers()
         _testBno = std::make_unique<TestBNO>(_robot);
     } catch (std::exception&) {
     }
+    try {
+        _tmechcontrol = std::make_unique<TmechControl>(_robot);
+    } catch (std::exception&) {
+    }     
     try {
         _characbowden = std::make_unique<CharacBowden>(_robot);
     } catch (std::exception&) {

@@ -54,7 +54,7 @@ TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
         throw std::runtime_error("Test BNO is missing components");
     }
 
-    int port = 45458;  // Bind UDP socket to listen on dedicated port
+    int port = 45459;  // Bind UDP socket to listen on dedicated port
     if (!socket_.bind("0.0.0.0", port)) {
         critical() << "Failed to bind on port" << port;
     }
@@ -92,35 +92,60 @@ void TestBNO::cleanup()
 {
 }
 
+
+void quaternionToEulerAngles(double qw, double qx, double qy, double qz, double &roll, double &pitch, double &yaw) {
+    // 计算 Roll (X 轴旋转)
+    double sinr_cosp = 2 * (qw * qx + qy * qz);
+    double cosr_cosp = 1 - 2 * (qx * qx + qy * qy);
+    roll = std::atan2(sinr_cosp, cosr_cosp) * 180 / 3.14;
+
+    // 计算 Pitch (Y 轴旋转)
+    double sinp = 2 * (qw * qy - qz * qx);
+    if (std::abs(sinp) >= 1)
+        pitch = std::copysign(M_PI / 2, sinp) * 180.0 / 3.14;  // 防止超出范围
+    else
+        pitch = std::asin(sinp) * 180.0 / 3.14;
+
+    // 计算 Yaw (Z 轴旋转)
+    double siny_cosp = 2 * (qw * qz + qx * qy);
+    double cosy_cosp = 1 - 2 * (qy * qy + qz * qz);
+    yaw = std::atan2(siny_cosp, cosy_cosp) * 180 / 3.14;
+}
+
+
+
 void TestBNO::loop(double dt, clock::time_point now)
 {
     double quat[4];
     robot_->sensors.bnoImu->getQuat(quat);
     //printf("%.2f\t%.2f\t%.2f\t%.2f\n", quat[0], quat[1], quat[2], quat[3]);
-    double t = std::chrono::duration<double>(now - startTime_).count();
 
+    double t = std::chrono::duration<double>(now - startTime_).count();
     double startTime_loop = t;
     if (first_loop) {
         double time_loop = t;
-    
+        qw_0 = quat[0];
+        qx_0 = quat[1];
+        qy_0 = quat[2];
+        qz_0 = quat[3];
 
         first_loop = false;
     }
 
+    double qw = quat[0];
+    double qx = quat[1]-qx_0;
+    double qy = quat[2]-qy_0;
+    double qz = quat[3]-qz_0;
+
+    printf("%.2f\t%.2f\t%.2f\t%.2f\n", qw, qx, qy, qz);
+    double roll, pitch, yaw;
+    quaternionToEulerAngles(qw, qx, qy, qz, roll, pitch, yaw);
+    printf("%.2f\t%.2f\t%.2f\t%.2f\n", roll, pitch, yaw);
 
 //-----get the button information-----------------------------------------------------------------
     if (socket_.available()) {
         std::vector<std::byte> buf = socket_.receive();
         if (buf.size() == 6) {
-            /* bool b1 = static_cast<int>(buf[0]),
-                 b2 = static_cast<int>(buf[1]),
-                 b3 = static_cast<int>(buf[2]),
-                 b4 = static_cast<int>(buf[3]);
-            int pot1 = static_cast<int>(buf[4]),
-                pot2 = static_cast<int>(buf[5]);   
-            printf("%u\t%u\t%u\t%u\t%u\t%u",
-                   b1, b2, b3, b4, pot1, pot2); */
-
             this->b1  = std::to_integer<int>(buf[0]) != 0;
             this->b2  = std::to_integer<int>(buf[1]) != 0;
             this->b3  = std::to_integer<int>(buf[2]) != 0;
@@ -194,7 +219,6 @@ void TestBNO::loop(double dt, clock::time_point now)
     double xf = -90*3.14/180;
     double tf = pot1/255.0*2+2;
     double t_m = invHermite(theta*3.14/180, xf, tf); 
-    //std::cout << "t_m: " << t_m << std::endl; 
 
 
     double dottheta = diff_est_vel; 

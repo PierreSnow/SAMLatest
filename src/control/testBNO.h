@@ -50,6 +50,11 @@ private:
     double z2_plus;
     double t_m;
 
+    double qw_0;
+    double qx_0;
+    double qy_0;
+    double qz_0;
+
     std::ofstream outputFile_;  // 用于记录数据到文件
     RC::RoboClaw roboclaw;
     Socket socket_;
