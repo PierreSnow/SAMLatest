@@ -208,7 +208,7 @@ void RC::RoboClaw::setControlInputs(uint8_t modeS3, uint8_t modeS4, uint8_t mode
 
 std::vector<std::byte> RC::RoboClaw::send(const Message& msg)
 {
-    static const int to = 100;
+    static const int to = 500;
     std::vector<std::byte> ret;
 
     _serial_port->take_ownership();

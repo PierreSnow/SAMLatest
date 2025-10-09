@@ -113,12 +113,17 @@ void CEAC_2Dof::cleanup()
 void CEAC_2Dof::loop(double dt, clock::time_point time)
 {
     //// BNO IMU on hand ////
-    robot_->sensors.bnoImu->getXYZanglesZeroed(euler_hand_); // actually not euler angles but Twist angles
-    // Set forarm orientation to lawVive
-    lawCEAC_.setBNO_IMUData(euler_hand_[0], euler_hand_[2], euler_hand_[1]);
+    robot_->sensors.bnoImu->getEulerZYXZeroed(euler_hand_); // actually not euler angles but Twist angles
+    // double euler_hand_temp[3];
+    // robot_->sensors.bnoImu->getEuler(euler_hand_temp);
+    // printf("roll= %.0f(%.0f), pitch= %.0f(%.0f), yaw= %.0f(%.0f)\n",euler_hand_[0],euler_hand_temp[0],euler_hand_[1],euler_hand_temp[1],euler_hand_[2],euler_hand_temp[2]);
+    lawCEAC_.setBNO_IMUData(euler_hand_[0], euler_hand_[1], euler_hand_[2]);
 
     ///// NG IMU on torso /////
-    robot_->sensors.torso_ngimu->getXYZanglesZeroed(euler_torso_); // actually not euler angles but Twist angles
+    robot_->sensors.torso_ngimu->get_euler(euler_torso_); // actually not euler angles but Twist angles
+    float euler_torso_temp[3];
+    robot_->sensors.torso_ngimu->getEulerZYXZeroed(euler_torso_temp);
+    euler_torso_[2] = euler_torso_temp[2];
     lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
 
     // lawEMG_.ComputeStates(robot_->sensors.myoband->get_emgs_rms(), hand_action_, wrist_mode_, elbow_mode_, Led_color_);

@@ -96,9 +96,9 @@ private:
 
     // Control parameters
     double controlGain_forward_bend_elbow_ = 3;
-    double controlGain_side_bend_elbow_ = 3;
-    double controlGain_side_bend_wrist_ = -3;
-    double controlGainWrist_ = 2;
+    double controlGain_side_bend_elbow_ = 5;
+    double controlGain_side_bend_wrist_ = -8;
+    double controlGainWrist_ = 5;
     double p_prono_stab_ = 2;
     double p_wrist_flex_side_ = 4;
     double p_wrist_flex_stab_ = 3;
