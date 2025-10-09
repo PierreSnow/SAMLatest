@@ -201,9 +201,9 @@ void LawCEAC::CEAC_control_Mode_3Dof(ElbowMode elbow_mode, WristMode wrist_mode,
         wrist_vel_= -controlGainWrist_ * epsilon_wrist;
         flex_vel_ = 600 * epsilon_hip_ * ((90-std::abs(wrist_rot_))/90) + p_wrist_flex_side_ * (std::abs(wrist_rot_)/90) * epsilon_shoulder_rot;
     }
-    // printf("Wrist velocity: %.2f, Wrist flexion velocity: %.2f\n", wrist_vel_, flex_vel_);
+    printf("Wrist velocity: %.2f, Wrist flexion velocity: %.2f, shoulder rotation: %.2f (%.2f), wrist rotation factor: %.2f\n", wrist_vel_, flex_vel_, shoulder_rot_, shoulder_rot_reference_, (std::abs(wrist_rot_)/90));
     // printf("Forearm roll: %.2f (%.2f), Forearm yaw: %.2f (%.2f), Forearm pitch: %.2f (%.2f), Shoulder rotation: %.2f, Rotation factor: %.2f\n", roll_forearm_, roll_forearm_reference_, yaw_forearm_, yaw_forearm_reference_, pitch_forearm_, pitch_forearm_reference_, shoulder_rot_, rotation_factor);
-    printf("Torso forward bend: %.2f (%.2f), Torso side bend: %.2f (%.2f), Elbow velocity: %.2f\n", roll_torso_, roll_torso_reference_, pitch_torso_, pitch_torso_reference_, elbowVelocity_);
+    // printf("Torso forward bend: %.2f (%.2f), Torso side bend: %.2f (%.2f), Elbow velocity: %.2f\n", roll_torso_, roll_torso_reference_, pitch_torso_, pitch_torso_reference_, elbowVelocity_);
 }
 
 void LawCEAC::LowPassFilter(double cutoffFrequency, double input, double& output)
@@ -365,7 +365,7 @@ void LawCEAC::CEAC_control_Mode_Christophe_2Dof(ElbowMode elbow_mode, WristMode 
         wrist_vel_= -controlGainWrist_ * epsilon_wrist + controlGain_side_bend_wrist_*epsilon_sidebend;
     }
     // printf("Torso forward bend (negative forward): %.2f (%.2f),  Torso side bend: %.2f (%.2f), Torso rotation: %.2f (%.2f), rotation_factor: %.2f\n", roll_torso_, roll_torso_reference_, pitch_torso_, pitch_torso_reference_, yaw_torso_, yaw_torso_reference_, rotation_factor);
-    printf("hand roll: %.2f (%.2f), hand pitch: %.2f(), hand yaw: %.2f, epsilon sidebend %.2f, rotation_factor: %.2f\n", roll_forearm_, roll_forearm_reference_, pitch_forearm_, yaw_forearm_, epsilon_sidebend,rotation_factor);
+    //printf("hand roll: %.2f (%.2f), hand pitch: %.2f(), hand yaw: %.2f, epsilon sidebend %.2f, rotation_factor: %.2f\n", roll_forearm_, roll_forearm_reference_, pitch_forearm_, yaw_forearm_, epsilon_sidebend,rotation_factor);
 }
 
 void LawCEAC::get_tracker_pos(int trackerIndex, double(&pos)[3])

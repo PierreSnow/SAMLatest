@@ -20,7 +20,7 @@ public:
     };
 
     // Parameters of linear function converting contraction intensity
-    static const int c_analogSlope = 100, c_analogIntercept = 450;
+    static const int c_analogSlope = 160, c_analogIntercept = 800;
 
     RSLHand();
     ~RSLHand() override;

@@ -11,13 +11,131 @@ LawEMG::~LawEMG()
 {
 }
 
-// sampling frequency as Übergabeparameter?
+// for now:
+// filter in cybathlon loop, not here
+// no hand processing/action (this stays in cybathlon class)
+// 
+void LawEMG::ComputeStatesCyb(uint16_t emgValues[8], WristMode &wrist_mode_new, ElbowMode &elbow_mode_new, LedStrip::color &led_color_new)
+{
+    // basic idea:
+    // switch on/off every single joint (elbow/wrist) via double-cocontraction (state machine always on)
+    // STOP in this state machine means emg control
+    // hand always controlled by emg
+    // feedback? using sounds: double cocontr -> double buzz
+
+    static ElbowMode elbow_mode = ElbowMode::CEAC;
+    static WristMode wrist_mode = WristMode::CEAC;
+    static LedStrip::color led_color = LedStrip::none;
+
+    static CocontrStateMachine elbowState;
+    static CocontrStateMachine wristState;
+
+    // below: normalize Cyb EMG values to 50 for one electrode / 100 for cocontr
+    // one value equals one electrode input
+    const std::array<uint16_t, 8> c_emgTh = { 5000, 4000, 3000, 2500, 1700, 2500, 3000, 3000 };
+    
+    // determine what electrodes are processed
+    int emg_sum_elbow  = 50*(emgValues[2]/c_emgTh[2] + emgValues[4]/c_emgTh[4]);
+    int emg_sum_wrist = 50*(emgValues[3]/c_emgTh[3] + emgValues[5]/c_emgTh[5]);
+    printf("emg_sum_elbow: %i   emg_sum_wrist: %i \n", emg_sum_elbow, emg_sum_wrist);
+
+    LawEMG::Control_signal control_signal_received_elbow = ProcessCocontr(emg_sum_elbow, elbowState);
+        //printf("print1: state.cocontr_state: %d\n", elbowState_.cocontr_state);
+    auto control_signal_received_wrist = ProcessCocontr(emg_sum_wrist, wristState);
+        //printf("print2: state.cocontr_state: %d\n", elbowState_.cocontr_state);
+    // define mapping between control signals and wrist, elbow mode here.
+    // if no new value is assigned, old value is kept -> always valid state submitted to return function
+    switch (control_signal_received_elbow)
+    {
+    case control_signal_idle: // keep state, ggf. return to stationary state // is only stable if no direct transition from short to idle is possible
+        if (elbow_mode == ElbowMode::STOP) break; // keep STOP if in STOP
+        elbow_mode = ElbowMode::CEAC; // if needed, return to stationary state
+        break;
+    // temporary state changes
+    case control_signal_hold: // get into temporary state
+        elbow_mode = (elbow_mode==ElbowMode::STOP) ? ElbowMode::STOP : ElbowMode::CCC;
+        break;
+    case control_signal_short_hold: // get into temporary state
+        //elbow_mode = (elbow_mode==ElbowMode::STOP) ? ElbowMode::STOP : ElbowMode::CECC;
+        break;
+
+    // from now: stationary state changes    
+    case control_signal_short:
+        break;
+    case control_signal_short_short:
+        //elbow_mode = (elbow_mode==ElbowMode::CEAC) ? ElbowMode::STOP : ElbowMode::CEAC;
+        break;
+    default:
+        elbow_mode = ElbowMode::STOP;
+        break;
+    }
+
+    // define mapping between control signals and wrist, elbow mode here.
+    // if no new value is assigned, old value is kept -> always valid state submitted to return function
+    switch (control_signal_received_wrist)
+    {
+    case control_signal_idle: // keep state, ggf. return to stationary state // is only stable if no direct transition from short to idle is possible
+        break;
+    // temporary state changes
+    case control_signal_hold: // get into temporary state
+        break;
+    case control_signal_short_hold: // get into temporary state
+        break;
+
+    // from now: stationary state changes    
+    case control_signal_short: // wrist stab<->CEAC
+        if (wrist_mode == WristMode::STOP) break; // keep STOP if in STOP
+        wrist_mode = (wrist_mode==WristMode::CEAC) ? WristMode::STAB : WristMode::CEAC;
+        break;
+    case control_signal_short_short:
+        //wrist_mode = (wrist_mode==WristMode::STOP) ? WristMode::CEAC : WristMode::STOP;
+        break;
+    default:
+        wrist_mode = WristMode::STOP;
+        break;
+    }
+
+    printf("Wrist Mode: %d     Elbow Mode: %d\n",
+       static_cast<int>(wrist_mode),
+       static_cast<int>(elbow_mode));
+
+    wrist_mode_new = wrist_mode;
+    elbow_mode_new = elbow_mode;
+    led_color_new = led_color;
+
+    // lightshow
+    // difficult, as light is already set for different grasping modes
+    // anyway, we set light an this can then still be neglected or translated into sound signals
+    if (elbow_mode == ElbowMode::STOP || wrist_mode == WristMode::STOP)
+    {
+        led_color = LedStrip::none;
+    }
+    else if (elbow_mode==ElbowMode::CCC)
+    {
+        led_color = LedStrip::purple;
+    }
+    else if (elbow_mode==ElbowMode::CECC)
+    {
+        led_color = LedStrip::yellow;
+    }
+    else if (wrist_mode==WristMode::CEAC)
+    {
+        led_color = LedStrip::green;
+    }
+    else if (wrist_mode==WristMode::STAB)
+    {
+        led_color = LedStrip::blue;
+    }
+}
+
 void LawEMG::ComputeStates(std::vector<int32_t> emgs_values, HandAction &hand_action_new, WristMode &wrist_mode_new, ElbowMode &elbow_mode_new, LedStrip::color &led_color_new)
 {
     static HandAction hand_action = HandAction::STOP;
     static ElbowMode elbow_mode = ElbowMode::CEAC;
     static WristMode wrist_mode = WristMode::CEAC;
     static LedStrip::color led_color = LedStrip::none;
+
+    static CocontrStateMachine state; // create variable for the state machine that is used in this loop
 
     // filter all (8) emg values
     emgs_values = FilterEmg(emgs_values);
@@ -33,7 +151,7 @@ void LawEMG::ComputeStates(std::vector<int32_t> emgs_values, HandAction &hand_ac
 
     // set wrist_mode, elbow_mode, hand_action according to cocontr state
     // This is where control state is assigned to input signal state
-    Control_signal control_signal_received = ProcessCocontr(emg_sum);
+    Control_signal control_signal_received = ProcessCocontr(emg_sum, state);
     
     // define mapping between control signals and wrist, elbow mode here.
     // if no new value is assigned, old value is kept -> always valid state submitted to return function
@@ -170,7 +288,7 @@ HandAction LawEMG::ProcessHandAction(int currentEmgOpen, int currentEmgClose) //
 }
 
 // similar to the state machine in cybathlon.cpp
-LawEMG::Control_signal LawEMG::ProcessCocontr(int currentEmg)
+LawEMG::Control_signal LawEMG::ProcessCocontr(int currentEmg, CocontrStateMachine& state) // sets cocontr_state_ according to currentEmg
 {    
     // N.B.: All durations are given in number of timesteps (ms divided by loop period)
     // Valid duration ranges for contraction and release phases
@@ -180,46 +298,50 @@ LawEMG::Control_signal LawEMG::ProcessCocontr(int currentEmg)
     const int releaseMinDuration = 3 * (0.02/samplingPeriod_);
     const int releaseMaxDuration =  16 * (0.02/samplingPeriod_);
 
-    static int currStateDuration = 0;  // Duration of current state
+    //static int currStateDuration = 0;  // Duration of current state
 
-    enum Cocontr_state {cocontr_idle, cocontr_first_high, cocontr_low_again, cocontr_second_high, cocontr_again_low_again, cocontr_hold, cocontr_short_hold}; 
-    static Cocontr_state cocontr_state = cocontr_idle;
+    //enum Cocontr_state {cocontr_idle, cocontr_first_high, cocontr_low_again, cocontr_second_high, cocontr_again_low_again, cocontr_hold, cocontr_short_hold}; 
+    //static Cocontr_state cocontr_state = cocontr_idle;
 
-    static Control_signal control_signal = control_signal_idle;
+    //static Control_signal control_signal = control_signal_idle;
 
     // CONTRACTION STATE MACHINE
     // state machine logic (highest level) not state-based, but input-based
 
-    switch (cocontr_state)
+printf("currentEmg: %i, emgThreshCocontrShort_: %i\n", currentEmg, emgThreshCocontrShort_);
+printf("state.cocontr_state: %d\n", state.cocontr_state);
+
+    switch (state.cocontr_state)
     {
 
     case cocontr_idle:
         if (currentEmg < emgThreshCocontrShort_)
         {
-            currStateDuration++; // stay idle
-            control_signal = control_signal_idle;
+            state.currStateDuration++; // stay idle
+            state.control_signal = control_signal_idle;
+            printf("cocontr_idle -> stay idle");
         }
         else if (currentEmg >= emgThreshCocontrShort_)
         {
-            cocontr_state = cocontr_first_high; // Start first contraction
+            state.cocontr_state = cocontr_first_high; // Start first contraction
             printf("state switch: cocontr_idle -> cocontr_first_high\n\n");
-            currStateDuration = 0;
+            state.currStateDuration = 0;
         }
         break;
 
     case cocontr_first_high:
         if (currentEmg < emgThreshCocontrShort_)
         {
-            if (currStateDuration < contractMinDuration) // Contraction was too short
+            if (state.currStateDuration < contractMinDuration) // Contraction was too short
             {
-                cocontr_state = cocontr_idle; // Go back to neutral state
-                currStateDuration = 0;
+                state.cocontr_state = cocontr_idle; // Go back to neutral state
+                state.currStateDuration = 0;
                 printf("state switch: cocontr_first_high -> cocontr_idle, contraction too short\n\n");
             }
-            else if (currStateDuration >= contractMinDuration)
+            else if (state.currStateDuration >= contractMinDuration)
             {
-                cocontr_state = cocontr_low_again; // Start first release
-                currStateDuration = 0;
+                state.cocontr_state = cocontr_low_again; // Start first release
+                state.currStateDuration = 0;
                 printf("state switch: cocontr_first_high -> cocontr_low_again\n\n");
             }
         }
@@ -229,17 +351,17 @@ LawEMG::Control_signal LawEMG::ProcessCocontr(int currentEmg)
             //{
             //    robot_->user_feedback.leds->set(LedStrip::red, 10* std::min(1,currStateDuration / contractMinDuration));
             //}
-            if (currStateDuration > contractMaxDuration) // Contraction is too long for short signal
+            if (state.currStateDuration > contractMaxDuration) // Contraction is too long for short signal
             {
-                cocontr_state = cocontr_hold; // Go to "held contraction" state
-                currStateDuration = 0;
+                state.cocontr_state = cocontr_hold; // Go to "held contraction" state
+                state.currStateDuration = 0;
                 printf("state switch: cocontr_first_high -> cocontr_hold\n\n");
                 printf("----\ncocontr_hold detected\n\n");
-                control_signal = control_signal_hold;
+                state.control_signal = control_signal_hold;
             }
-            else if (currStateDuration <= contractMaxDuration)
+            else if (state.currStateDuration <= contractMaxDuration)
             {
-                currStateDuration++;
+                state.currStateDuration++;
             }
         }
         break;
@@ -248,46 +370,46 @@ LawEMG::Control_signal LawEMG::ProcessCocontr(int currentEmg)
         if (currentEmg < emgThreshCocontrHold_)
         {
             // Go back to neutral state, reset all necessary parameters
-            cocontr_state = cocontr_idle;
-            currStateDuration = 0;
+            state.cocontr_state = cocontr_idle;
+            state.currStateDuration = 0;
             printf("state switch: cocontr_hold -> cocontr_idle\n\n");
             printf("----\ndetected: cocontr_hold released\n\n");
         }
         else if (currentEmg >= emgThreshCocontrHold_)
         {
             printf("no state switch, keep holding tight\n\n");
-            currStateDuration++;
+            state.currStateDuration++;
         }
         break;
 
     case cocontr_low_again:
         if (currentEmg < emgThreshCocontrShort_)
         {
-            if (currStateDuration > releaseMaxDuration)
+            if (state.currStateDuration > releaseMaxDuration)
             {                                  // Release is long enough not to expect short-short
-                cocontr_state = cocontr_idle; // Go back to neutral state
-                currStateDuration = 0;
+                state.cocontr_state = cocontr_idle; // Go back to neutral state
+                state.currStateDuration = 0;
                 printf("state switch: cocontr_low_again -> cocontr_idle\n\n");
                 printf("----\ndetected: cocontr short\n\n"); 
-                control_signal = control_signal_short;
+                state.control_signal = control_signal_short;
             }
-            else if (currStateDuration <= releaseMaxDuration)
+            else if (state.currStateDuration <= releaseMaxDuration)
             {
-                currStateDuration++;
+                state.currStateDuration++;
             }
         }
         else if (currentEmg >= emgThreshCocontrShort_)
         {
-            if (currStateDuration > releaseMinDuration)
+            if (state.currStateDuration > releaseMinDuration)
             {
-                cocontr_state = cocontr_second_high; // We have spent enough time in the low to let us be lifted up by a high EMG signal.
+                state.cocontr_state = cocontr_second_high; // We have spent enough time in the low to let us be lifted up by a high EMG signal.
                 printf("state switch: cocontr_low_again -> cocontr_second_high\n\n");
-                currStateDuration = 0;
+                state.currStateDuration = 0;
             }
             else // confusion, noisy signal
             {
-                cocontr_state = cocontr_idle; // maybe go back to first_high?!
-                currStateDuration = 0;
+                state.cocontr_state = cocontr_idle; // maybe go back to first_high?!
+                state.currStateDuration = 0;
             }
         }
         break;
@@ -295,34 +417,34 @@ LawEMG::Control_signal LawEMG::ProcessCocontr(int currentEmg)
     case cocontr_second_high:
         if (currentEmg < emgThreshCocontrShort_)
         {
-            if (currStateDuration < contractMinDuration) // Contraction was too shortconfusion, noisy signal?! ie duration of second_high
+            if (state.currStateDuration < contractMinDuration) // Contraction was too shortconfusion, noisy signal?! ie duration of second_high
             {
-                cocontr_state = cocontr_idle;           // Go back to neutral state?! Maybe go back to low_again?
+                state.cocontr_state = cocontr_idle;           // Go back to neutral state?! Maybe go back to low_again?
                 printf("state switch: cocontr_second_high -> cocontr_idle\n\n");
-                currStateDuration = 0;
+                state.currStateDuration = 0;
             }
-            else if (currStateDuration >= contractMinDuration) 
+            else if (state.currStateDuration >= contractMinDuration) 
             {
-                cocontr_state = cocontr_again_low_again;
-                currStateDuration = 0; // Start second release
+                state.cocontr_state = cocontr_again_low_again;
+                state.currStateDuration = 0; // Start second release
                 printf("state switch: cocontr_second_high -> cocontr_again_low_again\n\n");
                 printf("----\ndetected: cocontr short-short\n\n");
-                control_signal = control_signal_short_short;
+                state.control_signal = control_signal_short_short;
             }
         }
         else if (currentEmg >= emgThreshCocontrShort_)
         {
-            if (currStateDuration > contractMaxDuration) // second contraction is too long for short-short
+            if (state.currStateDuration > contractMaxDuration) // second contraction is too long for short-short
             {
-                cocontr_state = cocontr_short_hold;
-                currStateDuration = 0;
+                state.cocontr_state = cocontr_short_hold;
+                state.currStateDuration = 0;
                 printf("state switch: cocontr_second_high -> cocontr_short_hold\n\n");
                 printf("----\ndetected: cocontr_short_hold\n\n");
-                control_signal = control_signal_short_hold;
+                state.control_signal = control_signal_short_hold;
             }
-            else if (currStateDuration <= contractMaxDuration)
+            else if (state.currStateDuration <= contractMaxDuration)
             {
-                currStateDuration++;
+                state.currStateDuration++;
             }
         }
         break;
@@ -330,15 +452,15 @@ LawEMG::Control_signal LawEMG::ProcessCocontr(int currentEmg)
     case cocontr_short_hold:
         if (currentEmg < emgThreshCocontrHold_) // cocontr short-hold isch over
         {
-            cocontr_state = cocontr_idle; // Go back to neutral state
-            currStateDuration = 0;
+            state.cocontr_state = cocontr_idle; // Go back to neutral state
+            state.currStateDuration = 0;
             printf("state switch: cocontr_short_hold -> cocontr_idle\n\n");
             printf("----\ndetected: cocontr_short_hold released\n\n");
         }
         else if (currentEmg >= emgThreshCocontrHold_)
         {
             printf("no state switch, keep holding tight\n\n");
-            currStateDuration++; // Increase current contraction duration
+            state.currStateDuration++; // Increase current contraction duration
         }
         break;
 
@@ -346,34 +468,35 @@ LawEMG::Control_signal LawEMG::ProcessCocontr(int currentEmg)
     case cocontr_again_low_again:
         if (currentEmg < emgThreshCocontrShort_)
         {
-            if (currStateDuration > releaseMinDuration)
+            if (state.currStateDuration > releaseMinDuration)
             {
-                cocontr_state = cocontr_idle;
-                currStateDuration = 0;
+                state.cocontr_state = cocontr_idle;
+                state.currStateDuration = 0;
             }
             else
             {
-                currStateDuration++;
+                state.currStateDuration++;
             }
         }
         else if (currentEmg >= emgThreshCocontrShort_) // stay where we are to avoid triggering another single short contraction
         {
-            if (currStateDuration > releaseMinDuration) // maybe go back to second_high?! // could be relevant in case of triple contraction
+            if (state.currStateDuration > releaseMinDuration) // maybe go back to second_high?! // could be relevant in case of triple contraction
             {
-                currStateDuration++;
+                state.currStateDuration++;
             }
-            else if (currStateDuration <= releaseMinDuration)
-            cocontr_state = cocontr_idle; 
-            currStateDuration = 0;
+            else if (state.currStateDuration <= releaseMinDuration)
+            state.cocontr_state = cocontr_idle; 
+            state.currStateDuration = 0;
         }
         break;
 
     default:
-        cocontr_state = cocontr_idle;
-        currStateDuration = 0;
-        control_signal = control_signal_idle;
+        printf("cocontr_default");
+        state.cocontr_state = cocontr_idle;
+        state.currStateDuration = 0;
+        state.control_signal = control_signal_idle;
         break;
     }
 
-    return control_signal;
+    return state.control_signal;
 }

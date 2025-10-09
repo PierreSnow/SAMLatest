@@ -60,14 +60,19 @@ public:
     void setEmgThreshCocontrShort(int emg_thresh_cocontr_short) { emgThreshCocontrShort_ = emg_thresh_cocontr_short; };
     void setEmgThreshCocontrHold(int emg_thresh_cocontr_hold) { emgThreshCocontrHold_ = emg_thresh_cocontr_hold; };
     
+    // EMG thresholds work for myo band, require normalisation of EMG signal in CompputeStatesCyb class
     void setEmgThreshsToDefault(){
         emgThreshOpen_ = 20;
         emgThreshClose_ = 20;
         emgThreshCocontrShort_ = 100;
         emgThreshCocontrHold_ = 50;
     };
+
     void setSamplingPeriod(double samplingPeriod) { samplingPeriod_ = samplingPeriod; };
     // could (0.02/samplingPeriod_) cause a danger when being a non-natural number -> maybe test for it?!
+
+    // cybathlon-specific:
+    void ComputeStatesCyb(uint16_t emgValues[8], WristMode &wrist_mode_, ElbowMode &elbow_mode_, LedStrip::color &led_color);
 
 private:
     double samplingPeriod_ = 0.02;
@@ -84,8 +89,17 @@ private:
     // Control_signal is a data type for the different individual patterns/signs/characters that can are encodable with EMG
     enum Control_signal {control_signal_idle, control_signal_short, control_signal_short_short, control_signal_hold, control_signal_short_hold};
 
-    Control_signal ProcessCocontr(int currentEmg);
+    enum Cocontr_state {cocontr_idle, cocontr_first_high, cocontr_low_again, cocontr_second_high, cocontr_again_low_again, cocontr_hold, cocontr_short_hold};
+
+    struct CocontrStateMachine {
+        LawEMG::Cocontr_state cocontr_state = LawEMG::cocontr_idle;
+        LawEMG::Control_signal control_signal = LawEMG::control_signal_idle;
+        int currStateDuration = 0;
+    };
+
+    Control_signal ProcessCocontr(int currentEmg, CocontrStateMachine& state); // sets cocontr_state_ according to currentEmg
 
     HandAction ProcessHandAction(int currentEmgOpen, int currentEmgClose);
+
 };
 #endif

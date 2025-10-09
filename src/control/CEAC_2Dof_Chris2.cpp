@@ -161,9 +161,9 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
             lawCEAC_.setWristStabGain(0.0);
             lawEMG_.setSamplingPeriod(samplingPeriod);
             lawEMG_.setEmgMaskOpen("00100000");
-            lawEMG_.setEmgMaskClose("00001000");
-            lawEMG_.setEmgThreshCocontrShort(4000);
-            lawEMG_.setEmgThreshCocontrHold(500);
+            //lawEMG_.setEmgMaskClose("00001000");
+            //lawEMG_.setEmgThreshCocontrShort(4000);
+            //lawEMG_.setEmgThreshCocontrHold(500);
             robot_->sensors.ng_imu->tare();  // My new tare function just using a inverse quaternion to zero the orientation
             robot_->sensors.torso_ngimu->tare();
             robot_->sensors.torso_ngimu->getEulerZYXZeroed(euler_ref_CEAC_torso_);
@@ -195,14 +195,23 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
             for (int i = 0; i < c_nElectrodes; i++) {
                 emgValues_formatted_[i] = static_cast<int32_t>(emgValues_[i]);
             }
-            // lawEMG_.ComputeStates(emgValues_formatted_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
-            // if(wrist_mode_ == WristMode::STAB) ? lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->pos()) : lawCEAC_.setWristRotation(0); // only send if needed to avoid unnecessary communication with the roboClaw
-            lawCEAC_.setWristRotation(0);
-            if(previous_elbow_mode_ == ElbowMode::CECC && elbow_mode_ != ElbowMode::CECC) lawCEAC_.resetTorsoReference();
+
+            lawEMG_.ComputeStatesCyb(emgValues_, wrist_mode_, elbow_mode_, Led_color_);
+            // if(wrist_mode_ == WristMode::STOP) ? lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->pos()) : lawCEAC_.setWristRotation(0); // only send if needed to avoid unnecessary communication with the roboClaw
+            //lawCEAC_.setWristRotation(0);
+            
+            // if(previous_elbow_mode_ == ElbowMode::CECC && elbow_mode_ != ElbowMode::CECC) lawCEAC_.resetTorsoReference();
+
+            // Wendelin's proposal:
+            if (elbow_mode_ == ElbowMode::CCC) lawCEAC_.setElbowCutoffFrequency(0);
+            else lawCEAC_.setElbowCutoffFrequency(0.1);
+
+            // adjustments to lawCEAC are made here
+
             lawCEAC_.CEAC_control_Mode_Christophe_2Dof(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_);
 
-            if (previous_elbow_mode_ != elbow_mode_) robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-            if (previous_wrist_mode_ != wrist_mode_) robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+            if (previous_elbow_mode_ != elbow_mode_) robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+            if (previous_wrist_mode_ != wrist_mode_) robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
             if (hand_action_==HandAction::CLOSE) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
             if (hand_action_==HandAction::OPEN) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
             // if (hand_action_==HandAction::STOP) robot_->joints.hand_rsl->makeContraction(RSLHand::STOP, 2, 4);
@@ -212,7 +221,27 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
             // Set elbow velocity (only do closed loop velocity control if necessary since elbow is not backdrivable)
             (std::abs(elbow_vel_) > 0) ? robot_->joints.elbow_flexion->set_velocity_safe(-elbow_vel_) : robot_->joints.elbow_flexion->forward(0);
             // Set wrist velocity with saturation at 127
-            (wrist_vel_ >= 0) ? robot_->joints.wrist_pronation->forward(std::min(127.0, wrist_vel_)) : robot_->joints.wrist_pronation->backward(std::min(127.0, -wrist_vel_));
+            
+            static double prev_euler_hand_0_ = 0;
+            if (wrist_mode_ == WristMode::STOP)
+                {
+                    robot_->joints.wrist_pronation->forward(0);
+                }
+            else if (wrist_mode_ == WristMode::STAB)
+                {
+                    double derivative_euler_hand_0_ = (euler_hand_[0] - prev_euler_hand_0_) / samplingPeriod;
+                    prev_euler_hand_0_ = euler_hand_[0];
+                    wrist_vel_ = -1 * derivative_euler_hand_0_;
+                    (wrist_vel_ >= 0) ? robot_->joints.wrist_pronation->forward(std::min(127.0, wrist_vel_)) : robot_->joints.wrist_pronation->backward(std::min(127.0, -wrist_vel_));
+                }
+            else
+                {
+                    (wrist_vel_ >= 0) ? robot_->joints.wrist_pronation->forward(std::min(127.0, wrist_vel_)) : robot_->joints.wrist_pronation->backward(std::min(127.0, -wrist_vel_));
+                }
+    
+
+            // end of Wendelin's proposal
+
             // Set LED color
             robot_->user_feedback.leds->set(Led_color_, 11);
             previous_elbow_mode_ = elbow_mode_;

@@ -139,23 +139,25 @@ void CEAC_3Dof::loop(double dt, clock::time_point time)
     // lawCEAC_.setViveData(current_data);
     // lawCEAC_.get_tracker_pos(tracker_id, hip_pos_);
     // printf("Hip x: %.2f, y: %.2f, z: %.2f\n", hip_pos_[0], hip_pos_[1], hip_pos_[2]);
-
+    lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->pos()); 
     ///// NG IMU on torso ////
     robot_->sensors.torso_ngimu->getXYZanglesZeroed(euler_torso_); // actually not euler angles but Twist angles
     lawCEAC_.setNG_IMUData(euler_torso_[1], euler_torso_[0], euler_torso_[2]);
 
-    // lawEMG_.ComputeStates(robot_->sensors.myoband->get_emgs_rms(), hand_action_, wrist_mode_, elbow_mode_, Led_color_);
+    lawEMG_.ComputeStates(robot_->sensors.myoband->get_emgs_rms(), hand_action_, wrist_mode_, elbow_mode_, Led_color_);
 
-    lawCEAC_.CEAC_control_Mode_3Dof(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_, flex_vel_); //3 Dof Jacobian mode
+    lawCEAC_.CEAC_control_Mode_3Dof(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_, flex_vel_); 
 
     lawCEAC_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
     
+
     // Set elbow velocity (only do closed loop if necessary since elbow is not backdrivable)
     (std::abs(elbow_vel_) > 0) ? robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_) : robot_->joints.elbow_flexion->forward(0);
     // Set wrist velocity with saturation at 127
     (wrist_vel_ >= 0) ? robot_->joints.wrist_pronation->forward(std::min(127.0, wrist_vel_)) : robot_->joints.wrist_pronation->backward(std::min(127.0, -wrist_vel_));
-    if (controlMode_==2) (flex_vel_>=0) ? robot_->joints.wrist_flexion->forward(std::min(127.0,flex_vel_)) : robot_->joints.wrist_flexion->backward(std::min(127.0,-flex_vel_));
-
+    (flex_vel_>=0) ? robot_->joints.wrist_flexion->forward(std::min(127.0,flex_vel_)) : robot_->joints.wrist_flexion->backward(std::min(127.0,-flex_vel_));
+    if (hand_action_==HandAction::CLOSE) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
+    if (hand_action_==HandAction::OPEN) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
     // Set LED color
     robot_->user_feedback.leds->set(Led_color_, 11);
 }
