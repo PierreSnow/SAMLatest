@@ -22,7 +22,7 @@ CEAC::CEAC(std::shared_ptr<SAM::Components> robot)
     // {
     //     throw std::runtime_error("CEAC is missing components");
     // }
-    _menu->set_code("CEAC");
+    _menu->set_code("CEAC_dontuse");
     _menu->set_description("CEAC control mode");
     _menu->add_item("g", "Set gain CCC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowControlGain(temp);});
     _menu->add_item("gw", "Set gain CCC WRIST", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristControlGain(temp);});
