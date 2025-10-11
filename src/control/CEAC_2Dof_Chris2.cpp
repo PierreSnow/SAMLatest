@@ -36,6 +36,10 @@ CEAC_2Dof_Chris2::CEAC_2Dof_Chris2(std::shared_ptr<SAM::Components> robot)
     for (int i = 0; i < 8; i++) {
         emgValues_[i] = 0;
     }
+    _menu->add_item("gainelb3", "Set lawEMG gain for elbow 3", [this](std::string arg) { double temp = std::stod(arg); gainEmgElbow3_=temp; });
+    _menu->add_item("gainelb5", "Set lawEMG gain for elbow 5", [this](std::string arg) { double temp = std::stod(arg); gainEmgElbow5_=temp; });
+    _menu->add_item("gainwr4", "Set lawEMG gain for wrist 4", [this](std::string arg) { double temp = std::stod(arg); gainEmgWrist4_=temp; });
+    _menu->add_item("gainwr6", "Set lawEMG gain for wrist 6", [this](std::string arg) { double temp = std::stod(arg); gainEmgWrist6_=temp; });
 
     _menu->add_item("remfak", "set remote factor", [this](std::string arg) {double temp = std::stod(arg); addEmgFactor_=temp;});
     _menu->add_item("rem", "connect remote and add remote signals to EMG 1-6", [this](std::string) {
@@ -127,6 +131,17 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
         }
     }
 
+    
+    // change EMG values for lawEMG
+    auto emgValues_lawEMG = emgValues_;
+    emgValues_lawEMG[2] = emgValues_[2] * gainEmgElbow3_; // EMG3
+    emgValues_lawEMG[4] = emgValues_[4] * gainEmgElbow5_; // EMG5
+    emgValues_lawEMG[3] = emgValues_[3] * gainEmgWrist4_; // EMG4
+    emgValues_lawEMG[5] = emgValues_[5] * gainEmgWrist6_; // EMG6
+
+    //if (!b_isCeacActive_) 
+    lawEMG_.ComputeStatesCyb(emgValues_lawEMG, wrist_mode_, elbow_mode_, Led_color_);
+
     // Publish EMG values with MQTT
     for (int i = 0; i < c_nElectrodes; i++) {
         _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
@@ -157,7 +172,7 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
             lawCEAC_.setElbowControlGain(4.0);
             lawCEAC_.setElbowControlSideGain(-3.0);
             lawCEAC_.setMaxElbowVel(35.0);
-            lawCEAC_.setWristControlGain(-16.0);
+            lawCEAC_.setWristControlGain(-12.0);
             lawCEAC_.setWristStabGain(0.0);
             lawEMG_.setSamplingPeriod(samplingPeriod);
             lawEMG_.setEmgMaskOpen("00100000");
@@ -192,11 +207,14 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
             euler_torso_[2] = euler_torso_temp[2];
             lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]); // twist angles: 1 0 2, euler angles zeroed: 1 0 2, euler angles : 
             std::vector<int32_t> emgValues_formatted_(c_nElectrodes);
+
+            
             for (int i = 0; i < c_nElectrodes; i++) {
                 emgValues_formatted_[i] = static_cast<int32_t>(emgValues_[i]);
             }
 
-            lawEMG_.ComputeStatesCyb(emgValues_, wrist_mode_, elbow_mode_, Led_color_);
+            //lawEMG_.ComputeStatesCyb(emgValues_lawEMG, wrist_mode_, elbow_mode_, Led_color_);
+
             // if(wrist_mode_ == WristMode::STOP) ? lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->pos()) : lawCEAC_.setWristRotation(0); // only send if needed to avoid unnecessary communication with the roboClaw
             //lawCEAC_.setWristRotation(0);
             
@@ -223,11 +241,12 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
             // Set wrist velocity with saturation at 127
             
             static double prev_euler_hand_0_ = 0;
-            if (wrist_mode_ == WristMode::STOP)
-                {
-                    robot_->joints.wrist_pronation->forward(0);
-                }
-            else if (wrist_mode_ == WristMode::STAB)
+            //if (wrist_mode_ == WristMode::STOP)
+            //    {
+            //        robot_->joints.wrist_pronation->forward(0);
+            //    }
+            //else
+            if (wrist_mode_ == WristMode::STAB)
                 {
                     double derivative_euler_hand_0_ = (euler_hand_[0] - prev_euler_hand_0_) / samplingPeriod;
                     prev_euler_hand_0_ = euler_hand_[0];
@@ -288,6 +307,12 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
             robot_->joints.wrist_pronation->forward(0);
             b_isWristMoving = false;
         }
+    }
+    
+    if (wrist_mode_ == WristMode::STOP)
+    {
+        b_toggleModeNext_ = true;
+        robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
     }
     
     int16_t wristButtonsValue = robot_->sensors.adc0->readADC_SingleEnded(0);
@@ -548,7 +573,7 @@ void CEAC_2Dof_Chris2::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps
                     // Third release ongoing $SM Triple disabled
                     //case TRIC_THIRD_RELEASE: 
                     case BIC_THIRD_RELEASE:
-                        b_toggleModeNext_ = true; // Long triceps release triggers mode toggle
+                        //b_toggleModeNext_ = true; // Long triceps release triggers mode toggle
                         robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
                         currState = NEUTRAL;
                         currStateDuration = 0;

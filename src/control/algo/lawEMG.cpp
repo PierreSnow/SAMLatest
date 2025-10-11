@@ -35,8 +35,8 @@ void LawEMG::ComputeStatesCyb(uint16_t emgValues[8], WristMode &wrist_mode_new, 
     const std::array<uint16_t, 8> c_emgTh = { 5000, 4000, 3000, 2500, 1700, 2500, 3000, 3000 };
     
     // determine what electrodes are processed
-    int emg_sum_elbow  = 50*(emgValues[2]/c_emgTh[2] + emgValues[4]/c_emgTh[4]);
-    int emg_sum_wrist = 50*(emgValues[3]/c_emgTh[3] + emgValues[5]/c_emgTh[5]);
+    int emg_sum_elbow  = 25*(emgValues[2]/c_emgTh[2] + emgValues[4]/c_emgTh[4]); // 50*(emgValues[2]/c_emgTh[2] + emgValues[4]/c_emgTh[4]);
+    int emg_sum_wrist = 75 *(emgValues[3]/c_emgTh[3] + emgValues[5]/c_emgTh[5]); // 50*(emgValues[3]/c_emgTh[3] + emgValues[5]/c_emgTh[5]);
     printf("emg_sum_elbow: %i   emg_sum_wrist: %i \n", emg_sum_elbow, emg_sum_wrist);
 
     LawEMG::Control_signal control_signal_received_elbow = ProcessCocontr(emg_sum_elbow, elbowState);
@@ -70,6 +70,9 @@ void LawEMG::ComputeStatesCyb(uint16_t emgValues[8], WristMode &wrist_mode_new, 
         break;
     }
 
+    // for toggle logic of CEAC_2Dof_Chris2.cpp, 
+    if (wrist_mode == WristMode::STOP) wrist_mode = WristMode::CEAC; // if wrist is in STOP from previous cycle -> reset
+
     // define mapping between control signals and wrist, elbow mode here.
     // if no new value is assigned, old value is kept -> always valid state submitted to return function
     switch (control_signal_received_wrist)
@@ -84,10 +87,12 @@ void LawEMG::ComputeStatesCyb(uint16_t emgValues[8], WristMode &wrist_mode_new, 
 
     // from now: stationary state changes    
     case control_signal_short: // wrist stab<->CEAC
-        if (wrist_mode == WristMode::STOP) break; // keep STOP if in STOP
+        //if (wrist_mode == WristMode::STOP) break; // keep STOP if in STOP
         wrist_mode = (wrist_mode==WristMode::CEAC) ? WristMode::STAB : WristMode::CEAC;
         break;
     case control_signal_short_short:
+        // toggle logic of CEAC_2Dof_Chris2.cpp:
+        wrist_mode = WristMode::STOP;
         //wrist_mode = (wrist_mode==WristMode::STOP) ? WristMode::CEAC : WristMode::STOP;
         break;
     default:

@@ -179,6 +179,12 @@ public:
     void addEMG();
 
 
+    // variable gains for switching in lawEMG
+    double gainEmgElbow3_ = 1.0;
+    double gainEmgElbow5_ = 1.0;
+    double gainEmgWrist4_ = 1.0;
+    double gainEmgWrist6_ = 1.0;
+
 };
 
 #endif // CYBATHLON_H
