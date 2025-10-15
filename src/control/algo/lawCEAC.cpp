@@ -19,7 +19,6 @@ bool LawCEAC::InitReferencePositions()
     roll_forearm_reference_ = roll_forearm_;
     pitch_forearm_reference_ = pitch_forearm_;
     yaw_forearm_reference_ = yaw_forearm_;
-    // Initialize the initial roll reference
     initial_roll_torso_reference_ = roll_torso_reference_;
     return true;
 }
