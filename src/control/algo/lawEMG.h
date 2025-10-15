@@ -67,6 +67,12 @@ public:
         emgThreshCocontrHold_ = 50;
     };
     void setSamplingPeriod(double samplingPeriod) { samplingPeriod_ = samplingPeriod; };
+    void getEMGThresholds(int &emg_thresh_open, int &emg_thresh_close, int &emg_thresh_cocontr_short, int &emg_thresh_cocontr_hold) {
+        emg_thresh_open = emgThreshOpen_;
+        emg_thresh_close = emgThreshClose_;
+        emg_thresh_cocontr_short = emgThreshCocontrShort_;
+        emg_thresh_cocontr_hold = emgThreshCocontrHold_;
+    };
     // could (0.02/samplingPeriod_) cause a danger when being a non-natural number -> maybe test for it?!
 
 private:

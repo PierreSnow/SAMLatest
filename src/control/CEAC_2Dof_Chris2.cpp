@@ -138,7 +138,7 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
             lawCEAC_.setElbowControlGain(4.0);
             lawCEAC_.setElbowControlSideGain(-3.0);
             lawCEAC_.setMaxElbowVel(35.0);
-            lawCEAC_.setWristControlGain(-16.0);
+            lawCEAC_.setWristControlGain(-12.0);
             lawCEAC_.setWristStabGain(0.0);
             lawEMG_.setSamplingPeriod(samplingPeriod);
             lawEMG_.setEmgMaskOpen("00100000");
@@ -191,7 +191,28 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
             lawCEAC_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
             
             // Set elbow velocity (only do closed loop velocity control if necessary since elbow is not backdrivable)
-            (std::abs(elbow_vel_) > 0) ? robot_->joints.elbow_flexion->set_velocity_safe(-elbow_vel_) : robot_->joints.elbow_flexion->forward(0);
+            if (robot_->btn1) (std::abs(elbow_vel_) > 0) ? robot_->joints.elbow_flexion->set_velocity_safe(-elbow_vel_) : robot_->joints.elbow_flexion->forward(0);
+            else {
+                if (emgValues_[2] > c_emgTh[2] &&  // EMG3 activation
+                    emgValues_[3] < emgValues_[2] + 500 &&
+                    emgValues_[4] < emgValues_[2] &&
+                    emgValues_[5] < emgValues_[2] + 500) {
+                    robot_->joints.elbow_flexion->set_velocity_safe(32); // Elbow flexion
+                    b_isElbowMoving = true;
+                } else if (emgValues_[4] > c_emgTh[4] &&  // EMG5 activation
+                    emgValues_[2] < emgValues_[4] &&
+                    emgValues_[3] < emgValues_[4] - 500 &&
+                    emgValues_[5] < emgValues_[4]) {
+                    robot_->joints.elbow_flexion->set_velocity_safe(-32); // Elbow extension
+                    b_isElbowMoving = true;
+                } else if (b_isElbowMoving) {
+                    robot_->joints.elbow_flexion->set_velocity_safe(0);
+                    if (robot_->joints.wrist_flexion) {
+                        robot_->joints.wrist_flexion->set_velocity_safe(0);
+                    }
+                    b_isElbowMoving = false;
+                }
+            }
             // Set wrist velocity with saturation at 127
             (wrist_vel_ >= 0) ? robot_->joints.wrist_pronation->forward(std::min(127.0, wrist_vel_)) : robot_->joints.wrist_pronation->backward(std::min(127.0, -wrist_vel_));
             // Set LED color
@@ -353,9 +374,11 @@ void CEAC_2Dof_Chris2::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps
                 btnColor = NONE;
                 btnPressDuration = 0;
             }
-            // ### CONTRACTION STATE MACHINE
+            // ### CONTRACTION STATE MACHINE (Biceps/triceps)
             else {
                 uint16_t intensity;
+                // Wirst contractions
+                
                 // ## BICEPS CONTRACTING
                 if (emgBiceps > c_emgTh[0] && emgBiceps > emgTriceps) {
                     switch (currState) {

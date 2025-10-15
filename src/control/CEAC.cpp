@@ -18,7 +18,7 @@ CEAC::CEAC(std::shared_ptr<SAM::Components> robot)
     // Initialize VIVE listener
     checkVIVE_ = check_ptr(robot_->sensors.vive);
     if(!checkVIVE_) throw std::runtime_error("VIVE Listener not working!");
-    // if (!(check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl)) || robot_->joints.elbow_flexion->address() == 0x83) 
+    // if (!(check_ptr(robot_->joints.wrist_pronation, robot_->jsoints.hand_rsl)) || robot_->joints.elbow_flexion->address() == 0x83) 
     // {
     //     throw std::runtime_error("CEAC is missing components");
     // }
