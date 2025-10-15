@@ -253,7 +253,6 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_CEAC_2Dof);
     _main_menu->add_submenu_from_user(_CEAC_3Dof);
     _main_menu->add_submenu_from_user(_CEAC_2Dof_Chris);
-    _main_menu->add_submenu_from_user(_CEAC_2Dof_Chris2);
     _main_menu->add_submenu_from_user(_EMG_2Dof);
 
     // Miscellaneous controls (mostly deprecated)
@@ -298,10 +297,6 @@ void SAManager::instantiate_controllers()
     }
     try {
         _CEAC_2Dof_Chris = std::make_unique<CEAC_2Dof_Chris>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _CEAC_2Dof_Chris2 = std::make_unique<CEAC_2Dof_Chris2>(_robot);
     } catch (std::exception&) {
     }
     try {

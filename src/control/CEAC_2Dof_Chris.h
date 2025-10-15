@@ -2,25 +2,49 @@
 #define CEAC_2DOF_CHRIS_H
 
 #include "sam/sam.h"
-#include "control/algo/lawimu_wrist.h"
+#include "control/algo/lawimu2dof.h"
 #include "utils/interfaces/mqtt_user.h"
 #include "utils/threaded_loop.h"
 #include "control/algo/lawCEAC.h"
 #include "control/algo/lawEMG.h"
 #include <fstream>
 #include <array>
+#include <vector>
 #include <map>
 
 class CEAC_2Dof_Chris : public ThreadedLoop, public MqttUser {
 public:
+    struct GripSetting {
+        TaskaHand::GRIP grip;
+        LedStrip::color col;
+        int moveSpeedBase;
+        int moveSpeedAdd;
+        bool isCccActive;
+    };
+
+    // Settings map attributing a color and speed to each relevant grip pattern
+    static inline const std::map<std::string, GripSetting>
+        c_gripMap = { {"bottle", {TaskaHand::GRIP::CUSTOM4, LedStrip::red, 9, 0, false} },        // Bottles
+                      {"oppos", {TaskaHand::GRIP::OPPOSITION, LedStrip::green, 1, 5, false} },    // Kitchen
+                      {"thumb", {TaskaHand::GRIP::CUSTOM5, LedStrip::purple, 1, 5, false} },      // Dishes
+                      {"pincer", {TaskaHand::GRIP::CLOSEPINCER, LedStrip::blue, 9, 0, false} },   // Laundry
+                      {"wireMyo", {TaskaHand::GRIP::CUSTOM3, LedStrip::yellow, 9, 0, false} },    // Wire
+                      {"wireCcc", {TaskaHand::GRIP::CUSTOM3, LedStrip::white, 9, 0, true} },
+                      {"gobelet", {TaskaHand::GRIP::CUSTOM1, LedStrip::cyan, 9, 0, false} },      // Cup stacking
+                      {"sweep", {TaskaHand::GRIP::CUSTOM2, LedStrip::orange, 1, 0, false} } };    // Clean Sweep
+
     // Parameters for EMG acquisition
-    static const int c_nElectrodes = 8;
     static const bool c_applyEmgFilter = true;
     static const int c_filterOrder = 3;
-    static inline const std::array<uint16_t, c_nElectrodes>
-    c_emgTh = { 4000, 4000, 3000, 2500, 1700, 2500, 2500, 2500 };
+    static inline const std::array<uint16_t, 8>
+        c_emgTh = { 5000, 4000, 3000, 2500, 1700, 2500, 3000, 3000 };
+
     static inline const std::array<double, c_filterOrder + 1>
-    c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
+        c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
+
+    // With 6V motor, fastest feed-forward command (127) results in rotation speed
+    // of about 100°/s, so conversion factor is roughly 127 / 100 = 1.27
+    static constexpr double c_velPronoSupGain = 1.27;
 
     explicit CEAC_2Dof_Chris(std::shared_ptr<SAM::Components> robot);
     ~CEAC_2Dof_Chris() override;
@@ -30,67 +54,67 @@ public:
     void cleanup() override;
 
 private:
-    // With 6V motor, fastest feed-forward command (127) results in rotation speed
-    // of about 100°/s, so conversion factor is roughly 127 / 100 = 1.27
-    static constexpr double c_velPronoSupGain = 1.27;
+    static const bool c_useLedMatrix = true;
+    static const int c_period = 40;  // [ms]
 
-    // Global set of four grips, available with double contractions
-    static inline const std::array<TaskaHand::GRIP, 4>
-    c_gripGlobalSet = { TaskaHand::GRIP::OPPOSITION,  // Stack cups, grab door handle, carry pan
-                        TaskaHand::GRIP::CUSTOM3,     // Wire: Grab handle of loop tool
-                        TaskaHand::GRIP::CUSTOM5,     // Clothes: Grab clothespin
-                        TaskaHand::GRIP::CUSTOM2 };   // Sweep: Grasp tiny objects
+    // Strategy-specific grip sequences
+    // User goes through them with wrist buttons or double contractions
+    static inline const std::vector<std::string>
+        c_gripSeqFast = { "oppos",
+                          "pincer",         // Laundry
+                          "thumb",                      // Dishes
+                          "wireMyo",        // Wire
+                          "gobelet",           // Cup stacking
+                          "sweep" };                    // Clean sweep
+    static inline const std::vector<std::string>
+        c_gripSeqShow = { "thumb",
+                          "gobelet",
+                          "pincer",
+                          "sweep",
+                          "oppos" };
 
-    // Color map to indicate which grip pattern is active 
-    static inline const std::map<TaskaHand::GRIP, LedStrip::color>
-    c_gripColorMap = { {c_gripGlobalSet[0], LedStrip::green},
-                       {c_gripGlobalSet[1], LedStrip::yellow},
-                       {c_gripGlobalSet[2], LedStrip::purple},
-                       {c_gripGlobalSet[3], LedStrip::blue} };
-
-    // Task-specific grip profiles, available with wrist buttons
-    static inline const std::array<TaskaHand::GRIP, 2>
-        c_gripProfileBottle = { TaskaHand::GRIP::CUSTOM4, c_gripGlobalSet[0] },      // Red
-        c_gripProfileCup =    { TaskaHand::GRIP::CUSTOM1, c_gripGlobalSet[0] },      // White
-        c_gripProfileSweep =  { c_gripGlobalSet[3], TaskaHand::GRIP::CLOSEPINCER };  // Blue
-
-    void readAllADC();
-    void changeGripPattern(TaskaHand::GRIP grip);
-    void updateColorCode(TaskaHand::GRIP grip);
     void processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel);
+    void changeGripPattern(std::string gripCode);
+    void updateLeds(std::vector<uint32_t> levels = {});
+    void readAllADC();
+    // CAPACITIVE SENSORS [deprecated 09/2022]
+    void processTouch();
 
     clock::time_point startTime_;
-
-    std::shared_ptr<SAM::Components> robot_;
-
-    int cntImu_;
-    Param<int> lambdaW_;
-    Param<double> thresholdW_;
-
-    uint16_t emgValues_[c_nElectrodes];
-
-    std::ifstream paramFile_;
     std::ofstream file_;
 
+    std::shared_ptr<SAM::Components> robot_;
+    std::vector<LedStrip::color> braceletColors_;
 
-    double p_prono_CEAC_=5;
-    double deadzoneWristRot_=1;
-    double cutoffFrequencyWrist_=0.05;
+    uint16_t emgValues_[8];
+    // The activation string stores the indices (as digit characters) of all
+    // currently active muscle sites, according to EMG thresholds and margins.
+    // N.B. muscle sites can be active even if corresponding joints are not moving
+    std::string activationStr_;
 
+    bool b_elbowPriority_ = true;
+    SAM::Joints::State elbowState_ = SAM::Joints::STOP,
+                       pronosupState_ = SAM::Joints::STOP,
+                       handState_ = SAM::Joints::STOP;
+
+    std::vector<std::string> gripSeq_ = c_gripSeqFast;  // Currently active grip sequence
+    unsigned int gripSeqIndex_;                         // Index of current grip pattern [0-9]
+    TaskaHand::GRIP currentGrip_;
+    int gripSpeedBase_, gripSpeedAdd_;
+
+    bool b_isWristCccActive_ = false,
+         b_toggleCccNext_ = false;
+    Eigen::Quaterniond quatForearm_;
+    LawImu2Dof lawImu_;
     double elbow_vel_;
     double wrist_vel_;
 
-    bool useTouchSensor_ = false;
-
-    int waiter = 0;
-    bool has_waited = true;
     LedStrip::color Led_color_= LedStrip::white;
     
     float euler_torso_[3];
     float euler_ref_CEAC_torso_[3];
     float euler_hand_[3];
     float euler_ref_CEAC_hand_[3];
-    float euler_ref_stab_hand_[3];
     LawCEAC lawCEAC_;
     LawEMG lawEMG_;
 
@@ -104,6 +128,37 @@ private:
     WristMode previous_wrist_mode_ = WristMode::CEAC;
     ElbowMode previous_elbow_mode_ = ElbowMode::CEAC;
 
+    static const int c_nElectrodes = 8;
+
+    int cntImu_ = 0;
+    bool b_toggleModeNext_ = false;
+    bool b_isCeacActive_ = false;
+
+public:
+    enum ButtonColor {
+        NONE,
+        BLUE,
+        WHITE,
+        RED
+    };
+
+    enum HandMachineState {
+        NEUTRAL,
+        BIC_FIRST_CONTRACT,
+        BIC_FIRST_RELEASE,
+        BIC_SECOND_CONTRACT,
+        BIC_SECOND_RELEASE,
+        BIC_THIRD_CONTRACT,
+        BIC_THIRD_RELEASE,
+        BIC_HELD_CONTRACT,
+        TRIC_FIRST_CONTRACT,
+        TRIC_FIRST_RELEASE,
+        TRIC_SECOND_CONTRACT,
+        TRIC_SECOND_RELEASE,
+        TRIC_THIRD_CONTRACT,
+        TRIC_THIRD_RELEASE,
+        TRIC_HELD_CONTRACT
+    };
 };
 
-#endif // CEAC_2Dof_Chris_H
+#endif // CYBATHLON_H

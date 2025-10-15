@@ -32,8 +32,6 @@ private:
 
     // Existing functions
     void SendDataMqtt();
-    static VIVE_data_t getVIVEData();
-
     std::shared_ptr<SAM::Components> robot_;
 
     clock::time_point startTime_;
@@ -41,8 +39,6 @@ private:
 
     int controlMode_ = 2;  // Default to mode 2
 
-    // Flag to check VIVE listener
-    bool checkVIVE_ = false;
 
     double elbow_vel_=0;
     double wrist_vel_=0;

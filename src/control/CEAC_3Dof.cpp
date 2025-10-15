@@ -34,24 +34,21 @@ CEAC_3Dof::CEAC_3Dof(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("g", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowControlGain(temp);});
     _menu->add_item("gw", "Set gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristControlGain(temp);});
     _menu->add_item("gws", "Set stabilisation gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristStabGain(temp);});
-    _menu->add_item("gwf", "Set gain CEAC WRIST FLEXION (VIVE)", [this](std::string arg){double temp = std::stod(arg); p_flex_=temp;});
+    _menu->add_item("gwf", "Set gain CEAC WRIST FLEXION (VIVE)", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristFlexGainSide(temp);});
     _menu->add_item("gwf2", "Set gain CEAC WRIST FLEXION (IMU x rot)", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristFlexGainSide(temp);});
     _menu->add_item("gwsf", "Set stabilisation gain CEAC WRIST FLEXION", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristFlexStabGain(temp);});
     _menu->add_item("d", "Set deadzone CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowDeadzone(temp);});
     _menu->add_item("dw", "Set deadzone CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristDeadzone(temp);});
     _menu->add_item("f", "Set cutoff frequency for the elbow", [this](std::string arg) { double temp = std::stod(arg); lawCEAC_.setElbowCutoffFrequency(temp); });
-    _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) { double temp = std::stod(arg); cutoffFrequencyWrist_=temp; });
-    _menu->add_item("fw2", "Set cutoff frequency for the wrist 2", [this](std::string arg) { double temp = std::stod(arg); cutoffFrequencyWrist2_=temp; });
-    _menu->add_item("fh", "Set cutoff frequency for the hip", [this](std::string arg) { double temp = std::stod(arg); fc_hip_=temp; });
-    _menu->add_item("fwf", "Set cutoff frequency for the wrist flexion", [this](std::string arg) { double temp = std::stod(arg); fc_wrist_flex_=temp; });
+    _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) { double temp = std::stod(arg); lawCEAC_.setWristCutoffFrequency(temp); });
+    // _menu->add_item("fw2", "Set cutoff frequency for the wrist 2", [this](std::string arg) { double temp = std::stod(arg); lawCEAC_.setWristCutoffFrequency2(temp); });
+    // _menu->add_item("fh", "Set cutoff frequency for the hip", [this](std::string arg) { double temp = std::stod(arg); lawCEAC_.setHipCutoffFrequency(temp); });
+    // _menu->add_item("fwf", "Set cutoff frequency for the wrist flexion", [this](std::string arg) { double temp = std::stod(arg); lawCEAC_.setWristFlexCutoffFrequency(temp); });
     _menu->add_item("mode", "Set control mode (1: translation, 2: orientation, 3: combined, 4: button control)", [this](std::string arg) { controlMode_ = std::stoi(arg); });
-    _menu->add_item("no", "Number of cycles to open", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handopen_=temp;});
-    _menu->add_item("nc", "Number of cycles to close", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handclose_=temp;});
-    _menu->add_item("to", "Threshold to open", [this](std::string arg){double temp = std::stod(arg); emg_handopen_threshold=temp;});
-    _menu->add_item("tc", "Threshold to close", [this](std::string arg){double temp = std::stod(arg); emg_handclose_threshold=temp;});
-    _menu->add_item("ID", "Set VIVE hip tracker ID", [this](std::string arg){int temp = std::stoi(arg); tracker_id=temp;});
-    // _menu->add_item("emaskop", "measure emg for new open mask", [this](std::string){setEmgMaskOpen();});
-    // _menu->add_item("emaskcl", "measure emg for new close mask", [this](std::string){setEmgMaskClose();});
+    _menu->add_item("to", "Threshold to open", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshOpen(temp);});
+    _menu->add_item("tc", "Threshold to close", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshClose(temp);});
+    _menu->add_item("emaskop", "measure emg for new open mask", [this](std::string arg){std::string temp = arg; lawEMG_.setEmgMaskOpen(temp);});
+    _menu->add_item("emaskcl", "measure emg for new close mask", [this](std::string arg){std::string temp = arg; lawEMG_.setEmgMaskClose(temp);});
 }
 
 CEAC_3Dof::~CEAC_3Dof()

@@ -69,7 +69,6 @@ sam_src = [
     'src/control/CEAC.cpp',
     'src/control/CEAC_2Dof.cpp',
     'src/control/CEAC_2Dof_Chris.cpp',
-    'src/control/CEAC_2Dof_Chris2.cpp',
     'src/control/CEAC_3Dof.cpp',
     'src/control/EMG_2Dof.cpp',
     'src/control/AutoTestLpRef.cpp',

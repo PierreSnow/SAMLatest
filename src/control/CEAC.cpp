@@ -96,77 +96,27 @@ void CEAC::loop(double dt, clock::time_point time)
 {
     robot_->sensors.vive->update();
     auto data = robot_->sensors.vive->get_last_data();
-    //std::cout<<data<<std::endl;
     lawCEAC_.setViveData(data);
-    //handleButtons();
-    //CheckLimitElbow();
-    // switch (controlMode_) {
-    //     case 1:
-    //         lawCEAC_.CEAC_control_Mode1(elbow_vel_,wrist_vel_,Led_color_);
-    //         break;
-    //     case 2:
-    //         lawCEAC_.CEAC_control_Mode2(1,elbow_vel_,Led_color_);
-    //         break;
-    //     case 3:
-    //         lawCEAC_.CEAC_control_Mode3(elbow_vel_,wrist_vel_,Led_color_);
-    //         break;
-    //     case 4:
-    //         lawCEAC_.CEAC_control_Mode4(elbow_vel_,wrist_vel_,Led_color_);
-    //         break;
-    //     case 5: //Mode that also controls the cybathlon wrist prosthesis
-    //         lawCEAC_.CEAC_control_Mode5(elbow_vel_,wrist_vel_,Led_color_);
-    //         break;
-    // }
     lawCEAC_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
     
     // Set elbow velocity
     robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_);
-    // Set wrist velocity
-    // if(wrist_vel_>=0) robot_->joints.wrist_pronation->forward(wrist_vel_);
-    // else robot_->joints.wrist_pronation->backward(wrist_vel_);
-    // Sey LEDs
     robot_->user_feedback.leds->set(Led_color_, 11);
     SendDataMqtt();
     startTime_ = clock::now();
 }
 
-void CEAC::CheckLimitElbow()
-{
-
-    // std::cout << "Elbow angle: " << robot_->joints.elbow_flexion->pos() << std::endl;
-    if (robot_->joints.elbow_flexion->pos()>=0.0)//robot_->joints.elbow_flexion->get_max_angle())
-    {
-        flex_limit_ = true;
-        std::cout << "Extension LIMIT !!!" << std::endl;
-
-
-    }
-    else if(robot_->joints.elbow_flexion->pos()<=-100.0)//robot_->joints.elbow_flexion->get_min_angle())
-    {
-        ext_limit_ = true;
-        std::cout << "Flexion LIMIT !!!" << std::endl;
-    }
-    else
-    {
-        ext_limit_ = false;
-        flex_limit_ = false;
-    }
-    lawCEAC_.setFlexLimit(flex_limit_);
-    lawCEAC_.setExtLimit(ext_limit_);
-}
-
 void CEAC::SendDataMqtt()
 {
-    _mqtt.publish("sam/elbowPosition",std::to_string(lawCEAC_.getElbowAngle()));
     _mqtt.publish("sam/elbowVelocity", std::to_string(lawCEAC_.getElbowVelocity()));
     _mqtt.publish("sam/execTime", std::to_string(exec_time));
     _mqtt.publish("sam/deadzoneElbow", std::to_string(lawCEAC_.getDeadzoneElbow()));
     _mqtt.publish("sam/cutoffElbow", std::to_string(lawCEAC_.getCutoffFrequencyElbow()));
     _mqtt.publish("sam/gain", std::to_string(lawCEAC_.getElbowGain()));
-    _mqtt.publish("sam/y_t",std::to_string(lawCEAC_.getYt()));
-    _mqtt.publish("sam/y_ref",std::to_string(lawCEAC_.getYref()));
-    _mqtt.publish("sam/roll",std::to_string(lawCEAC_.getRoll()));
-    _mqtt.publish("sam/roll_reference",std::to_string(lawCEAC_.getRollReference()));   
+    // _mqtt.publish("sam/y_t",std::to_string(lawCEAC_.getYt()));
+    // _mqtt.publish("sam/y_ref",std::to_string(lawCEAC_.getYref()));
+    // _mqtt.publish("sam/roll",std::to_string(lawCEAC_.getRoll()));
+    // _mqtt.publish("sam/roll_reference",std::to_string(lawCEAC_.getRollReference()));   
     _mqtt.publish("sam/mode",std::to_string(controlMode_));
 
     // Add quaternion components

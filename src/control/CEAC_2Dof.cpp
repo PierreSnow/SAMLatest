@@ -15,9 +15,6 @@ CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("CEAC_2Dof.cpp", samplingPeriod)
     , robot_(robot)
 {
-    // Initialize VIVE listener
-    // checkVIVE_ = check_ptr(robot_->sensors.vive);
-    // if(!checkVIVE_) throw std::runtime_error("VIVE Listener not working!");
 
     if (!check_ptr(robot_->sensors.bnoImu)) {
         throw std::runtime_error("Test BNO is missing components");
@@ -84,14 +81,14 @@ bool CEAC_2Dof::setup()
         initialized = lawCEAC_.InitReferencePositions(); 
         
         if (!initialized) {
-            std::cout << "Failed to initialize VIVE or NG IMU reference positions (Attempt " << init_attempts + 1 << "/" << MAX_INIT_ATTEMPTS << "). Retrying..." << std::endl;
+            std::cout << "Failed to initialize NG IMU reference positions (Attempt " << init_attempts + 1 << "/" << MAX_INIT_ATTEMPTS << "). Retrying..." << std::endl;
             //std::this_thread::sleep_for(std::chrono::milliseconds(100));
             init_attempts++;
         }
     }
     
     if (!initialized) {
-        std::cout << "Failed to initialize VIVE reference positions after " << MAX_INIT_ATTEMPTS << " attempts. Check VIVE system and tracker visibility." << std::endl;
+        std::cout << "Failed to initialize NG IMU reference positions after " << MAX_INIT_ATTEMPTS << " attempts. Check if IMU on the torso is turned on and connected." << std::endl;
         return false;
     }
     

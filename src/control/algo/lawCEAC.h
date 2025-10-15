@@ -52,7 +52,6 @@ public:
     double getHandReferenceYawStab() const { return yaw_forearm_ref_stab_; }
     
     double getElbowVelocity() const { return elbowVelocity_; }
-    double getDeadzoneElbow() const { return deadzoneElbow_; }
     double getCutoffFrequencyElbow() const { return cutoffFrequencyElbow_forward_bend_; }
     double getElbowGain() const { return controlGain_forward_bend_elbow_; }
     void set_roll_forearm_reference_stab_(double roll) { roll_forearm_reference_stab_ = roll; }
