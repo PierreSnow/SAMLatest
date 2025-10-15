@@ -145,6 +145,8 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     robot_->user_feedback.leds->set(Led_color_, 11);
     previous_elbow_mode_ = elbow_mode_;
     previous_wrist_mode_ = wrist_mode_;
+
+    SendDataMqtt();
 }
 void CEAC_2Dof::SendDataMqtt()
 {   
