@@ -139,9 +139,6 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
     emgValues_lawEMG[3] = emgValues_[3] * gainEmgWrist4_; // EMG4
     emgValues_lawEMG[5] = emgValues_[5] * gainEmgWrist6_; // EMG6
 
-    //if (!b_isCeacActive_) 
-    lawEMG_.ComputeStatesCyb(emgValues_lawEMG, wrist_mode_, elbow_mode_, Led_color_);
-
     // Publish EMG values with MQTT
     for (int i = 0; i < c_nElectrodes; i++) {
         _mqtt.publish("sam/emg/time/" + std::to_string(i), std::to_string(emgValues_[i]));
@@ -149,6 +146,16 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
     }
     //std::cout << std::endl;
 
+    //if (!b_isCeacActive_) 
+    lawEMG_.ComputeStatesCyb(emgValues_lawEMG, wrist_mode_, elbow_mode_, Led_color_);
+
+/*    if (wrist_mode_ == WristMode::STOP)
+    {
+        b_isCeacActive_ = false;
+        //robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
+    }
+    else b_isCeacActive_ = true;
+*/
     if (b_toggleModeNext_) { // CEAC Mode
         b_toggleModeNext_ = false;
         b_isCeacActive_ = !b_isCeacActive_;
@@ -179,13 +186,18 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
             //lawEMG_.setEmgMaskClose("00001000");
             //lawEMG_.setEmgThreshCocontrShort(4000);
             //lawEMG_.setEmgThreshCocontrHold(500);
-            robot_->sensors.ng_imu->tare();  // My new tare function just using a inverse quaternion to zero the orientation
-            robot_->sensors.torso_ngimu->tare();
-            robot_->sensors.torso_ngimu->getEulerZYXZeroed(euler_ref_CEAC_torso_);
+            if (check_ptr(robot_->sensors.ng_imu))
+            {
+                robot_->sensors.ng_imu->tare();  // My new tare function just using a inverse quaternion to zero the orientation
+                robot_->sensors.torso_ngimu->tare();
+                robot_->sensors.torso_ngimu->getEulerZYXZeroed(euler_ref_CEAC_torso_);
+            }
+            else printf("\n\n\n NG IMU not connected! \n--------- \n--------- \n");
+            
             lawCEAC_.setNG_IMUData(euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[2]);
             lawCEAC_.InitReferencePositions(); 
 
-            robot_->sensors.ng_imu->get_euler(euler_hand_);
+            if (check_ptr(robot_->sensors.ng_imu)) robot_->sensors.ng_imu->get_euler(euler_hand_);
 
             euler_ref_CEAC_hand_[0] = euler_hand_[0];
             euler_ref_CEAC_hand_[1] = euler_hand_[1];
@@ -194,16 +206,17 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
             startTime_ = clock::now();
         }
         else {
-            robot_->sensors.ng_imu->get_euler(euler_hand_); // actually not euler angles but Twist angles
+            if (check_ptr(robot_->sensors.ng_imu)) robot_->sensors.ng_imu->get_euler(euler_hand_); // actually not euler angles but Twist angles
+            else printf("\n\n\n NG IMU not connected! \n--------- \n--------- \n");        
             // float euler_hand_temp[3];
             // robot_->sensors.ng_imu->getXYZanglesZeroed(euler_hand_); // actually not euler angles but Twist angles
             // Set forarm orientation to lawVive
             lawCEAC_.setBNO_IMUData(euler_hand_[0], euler_hand_[2], euler_hand_[1]);
 
             ///// NG IMU on torso /////
-            robot_->sensors.torso_ngimu->get_euler(euler_torso_); // actually not euler angles but Twist angles
+            if (check_ptr(robot_->sensors.ng_imu)) robot_->sensors.torso_ngimu->get_euler(euler_torso_); // actually not euler angles but Twist angles
             float euler_torso_temp[3];
-            robot_->sensors.torso_ngimu->getEulerZYXZeroed(euler_torso_temp);
+            if (check_ptr(robot_->sensors.ng_imu)) robot_->sensors.torso_ngimu->getEulerZYXZeroed(euler_torso_temp);
             euler_torso_[2] = euler_torso_temp[2];
             lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]); // twist angles: 1 0 2, euler angles zeroed: 1 0 2, euler angles : 
             std::vector<int32_t> emgValues_formatted_(c_nElectrodes);
@@ -309,11 +322,6 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
         }
     }
     
-    if (wrist_mode_ == WristMode::STOP)
-    {
-        b_toggleModeNext_ = true;
-        robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
-    }
     
     int16_t wristButtonsValue = robot_->sensors.adc0->readADC_SingleEnded(0);
     processHandMotion(emgValues_[0], emgValues_[1], wristButtonsValue);
@@ -418,6 +426,7 @@ void CEAC_2Dof_Chris2::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps
                         break;
                     case BLUE:
                         b_toggleModeNext_ = true;
+                        wrist_mode_ = (wrist_mode_==WristMode::STOP) ? WristMode::CEAC : WristMode::STOP;
                         break;
                     default:
                         break;

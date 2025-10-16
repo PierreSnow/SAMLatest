@@ -71,7 +71,7 @@ void LawEMG::ComputeStatesCyb(uint16_t emgValues[8], WristMode &wrist_mode_new, 
     }
 
     // for toggle logic of CEAC_2Dof_Chris2.cpp, 
-    if (wrist_mode == WristMode::STOP) wrist_mode = WristMode::CEAC; // if wrist is in STOP from previous cycle -> reset
+    // toggle logic: only send STOP once: if (wrist_mode == WristMode::STOP) wrist_mode = WristMode::CEAC; // if wrist is in STOP from previous cycle -> reset
 
     // define mapping between control signals and wrist, elbow mode here.
     // if no new value is assigned, old value is kept -> always valid state submitted to return function
@@ -87,13 +87,14 @@ void LawEMG::ComputeStatesCyb(uint16_t emgValues[8], WristMode &wrist_mode_new, 
 
     // from now: stationary state changes    
     case control_signal_short: // wrist stab<->CEAC
-        //if (wrist_mode == WristMode::STOP) break; // keep STOP if in STOP
+        if (wrist_mode == WristMode::STOP) break; // keep STOP if in STOP
         wrist_mode = (wrist_mode==WristMode::CEAC) ? WristMode::STAB : WristMode::CEAC;
         break;
     case control_signal_short_short:
         // toggle logic of CEAC_2Dof_Chris2.cpp:
-        wrist_mode = WristMode::STOP;
-        //wrist_mode = (wrist_mode==WristMode::STOP) ? WristMode::CEAC : WristMode::STOP;
+        // toggle logic: wrist_mode = WristMode::STOP;
+        wrist_mode = (wrist_mode==WristMode::STOP) ? WristMode::CEAC : WristMode::STOP;
+        // maybe add: "wrist_mode_prev to store former wrist mode for direct return from STOP to STAB OR CEAC"
         break;
     default:
         wrist_mode = WristMode::STOP;
