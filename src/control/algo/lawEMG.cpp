@@ -15,7 +15,7 @@ LawEMG::~LawEMG()
 // filter in cybathlon loop, not here
 // no hand processing/action (this stays in cybathlon class)
 // 
-void LawEMG::ComputeStatesCyb(uint16_t emgValues[8], WristMode &wrist_mode_new, ElbowMode &elbow_mode_new, LedStrip::color &led_color_new)
+void LawEMG::ComputeStatesCyb(uint16_t emgValues[8], WristMode &wrist_mode_new, ElbowMode &elbow_mode_new, bool &global_switch_new, LedStrip::color &led_color_new)
 {
     // basic idea:
     // switch on/off every single joint (elbow/wrist) via double-cocontraction (state machine always on)
@@ -30,14 +30,16 @@ void LawEMG::ComputeStatesCyb(uint16_t emgValues[8], WristMode &wrist_mode_new, 
     static CocontrStateMachine elbowState;
     static CocontrStateMachine wristState;
 
+    static Control_signal prev_wrist_signal_ = control_signal_idle;
+
     // below: normalize Cyb EMG values to 50 for one electrode / 100 for cocontr
     // one value equals one electrode input
     const std::array<uint16_t, 8> c_emgTh = { 5000, 4000, 3000, 2500, 1700, 2500, 3000, 3000 };
     
     // determine what electrodes are processed
-    int emg_sum_elbow  = 25*(emgValues[2]/c_emgTh[2] + emgValues[4]/c_emgTh[4]); // 50*(emgValues[2]/c_emgTh[2] + emgValues[4]/c_emgTh[4]);
-    int emg_sum_wrist = 75 *(emgValues[3]/c_emgTh[3] + emgValues[5]/c_emgTh[5]); // 50*(emgValues[3]/c_emgTh[3] + emgValues[5]/c_emgTh[5]);
-    printf("emg_sum_elbow: %i   emg_sum_wrist: %i \n", emg_sum_elbow, emg_sum_wrist);
+    int emg_sum_elbow  = emgGainElbow_ *(emgValues[2]/c_emgTh[2] + emgValues[4]/c_emgTh[4]); // 50*(emgValues[2]/c_emgTh[2] + emgValues[4]/c_emgTh[4]); // 50 * (value1 + value2) ~ 100 % each
+    int emg_sum_wrist = emgGainWrist_ *(emgValues[3]/c_emgTh[3] + emgValues[5]/c_emgTh[5]); // 50*(emgValues[3]/c_emgTh[3] + emgValues[5]/c_emgTh[5]);
+    //printf("emg_sum_elbow: %i   emg_sum_wrist: %i \n", emg_sum_elbow, emg_sum_wrist);
 
     LawEMG::Control_signal control_signal_received_elbow = ProcessCocontr(emg_sum_elbow, elbowState);
         //printf("print1: state.cocontr_state: %d\n", elbowState_.cocontr_state);
@@ -93,7 +95,7 @@ void LawEMG::ComputeStatesCyb(uint16_t emgValues[8], WristMode &wrist_mode_new, 
     case control_signal_short_short:
         // toggle logic of CEAC_2Dof_Chris2.cpp:
         // toggle logic: wrist_mode = WristMode::STOP;
-        wrist_mode = (wrist_mode==WristMode::STOP) ? WristMode::CEAC : WristMode::STOP;
+        //wrist_mode = (wrist_mode==WristMode::STOP) ? WristMode::CEAC : WristMode::STOP;
         // maybe add: "wrist_mode_prev to store former wrist mode for direct return from STOP to STAB OR CEAC"
         break;
     default:
@@ -101,9 +103,19 @@ void LawEMG::ComputeStatesCyb(uint16_t emgValues[8], WristMode &wrist_mode_new, 
         break;
     }
 
-    printf("Wrist Mode: %d     Elbow Mode: %d\n",
-       static_cast<int>(wrist_mode),
-       static_cast<int>(elbow_mode));
+    // one-shot: true only when we see a rising edge into short_short
+    global_switch_new = (control_signal_received_wrist == control_signal_short_short
+                         && prev_wrist_signal_ != control_signal_short_short);
+    
+    // update previous-signal for next call
+    prev_wrist_signal_ = control_signal_received_wrist;
+    
+    //global_switch_new = (control_signal_received_wrist == control_signal_short_short);
+
+
+    //printf("Wrist Mode: %d     Elbow Mode: %d\n",
+    //   static_cast<int>(wrist_mode),
+    //   static_cast<int>(elbow_mode));
 
     wrist_mode_new = wrist_mode;
     elbow_mode_new = elbow_mode;
@@ -314,8 +326,8 @@ LawEMG::Control_signal LawEMG::ProcessCocontr(int currentEmg, CocontrStateMachin
     // CONTRACTION STATE MACHINE
     // state machine logic (highest level) not state-based, but input-based
 
-printf("currentEmg: %i, emgThreshCocontrShort_: %i\n", currentEmg, emgThreshCocontrShort_);
-printf("state.cocontr_state: %d\n", state.cocontr_state);
+//printf("currentEmg: %i, emgThreshCocontrShort_: %i\n", currentEmg, emgThreshCocontrShort_);
+//printf("state.cocontr_state: %d\n", state.cocontr_state);
 
     switch (state.cocontr_state)
     {
@@ -325,7 +337,7 @@ printf("state.cocontr_state: %d\n", state.cocontr_state);
         {
             state.currStateDuration++; // stay idle
             state.control_signal = control_signal_idle;
-            printf("cocontr_idle -> stay idle");
+            //printf("cocontr_idle -> stay idle");
         }
         else if (currentEmg >= emgThreshCocontrShort_)
         {

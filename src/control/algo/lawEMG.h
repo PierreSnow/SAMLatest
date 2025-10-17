@@ -53,7 +53,7 @@ public:
         for (auto v : MaskClose_) std::cout << static_cast<int>(v);
         std::cout << "\n";
         };
-    
+
     void setEmgThreshOpen(int emg_thresh_open) { emgThreshOpen_ = emg_thresh_open; };
     void setEmgThreshClose(int emg_thresh_close) { emgThreshClose_ = emg_thresh_close; };
     
@@ -72,7 +72,11 @@ public:
     // could (0.02/samplingPeriod_) cause a danger when being a non-natural number -> maybe test for it?!
 
     // cybathlon-specific:
-    void ComputeStatesCyb(uint16_t emgValues[8], WristMode &wrist_mode_, ElbowMode &elbow_mode_, LedStrip::color &led_color);
+    void ComputeStatesCyb(uint16_t emgValues[8], WristMode &wrist_mode_, ElbowMode &elbow_mode_, bool &global_switch_, LedStrip::color &led_color);
+
+    // cybathlon gains
+    void setEmgGainElbow(int emg_gain_elbow) { emgGainElbow_ = emg_gain_elbow; };
+    void setEmgGainWrist(int emg_gain_wrist) { emgGainWrist_ = emg_gain_wrist; };
 
 private:
     double samplingPeriod_ = 0.02;
@@ -100,6 +104,10 @@ private:
     Control_signal ProcessCocontr(int currentEmg, CocontrStateMachine& state); // sets cocontr_state_ according to currentEmg
 
     HandAction ProcessHandAction(int currentEmgOpen, int currentEmgClose);
+
+    // cybathlon gains
+    int emgGainElbow_ = 150;
+    int emgGainWrist_ = 50;
 
 };
 #endif

@@ -29,7 +29,7 @@ public:
         c_gripMap = { {"bottle", {TaskaHand::GRIP::CUSTOM4, LedStrip::red, 9, 0, false} },        // Bottles
                       {"oppos", {TaskaHand::GRIP::OPPOSITION, LedStrip::green, 1, 5, false} },    // Kitchen
                       {"thumb", {TaskaHand::GRIP::CUSTOM5, LedStrip::purple, 1, 5, false} },      // Dishes
-                      {"pincer", {TaskaHand::GRIP::CLOSEPINCER, LedStrip::blue, 9, 0, false} },   // Laundry
+                      {"pincer", {TaskaHand::GRIP::CLOSEPINCER, LedStrip::blue, 1, 5, false} },   // Laundry
                       {"wireMyo", {TaskaHand::GRIP::CUSTOM3, LedStrip::yellow, 9, 0, false} },    // Wire
                       {"wireCcc", {TaskaHand::GRIP::CUSTOM3, LedStrip::white, 9, 0, true} },
                       {"gobelet", {TaskaHand::GRIP::CUSTOM1, LedStrip::cyan, 9, 0, false} },      // Cup stacking
@@ -136,6 +136,8 @@ private:
 
     WristMode previous_wrist_mode_ = WristMode::CEAC;
     ElbowMode previous_elbow_mode_ = ElbowMode::CEAC;
+
+    bool global_switch_ = 0; // to switch between posture and myo with double cocontraction wrist
 
     static const int c_nElectrodes = 8;
 

@@ -36,10 +36,10 @@ CEAC_2Dof_Chris2::CEAC_2Dof_Chris2(std::shared_ptr<SAM::Components> robot)
     for (int i = 0; i < 8; i++) {
         emgValues_[i] = 0;
     }
-    _menu->add_item("gainelb3", "Set lawEMG gain for elbow 3", [this](std::string arg) { double temp = std::stod(arg); gainEmgElbow3_=temp; });
-    _menu->add_item("gainelb5", "Set lawEMG gain for elbow 5", [this](std::string arg) { double temp = std::stod(arg); gainEmgElbow5_=temp; });
-    _menu->add_item("gainwr4", "Set lawEMG gain for wrist 4", [this](std::string arg) { double temp = std::stod(arg); gainEmgWrist4_=temp; });
-    _menu->add_item("gainwr6", "Set lawEMG gain for wrist 6", [this](std::string arg) { double temp = std::stod(arg); gainEmgWrist6_=temp; });
+    _menu->add_item("gelb3", "Set lawEMG gain for elbow 3 (vgl. 1.0)", [this](std::string arg) { double temp = std::stod(arg); gainEmgElbow3_=temp; });
+    _menu->add_item("gelb5", "Set lawEMG gain for elbow 5", [this](std::string arg) { double temp = std::stod(arg); gainEmgElbow5_=temp; });
+    _menu->add_item("gwr4", "Set lawEMG gain for wrist 4", [this](std::string arg) { double temp = std::stod(arg); gainEmgWrist4_=temp; });
+    _menu->add_item("gwr6", "Set lawEMG gain for wrist 6", [this](std::string arg) { double temp = std::stod(arg); gainEmgWrist6_=temp; });
 
     _menu->add_item("remfak", "set remote factor", [this](std::string arg) {double temp = std::stod(arg); addEmgFactor_=temp;});
     _menu->add_item("rem", "connect remote and add remote signals to EMG 1-6", [this](std::string) {
@@ -53,6 +53,10 @@ CEAC_2Dof_Chris2::CEAC_2Dof_Chris2(std::shared_ptr<SAM::Components> robot)
         }
         
     });
+
+    _menu->add_item("gainwr", "Set lawEMG gain for wrist in lawEMG (50)", [this](std::string arg) { double temp = std::stod(arg); lawEMG_.setEmgGainWrist(temp); });
+    _menu->add_item("gainelb", "Set lawEMG gain for elbow in lawEMG (100)", [this](std::string arg) { double temp = std::stod(arg); lawEMG_.setEmgGainElbow(temp); });
+
 
 }
 
@@ -147,15 +151,9 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
     //std::cout << std::endl;
 
     //if (!b_isCeacActive_) 
-    lawEMG_.ComputeStatesCyb(emgValues_lawEMG, wrist_mode_, elbow_mode_, Led_color_);
+    lawEMG_.ComputeStatesCyb(emgValues_lawEMG, wrist_mode_, elbow_mode_, global_switch_, Led_color_);
 
-/*    if (wrist_mode_ == WristMode::STOP)
-    {
-        b_isCeacActive_ = false;
-        //robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
-    }
-    else b_isCeacActive_ = true;
-*/
+    ///*
     if (b_toggleModeNext_) { // CEAC Mode
         b_toggleModeNext_ = false;
         b_isCeacActive_ = !b_isCeacActive_;
@@ -168,7 +166,7 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
             robot_->joints.wrist_pronation->forward(0);
             robot_->user_feedback.leds->set(LedStrip::green, 10);
         }
-    }
+    }//*/
 
     if (b_isCeacActive_) {
         if (cntImu_ == 0) { //equivalent to setup
@@ -325,6 +323,8 @@ void CEAC_2Dof_Chris2::loop(double dt, clock::time_point time)
     
     int16_t wristButtonsValue = robot_->sensors.adc0->readADC_SingleEnded(0);
     processHandMotion(emgValues_[0], emgValues_[1], wristButtonsValue);
+
+    //if (global_switch_) b_toggleModeNext_ = true;
 }
 
 void CEAC_2Dof_Chris2::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t wristButtonsLevel)
@@ -426,7 +426,6 @@ void CEAC_2Dof_Chris2::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps
                         break;
                     case BLUE:
                         b_toggleModeNext_ = true;
-                        wrist_mode_ = (wrist_mode_==WristMode::STOP) ? WristMode::CEAC : WristMode::STOP;
                         break;
                     default:
                         break;
@@ -471,6 +470,9 @@ void CEAC_2Dof_Chris2::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps
                     case BIC_HELD_CONTRACT:
                         // Closing speed is based on contraction intensity and grip-specific settings
                         intensity = gripSpeedBase_ + gripSpeedAdd_ * (emgBiceps > c_emgTh[0] * 2.);
+                        // print intensity to debug variable speed
+                        std::cout << gripSpeedBase_ <<  " / " << intensity << std::endl;
+                        // grip SpeedBase, grip SpeedAdd are hand-posture dependent
                         robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity);
                         activationStr_ += "0";
                         handState_ = SAM::Joints::PRONAT_EXTEND_CLOSE;
@@ -511,6 +513,7 @@ void CEAC_2Dof_Chris2::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps
                     // Held contraction
                     case TRIC_HELD_CONTRACT:
                         intensity = gripSpeedBase_ + gripSpeedAdd_ * (emgTriceps > c_emgTh[1] * 1.6);
+                        std::cout << gripSpeedBase_ <<  " / " << intensity << std::endl;
                         robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, intensity);
                         activationStr_ += "1";
                         handState_ = SAM::Joints::SUPIN_FLEX_OPEN;
@@ -582,7 +585,7 @@ void CEAC_2Dof_Chris2::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps
                     // Third release ongoing $SM Triple disabled
                     //case TRIC_THIRD_RELEASE: 
                     case BIC_THIRD_RELEASE:
-                        //b_toggleModeNext_ = true; // Long triceps release triggers mode toggle
+                        b_toggleModeNext_ = true; // Long triceps release triggers mode toggle
                         robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
                         currState = NEUTRAL;
                         currStateDuration = 0;
@@ -618,6 +621,7 @@ void CEAC_2Dof_Chris2::changeGripPattern(std::string gripCode)
         // Grip motion speed: parameters of linear function converting EMG amplitude in contraction intensity
         gripSpeedBase_ = keyVal->second.moveSpeedBase;
         gripSpeedAdd_ = keyVal->second.moveSpeedAdd;
+        std::cout << gripSpeedBase_ << " / " << gripSpeedAdd_ << std::endl;
 
         // Hand grip pattern
         if (keyVal->second.grip != currentGrip_) {
@@ -699,11 +703,11 @@ void CEAC_2Dof_Chris2::addEMG()  // push through threshold when button pressed
 {
 
     // print EMG values
-    std::cout << "original EMG: \t";
-    for (int i = 0; i < c_nElectrodes; i++) {
-        std::cout << emgValues_[i] << "\t";
-    }
-    std::cout << std::endl;
+    //std::cout << "original EMG: \t";
+    //for (int i = 0; i < c_nElectrodes; i++) {
+    //    std::cout << emgValues_[i] << "\t";
+    //}
+    //std::cout << std::endl;
 
     // Handle buttons:
     if (!socket_.available())
