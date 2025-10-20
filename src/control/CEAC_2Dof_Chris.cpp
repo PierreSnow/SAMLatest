@@ -148,7 +148,7 @@ void CEAC_2Dof_Chris::loop(double dt, clock::time_point time)
     std::cout << std::endl;
 
     // get State from lawEMG
-    lawEMG_elbow_.ComputeStates(emgValues, elbow_hand_action_, elbow_wrist_mode_, elbow_elbow_mode_, Led_color_);
+    //lawEMG_elbow_.ComputeStates(emgValues, elbow_hand_action_, elbow_wrist_mode_, elbow_elbow_mode_, Led_color_);
 
     // CAPACITIVE SENSORS
     if (useTouchSensor_)
