@@ -112,7 +112,7 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     lawCEAC_.setBNO_IMUData(euler_hand_[0], euler_hand_[1], euler_hand_[2]);
 
     ///// NG IMU on torso /////
-    robot_->sensors.torso_ngimu->get_euler(euler_torso_); // actually not euler angles but Twist angles
+    robot_->sensors.torso_ngimu->get_euler(euler_torso_); 
     float euler_torso_temp[3];
     robot_->sensors.torso_ngimu->getEulerZYXZeroed(euler_torso_temp);
     euler_torso_[2] = euler_torso_temp[2];
