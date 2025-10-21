@@ -6,6 +6,8 @@
 #include "components/internal/imu/bno055.h"
 #include "control/algo/lawimu2dof.h"
 #include "control/algo/lawCEAC.h"
+#include "control/algo/lawEMG.h"
+#include "control/algo/lawCEAC.h"
 #include "utils/threaded_loop.h"
 #include "utils/interfaces/mqtt_user.h"
 #include "utils/socket.h"
@@ -46,6 +48,8 @@ private:
     clock::time_point startTime_;
     double exec_time;
 
+    HandAction hand_action_ = HandAction::STOP;
+
 
     int controlMode_ = 2;  // Default to mode 2
 
@@ -55,8 +59,8 @@ private:
     bool ext_limit_ = false;
     bool flex_limit_ = false;
 
-    double elbow_vel_=0;
-    double wrist_vel_=0;
+    //double elbow_vel_=0;
+    //double wrist_vel_=0;
     double wrist_vel_torso_=0; // wrist velocity based on torso IMU
     double wrist_vel_combined_=0;
     float euler_torso_[3];
@@ -84,15 +88,19 @@ private:
     int above_threshold_counter_handopen_ = 0;
     int threshold_cycles_handopen_ = 10; // Number of cycles above threshold to switch
 
-    int emg_handopen_threshold = 20;
-    int emg_handclose_threshold = 20;
+    int emg_handopen_threshold_ = 20;
+    int emg_handclose_threshold_ = 20;
 
+    int elbow_gain_ = 18;
+    int wrist_gain_ = 90;
+    int elbow_vel_ = 0;
+    int wrist_vel_ = 0;
     
     LawImu2Dof lawImu_;
     LawCEAC lawCEAC_;
     Socket socket_;
 
-    std::vector<int32_t> emgs_rms;
+    std::vector<int32_t> emgs_rms_;
 };
 
 #endif // EMG_H
