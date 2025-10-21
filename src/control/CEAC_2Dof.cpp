@@ -38,10 +38,12 @@ CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) { double temp = std::stod(arg); lawCEAC_.setWristCutoffFrequency(temp); });
     // _menu->add_item("no", "Number of cycles to open", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handopen_=temp;});
     // _menu->add_item("nc", "Number of cycles to close", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handclose_=temp;});
-    // _menu->add_item("to", "Threshold to open", [this](std::string arg){double temp = std::stod(arg); emg_handopen_threshold=temp;});
-    // _menu->add_item("tc", "Threshold to close", [this](std::string arg){double temp = std::stod(arg); emg_handclose_threshold=temp;});
-    // _menu->add_item("emaskop", "measure emg for new open mask", [this](std::string){setEmgMaskOpen();});
-    // _menu->add_item("emaskcl", "measure emg for new close mask", [this](std::string){setEmgMaskClose();});
+    _menu->add_item("to", "Threshold to open", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshOpen(temp);});
+    _menu->add_item("tc", "Threshold to close", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshClose(temp);});
+    _menu->add_item("thco", "Set short Cocontr Thresh", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshCocontrShort(temp);});
+    _menu->add_item("thho", "Set hold Cocontr Thresh", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshCocontrHold(temp);});
+    _menu->add_item("emaskop", "measure emg for new open mask", [this](std::string){lawEMG_.setEmgMaskOpen();});
+    _menu->add_item("emaskcl", "measure emg for new close mask", [this](std::string){lawEMG_.setEmgMaskClose();});
 }
 
 CEAC_2Dof::~CEAC_2Dof()

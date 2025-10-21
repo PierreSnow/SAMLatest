@@ -35,8 +35,8 @@ EMG_2Dof::EMG_2Dof(std::shared_ptr<SAM::Components> robot)
     _menu->set_description("EMG control mode");
     _menu->add_item("no", "Number of cycles to open", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handopen_=temp;});
     _menu->add_item("nc", "Number of cycles to close", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handclose_=temp;});
-    _menu->add_item("to", "Threshold to open", [this](std::string arg){double temp = std::stod(arg); emg_handopen_threshold=temp;});
-    _menu->add_item("tc", "Threshold to close", [this](std::string arg){double temp = std::stod(arg); emg_handclose_threshold=temp;});
+    _menu->add_item("to", "Threshold to open", [this](std::string arg){double temp = std::stod(arg); emg_handopen_threshold_=temp;});
+    _menu->add_item("tc", "Threshold to close", [this](std::string arg){double temp = std::stod(arg); emg_handclose_threshold_=temp;});
 }
 
 EMG_2Dof::~EMG_2Dof()
@@ -123,19 +123,19 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
     // WRIST CONTROL
     robot_->sensors.bnoImu->getEuler(euler_hand_);
 
-    emgs_rms = robot_-> sensors.myoband->get_emgs_rms();
+    emgs_rms_ = robot_-> sensors.myoband->get_emgs_rms();
 
-    int emg_sum = emgs_rms[0] + emgs_rms[1] + emgs_rms[2] + emgs_rms[3] + emgs_rms[4] + emgs_rms[5] + emgs_rms[6] + emgs_rms[7];
+    int emg_sum = emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7];
     int emg_threshold = 130;
     
-    int emg_handopen =emgs_rms[0] + emgs_rms[1]+ emgs_rms[2];
+    int emg_handopen =emgs_rms_[0] + emgs_rms_[1]+ emgs_rms_[2];
 
-    int emg_handclose = emgs_rms[4] + emgs_rms[5] + emgs_rms[6];
+    int emg_handclose = emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6];
 
     above_threshold_counter_mode_ = std::max(0, above_threshold_counter_mode_);
     
     // Hand close gesture detection
-    if (emg_handclose > emg_handclose_threshold) {
+    if (emg_handclose > emg_handclose_threshold_) {
         above_threshold_counter_handclose_++;
         // Prevent simultaneous hand gestures
         above_threshold_counter_handopen_ = std::max(0, above_threshold_counter_handopen_ - 1);
@@ -143,6 +143,7 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
         if (above_threshold_counter_handclose_ >= threshold_cycles_handclose_) {
             printf("Gesture <In> detected. Close rsl steeper hand.\n");
             robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
+            hand_action_==HandAction::CLOSE;
             above_threshold_counter_handclose_ = 0;
         }
     } else {
@@ -151,7 +152,7 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
     }
     
     // Hand open gesture detection
-    if (emg_handopen > emg_handopen_threshold) {
+    if (emg_handopen > emg_handopen_threshold_) {
         above_threshold_counter_handopen_++;
         // Prevent simultaneous hand gestures
         above_threshold_counter_handclose_ = std::max(0, above_threshold_counter_handclose_ - 1);
@@ -159,6 +160,7 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
         if (above_threshold_counter_handopen_ >= threshold_cycles_handopen_) {
             printf("Gesture <Out> detected. Open rsl steeper hand.\n");
             robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
+            hand_action_==HandAction::OPEN;
             above_threshold_counter_handopen_ = 0;
         }
     } else {
@@ -171,31 +173,133 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
     std::vector<std::byte> buf = socket_.receive();
     if (buf.size() != 6) return;                      // ignore anything else
     printf("Received: ");
-    size_t elbow_extension = 0;
-    size_t elbow_flexion = 1;
-    size_t wrist_prono = 2;
-    size_t wrist_supna = 3;
+    size_t elbow_extension = 1;
+    size_t elbow_flexion = 0;
+    size_t wrist_prono = 3;
+    size_t wrist_supna = 2;
 
     if (static_cast<int>(buf[elbow_extension]) == 0) {
         std::cout << "Elbow extension" << std::endl;
-        robot_->joints.elbow_flexion->set_velocity_safe(18);
+        robot_->joints.elbow_flexion->set_velocity_safe(elbow_gain_);
+        elbow_vel_ = elbow_gain_;
+        wrist_vel_ = 0;
     }
     else if (static_cast<int>(buf[elbow_flexion]) == 0) {
         std::cout << "Elbow flexion" << std::endl;
-        robot_->joints.elbow_flexion->set_velocity_safe(-18);
+        robot_->joints.elbow_flexion->set_velocity_safe(-elbow_gain_);
+        elbow_vel_ = -elbow_gain_;
+        wrist_vel_ = 0;
     }
     else if (static_cast<int>(buf[wrist_prono]) == 0) {
         std::cout << "Wrist pronation" << std::endl;
-        robot_->joints.wrist_pronation->forward(60);
+        robot_->joints.wrist_pronation->forward(wrist_gain_);
+        wrist_vel_ = wrist_gain_;
+        elbow_vel_ = 0;
     }
     else if (static_cast<int>(buf[wrist_supna]) == 0) {
         std::cout << "Wrist supination" << std::endl;
-        robot_->joints.wrist_pronation->backward(60);
+        robot_->joints.wrist_pronation->backward(wrist_gain_);
+        wrist_vel_ = -wrist_gain_;
+        elbow_vel_ = 0;
     }
     else{
         std::cout << "No action" << std::endl;
         robot_->joints.elbow_flexion->set_velocity_safe(0);
         robot_->joints.wrist_pronation->forward(0);
+        elbow_vel_ = 0;
+        wrist_vel_ = 0;
     }
 
+    SendDataMqtt();
+
+}
+
+void EMG_2Dof::SendDataMqtt()
+{   
+    // conventions for MQTT messages (modes):
+    // 1: CEAC
+    // -1: CECC
+    // -10: OFF
+    // 5: CCC
+    // 0: STAB
+
+    // Myoband EMG Data
+    for (int i = 0; i < 8; i++) {
+        _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(emgs_rms_[i]));
+    }
+    _mqtt.publish("sam/emg_sum", std::to_string(emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7]));
+    //int emg_thresh_open, emg_thresh_close, emg_thresh_cocontr_short, emg_thresh_cocontr_hold;
+    //lawEMG_.getEMGThresholds(emg_thresh_open, emg_thresh_close, emg_thresh_cocontr_short, emg_thresh_cocontr_hold);
+    _mqtt.publish("sam/emg_thresh_open", std::to_string(emg_handopen_threshold_)); // emg threshold for cocontraction
+    _mqtt.publish("sam/emg_thresh_close", std::to_string(emg_handclose_threshold_));
+    //_mqtt.publish("sam/emg_thresh_cocontr_short", std::to_string(emg_thresh_cocontr_short));
+    //_mqtt.publish("sam/emg_thresh_cocontr_hold", std::to_string(emg_thresh_cocontr_hold));
+
+    // IMU Data
+    _mqtt.publish("sam/imu_trunk_roll", std::to_string(lawCEAC_.getTorsoRoll()));
+    _mqtt.publish("sam/imu_trunk_roll_initial", std::to_string(lawCEAC_.getTorsoInitialRoll()));
+    //_mqtt.publish("sam/imu_trunk_roll_ref", std::to_string(lawCEAC_.getTorsoReferenceRoll()));
+    _mqtt.publish("sam/imu_trunk_pitch", std::to_string(lawCEAC_.getTorsoPitch()));
+    //_mqtt.publish("sam/imu_trunk_pitch_ref", std::to_string(lawCEAC_.getTorsoReferencePitch()));
+    _mqtt.publish("sam/imu_trunk_yaw", std::to_string(lawCEAC_.getTorsoYaw()));
+    //_mqtt.publish("sam/imu_trunk_yaw_ref", std::to_string(lawCEAC_.getTorsoReferenceYaw()));
+    _mqtt.publish("sam/imu_bno_roll", std::to_string(lawCEAC_.getHandRoll()));
+    //_mqtt.publish("sam/imu_bno_roll_ref", std::to_string(lawCEAC_.getHandReferenceRoll()));
+    //_mqtt.publish("sam/imu_bno_roll_ref_stab", std::to_string(lawCEAC_.getHandReferenceRollStab()));
+    _mqtt.publish("sam/imu_bno_pitch", std::to_string(lawCEAC_.getHandPitch()));
+    //_mqtt.publish("sam/imu_bno_pitch_ref", std::to_string(lawCEAC_.getHandReferencePitch()));
+    _mqtt.publish("sam/imu_bno_yaw", std::to_string(lawCEAC_.getHandYaw()));
+    //_mqtt.publish("sam/imu_bno_yaw_ref", std::to_string(lawCEAC_.getHandReferenceYaw()));
+
+    // Control Gains
+    //_mqtt.publish("sam/gain_elbow_forward", std::to_string(lawCEAC_.getControlGainForwardBendElbow()));
+    //_mqtt.publish("sam/gain_elbow_side", std::to_string(lawCEAC_.getControlGainSideBendElbow()));
+    //_mqtt.publish("sam/gain_wrist_side", std::to_string(lawCEAC_.getControlGainSideBendWrist()));
+    //_mqtt.publish("sam/gain_wrist", std::to_string(lawCEAC_.getControlGainWrist()));
+    //_mqtt.publish("sam/gain_prono_stab", std::to_string(lawCEAC_.getPronoStabGain()));
+    //_mqtt.publish("sam/gain_wrist_flex_side", std::to_string(lawCEAC_.getWristFlexSideGain()));
+    //_mqtt.publish("sam/gain_wrist_flex_stab", std::to_string(lawCEAC_.getWristFlexStabGain()));
+
+    // Deadzones
+    //_mqtt.publish("sam/deadzone_elbow", std::to_string(lawCEAC_.getDeadzoneElbow()));
+    //_mqtt.publish("sam/deadzone_wrist", std::to_string(lawCEAC_.getDeadzoneWrist()));
+
+    // Cutoff Frequencies
+    //_mqtt.publish("sam/cutoff_freq_elbow_forward", std::to_string(lawCEAC_.getCutoffFrequencyElbowForwardBend()));
+    //_mqtt.publish("sam/cutoff_freq_elbow_side", std::to_string(lawCEAC_.getCutoffFrequencyElbowSideBend()));
+    //_mqtt.publish("sam/cutoff_freq_wrist", std::to_string(lawCEAC_.getCutoffFrequencyWrist()));
+
+    // joint Outputs
+    _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
+    _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));
+
+
+    switch (hand_action_) {
+    case HandAction::OPEN:
+        _mqtt.publish("sam/hand_mode", std::to_string(1));
+        break;
+    case HandAction::CLOSE:
+        _mqtt.publish("sam/hand_mode", std::to_string(0));
+        break;
+    }    
+    //switch (elbow_mode_) {
+    //case ElbowMode::CEAC:
+    //    _mqtt.publish("sam/elbow_mode", std::to_string(5));
+    //    break;
+    //case ElbowMode::CCC:
+    //    _mqtt.publish("sam/elbow_mode", std::to_string(1));
+    //    break;
+    //case ElbowMode::CECC:
+    //    _mqtt.publish("sam/elbow_mode", std::to_string(-1));
+    //    break;
+    // }    
+    // switch (wrist_mode_)
+    // {
+    // case WristMode::CEAC:
+    //     _mqtt.publish("sam/wrist_mode", std::to_string(1));
+    //     break;
+    // case WristMode::STAB:
+    //     _mqtt.publish("sam/wrist_mode", std::to_string(-1));
+    //     break;
+    // }
 }
