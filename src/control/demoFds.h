@@ -43,12 +43,9 @@ private:
     std::array<std::function<void(void)>, 3> handActions_;    // Hand: open, close, stop
     std::array<std::array<std::function<void(void)>, 3>, 2> actionsArray_;
     // Intensity for hand closing speed
-    uint16_t handSpeed_ = 4;
-    // Feed-forward command for rotating wrist
-    uint8_t velCmd_;
+    uint16_t handSpeed_ = 9;
 
     // IMU control
-    double velGain_;
     Eigen::Quaterniond quatRecord_;
     bool b_isImuMode_;  // Whether IMU mode is running (false means push-button mode)
     int cnt_;           // Initialization counter for reference frame calibration

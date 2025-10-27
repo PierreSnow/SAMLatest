@@ -8,32 +8,22 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
     , robot_(robot)
 {
     if (!(check_ptr(robot_->joints.wrist_pronation) &&
-          check_ptr(robot_->joints.hand_rsl, robot_->sensors.bnoImu))) {
+          check_ptr(robot_->joints.hand_rsl, robot_->sensors.bnoImu) &&
+          robot_->hasNoEncoderFDS)) {
         throw std::runtime_error("Demo FdS is missing components");
-    }
-
-    // 02/09/25 Quick fix for FdS prototype with encoder
-    // GPIO state LOW = jumper switch ON = wrist encoder = DAC0 instead of DAC1
-    if (!robot_->hasNoEncoderFDS && robot_->joints.wrist_pronation->address() == 0x80) {
-        robot_->joints.hand_rsl->useDac0();
-        std::cout << "DAC - Changed RSL input to DAC0" << std::endl;
     }
 
     _menu->set_code("demofds");
     _menu->set_description("Demo Fête de la Science");
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
-    _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "4"; handSpeed_ = std::stoi(arg); });
+    _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "9"; handSpeed_ = std::stoi(arg); });
     _menu->add_item("toggle", "Toggle mode", [this](std::string) { b_isImuMode_ = !b_isImuMode_; });
 
-    // On FdS prototype with encoder, wrist motor is rated for 12V (3-cell) but powered in 8.5V (2-cell)
-    // So higher feed-forward commands and a higher CCC gain are set
-    velCmd_ = (robot_->hasNoEncoderFDS ? 80 : 120);
-    velGain_ = (robot_->hasNoEncoderFDS ? 1.27 : 3.8);
     lawImu_.setParams(2., 4.);
 
-    wristActions_ = { [this]() { robot_->joints.wrist_pronation->forward(velCmd_); },   // Turn right (supination)
-                      [this]() { robot_->joints.wrist_pronation->backward(velCmd_); },  // Turn left (pronation)
+    wristActions_ = { [this]() { robot_->joints.wrist_pronation->forward(80); },   // Turn right (supination)
+                      [this]() { robot_->joints.wrist_pronation->backward(80); },  // Turn left (pronation)
                       [this]() { robot_->joints.wrist_pronation->forward(0); } };       // Stop
     handActions_ = { [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, handSpeed_); },  // Open
                      [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, handSpeed_); },  // Close
@@ -177,7 +167,7 @@ void DemoFDS::actionLoopImu()
        * Y pointing right
        * Z pointing upward, vertically
        As a result, a positive wrist rotator velocity indicates pronation (instead of supination) */
-    uint8_t absVel = static_cast<uint8_t>(std::min(127., abs(pronoSupVel) * velGain_));
+    uint8_t absVel = static_cast<uint8_t>(std::min(127., abs(pronoSupVel) * 1.27));
     if (pronoSupVel < 0) {  // Supination
         robot_->joints.wrist_pronation->forward(absVel);
     } else {                // Pronation

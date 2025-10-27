@@ -27,7 +27,7 @@ public:
 
 private:
     // Parameters of linear function converting contraction intensity
-    static const int c_analogSlope = 100, c_analogIntercept = 450;
+    static const int c_analogSlope = 150, c_analogIntercept = 600;
 
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
