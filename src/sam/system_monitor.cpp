@@ -5,7 +5,7 @@
 #include <sstream>
 
 SystemMonitor::SystemMonitor(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("system_monitor", 1)
+    : ThreadedLoop("system_monitor", 1.)
     , robot_(robot)
 {
     // Check for RoboClaw at specific address among generic joints, so that the

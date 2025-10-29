@@ -126,6 +126,7 @@ void CybCeac::loop(double dt, clock::time_point time)
             robot_->joints.elbow_flexion->forward(0);
             robot_->joints.wrist_pronation->forward(0);
         }
+        robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
     }
     // The channel labeled "EMGn" corresponds to emgValues_[n-1]
     processElbowMotion(emgValues_[2], emgValues_[4]);
@@ -333,7 +334,9 @@ void CybCeac::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t
                 // # LONG PRESS
                 else {
                     switch (btnColor) {
-                    case Cybathlon::RED:  // Disabled
+                    case Cybathlon::RED:  // Toggle DoF priority lock
+                        b_elbowPriority_ = !b_elbowPriority_;
+                        std::cout << (b_elbowPriority_ ? "Lock" : "Unlock") << std::endl;
                         break;
                     case Cybathlon::WHITE:  // Attempt to reconnect with Taska hand
                         robot_->joints.hand_taska->connect(TaskaHand::c_TaskaRight);
@@ -344,9 +347,8 @@ void CybCeac::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t
                             robot_->user_feedback.buzzer->makeNoise(Buzzer::ERROR_BUZZ);
                         }
                         break;
-                    case Cybathlon::BLUE:  // Toggle DoF priority lock
-                        b_elbowPriority_ = !b_elbowPriority_;
-                        std::cout << (b_elbowPriority_ ? "Lock" : "Unlock") << std::endl;
+                    case Cybathlon::BLUE:
+                        b_toggleCeacNext_ = true;
                         break;
                     default:
                         break;
@@ -479,6 +481,7 @@ void CybCeac::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t
                     // Held contraction just stopped
                     case Cybathlon::BIC_HELD_CONTRACT:
                     case Cybathlon::TRIC_HELD_CONTRACT:
+                    case Cybathlon::CO_HELD_CONTRACT:
                         currState = Cybathlon::NEUTRAL;  // Go back to neutral state
                         currStateDuration = 0;
                         if (handState_ != SAM::Joints::STOP) {
@@ -489,7 +492,7 @@ void CybCeac::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t
                     // Contraction just stopped (first, second or third)
                     case Cybathlon::BIC_FIRST_CONTRACT: case Cybathlon::TRIC_FIRST_CONTRACT:
                     case Cybathlon::BIC_SECOND_CONTRACT: case Cybathlon::TRIC_SECOND_CONTRACT:
-                    case Cybathlon::CO_SECOND_CONTRACT:
+                    case Cybathlon::CO_FIRST_CONTRACT: case Cybathlon::CO_SECOND_CONTRACT:
                     // case Cybathlon::BIC_THIRD_CONTRACT: case Cybathlon::TRIC_THIRD_CONTRACT:  // $SM Triple disabled
                         if (currStateDuration < contractMinDuration) {  // Contraction was too short
                             currState = Cybathlon::NEUTRAL;  // Go back to neutral state
@@ -502,6 +505,7 @@ void CybCeac::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t
                     // First release ongoing
                     case Cybathlon::BIC_FIRST_RELEASE:
                     case Cybathlon::TRIC_FIRST_RELEASE:
+                    case Cybathlon::CO_FIRST_RELEASE:
                         if (currStateDuration > (currState == Cybathlon::BIC_FIRST_RELEASE ?  // Release is too long
                                                  releaseMaxDurationBic :
                                                  releaseMaxDurationTric)) {
@@ -511,7 +515,7 @@ void CybCeac::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t
                             currStateDuration++;
                         }
                         break;
-                    // Second release ongoing
+                    // Second single-contraction release ongoing
                     case Cybathlon::BIC_SECOND_RELEASE:
                     case Cybathlon::TRIC_SECOND_RELEASE:
                         if (currStateDuration > (currState == Cybathlon::BIC_SECOND_RELEASE ?  // Not followed by third contraction

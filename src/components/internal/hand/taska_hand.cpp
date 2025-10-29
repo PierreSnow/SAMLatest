@@ -2,9 +2,9 @@
 #include "utils/log/log.h"
 #include <iostream>
 
-const std::string TaskaHand::c_TaskaRight = "88:6B:0F:A6:6B:C1",  // Loaner hand. Firmware v12.1
-                  TaskaHand::c_TaskaLeft = "88:6B:0F:A6:67:E3";   // Old right hand. Firmware v12.1
-                  // "88:6B:0F:A6:68:1D";  // Left hand
+const std::string TaskaHand::c_TaskaRight = "88:6B:0F:A6:6B:C1",  // Small, white, firmware v12.1
+                  TaskaHand::c_TaskaLeft = "88:6B:0F:A6:68:1D";   // Large, black
+                  // "88:6B:0F:A6:67:E3";  // Old right hand
 
 TaskaHand::TaskaHand()
     : ThreadedLoop("taska_hand", 0.0025)

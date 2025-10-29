@@ -9,15 +9,15 @@
 // Loop cycle period [ms]
 int period = 21;
 
-// Pins wired to push-buttons and toggle switch
+// Digital pins wired to push-buttons and toggle switch
 int btnPins[] = {1, 2, 3, 4};
 int btnCount = 4;
 
-// Pins wired to potentiometers
+// Analog pins wired to potentiometers
 int potPins[] = {5, 6};
 int potCount = 2;
 
-// Pins wired to green and red LEDs
+// Digital pins wired to green and red LEDs
 int ledPins[] = {0, 5};
 int ledCount = 2;
 
@@ -35,7 +35,7 @@ WiFiUDP Udp;
 void setup() {
   // Set modes on digital pins
   for (int i = 0; i < btnCount; i++) {
-    pinMode(btnPins[i], INPUT);
+    pinMode(btnPins[i], INPUT_PULLDOWN);
   }
   for (int i = 0; i < ledCount; i++) {
     pinMode(ledPins[i], OUTPUT);
