@@ -18,6 +18,7 @@
 #include "components/internal/actuators/epos/moteur_test.h"
 #include "components/internal/actuators/lktech/MG4005Bowden.h"
 #include "components/internal/actuators/lktech/MG4010Elbow.h"
+#include "components/internal/actuators/lktech/MG4010Test.h"
 #include "components/internal/actuators/twoDofWrist/wristActuators.h"
 #include "components/internal/actuators/twoDofWrist/wristController.h"
 #include "components/internal/actuators/wormGear.h"

@@ -12,4 +12,6 @@ MG4010Elbow::MG4010Elbow()
     setLimits(0., 90.);
     setParamsEncoder(65536, 1.);
     setMaxVelocity(40.);
+
+    start();
 }

@@ -3,7 +3,7 @@
 MG4005Bowden::MG4005Bowden()
     :LKTechActuator("MG4005_Bowden",
                     "can0",
-                    2)
+                    1)
 {
     _menu->set_description("MG4005 Bowden");
     _menu->set_code("mgbowden");
@@ -11,4 +11,6 @@ MG4005Bowden::MG4005Bowden()
     setLimits(-100., 100.);
     setParamsEncoder(65536, 10.);
     setMaxVelocity();
+
+    start();
 }

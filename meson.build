@@ -39,6 +39,7 @@ sam_src = [
     'src/components/internal/actuators/lktech/LKTechWithBrake.cpp',
     'src/components/internal/actuators/lktech/MG4005Bowden.cpp',
     'src/components/internal/actuators/lktech/MG4010Elbow.cpp',
+    'src/components/internal/actuators/lktech/MG4010Test.cpp',
     'src/components/internal/actuators/actuator.cpp',
     'src/components/internal/actuators/custom_elbow.cpp',
     'src/components/internal/actuators/elbow_cybathlon.cpp',

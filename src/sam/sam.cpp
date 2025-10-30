@@ -183,13 +183,8 @@ Joints::Joints()
     // LKTech motors
     if (!elbow_flexion && !wormGearPan) {
         lkTechElbow = Components::make_component<MG4010Elbow>("MG4010Elbow");
-        if (lkTechElbow) {
-            lkTechElbow->start();
-        } else {
+        if (!lkTechElbow) {
             bowden = Components::make_component<MG4005Bowden>("MG4005Bowden");
-            if (bowden) {
-                bowden->start();
-            }
         }
     }
 
@@ -200,7 +195,7 @@ Components::Components()
     : shield076Epos(17, GPIO::DIR_INPUT, GPIO::PULL_UP)  // DIP 1
     , noAutostart(27, GPIO::DIR_INPUT, GPIO::PULL_UP)    // DIP 2
 {
-    if (shield076Epos) {  // DIP 1 OFF means shield v0.76 (designed for EPOS) is used
+    if (shield076Epos) {  // DIP 1 OFF means shield v0.76 (designed for EPOS) is used (or no shield)
         mosfet_gpio = GPIO(18, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
         hasNoEncoderFDS = GPIO(23, GPIO::DIR_INPUT, GPIO::PULL_UP);  // DIP 4
         btn1 = GPIO(5, GPIO::DIR_INPUT, GPIO::PULL_UP);
