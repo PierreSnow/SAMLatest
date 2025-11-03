@@ -23,17 +23,17 @@
 #include "control/matlab_receiver.h"
 #include "control/myo_2electrodes.h"
 #include "control/pushbuttons.h"
-#include "control/readEmg.h"
 #include "control/recorddata.h"
 #include "control/recordArmband.h"
 #include "control/relayWrist.h"
 #include "control/remote_computer_control.h"
 #include "control/socketReceiver.h"
 #include "control/test.h"
-#include "control/testBno.h"
-#include "control/testNgimuWifi.h"
 #include "control/training_box.h"
 #include "control/voluntary_control.h"
+#include "control/sensortest/testAdc.h"
+#include "control/sensortest/testBno.h"
+#include "control/sensortest/testNgimuWifi.h"
 #include "sam/sam.h"
 #include "sam/system_monitor.h"
 #include "ui/menu/menu_console.h"
@@ -56,15 +56,15 @@ private:
     bool autostartItem();
     void flashLedStrip(LedStrip::color);
     void changeLedColorCli(std::string args);
-    void testButtons();
+    void printButtonStates();
 
     int returnValue_;  // Value returned by SAM on exit
 
     std::condition_variable _cv;
     std::mutex _cv_mutex;
 
-    // Component test sub-programs
-    std::unique_ptr<ReadEmg> _read;
+    // Test sub-programs for sensors
+    std::unique_ptr<TestAdc> _testAdc;
     std::unique_ptr<TestBNO> _testBno;
     std::unique_ptr<TestNgimuWifi> _testNg;
 

@@ -4,7 +4,6 @@
 #include "sam/sam.h"
 #include "utils/interfaces/mqtt_user.h"
 #include "utils/threaded_loop.h"
-#include <fstream>
 
 class Test : public ThreadedLoop, public MqttUser
 {
@@ -17,9 +16,8 @@ public:
     void cleanup() override;
 
 private:
-    std::shared_ptr<SAM::Components> _robot;
-    clock::time_point _start_time;
-    std::ofstream _file;
+    std::shared_ptr<SAM::Components> robot_;
+    int cnt_ = 0;
 };
 
 #endif // TEST_H

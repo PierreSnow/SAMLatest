@@ -1,39 +1,35 @@
-#include "readEmg.h"
+#include "testAdc.h"
 #include "ui/visual/ledstrip.h"
 #include "utils/check_ptr.h"
 
-ReadEmg::ReadEmg(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("Read EMG", .025)
+TestAdc::TestAdc(std::shared_ptr<SAM::Components> robot)
+    : ThreadedLoop("Test ADC", .025)
     , robot_(robot)
 {
-    _menu->set_description("Read EMG");
-    _menu->set_code("emg");
+    _menu->set_description("Test ADC & Myo band");
+    _menu->set_code("adc");
 }
 
-ReadEmg::~ReadEmg()
+TestAdc::~TestAdc()
 {
     stop_and_join();
 }
 
-bool ReadEmg::setup()
+bool TestAdc::setup()
 {
-    robot_->user_feedback.leds->setBracelet(LedStrip::white);
-
     for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
         adcValues_[i] = 0;
     }
     myoValues_ = {0, 0, 0, 0, 0, 0, 0, 0};
 
-    _start_time = clock::now();
-
     return true;
 }
 
-void ReadEmg::cleanup()
+void TestAdc::cleanup()
 {
 }
 
-void ReadEmg::loop(double, clock::time_point time)
+void TestAdc::loop(double, clock::time_point time)
 {
     if (robot_->sensors.myoband) {
         if (robot_->sensors.myoband->connected()) {
@@ -46,7 +42,7 @@ void ReadEmg::loop(double, clock::time_point time)
     }
 }
 
-void ReadEmg::loopMyoBand()
+void TestAdc::loopMyoBand()
 {
     myoValues_ = robot_->sensors.myoband->get_emgs_rms();
     if (myoValues_.size() < 8)
@@ -61,7 +57,7 @@ void ReadEmg::loopMyoBand()
     std::cout << std::endl;
 }
 
-void ReadEmg::loopAdc()
+void TestAdc::loopAdc()
 {
     robot_->sensors.readEmgChannels(adcValues_);
 

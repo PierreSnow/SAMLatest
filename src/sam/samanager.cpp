@@ -146,7 +146,7 @@ void SAManager::fill_menus()
 
     // Sensors
     //_main_menu->add_submenu_from_user(_robot->sensors.touchsensor);
-    _main_menu->add_item("btn", "Test buttons", [this](std::string) { this->testButtons(); });
+    _main_menu->add_item("btn", "Print button states", [this](std::string) { this->printButtonStates(); });
     if (_robot->sensors.ng_imu) {
         std::shared_ptr<MenuBackend> ngimu_submenu = std::make_shared<MenuBackend>("ngimu", "NGIMU");
         ngimu_submenu->add_item("id", "Identify", [this](std::string) { _robot->sensors.ng_imu->send_command_identify(); });
@@ -154,6 +154,9 @@ void SAManager::fill_menus()
         ngimu_submenu->add_item("serial", "Get serial number", [this](std::string) { _robot->sensors.ng_imu->send_command_serial_number(); });
         _main_menu->add_item(ngimu_submenu);
     }
+    _main_menu->add_submenu_from_user(_testAdc);
+    _main_menu->add_submenu_from_user(_testBno);
+    _main_menu->add_submenu_from_user(_testNg);
 
     // User feedback
     std::shared_ptr<MenuBackend> buzzer_submenu = std::make_shared<MenuBackend>("buzzer", "Buzzer");
@@ -176,12 +179,10 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_demofds2);
     _main_menu->add_submenu_from_user(_drillCcc);
     _main_menu->add_submenu_from_user(_drillStab);
-    _main_menu->add_submenu_from_user(_read);
-    _main_menu->add_submenu_from_user(_testBno);
-    _main_menu->add_submenu_from_user(_testNg);
 
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
+    misc_submenu->add_submenu_from_user(_test);
     misc_submenu->add_submenu_from_user(_recArm);
     misc_submenu->add_submenu_from_user(_rw);
     misc_submenu->add_submenu_from_user(_train);
@@ -192,7 +193,6 @@ void SAManager::fill_menus()
     misc_submenu->add_submenu_from_user(_mr);
     misc_submenu->add_submenu_from_user(_mo);
     misc_submenu->add_submenu_from_user(_demo);
-    misc_submenu->add_submenu_from_user(_test);
     misc_submenu->add_submenu_from_user(_demoimu);
     misc_submenu->add_submenu_from_user(_demoimu2dof);
     misc_submenu->add_submenu_from_user(_myo2);
@@ -238,8 +238,10 @@ void SAManager::instantiate_controllers()
     try {
         _drillStab = std::make_unique<DrillStab>(_robot);
     } catch (std::exception&) { }
+
+    // Test sub-programs for sensors
     try {
-        _read = std::make_unique<ReadEmg>(_robot);
+        _testAdc = std::make_unique<TestAdc>(_robot);
     } catch (std::exception&) { }
     try {
         _testBno = std::make_unique<TestBNO>(_robot);
@@ -249,6 +251,9 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) { }
 
     // Rarely used control sub-programs
+    try {
+        _test = std::make_unique<Test>(_robot);
+    } catch (std::exception&) { }
     try {
         _sr = std::make_unique<SocketReceiver>(_robot);
     } catch (std::exception&) { }
@@ -298,9 +303,6 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) { }
     try {
         _demoimu2dof = std::make_unique<DemoIMU2dof>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _test = std::make_unique<Test>(_robot);
     } catch (std::exception&) { }
     try {
         _jfOpti = std::make_unique<JacobianFormulationOpti>(_robot);
@@ -368,10 +370,10 @@ void SAManager::changeLedColorCli(std::string args)
     }
 }
 
-void SAManager::testButtons()
+void SAManager::printButtonStates()
 {
     int val1 = _robot->btn1,
         val2 = _robot->btn2,
         val3 = _robot->btn3;
-    std::cout << val1 << "\t" << val2 << "\t" << val3 << std::endl;
+    printf("%i\t%i\t%i\n", val1, val2, val3);
 }

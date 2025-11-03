@@ -25,8 +25,6 @@ TestBNO::~TestBNO()
 
 bool TestBNO::setup()
 {
-    startTime_ = clock::now();
-
     return true;
 }
 

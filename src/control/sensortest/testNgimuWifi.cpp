@@ -30,7 +30,6 @@ bool TestNgimuWifi::setup()
         std::cerr << "No connection yet" << std::endl;
         return false;
     } else {
-        startTime_ = clock::now();
         return true;
     }
 }

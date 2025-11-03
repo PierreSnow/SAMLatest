@@ -16,8 +16,6 @@ private:
     void cleanup() override;
 
     std::shared_ptr<SAM::Components> robot_;
-
-    clock::time_point startTime_;
 };
 
 #endif // TESTNGIMUWIFI_H

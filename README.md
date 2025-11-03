@@ -18,7 +18,8 @@ The source code of SAM is organized following this architecture:
       * `external` - Components (mostly sensors) that are not fixed to the robot
       * `internal` - Parts of the robotic limb and components located inside the plastic shell
     * `control` - Control sub-programs. All files at the root of this folder define classes that inherit from `ThreadedLoop`.
-      * `algo` - Generic control laws.
+      * `algo` - Generic control laws
+      * `sensortest` - Test sub-programs for sensors
     * `sam` - The core of the SAM program
       * Namespace `SAM` - Loads all of the robot's components, by category
       * Class `SAManager` - Handles the startup procedure and main menu
@@ -46,10 +47,9 @@ In order to keep the main menu reasonably tidy, only a small subset of the contr
 
   * Cybathlon
   * Two demo controls for « Fête de la Science »
+    * One with prono-supination, one without
   * Compensation Cancellation Control driving pan-tilt drill
   * Training box
-  * Read signals from ADC channels
-  * Read quaternion outputs from BNO055 sensor
 
 All the other control sub-programs (most of them being deprecated or not maintained anymore) are accessible through the dedicated sub-menu `misc`.
 
