@@ -30,6 +30,7 @@ void PLATFORMACC::init()
     loop_count_ = 0;
     sign = 1;
     i_ = 0;
+	inc_ = 0;
 }
 
 void PLATFORMACC::cleanup()
@@ -43,6 +44,7 @@ void PLATFORMACC::cleanup()
     loop_count_ = 0;
     sign = 1;
     i_ = 0;
+	inc_ = 0;
     motor_platform.set_velocity(0.0);
     motor_platform.forward(0);
 }
@@ -50,17 +52,17 @@ void PLATFORMACC::cleanup()
 void PLATFORMACC::loop(double dt, clock::time_point time){
     if(start_==1){
     // Position:
-    std::cout << "before enc" << std::endl;
-    enc_value_ = motor_platform.get_enc_value();
-    if (!motor_platform.check_limits(enc_value_)){std::cout<< "cut"<<std::endl; stop();};
-    std::cout << "after enc get" << std::endl;
+    //std::cout << "before enc" << std::endl;
+    // enc_value_ = motor_platform.get_enc_value();
+    // if (!motor_platform.check_limits(enc_value_)){std::cout<< "cut"<<std::endl; stop();};
+    //std::cout << "after enc get" << std::endl;
     pos_x = enc_value_ * coeff_mm_inc * 0.001; // position in m
 
     // Velocity:
-    std::cout << "before speed" << std::endl;
-    v_motor_ = (enc_value_ - enc_value_old_) / dt_; // velocity in inc/s
-    //v_motor_ = motor_platform.get_speed_value(); // velocity in inc/s from the motor
-	std::cout << "after speed" << std::endl;
+    //std::cout << "before speed" << std::endl;
+    //v_motor_ = (enc_value_ - enc_value_old_) / dt_; // velocity in inc/s
+    v_motor_ = motor_platform.get_speed_value(); // velocity in inc/s from the motor
+	//std::cout << "after speed" << std::endl;
     v_platform_ = v_motor_ * coeff_mm_inc * 0.001; // velocity in m/s
     enc_value_old_ = enc_value_; // save the old encoder value
 
@@ -75,10 +77,11 @@ void PLATFORMACC::loop(double dt, clock::time_point time){
     // err_v_old_ = err_v_;
     v_c_motor_ = v_c_ / (coeff_mm_inc * 0.001 * coeff_inc_degre); // velocity consigne in deg/s
 
+    //std::cout << "v_c_: " << v_c_ << " v_platform_: " << v_platform_ << " err_v_: " << err_v_ << " v_c_motor_: " << v_c_motor_ << std::endl;
     // CMD motor
-	std::cout << "before" << std::endl;
+	//std::cout << "before" << std::endl;
     motor_platform.set_velocity(v_c_motor_);
-	std::cout << "after" << std::endl;
+	//std::cout << "after" << std::endl;
     loop_count_++;}
     else if (start_==0){
         v_c_ = 0.0;
@@ -112,11 +115,13 @@ void PLATFORMACC::compute_v_c(int mode_v){
             break; }
         case 3: {
             // Ramp velocity
-            if (loop_count_ >= loop_max_) {
+            if (loop_count_ >= loop_max_ && inc_ < 5 * 80) {
                 v_c_ = 0;
-                sign = sign * -1;
-                loop_count_ = 0;}
-            v_c_ += inc_v_ * sign;
+				inc_ += 1;
+				if (inc_ == 5*80) {inc_ = 0; loop_count_ = 0; sign = sign * -1;}}
+			else{
+            //v_c_ += inc_v_ * sign;
+			v_c_ = inc_v_ * sign;}
             break; }
         case 4: {
             // Sinusoidal velocity with dirac

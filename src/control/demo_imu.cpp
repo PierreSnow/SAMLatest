@@ -8,8 +8,8 @@ DemoIMU::DemoIMU(std::shared_ptr<SAM::Components> robot)
     , _lambdaW(5)
     , _thresholdW(4. * M_PI / 180.)
     , _pin_up(4, GPIO::DIR_INPUT,GPIO::PULL_UP)  // 03/23 Replaced all pins to avoid conflicts with components on shield 0.76
-    , _pin_down(24, GPIO::DIR_INPUT,GPIO::PULL_UP)
-    , _pin_mode1(7, GPIO::DIR_INPUT,GPIO::PULL_UP)
+    //, _pin_down(24, GPIO::DIR_INPUT,GPIO::PULL_UP)
+    //, _pin_mode1(7, GPIO::DIR_INPUT,GPIO::PULL_UP)
     , _pin_mode2(12, GPIO::DIR_INPUT,GPIO::PULL_UP)
     , _pin_status(16, GPIO::DIR_INPUT,GPIO::PULL_UP)
 {

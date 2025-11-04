@@ -2,9 +2,10 @@
 #define EPOS_H
 
 #include "utils/interfaces/menu_user.h"
-#include "utils/canopen/socket.h"
-#include "utils/canopen/sdo.h"
-#include "utils/canopen/nmt.h"
+#include "utils/canopenEpos/socket.h"
+#include "utils/canopenEpos/sdo.h"
+#include "utils/canopenEpos/nmt.h"
+#include "epos_factory.h"
 #include <string.h>
 
 class EPOS {
@@ -82,12 +83,12 @@ protected:
     virtual void on_exit(){};
 
 private:
-    std::shared_ptr<CANopen::Socket> _can_socket;
+    std::shared_ptr<CANopenEPOS::Socket> _can_socket;
     uint8_t _node_id;
-    CANopen::SDOMessage _last_message;
+    CANopenEPOS::SDOMessage _last_message;
 
-    bool sendMessage(const CANopen::SDOMessage msg);
-    bool sendNMT(const CANopen::NMTMessage msg);
+    bool sendMessage(const CANopenEPOS::SDOMessage msg);
+    bool sendNMT(const CANopenEPOS::NMTMessage msg);
     bool readStatusWord();
     bool writeControlWord(uint32_t value);
 };

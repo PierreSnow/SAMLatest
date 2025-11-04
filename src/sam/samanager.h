@@ -64,39 +64,39 @@ private:
 
     // Control sub-programs
     std::unique_ptr<Cybathlon> _cyb;
-    std::unique_ptr<CybFeedback> _cybf;
+    //std::unique_ptr<CybFeedback> _cybf;
     std::unique_ptr<DemoFDS> _demofds;
     std::unique_ptr<DemoFDS2> _demofds2;
     std::unique_ptr<TrainingBox> _train;
-    std::unique_ptr<ManipCCC> _manipCcc;
-    std::unique_ptr<OptiCCC> _optiCcc;
-    std::unique_ptr<DrillCCC> _drillCcc;
+    //std::unique_ptr<ManipCCC> _manipCcc;
+    //std::unique_ptr<OptiCCC> _optiCcc;
+    //std::unique_ptr<DrillCCC> _drillCcc;
     std::unique_ptr<TestBNO> _testBno;
-    std::unique_ptr<ReadEmg> _read;
-    std::unique_ptr<SocketReceiver> _sr;
+    //std::unique_ptr<ReadEmg> _read;
+    //std::unique_ptr<SocketReceiver> _sr;
     std::unique_ptr<AnkleControl> _ankle;
     std::unique_ptr<MoteurTests> _moteurTests;
 
     // Older control sub-programs
-    std::unique_ptr<VoluntaryControl> _vc;
-    std::unique_ptr<pushButtons> _pb;
-    std::unique_ptr<myo_2electrodes> _myo2;
-    std::unique_ptr<JacobianFormulationOpti> _jfOpti;
-    std::unique_ptr<JFOptiOrientation> _jfOptiOrientation;
-    std::unique_ptr<RecordData> _recordData;
-    std::unique_ptr<CompensationOptitrack> _opti;
-    std::unique_ptr<RemoteComputerControl> _rm;
-    std::unique_ptr<MatlabOptimization> _mo;
-    std::unique_ptr<MatlabReceiver> _mr;
-    std::unique_ptr<Demo> _demo;
-    std::unique_ptr<DemoIMU> _demoimu;
-    std::unique_ptr<DemoIMU2dof> _demoimu2dof;
+    //std::unique_ptr<VoluntaryControl> _vc;
+    //std::unique_ptr<pushButtons> _pb;
+    //std::unique_ptr<myo_2electrodes> _myo2;
+    //std::unique_ptr<JacobianFormulationOpti> _jfOpti;
+    //std::unique_ptr<JFOptiOrientation> _jfOptiOrientation;
+    //std::unique_ptr<RecordData> _recordData;
+    //std::unique_ptr<CompensationOptitrack> _opti;
+    //std::unique_ptr<RemoteComputerControl> _rm;
+    //std::unique_ptr<MatlabOptimization> _mo;
+    //std::unique_ptr<MatlabReceiver> _mr;
+    //std::unique_ptr<Demo> _demo;
+    //std::unique_ptr<DemoIMU> _demoimu;
+    //std::unique_ptr<DemoIMU2dof> _demoimu2dof;
     std::unique_ptr<SystemMonitor> _sm;
-    std::unique_ptr<CompensationIMU> _imu;
-    std::unique_ptr<Test> _test;
-    std::unique_ptr<ControleBretelles> _bretelles;
-    std::unique_ptr<Hololens> _hololens;
-    std::unique_ptr<ImpedanceBowden> _impendancebowden;
+    //std::unique_ptr<CompensationIMU> _imu;
+    //std::unique_ptr<Test> _test;
+    //std::unique_ptr<ControleBretelles> _bretelles;
+    //std::unique_ptr<Hololens> _hololens;
+    //std::unique_ptr<ImpedanceBowden> _impendancebowden;
 
     // Menu
     std::unique_ptr<MenuBackend> _main_menu;

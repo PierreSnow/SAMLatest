@@ -4,6 +4,7 @@
 #include "components/external/myoband/myoband.h"
 #include "components/external/optitrack/optitrack_listener.h"
 #include "components/external/platformacc/platformacc.h"
+#include "components/external/loadcell/loadcell.h"
 #include "components/external/ximu/ximu.h"
 #include "components/external/ngimu/ngimu.h"
 #include "components/external/ngimu/replay_data.h"
@@ -85,6 +86,7 @@ public:
     std::unique_ptr<Adafruit_ADS1115> adc3;
     std::unique_ptr<OptiListener> optitrack;
     std::unique_ptr<AT42QT1070> touchsensor;
+    std::unique_ptr<LOADCELL> loadcell;
 
 };
 
@@ -109,12 +111,12 @@ public:
 
     std::unique_ptr<TwoDofWristController> twoDofWrist;
     //std::unique_ptr<KtechActuator> elbow_flexion_Ktech;
-    std::unique_ptr<KtechMG4005v2> elbow_flexion_KtechMG4005v2;
-    std::unique_ptr<KtechMG4010i36> elbow_flexion_KtechMG4010i36;
-	std::unique_ptr<KtechMG8016Ei6> elbow_flexion_KtechMG8016Ei6;
+     std::unique_ptr<KtechMG4005v2> elbow_flexion_KtechMG4005v2;
+     std::unique_ptr<KtechMG4010i36> elbow_flexion_KtechMG4010i36;
+	 std::unique_ptr<KtechMG8016Ei6> elbow_flexion_KtechMG8016Ei6;
 
     //std::unique_ptr<MotorPlatform> motor_platform_maxon;
-	std::unique_ptr<PLATFORMACC> platform_acc;
+	// std::unique_ptr<PLATFORMACC> platform_acc;
 
     std::unique_ptr<Actuator> elbow_flexion;
     std::unique_ptr<ShoulderRotator> shoulder_medial_rotation;

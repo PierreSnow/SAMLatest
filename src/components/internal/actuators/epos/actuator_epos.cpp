@@ -1,12 +1,14 @@
 #include "actuator_epos.h"
 #include "utils/log/log.h"
 #include <cmath>
+#include <iostream>
 
 ActuatorEPOS::ActuatorEPOS(std::string name)
     : EPOS::EPOS()
     , MenuUser("", "", [this]() { on_exit(); })
     , _name(name)
 {
+    std::cout << _name << " created" << std::endl;
     _menu->add_item("s", "Stop", [this](std::string) { SetQuickStopState(); });
     _menu->add_item("ppm", "Profile Position Mode", [this](std::string args) {ActivateProfilePositionMode(); SetEnableState();});
     _menu->add_item("g", "Go to", [this](std::string args) {if (args.length() > 0) {MoveToPosition(std::stoi(args)); }});

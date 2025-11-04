@@ -38,6 +38,7 @@ private:
     void control_speed_and_fsr();
     void angle_foot_calibration();
     void control_impedance_mass();
+    void control_impedance_variable();
 	void control_fsr();
     void set_consigne_angle(double consigne_angle);
 	void set_v_c(float v);
@@ -123,6 +124,39 @@ private:
 
 	// Parameter loop
 	double dt_ = 0.0125; // s (loop period)
+
+    // Impedance variable
+	bool first_filter_ = true;
+    double k_min_ = 0.05; // Nm/degree
+    double k_max_ = 0.2; // Nm/degree
+    double mass_b_ = 0.0; // g
+    double mass_f_ = 0.0; // g
+	double mass_b_old_ = 0.0; // g
+	double mass_f_old_ = 0.0; // g
+	double mass_b_init_ = 0.0;
+    double mass_f_init_ = -100.0;
+	double mass_b_f_ = 0.0; // g
+    double mass_f_f_ = 0.0; // g
+    double d_b_ = 8.0; // cm
+    double d_f_ = 6.0; // cm
+    double cop_=0.0; // cm
+    double vcop_=0.0; // cm/s
+    double cop_old_=0.0; // cm
+    double filtered_vcop_=0.0; // cm/s
+    double old_filtered_vcop_=0.0; // cm/s
+	double acop_=0.0; // cm/s^2
+    double acc_filtered_vcop_=0.0; // cm/s^2
+	double old_acc_filtered_vcop_=0.0; // cm/s^2
+    double fc_vcop_ = 2.0; // Hz
+	double moy_ = 0.0;
+    double alpha_mass_ = 1 - exp(-2.0 * M_PI * fc_vcop_ * dt_);
+
+    // Fixe plateforme
+    float p_v_ = 0.06250; //0.25
+    float i_v_ = 0.005; //0.015
+    float d_v_ = 0.0; //0.0015
+    unsigned int q_v_ = 496312; //487000
+
 };
 
 

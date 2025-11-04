@@ -53,6 +53,7 @@ Sensors::Sensors()
     foot_ngimu = Components::make_component<NGIMU_WIFI>("foot_ngimu","foot_ngimu", "10.0.0.1", 8004);
     platform_ngimu = Components::make_component<NGIMU_WIFI>("platform_ngimu","platform_ngimu", "10.0.0.1", 8006);
     acc_pc = Components::make_component<REPLAY_DATA>("acc_pc", "acc_pc", "10.0.0.1", 9001);
+    loadcell = Components::make_component<LOADCELL>("loadcell", "loadcell");
 }
 
 void Sensors::readEmgChannels(uint16_t* values)
@@ -180,9 +181,9 @@ Joints::Joints()
     // wormGearPan = Components::make_component<Worm::WormGearPan>("WormGearPan");
     // wormGearTilt = Components::make_component<Worm::WormGearTilt>("WormGearTilt");
 
-    // moteur_test = Components::make_component<MoteurTest>("moteur_test");
+    moteur_test = Components::make_component<MoteurTest>("Test Moteur");
     //motor_platform_maxon = Components::make_component<MotorPlatform>("motor_platform_maxon");
-    platform_acc = Components::make_component<PLATFORMACC>("platform_acc");
+    //platform_acc = Components::make_component<PLATFORMACC>("platform_acc");
 }
 
 Components::Components()

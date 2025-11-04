@@ -30,13 +30,9 @@ NGIMU_WIFI::NGIMU_WIFI(std::string filename, const char* DEST_IP, int PORT, int 
 
 NGIMU_WIFI::~NGIMU_WIFI()
 {
-std::cout << "Closing ngimu wifi" << std::endl;
     shutdown(sockfd, 0);
-std::cout << "Socket closed" << std::endl;
     stop_and_join();
-std::cout << "Thread stopped" << std::endl;
     close(sockfd);
-std::cout << "Socket destroyed" << std::endl;
 }
 
 int NGIMU_WIFI::set_loglevel(int i)

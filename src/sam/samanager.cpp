@@ -221,14 +221,14 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_robot->joints.wormGearPan);
     _main_menu->add_submenu_from_user(_robot->joints.wormGearTilt);
 
-    //_main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_Ktech);
-    _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4005v2);
-    _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4010i36);
-	_main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG8016Ei6);
+   //_main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_Ktech);
+   _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4005v2);
+   _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4010i36);
+    _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG8016Ei6);
 
-    _main_menu->add_submenu_from_user(_robot->joints.platform_acc);
+   //_main_menu->add_submenu_from_user(_robot->joints.platform_acc);
 
-    //_main_menu->add_submenu_from_user(_robot->joints.moteur_test);
+    _main_menu->add_submenu_from_user(_robot->joints.moteur_test);
 
     // Sensors
     //_main_menu->add_submenu_from_user(_robot->sensors.touchsensor);
@@ -253,37 +253,37 @@ void SAManager::fill_menus()
     }
 
     // Main controls
-    _main_menu->add_submenu_from_user(_cyb);
-    _main_menu->add_submenu_from_user(_cybf);
-    _main_menu->add_submenu_from_user(_demofds);
-    _main_menu->add_submenu_from_user(_demofds2);
+    //_main_menu->add_submenu_from_user(_cyb);
+    //_main_menu->add_submenu_from_user(_cybf);
+    //_main_menu->add_submenu_from_user(_demofds);
+    //_main_menu->add_submenu_from_user(_demofds2);
     //_main_menu->add_submenu_from_user(_manipCcc);
-    _main_menu->add_submenu_from_user(_train);
-    _main_menu->add_submenu_from_user(_read);
+    //_main_menu->add_submenu_from_user(_train);
+    //_main_menu->add_submenu_from_user(_read);
     _main_menu->add_submenu_from_user(_testBno);
-    _main_menu->add_submenu_from_user(_drillCcc);
+    //_main_menu->add_submenu_from_user(_drillCcc);
     _main_menu->add_submenu_from_user(_ankle);
-    _main_menu->add_submenu_from_user(_moteurTests);
-    _main_menu->add_submenu_from_user(_impendancebowden);
+    //_main_menu->add_submenu_from_user(_moteurTests);
+    //_main_menu->add_submenu_from_user(_impendancebowden);
 
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
-    misc_submenu->add_submenu_from_user(_optiCcc);
-    misc_submenu->add_submenu_from_user(_sr);
-    misc_submenu->add_submenu_from_user(_imu);
-    misc_submenu->add_submenu_from_user(_rm);
-    misc_submenu->add_submenu_from_user(_mr);
-    misc_submenu->add_submenu_from_user(_mo);
-    misc_submenu->add_submenu_from_user(_imu);
-    misc_submenu->add_submenu_from_user(_demo);
-    misc_submenu->add_submenu_from_user(_test);
-    misc_submenu->add_submenu_from_user(_hololens);
-    misc_submenu->add_submenu_from_user(_demoimu);
-    misc_submenu->add_submenu_from_user(_demoimu2dof);
-    misc_submenu->add_submenu_from_user(_myo2);
-    misc_submenu->add_submenu_from_user(_jfOpti);
-    misc_submenu->add_submenu_from_user(_jfOptiOrientation);
-    misc_submenu->add_submenu_from_user(_bretelles);
+    //misc_submenu->add_submenu_from_user(_optiCcc);
+    //misc_submenu->add_submenu_from_user(_sr);
+    //misc_submenu->add_submenu_from_user(_imu);
+    //misc_submenu->add_submenu_from_user(_rm);
+    //misc_submenu->add_submenu_from_user(_mr);
+    //misc_submenu->add_submenu_from_user(_mo);
+    //misc_submenu->add_submenu_from_user(_imu);
+    //misc_submenu->add_submenu_from_user(_demo);
+    //misc_submenu->add_submenu_from_user(_test);
+    //misc_submenu->add_submenu_from_user(_hololens);
+    //misc_submenu->add_submenu_from_user(_demoimu);
+    //misc_submenu->add_submenu_from_user(_demoimu2dof);
+    //misc_submenu->add_submenu_from_user(_myo2);
+    //misc_submenu->add_submenu_from_user(_jfOpti);
+    //misc_submenu->add_submenu_from_user(_jfOptiOrientation);
+    //misc_submenu->add_submenu_from_user(_bretelles);
     // misc_submenu->add_submenu_from_user(_vc);
     // misc_submenu->add_submenu_from_user(_recordData);
     // misc_submenu->add_submenu_from_user(_pb);
@@ -296,46 +296,46 @@ void SAManager::fill_menus()
 
 void SAManager::instantiate_controllers()
 {
-    try {
-        _demofds = std::make_unique<DemoFDS>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _demofds2 = std::make_unique<DemoFDS2>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _manipCcc = std::make_unique<ManipCCC>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _optiCcc = std::make_unique<OptiCCC>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _drillCcc = std::make_unique<DrillCCC>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _sr = std::make_unique<SocketReceiver>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _read = std::make_unique<ReadEmg>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _cyb = std::make_unique<Cybathlon>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _cybf = std::make_unique<CybFeedback>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _train = std::make_unique<TrainingBox>(_robot);
-    } catch (std::exception&) {
-    }
+    // try {
+    //     _demofds = std::make_unique<DemoFDS>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _demofds2 = std::make_unique<DemoFDS2>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _manipCcc = std::make_unique<ManipCCC>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _optiCcc = std::make_unique<OptiCCC>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _drillCcc = std::make_unique<DrillCCC>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _sr = std::make_unique<SocketReceiver>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _read = std::make_unique<ReadEmg>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _cyb = std::make_unique<Cybathlon>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _cybf = std::make_unique<CybFeedback>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _train = std::make_unique<TrainingBox>(_robot);
+    // } catch (std::exception&) {
+    // }
     try {
         _testBno = std::make_unique<TestBNO>(_robot);
     } catch (std::exception&) {
@@ -350,76 +350,76 @@ void SAManager::instantiate_controllers()
     }
 
     // Older control sub-programs
-    try {
-        _vc = std::make_unique<VoluntaryControl>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _pb = std::make_unique<pushButtons>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _myo2 = std::make_unique<myo_2electrodes>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _rm = std::make_unique<RemoteComputerControl>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _mr = std::make_unique<MatlabReceiver>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _mo = std::make_unique<MatlabOptimization>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _opti = std::make_unique<CompensationOptitrack>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _imu = std::make_unique<CompensationIMU>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _demo = std::make_unique<Demo>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _demoimu = std::make_unique<DemoIMU>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _demoimu2dof = std::make_unique<DemoIMU2dof>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _test = std::make_unique<Test>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _hololens = std::make_unique<Hololens>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _jfOpti = std::make_unique<JacobianFormulationOpti>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _jfOptiOrientation = std::make_unique<JFOptiOrientation>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _recordData = std::make_unique<RecordData>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _bretelles = std::make_unique<ControleBretelles>(_robot);
-    } catch (std::exception&) {
-    }
-    try {
-        _impendancebowden = std::make_unique<ImpedanceBowden>(_robot);
-    } catch (std::exception&) {
-    }
+    // try {
+    //     _vc = std::make_unique<VoluntaryControl>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _pb = std::make_unique<pushButtons>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _myo2 = std::make_unique<myo_2electrodes>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _rm = std::make_unique<RemoteComputerControl>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _mr = std::make_unique<MatlabReceiver>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _mo = std::make_unique<MatlabOptimization>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _opti = std::make_unique<CompensationOptitrack>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _imu = std::make_unique<CompensationIMU>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _demo = std::make_unique<Demo>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _demoimu = std::make_unique<DemoIMU>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _demoimu2dof = std::make_unique<DemoIMU2dof>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _test = std::make_unique<Test>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _hololens = std::make_unique<Hololens>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _jfOpti = std::make_unique<JacobianFormulationOpti>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _jfOptiOrientation = std::make_unique<JFOptiOrientation>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _recordData = std::make_unique<RecordData>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _bretelles = std::make_unique<ControleBretelles>(_robot);
+    // } catch (std::exception&) {
+    // }
+    // try {
+    //     _impendancebowden = std::make_unique<ImpedanceBowden>(_robot);
+    // } catch (std::exception&) {
+    // }
 }

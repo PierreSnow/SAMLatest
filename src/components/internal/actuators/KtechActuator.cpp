@@ -40,13 +40,13 @@ KtechActuator::KtechActuator(std::string name)
         //_connected = false; 
     //}
         if (!_initialized) {  // 仅第一个实例执行 CAN 初始化
-            if (system("ip link set can0 down") != 0) {
-                std::cerr << "Failed to set CAN interface down." << std::endl;
-            }
-
-            if (system("ip link set can0 up type can bitrate 1000000") != 0) {
-                std::cerr << "Failed to set CAN interface bitrate and bring it up." << std::endl;
-            }
+            //if (system("ip link set can0 down") != 0) {
+            //    std::cerr << "Failed to set CAN interface down." << std::endl;
+            //}
+////
+            //if (system("ip link set can0 up type can bitrate 500000") != 0) {
+            //    std::cerr << "Failed to set CAN interface bitrate and bring it up." << std::endl;
+            //}
 
             // 绑定 CAN socket
             if (_canSocket.bind() != 0) {
@@ -185,7 +185,7 @@ double KtechActuator::set_velocity(double deg_s) //deg_s是啥
 double KtechActuator::pos()
 {
         uint8_t can_command[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-        CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));               
+        CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));
         _canSocket.send(can_message);     
         int32_t inverse_encoder_value = _canSocket.read(can_message);
         uint8_t low_byte_c = (inverse_encoder_value >> 16) & 0xFF;     
@@ -301,15 +301,37 @@ double KtechActuator::set_current(int32_t ma)
 
     // send the velocity control command to the motor
     CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));         
-    _canSocket.send(can_message); 
+    _canSocket.send(can_message);
 
-    int32_t act_current = _canSocket.read(can_message);
 
-    if (act_current>60000)
+    int32_t inverse_encoder_value = _canSocket.read(can_message);
+    uint8_t low_byte_c = (inverse_encoder_value >> 16) & 0xFF;
+    uint8_t high_byte_c = (inverse_encoder_value >> 24) & 0xFF;
+    int32_t encoder_value = (high_byte_c << 8) | low_byte_c;
+    float degree_value = static_cast<float>(encoder_value-_offset)/_incs_per_deg;
+    _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
+    if (_currentDeg-_prevDeg<-_full_resolution_degree/2)
     {
-        act_current = act_current-65536;
+        _tenthRev++;
+        _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
     }
-    
+    if (_currentDeg-_prevDeg>_full_resolution_degree/2)
+    {
+        _tenthRev--;
+        _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
+    }
+    _prevDeg = _currentDeg;
+    //std::cout << _currentDeg << std::endl;
+
+    return static_cast<double>(_currentDeg);
+
+    // int32_t act_current = _canSocket.read(can_message);
+//
+    // if (act_current>60000)
+    // {
+    //     act_current = act_current-65536;
+    // }
+    //
 
     //uint8_t low_byte_c = (inverse_encoder_value >> 16) & 0xFF;     
     //uint8_t high_byte_c = (inverse_encoder_value >> 24) & 0xFF;  
@@ -328,7 +350,7 @@ double KtechActuator::set_current(int32_t ma)
     //}
     //_prevDeg = _currentDeg;
 
-    return static_cast<double>(act_current);    
+    // return static_cast<double>(act_current);
 
 }
 

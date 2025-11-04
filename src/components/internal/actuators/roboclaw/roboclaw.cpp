@@ -47,12 +47,7 @@ int32_t RC::RoboClaw::read_encoder_speed()
 
 void RC::RoboClaw::set_velocity(int32_t value)
 {
-try {
     auto resp = send(Message(_address, get_fn_code(35, 36), ff_answer, CastHelper::from(value)));
-}
-catch (const std::exception& e) {
-    std::cerr << "Error in set_velocity: " << e.what() << std::endl;
-}
 }
 
 std::string RC::RoboClaw::read_firmware_version()
@@ -213,7 +208,7 @@ void RC::RoboClaw::setControlInputs(uint8_t modeS3, uint8_t modeS4, uint8_t mode
 
 std::vector<std::byte> RC::RoboClaw::send(const Message& msg)
 {
-    static const int to = 100;
+    static const int to = 800;
     std::vector<std::byte> ret;
 
     _serial_port->take_ownership();

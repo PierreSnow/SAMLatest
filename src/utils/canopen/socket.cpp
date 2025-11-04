@@ -8,6 +8,7 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include "utils/log/log.h"
+#include<iomanip>
 
 namespace CANopen
 {
@@ -20,7 +21,7 @@ namespace CANopen
 			throw std::runtime_error("Error while opening socket");
 		}
 
-        struct timeval timeout;      
+        struct timeval timeout;
         timeout.tv_sec = 0;
         timeout.tv_usec = 500000;
         if (setsockopt (socket_fd_, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof timeout) < 0)
@@ -62,7 +63,7 @@ namespace CANopen
 	int Socket::bind()
 	{
 		struct ifreq ifr;
-		strcpy(ifr.ifr_name, "can0");
+		strncpy(ifr.ifr_name, ifname_.c_str(), IFNAMSIZ-1);
 		if (ioctl(socket_fd_, SIOCGIFINDEX, &ifr) < 0)
 		{
 			std::cout << "CAN - Failed to determine the interface index: " << strerror(errno) << std::endl;
@@ -79,6 +80,7 @@ namespace CANopen
 				std::cout << "Failed to bind socket: " << strerror(errno) << std::endl;
 				return -errno;
 			}
+
 		}
 		return 0;
 	}
@@ -103,7 +105,6 @@ namespace CANopen
 	{
 		int nbytes;
 		struct can_frame frame;
-
 		nbytes = ::read(socket_fd_, &frame, sizeof(struct can_frame));
 		if (nbytes > 0) 
 		
@@ -136,7 +137,7 @@ namespace CANopen
 						// std::cout << "Master Angle Position: " << std::dec << combined_value_1 << std::endl;
 						//return combined_value_1;						
 					//}
-				//} 
+				//}
 				if (frame.data[0] == 0xA2)
 				{
 					//int32_t combined_value_1 =((frame.data[7])<< 8)| (frame.data[6]); // 定义一个变量来存储 combined_value 的十进制表示 
@@ -161,8 +162,8 @@ namespace CANopen
 				if (frame.data[0] == 0xA1)
 				{
 					//int32_t combined_value_1 =((frame.data[7])<< 8)| (frame.data[6]); // 定义一个变量来存储 combined_value 的十进制表示 
-					int32_t combined_value =((frame.data[3])<< 8)| (frame.data[2]);
-					//int32_t combined_value = ((frame.data[7])<< 24)|((frame.data[6])<< 16)|((frame.data[5])<< 8)| ((frame.data[4]))| (frame.data[1]);
+					//int32_t combined_value =((frame.data[7])<< 8)| (frame.data[6]);
+					int32_t combined_value = ((frame.data[7])<< 24)|((frame.data[6])<< 16)|((frame.data[5])<< 8)| ((frame.data[4]))| (frame.data[1]);
 					//int32_t combined_value = ((frame.data[3])<< 24)| ((frame.data[2])<< 16)| ((frame.data[5])<< 8)| ((frame.data[4]))|(frame.data[1]);
 
 					return combined_value; 
@@ -187,6 +188,8 @@ namespace CANopen
 		} 
 		else 
 		{
+			std::cout << "write() failed on " << ifname_
+			  << ": errno=" << errno << " (" << strerror(errno) << ")" << std::endl;
 			std::cout << "Error reading from CAN socket" << std::endl;
 		}
 		return nbytes;

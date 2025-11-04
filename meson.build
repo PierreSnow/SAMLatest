@@ -9,6 +9,7 @@ sam_public_headers = include_directories(['src'])
 
 sam_src = [
     'src/main.cpp',
+    'src/components/external/loadcell/loadcell.cpp',
     'src/components/external/myoband/myoLinux/gattclient.cpp',
     'src/components/external/myoband/myoLinux/myoclient.cpp',
     'src/components/external/myoband/myoLinux/serial.cpp',
@@ -107,6 +108,11 @@ sam_src = [
     'src/utils/canopen/message.cpp',
     'src/utils/canopen/sdo.cpp',
     'src/utils/canopen/nmt.cpp',
+    'src/utils/canopenEpos/factory.cpp',
+    'src/utils/canopenEpos/message.cpp',
+    'src/utils/canopenEpos/sdo.cpp',
+    'src/utils/canopenEpos/nmt.cpp',
+    'src/utils/canopenEpos/socket.cpp',
     'src/utils/interfaces/menu_user.cpp',
     'src/utils/interfaces/mqtt_user.cpp',
     'src/utils/log/logger.cpp',

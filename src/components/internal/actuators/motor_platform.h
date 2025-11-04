@@ -14,6 +14,7 @@ public:
     int get_min_enc() const;
     int get_enc_value();
     int get_speed_value();
+    void set_velocity_param(float kp, float ki, float kd, unsigned int qpps);
 
 private:
     int max_enc_ = 27000;

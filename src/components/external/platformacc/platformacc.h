@@ -31,8 +31,9 @@ public:
     float acc_imu_platform_;
     float v_platform_; // velocity of the platform in m/s
     int mode_v_ = 5; // 1 = Constant velocity, 2 = Sinusoidal velocity, 3 = Ramp velocity, 4 = Sinusoidal velocity with dirac
-    float inc_v_ = 0.04; // 0.07
+    float inc_v_ = 0.04; // 0.04
     void set_enc_value_platform_old(int e);
+ int loop_max_ = 20; // use for sinus velocity consigne
 
 private:
     void init();
@@ -50,14 +51,15 @@ private:
     float kp_p_ = 0.05; // 0.06
     float ki_p_ = 0.001; // 0.005
     float kd_p_ = 0.0001; // 0.007
+    int inc_ = 0; // use for ramp consigne
 
     // Parameter loop
     int loop_count_ = 0; // use for time
-    int loop_max_ = 20; // use for sinus velocity consigne
+
     double dt_ = 0.0125; // s (loop period)
 
     // Platform parameters for velocity control
-    float v_motor_; // velocity of the motor in inc/s
+    int v_motor_; // velocity of the motor in inc/s
     float v_c_motor_ = 0.0; // velocity consigne in deg/s
     float coeff_mm_inc = 11.78/4096.0; // coeff to convert inc to m
     float coeff_inc_degre = 4096.0/360.0; // coeff to convert deg to inc

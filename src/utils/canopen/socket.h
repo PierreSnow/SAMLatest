@@ -6,6 +6,7 @@
 #include <thread>
 #include <vector>
 #include "utils/canopen/message.h"
+#include <linux/can.h>
 
 namespace CANopen
 {

@@ -27,14 +27,18 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
     // Menu
     _menu->set_code("AnkleControl");
     _menu->set_description("Control for the ankle");
-    _menu->add_item("s", "Stop motor", [this](std::string) { robot_->joints.platform_acc->motor_platform.forward(0); robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor(); });
+    //_menu->add_item("s", "Stop motor", [this](std::string) { robot_->joints.platform_acc->motor_platform.forward(0); robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor(); });
 _menu->add_item("calib_foot", "Calibrate the angle foot", [this](std::string) {
             this->angle_foot_calibration();
       });
     _menu->add_item("k", "Set the proportional gain", [this](std::string arg) {
         k_ = std::stod(arg);
-        b_ = k_ * 10e-1;
+        b_ = k_ * 0.1;
         std::cout << "Proportional gain k_ set to : " << k_ << std::endl;
+      });
+_menu->add_item("l", "Set loop", [this](std::string arg) {
+        //robot_->joints.platform_acc->loop_max_ = std::stoi(arg);
+        //std::cout << "loop set to : " << robot_->joints.platform_acc->loop_max_  << std::endl;
       });
     _menu->add_item("b", "Set the derivative gain", [this](std::string arg) {
         b_ = std::stod(arg);
@@ -64,6 +68,11 @@ _menu->add_item("calib_foot", "Calibrate the angle foot", [this](std::string) {
       Mode_ = std::stoi(arg);
       std::cout << "Mode selected : " << Mode_ << std::endl;
     });
+_menu->add_item("t", "tare loadcell", [this](std::string) {
+      mass_b_init_ = robot_->sensors.loadcell->get_back();
+      mass_f_init_ = robot_->sensors.loadcell->get_front();
+      std::cout << "mass loadcell tare : " << mass_b_init_ << " " << mass_f_init_ << std::endl;
+    });
     _menu->add_item("type", "Select the type of the ankle : 0 = active, 1 = passive", [this](std::string arg) {
       mode_control_ = std::stoi(arg);
       std::cout << "Mode p/a selected : " << mode_control_ << std::endl;
@@ -72,18 +81,37 @@ _menu->add_item("calib_foot", "Calibrate the angle foot", [this](std::string) {
       consigne_angle_ = std::stod(arg);
       std::cout << "Consigne angle set to : " << consigne_angle_ << std::endl;
     });
-    _menu->add_item("e", "Read encoder", [this](std::string) { std::cout << "Position: " << robot_->joints.platform_acc->motor_platform.read_encoder_position() << " steps" << std::endl; robot_->joints.platform_acc->set_enc_value_platform_old(robot_->joints.platform_acc->motor_platform.get_enc_value());});
- _menu->add_item("z", "Set encoder zero", [this](std::string) { robot_->joints.platform_acc->motor_platform.set_encoder_position(0); robot_->joints.platform_acc->set_enc_value_platform_old(robot_->joints.platform_acc->motor_platform.get_enc_value());});
+  //  _menu->add_item("e", "Read encoder", [this](std::string) { std::cout << "Position: " << robot_->joints.platform_acc->motor_platform.read_encoder_position() << " steps" << std::endl; robot_->joints.platform_acc->set_enc_value_platform_old(robot_->joints.platform_acc->motor_platform.get_enc_value());});
+// _menu->add_item("z", "Set encoder zero", [this](std::string) { robot_->joints.platform_acc->motor_platform.set_encoder_position(0); robot_->joints.platform_acc->set_enc_value_platform_old(robot_->joints.platform_acc->motor_platform.get_enc_value());});
 _menu->add_item("vc", "Set velocity consigne", [this](std::string arg) {
         this->set_v_c(std::stod(arg));});
-_menu->add_item("mv", "Set mode for velocity consigne : 1 = Constant velocity, 2 = Sinusoidal velocity, 3 = Ramp velocity, 4 = Sinusoidal velocity with dirac ", [this](std::string arg) {
-        robot_->joints.platform_acc->mode_v_ = std::stoi(arg); std::cout << "Mode velocity set to : " << robot_->joints.platform_acc->mode_v_ << std::endl;});
-
+//_menu->add_item("mv", "Set mode for velocity consigne : 1 = Constant velocity, 2 = Sinusoidal velocity, 3 = Ramp velocity, 4 = Sinusoidal velocity with dirac ", [this](std::string arg) {
+       // robot_->joints.platform_acc->mode_v_ = std::stoi(arg); std::cout << "Mode velocity set to : " << robot_->joints.platform_acc->mode_v_ << std::endl;});
+  _menu->add_item("setpv", "Set velocity param P ", [this](std::string arg) {
+          p_v_ = std::stod(arg);
+          std::cout << "Set velocity param P to : " << p_v_ << std::endl;
+});
+  _menu->add_item("setiv", "Set velocity param I ", [this](std::string arg) {
+          i_v_ = std::stod(arg);
+          std::cout << "Set velocity param I to : " << i_v_ << std::endl;
+});
+  _menu->add_item("setdv", "Set velocity param D ", [this](std::string arg) {
+          d_v_ = std::stod(arg);
+          std::cout << "Set velocity param D to : " << d_v_ << std::endl;
+});
+  _menu->add_item("setqv", "Set velocity param Q ", [this](std::string arg) {
+          q_v_ = std::stod(arg);
+          std::cout << "Set velocity param Q to : " << q_v_ << std::endl;
+});
+  _menu->add_item("setv", "Set velocity param", [this](std::string) {
+    //robot_->joints.platform_acc->motor_platform.set_velocity_param(p_v_, i_v_, d_v_, q_v_);
+          std::cout << "Set velocity param ok " << std::endl;
+});
 }
 
 AnkleControl::~AnkleControl()
 {
-    robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
+    //robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
 	shutdown(sockfd_data_, 0);
     stop_and_join();
 	close(sockfd_data_);
@@ -122,8 +150,8 @@ void AnkleControl::set_consigne_angle(double consigne_angle){
 }
 
 void AnkleControl::set_v_c(float v){
-    robot_->joints.platform_acc->inc_v_ = v;
-    std::cout << "Set velocity consigne to inc : " << robot_->joints.platform_acc->inc_v_ << " m/s" << std::endl;
+    //robot_->joints.platform_acc->inc_v_ = v;
+    //std::cout << "Set velocity consigne to inc : " << robot_->joints.platform_acc->inc_v_ << " m/s" << std::endl;
 }
 
 bool AnkleControl::setup()
@@ -143,6 +171,12 @@ bool AnkleControl::setup()
     // Platform acceleration
     robot_->sensors.platform_ngimu->get_acc_filtred(acc_platform, fc_p_, dt_);
     initAcc_imu_platform_ = acc_platform[0] * 9.81 ;
+    mass_b_ = robot_->sensors.loadcell->get_back();
+    mass_f_ = robot_->sensors.loadcell->get_front();
+	mass_b_f_ = mass_b_;
+	mass_f_f_ = mass_f_;
+    cop_old_ = (d_f_ * mass_f_f_ - d_b_ * mass_b_f_) / (mass_f_f_ + mass_b_f_);
+	//current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
 
 return true;
 }
@@ -150,10 +184,10 @@ return true;
 void AnkleControl::cleanup()
 {
   std::cout << "Clean" << std::endl;
-  robot_->joints.platform_acc->start_ = 0;
+ // robot_->joints.platform_acc->start_ = 0;
   loop_count_ = 0;
-  robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
-  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos(); // read the current angle
+  //robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
+  //current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos(); // read the current angle
   first_ = true; // reset the first loop flag
   // stop_and_join();
 }
@@ -181,11 +215,16 @@ void AnkleControl::loop(double dt, clock::time_point time) {
         break;
 	  case 5:
 	    pente_control_mode_ = 1;
-        robot_->joints.platform_acc->start_ = 1;
+       // robot_->joints.platform_acc->start_ = 1;
         control_impedance_mass();
         break;
       case 6:
         control_fsr();
+      case 7:
+        //pente_control_mode_ = 1;
+        //robot_->joints.platform_acc->start_ = 1;
+        control_impedance_variable();
+        break;
       default:
         pente_control_mode_ = 1;
         control_impedance_mass();
@@ -224,13 +263,13 @@ void AnkleControl::control_speed_and_fsr() {
   error_angle_ = objectif_angle_ - current_angle_;
   // std::cout << "Error angle: " << error_angle_ << std::endl;
   if (error_angle_ > 1){
-    current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(10.0);
+    //current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(10.0);
   }
   else if (error_angle_ < -1){
-    current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(-10.0);
+    //current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(-10.0);
   }
   else{
-    current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(0.0);
+   // current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(0.0);
   }
 
   // Read NGIMU
@@ -308,11 +347,12 @@ void AnkleControl::control_speed_and_fsr() {
 
 void AnkleControl::control_impedance_mass() {
   // Observations and error
-  old_angle_ = current_angle_;
-  robot_->joints.elbow_flexion_KtechMG4010i36->pos();
-  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos(); // read the current angle
-  // force_back_ = robot_->sensors.adc3->readADC_SingleEnded(0) - initFSR_back_;
-  // force_front_ = robot_->sensors.adc3->readADC_SingleEnded(2) - initFSR_front_;
+  //current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
+
+  mass_b_f_ = robot_->sensors.loadcell->get_back() - mass_b_init_;
+  mass_f_f_ = robot_->sensors.loadcell->get_front() - mass_f_init_;
+  mass_b_ = robot_->sensors.loadcell->get_back_tare();
+    mass_f_ = robot_->sensors.loadcell->get_front_tare();
 
   // Find slope of the ground
   if (robot_->sensors.foot_ngimu) {
@@ -334,7 +374,8 @@ void AnkleControl::control_impedance_mass() {
   acc_imu_platform_ = acc_platform[0] * 9.81 - initAcc_imu_platform_;
 
   // Compute speed
-  speed_angle_ = (current_angle_ - old_angle_)/ dt_;
+  if (abs((current_angle_ - old_angle_)/ dt_ - speed_angle_) < 100){ // to avoid spike
+    speed_angle_ = (current_angle_ - old_angle_)/ dt_;}
 
   // Compute objectif angle with slope
   objectif_angle_ = consigne_angle_ - pente_control_mode_ * theta_slope_;
@@ -356,12 +397,15 @@ void AnkleControl::control_impedance_mass() {
     if (objectif_current_ < -2000){
       objectif_current_ = -2000;
     }
-    robot_->joints.elbow_flexion_KtechMG4010i36->set_current(static_cast<int>(objectif_current_)); // set current in mA
+	old_angle_ = current_angle_;
+    //current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_current(static_cast<int>(objectif_current_)); // set current in mA
     }
     else {
 		if (first_ == true) {
-      robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(0.0);
+  //    robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(0.0);
 	  first_ = false;}
+		old_angle_ = current_angle_;
+	//	current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
     }
 
   if (send_mode_) {
@@ -383,12 +427,16 @@ void AnkleControl::control_impedance_mass() {
      data["acc_tibias_z"] = acceleration_avant_;
      data["acceleration_torque"] = acceleration_torque_;
 	 data["acc_imu_platform"] = acc_imu_platform_;
-     data["v_consigne"] = robot_->joints.platform_acc->v_c_;
-	 data["v_platform"] = robot_->joints.platform_acc->v_platform_;
+//    data["v_consigne"] = robot_->joints.platform_acc->v_c_;
+//	 data["v_platform"] = robot_->joints.platform_acc->v_platform_;
      data["acc_imu_tibias_x"] = acc_tibias_[0];
      data["acc_imu_tibias_y"] = acc_tibias_[1];
      data["acc_imu_tibias_z"] = acc_tibias_[2];
-     data["trigger"] = robot_->joints.platform_acc->start_;
+     //data["trigger"] = robot_->joints.platform_acc->start_;
+	 data["mass_back"] = mass_b_;
+	 data["mass_front"] = mass_f_;
+	 data["mass_back_f"] = mass_b_f_;
+     data["mass_front_f"] = mass_f_f_;
 
     // std::cout << "Data to send : " << data.dump().c_str() << std::endl;
     // std::cout << "len data : " << json_data_.size() << std::endl;
@@ -406,10 +454,10 @@ void AnkleControl::control_fsr() {
   // Read FSR values
   force_back_ = robot_->sensors.adc3->readADC_SingleEnded(0) - initFSR_back_;
   force_front_ = robot_->sensors.adc3->readADC_SingleEnded(2) - initFSR_front_;
-  float alpha = dt_ / ((1/(2*M_PI*1))+dt_);
+  // float alpha = dt_ / ((1/(2*M_PI*1))+dt_);
 
   // Angle ankle
-  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
+  //current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
 
   // Consigne velocity
   // if (loop_count_>=100){i++; loop_count_=0; if (i>3){i=0;}}
@@ -422,7 +470,7 @@ void AnkleControl::control_fsr() {
   error_angle_ = objectif_angle_ - current_angle_;
   error_angle_int_ += error_angle_;
   speed_angle_ = error_angle_ * k_pos_ + b_pos_ * (current_angle_ - old_angle_) / dt_ + i_pos_ * error_angle_ * dt_; // speed angle control
-  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(speed_angle_);
+  //current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(speed_angle_);
   old_angle_ = current_angle_;
 
   loop_count_++;
@@ -445,6 +493,136 @@ void AnkleControl::control_fsr() {
     // Send JSON data
     sendto(sockfd_data_, json_data_.c_str(), json_data_.size(), 0, (const struct sockaddr *)&serverAddr_, sizeof(serverAddr_));
     // std::cout << "Data sent : " << err << std::endl;
+  }
+}
+
+
+void AnkleControl::control_impedance_variable() {
+  // Observations and error
+ // save old
+  //old_angle_ = current_angle_;
+  cop_old_ = cop_;
+  old_acc_filtered_vcop_ = acc_filtered_vcop_;
+  old_filtered_vcop_ = filtered_vcop_;
+
+  //robot_->joints.elbow_flexion_KtechMG4010i36->pos();
+  // current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos(); // read the current angle
+  mass_b_f_ = robot_->sensors.loadcell->get_back() - mass_b_init_;
+  mass_f_f_ = robot_->sensors.loadcell->get_front() - mass_f_init_;
+
+
+  // Compute CoP -> vcop -> lower pass -> accop -> remap and find k
+  // CoP + VCoP
+  cop_ = (d_f_ * mass_f_f_ - d_b_ * mass_b_f_) / (mass_f_f_ + mass_b_f_);
+  vcop_ = (cop_ - cop_old_) / dt_;
+  if (first_filter_) {old_filtered_vcop_ = vcop_;}
+  filtered_vcop_ = old_filtered_vcop_ + alpha_mass_ * (vcop_ - old_filtered_vcop_);
+  // ACoP
+  acop_ = (filtered_vcop_ - old_filtered_vcop_) / dt_;
+  if (first_filter_) {old_acc_filtered_vcop_ = acop_; first_filter_ = false;}
+  acc_filtered_vcop_ = old_acc_filtered_vcop_ + alpha_mass_ * (acop_ - old_acc_filtered_vcop_);
+
+  moy_ = (moy_ + 1.5*abs(acc_filtered_vcop_)/1000)/2;
+  std::cout << "moy = " << moy_ << std::endl;
+  k_ = 0.05 + moy_;
+  if (k_< k_min_) {k_=k_min_;}
+  if (k_> k_max_) {k_=k_max_;}
+  b_ = k_ * 0.1;
+
+
+  // Find slope of the ground
+  if (robot_->sensors.foot_ngimu) {
+    robot_->sensors.foot_ngimu->get_euler(eulerFoot);
+    theta_slope_ = int(eulerFoot[1] - theta_foot_init_); // angle of the slope in degree
+	}
+
+  // Get acceleration of the tibias
+  if (robot_->sensors.tibias_ngimu) {
+    robot_->sensors.tibias_ngimu->get_acc_filtred(acc_tibias, fc_p_, dt_);
+    acc_tibias_[0] = acc_tibias[0] * 9.81 - initAcc_tibias_[0]; // x axis (m/s^2)
+    acc_tibias_[1] = acc_tibias[1] * 9.81 - initAcc_tibias_[1]; // y axis (m/s^2)
+    acc_tibias_[2] = acc_tibias[2] * 9.81 - initAcc_tibias_[2]; // z axis (m/s^2)
+	acceleration_avant_ = acc_tibias_[0] * sin((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180) + acc_tibias_[2] * cos((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180); // acceleration in the direction of the tibias (m/s^2)
+  }
+
+  // Get acceleration of the platform
+  robot_->sensors.platform_ngimu->get_acc_filtred(acc_platform, fc_p_, dt_);
+  acc_imu_platform_ = acc_platform[0] * 9.81 - initAcc_imu_platform_;
+
+  // Compute speed
+  if (abs((current_angle_ - old_angle_)/ dt_ - speed_angle_) < 100){ // to avoid spike
+    speed_angle_ = (current_angle_ - old_angle_)/ dt_;}
+
+  // Compute objectif angle with slope
+  objectif_angle_ = consigne_angle_ - pente_control_mode_ * theta_slope_;
+  error_angle_ = objectif_angle_ - current_angle_;
+
+  if (mode_control_ == 0) {
+    // Compute torque
+    //mass_torque_ = -l_ * m_ * g_ * sin((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180); // for babyfoot prototype only
+    impedance_torque_ = k_ * error_angle_ - b_ * speed_angle_; // impedance control
+    //acceleration_torque_ = m_ * acceleration_avant_ * l_ * cos((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180); // torque due to acceleration
+    objectif_torque_ = impedance_torque_; // torque in Nm
+
+    // Compute current
+    objectif_current_ =  1000 * objectif_torque_ / kc_; // current in mA, cst from datasheet of Ktech MG4010i36
+    // Max torque is 18N.m so max current is 18N.m * 1000 / 9 = 2000mA
+    if (objectif_current_ > 2000){
+      objectif_current_ = 2000;
+    }
+    if (objectif_current_ < -2000){
+      objectif_current_ = -2000;
+    }
+	old_angle_ = current_angle_;
+  //  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->set_current(static_cast<int>(objectif_current_)); // set current in mA
+    }
+    else {
+		if (first_ == true) {
+  //    robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(0.0);
+	  first_ = false;}
+	          old_angle_ = current_angle_;
+//	  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
+    }
+
+  if (send_mode_) {
+     // std::cout << "Send data to " << (struct sockaddr*)&serverAddr_ << std::endl;
+     nlohmann::json_abi_v3_11_3::json data;
+     // data["fsr_back"] = force_back_;
+     // data["fsr_front"] = force_front_;
+     data["mass_front"] = mass_f_;
+     data["mass_back"] = mass_b_;
+	 data["mass_front_f"] = mass_f_f_;
+	 data["mass_back_f"] = mass_b_f_;
+     data["cop"] = cop_;
+     data["vcop"] = vcop_;
+     data["filtered_vcop"] = filtered_vcop_;
+	 data["acc_vcop"] = acop_;
+     data["acc_filtered_vcop"] = acc_filtered_vcop_;
+     data["impedance_torque"] = impedance_torque_;
+     data["obj_torque"] = objectif_torque_;
+     data["obj_current"] = objectif_current_;
+     data["obj_angle"] = objectif_angle_;
+     data["curr_angle"] = current_angle_;
+     data["err_angle"] = error_angle_;
+     data["speed_angle"] = speed_angle_;
+     data["k_"] = k_;
+     data["b_"] = b_;
+     data["acc_tibias_z"] = acceleration_avant_;
+	 data["acc_imu_platform"] = acc_imu_platform_;
+//     data["v_consigne"] = robot_->joints.platform_acc->v_c_;
+//	 data["v_platform"] = robot_->joints.platform_acc->v_platform_;
+//     data["trigger"] = robot_->joints.platform_acc->start_;
+
+
+    // std::cout << "Data to send : " << data.dump().c_str() << std::endl;
+    // std::cout << "len data : " << json_data_.size() << std::endl;
+
+     // Convert JSON to string
+     json_data_ = data.dump();
+
+     // Send JSON data
+     sendto(sockfd_data_, json_data_.c_str(), json_data_.size(), 0, (const struct sockaddr *)&serverAddr_, sizeof(serverAddr_));
+     // std::cout << "Data sent : " << err << std::endl;
   }
 }
 

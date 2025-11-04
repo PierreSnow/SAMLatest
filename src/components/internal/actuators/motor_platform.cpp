@@ -10,8 +10,13 @@ MotorPlatform::MotorPlatform()
 
     // set_params_limits(0., 360.);
     set_params_technical(11, 100); // incs per degree and deg/s^2 -> 1024*4/360 = 11.38 incs per degree
-    set_params_velocity(0.1f, 0.01f, 0.001f, 487000);
+    set_params_velocity(0.07f, 0.009f, 0.0f, 496312);
     set_params_position(5.0f, 0., 0.01f, 0., 0., 0, 2827);
+}
+
+void MotorPlatform::set_velocity_param(float kp, float ki, float kd, unsigned int qpps)
+{
+    set_params_velocity(kp, ki, kd, qpps);
 }
 
 void MotorPlatform::calibrate(int max_inc, int min_inc)
@@ -29,7 +34,7 @@ bool MotorPlatform::check_limits(int pos){
         std::cout << "Encoder position out of range" << std::endl;
         return false;
     }
-    else{return true;};
+    return true;
 }
 
 void MotorPlatform::set_velocity(float v){

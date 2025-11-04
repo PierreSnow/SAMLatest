@@ -1,5 +1,6 @@
 #include "message.h"
 #include <iomanip>
+#include <iostream>
 #include <sstream>
 
 namespace RC {
