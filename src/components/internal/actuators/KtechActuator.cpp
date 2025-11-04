@@ -209,6 +209,32 @@ double KtechActuator::pos()
         return static_cast<double>(_currentDeg);
 }
 
+double KtechActuator::pos_osl()
+{
+    uint8_t can_command[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));
+    _canSocket.send(can_message);
+    int32_t inverse_encoder_value = _canSocket.read(can_message);
+    uint8_t low_byte_c = (inverse_encoder_value >> 16) & 0xFF;
+    uint8_t high_byte_c = (inverse_encoder_value >> 24) & 0xFF;
+    int32_t encoder_value = ((high_byte_c << 8) | low_byte_c) - _offset;
+    int32_t delta = encoder_value - _prevenc;
+    if (delta>32768)
+    {
+        delta -= 65536;
+    }
+    if (delta<-32768)
+    {
+        delta += 65536;
+    }
+    _enc = _enc + delta;
+    _prevenc = encoder_value;
+    _currentDeg = (static_cast<float>(_enc) / _incs_per_deg) / 50.3;
+    std::cout << "enc : " << _enc << " deg : " << _currentDeg << std::endl;
+
+    return static_cast<double>(_currentDeg);
+}
+
 
 double KtechActuator::get_current()
 {
@@ -265,7 +291,7 @@ void KtechActuator::init_encoder()
         uint8_t low_byte_c = (inverse_encoder_value >> 16) & 0xFF;     
         uint8_t high_byte_c = (inverse_encoder_value >> 24) & 0xFF; 
         //set the _offset        
-        _offset = (high_byte_c << 8) | low_byte_c; 
+        _offset = (high_byte_c << 8) | low_byte_c;
         std::cout << _offset << std::endl;
 }
 

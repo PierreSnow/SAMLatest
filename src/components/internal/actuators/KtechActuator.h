@@ -13,7 +13,8 @@ public:
     virtual ~KtechActuator() {}   // 问一下seb这个的作用
 
     //virtual void calibrate() {}
-    double pos();  
+    double pos();
+    double pos_osl();
     //using RC::RoboClaw::move_to;
     //virtual void move_to(double deg, double speed, bool block = false);
     double set_velocity(double deg_s);    //这个先做设置速度
@@ -63,7 +64,9 @@ private:
     uint8_t can_command_encoder[8]; // 存储读取编码器命令
     //uint8_t can_command_velocity[8]; // 存储读取编码器命令
     float _currentDeg;
-    float _prevDeg; 
+    float _prevDeg;
+    int32_t _prevenc = 0;
+    int32_t _enc = 0;
     float _tenthRev; 
     float _offset;
     float _full_resolution_degree;
@@ -79,7 +82,10 @@ private:
 
     double _target_velocity; // 存储目标速度
     void pos_loop();
-    void velocity_loop();    
+    void velocity_loop();
+
+    float reduction_ratio_osl_ = (83/11) * (50/18); // reduction ratio of the osl
+
 };
 
 #endif // ACTUATOR_H

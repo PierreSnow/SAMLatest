@@ -21,3 +21,16 @@ KtechMG8016Ei6::KtechMG8016Ei6()
     set_params_technical((65536)/(360),360,6);
     
 }
+
+double KtechMG8016Ei6::set_current_safe(double ma)
+{
+    if (std::abs(ma) <= current_max_)
+    {
+        return current_ = KtechActuator::set_current(ma);
+    }
+    else
+    {
+        std::cout << "Current limit exceeded! Current command not sent." << std::endl;
+        return current_;
+    }
+}
