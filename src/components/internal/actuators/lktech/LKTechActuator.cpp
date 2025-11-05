@@ -6,12 +6,13 @@
 
 LKTechActuator::LKTechActuator(std::string name,
                                std::string socketName,
-                               uint8_t motorId)
+                               uint8_t motorId)  // ID is set with 3 switches on back of motor
     : ThreadedLoop(name, c_period / 1000.)
     , cobId_(0x140 + motorId)
     , sockName_(socketName)
 {
     sock_ = CanFactory::getSocket(socketName);
+    CanFactory::makeMsgQueue(cobId_);
 
     // Loop should always be running in the background, with no ability to start or stop it manually
     _menu->removeItem("start");
@@ -23,8 +24,8 @@ LKTechActuator::LKTechActuator(std::string name,
     _menu->add_item("s", "Stop", [this](std::string) { stopActuator(); });
     _menu->add_item("r", "Release", [this](std::string) { release(); });
     _menu->add_item("z", "Set encoder zero", [this](std::string) { setEncoderZero(); });
-    _menu->add_item("a", "Read angle",
-                    [this](std::string) { std::cout << getPosition() << "°" << std::endl; });
+    _menu->add_item("a", "Read angle", [this](std::string) { std::cout << getPosition() << "°" << std::endl; });
+    _menu->add_item("e", "Read encoder", [this](std::string) { std::cout << getEncoderRaw() << std::endl; });
     _menu->add_item("v", "Set velocity (°/s)",
                     [this](std::string arg) { if (arg.length() == 0) arg = "0"; setVelocity(std::stod(arg)); });
     _menu->add_item("c", "Set current (mA)",
@@ -66,8 +67,7 @@ void LKTechActuator::turnOn()
 void LKTechActuator::updatePosition()
 {
     if (b_isCalibrated_) {
-        uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-        int encVal = sendCommand(byteSeq);
+        int encVal = getEncoderRaw();
         int encDiff = encVal - prevEncVal_;
         prevEncVal_ = encVal;
 
@@ -145,24 +145,11 @@ void LKTechActuator::stopActuator()
 
 void LKTechActuator::setEncoderZero()
 {
-    // Read current encoder value
-    uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    // Set it as offset
-    encOffset_ = sendCommand(byteSeq);
+    // Set current encoder value as offset
+    encOffset_ = getEncoderRaw();
     prevEncVal_ = encOffset_;
     pos_ = 0.;
     revCounter_ = 0;
-
-    b_isCalibrated_ = true;
-}
-
-void LKTechActuator::setEncoderOffset(int offset, int revCounter)
-{
-    revCounter_ = revCounter;
-    uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    int encVal = sendCommand(byteSeq);
-    pos_ = revCounter_ * degsPerRev_ + (encVal - encOffset_) / incsPerDeg_;
-    prevEncVal_ = encVal;
 
     b_isCalibrated_ = true;
 }
@@ -183,26 +170,57 @@ void LKTechActuator::setParamsEncoder(int resolution, double encoderRatio)
 void LKTechActuator::setMaxVelocity(double maxVel)
 {
     if (maxVel == 0.) {
-        // Maximum velocity to ensure background loop does
+        // Default max velocity ensures background loop does
         // not miss any encoder reset (with 5% margin)
-        maxVel_ = degsPerRev_ / c_period * 1000. / 2. * 0.95;
+        maxVel_ = degsPerRev_ / 0.5 * 1000. / 2. * 0.95;
     } else {
         maxVel_ = maxVel;
     }
 }
 
+int LKTechActuator::getEncoderRaw()
+{
+    uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    int res = sendCommand(byteSeq);
+
+    return res;
+}
+
 int LKTechActuator::sendCommand(uint8_t frame[])
 {
-    CANopen::Message canMsg(cobId_, frame, 8);
+    CANopen::Message canMsg(cobId_, frame, 8),  // Message to send
+                     canRep;                    // Reply message
+
     canMsg.can_dlc = 8;
     bool res = sock_->send(canMsg);
     int ans = static_cast<int>(res);
 
-    sock_->read(canMsg);
-    if (frame[0] == 0x9C) {                             // Returned frame contains all sensor data
-         ans = (canMsg.data[7] << 8 | canMsg.data[6]);  // But we only keep encoder data
+    // This short pause between sending the message and reading the reply
+    // seems to solve most cases of reply mismatch when multiple LKTech
+    // actuators are communicating through the same CAN socket
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    sock_->read(canRep);
+    // Extra safety: check CAN ID to ensure message is coming from right device
+    if (canRep.can_id != cobId_) {
+        // If it comes from another device, "redirect" it by
+        // putting it in corresponding pending message queue
+        CanFactory::pushMessage(canRep);
+        // Then, a second short pause to let another device
+        // receive and redirect actual reply in a similar way
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        // Finally, actual reply is pulled from right device's queue
+        canRep = CanFactory::pullMessage(cobId_);
+        std::cout << "CAN - 0x" << std::hex << cobId_ << " Reply pulled from queue" << std::endl;
+    }
+    // Pause durations were determined empirically, and there is no
+    // guarantee that this every case of reply mismatch is properly
+    // handled with this safety measure. For the moment, in case of
+    // unresolved mismatch, CanFactory will throw a runtime error.
+
+    if (frame[0] == 0x9C) {                             // Reply will contain all sensor data
+        ans = (canRep.data[7] << 8 | canRep.data[6]);   // but we only keep encoder data
     } else if (frame[0] == 0x8C) {                      // Reading brake status
-        ans = canMsg.data[1];                           // only requires one byte
+        ans = canRep.data[1];                           // only requires one byte from reply
     }
 
     return ans;

@@ -24,6 +24,8 @@ public:
     void stop();
     void stop_and_join();
 
+    bool isActive() { return _loop_condition; }
+
 protected:
     using clock = std::chrono::steady_clock;
 

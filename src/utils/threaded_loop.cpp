@@ -85,7 +85,7 @@ void ThreadedLoop::run()
         // call "stop" command before loop can be restarted
         _thread.detach();
         // run() function ends right afterward, so that detached
-        // thread exits and resources are freed 
+        // thread exits and resources are freed
         return;
     }
 

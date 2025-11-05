@@ -15,8 +15,9 @@ public:
 
     virtual void calibrate() { b_isCalibrated_ = true; }
 
-    int sendCommand(uint8_t frame[]);
     void sendCmdRaw(std::string cmd);
+    int sendCommand(uint8_t frame[]);
+    int getEncoderRaw();
 
     void turnOn();
     void updatePosition();
@@ -26,7 +27,6 @@ public:
     void stopActuator();
 
     void setEncoderZero();
-    void setEncoderOffset(int offset = 0, int revCount = 0);
     void setParamsEncoder(int resolution, double encoderRatio);
     void setMaxVelocity(double maxVel = 0.);
     void setLimits(double minAngle, double maxAngle) { minAngle_ = minAngle;
@@ -34,11 +34,8 @@ public:
     bool isCalibrated() { return b_isCalibrated_; }
     double getPosition() { return pos_; }
 
-protected:
-    bool b_brakeInitStatus_ = false;  // Whether brake should be active when initializing
-
 private:
-    static constexpr double c_period = 100.;  // [ms]
+    static inline constexpr double c_period = 100.;  // [ms]
 
     uint32_t cobId_;
     std::string sockName_;

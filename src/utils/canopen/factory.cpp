@@ -1,7 +1,8 @@
 #include "factory.h"
 #include <iostream>
 
-// Static method managing a class-wide map of open CAN sockets
+// Manage a map of open CAN sockets, so that several
+// daisy-chained devices can use the same socket
 std::shared_ptr<CANopen::Socket> CanFactory::getSocket(std::string name)
 {
     // Check if socket with given name is already open
@@ -29,4 +30,49 @@ std::shared_ptr<CANopen::Socket> CanFactory::getSocket(std::string name)
         std::cout << "CAN - Reusing " << name << std::endl;
         return openSocketsMap.at(name);
     }
+}
+
+// Manage a map of pending messages, stored in ID-specific FIFO queues
+void CanFactory::makeMsgQueue(uint32_t canId)
+{
+    // Make new queue only if no queue exists yet at corresponding CAN ID
+    if (pendingMessages.find(canId) == pendingMessages.end()) {
+        std::vector<CANopen::Message> queue = {};
+        pendingMessages.emplace(canId, queue);
+    } else {
+        std::string err = "Conflicting CAN ID " + canId;
+        throw std::runtime_error(err);
+    }
+}
+
+void CanFactory::pushMessage(CANopen::Message msg)
+{
+    if (pendingMessages.find(msg.can_id) == pendingMessages.end()) {
+        std::string err = "No queue for CAN ID " + msg.can_id;
+        throw std::runtime_error(err);
+    } else {
+        // Add current message to existing queue at corresponding ID
+        pendingMessages.at(msg.can_id).push_back(msg);
+    }
+}
+
+CANopen::Message CanFactory::pullMessage(uint32_t canId)
+{
+    CANopen::Message res;
+
+    if (pendingMessages.find(canId) == pendingMessages.end()) {
+        std::string err = "No queue for CAN ID " + canId;
+        throw std::runtime_error(err);
+    } else {
+        if (pendingMessages.at(canId).size() > 0) {
+            // Return oldest message in queue at corresponding ID
+            res = pendingMessages.at(canId).front();
+            pendingMessages.erase(pendingMessages.begin());
+        } else {
+            std::string err = "Empty queue for CAN ID " + canId;
+            throw std::runtime_error(err);
+        }
+    }
+
+    return res;
 }
