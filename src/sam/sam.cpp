@@ -181,14 +181,14 @@ Joints::Joints()
     // wormGearPan = Components::make_component<Worm::WormGearPan>("WormGearPan");
     // wormGearTilt = Components::make_component<Worm::WormGearTilt>("WormGearTilt");
 
-    moteur_test = Components::make_component<MoteurTest>("Test Moteur");
+    //moteur_test = Components::make_component<MoteurTest>("Test Moteur");
     //motor_platform_maxon = Components::make_component<MotorPlatform>("motor_platform_maxon");
-    //platform_acc = Components::make_component<PLATFORMACC>("platform_acc");
+    platform_acc = Components::make_component<PLATFORMACC>("platform_acc");
 }
 
 Components::Components()
-    : shield076Epos(17, GPIO::DIR_INPUT, GPIO::PULL_UP)  // Jumper switch 1
-    , autoStart(27, GPIO::DIR_INPUT, GPIO::PULL_UP)      // Jumper switch 2
+    : shield076Epos(16, GPIO::DIR_INPUT, GPIO::PULL_UP)  // Jumper switch 1
+    , autoStart(32, GPIO::DIR_INPUT, GPIO::PULL_UP)      // Jumper switch 2
     , runPostBoot(22, GPIO::DIR_INPUT, GPIO::PULL_UP)    // Jumper switch 3
 {
     if (shield076Epos) {  // Jumper switch 1 OFF means shield v0.76 (designed for EPOS) is used
@@ -205,12 +205,12 @@ Components::Components()
             sensors.bnoImu->resetDevice("36 0");
         }
     } else {
-        mosfet_gpio = GPIO(23, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
-        btn1 = GPIO(6, GPIO::DIR_INPUT, GPIO::PULL_UP);   // Right-most switch in the wrist assembly
-        btn2 = GPIO(19, GPIO::DIR_INPUT, GPIO::PULL_UP);  // Central switch in the wrist assembly
-        btn3 = GPIO(26, GPIO::DIR_INPUT, GPIO::PULL_UP);
+        mosfet_gpio = GPIO(18, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
+        btn1 = GPIO(5, GPIO::DIR_INPUT, GPIO::PULL_UP);   // Right-most switch in the wrist assembly
+        btn2 = GPIO(6, GPIO::DIR_INPUT, GPIO::PULL_UP);  // Central switch in the wrist assembly
+        btn3 = GPIO(13, GPIO::DIR_INPUT, GPIO::PULL_UP);
 
-        user_feedback.buzzer = std::make_unique<Buzzer>(21);
+        user_feedback.buzzer = std::make_unique<Buzzer>(26);
     }
 
     user_feedback.buzzer->set_prio(90);

@@ -226,9 +226,9 @@ void SAManager::fill_menus()
    _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4010i36);
     _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG8016Ei6);
 
-   //_main_menu->add_submenu_from_user(_robot->joints.platform_acc);
+   _main_menu->add_submenu_from_user(_robot->joints.platform_acc);
 
-    _main_menu->add_submenu_from_user(_robot->joints.moteur_test);
+    //_main_menu->add_submenu_from_user(_robot->joints.moteur_test);
 
     // Sensors
     //_main_menu->add_submenu_from_user(_robot->sensors.touchsensor);

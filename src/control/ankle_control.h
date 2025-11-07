@@ -39,7 +39,6 @@ private:
     void angle_foot_calibration();
     void control_impedance_mass();
     void control_impedance_variable();
-	void control_fsr();
     void set_consigne_angle(double consigne_angle);
 	void set_v_c(float v);
 
@@ -79,6 +78,7 @@ private:
 	int i = 0;
 	double error_angle_int_ = 0.0;
 	bool first_ = true; // for the first loop
+	bool first_platform_ = true; // for the first loop platform
 
 	// Slope compensation
 	int theta_slope_ = 0.0; // degree

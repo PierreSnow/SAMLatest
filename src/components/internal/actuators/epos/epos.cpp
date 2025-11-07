@@ -13,13 +13,6 @@ EPOS::~EPOS(){}
 
 void EPOS::init(std::string can_name, uint8_t node_id)
 {
-    //if (system("ip link set can0 down") != 0) {
-    //    std::cerr << "Failed to set CAN interface down." << std::endl;
-    //}
-//
-    //if (system("ip link set can0 up type can bitrate 1000000") != 0) {
-    //    std::cerr << "Failed to set CAN interface bitrate and bring it up." << std::endl;
-    //}
     _can_socket = EPOSFactory::get(can_name);
     _node_id = node_id;
 
@@ -41,8 +34,6 @@ bool EPOS::sendMessage(const CANopenEPOS::SDOMessage msg)
 
     CANopenEPOS::SDOMessage ans{};
     int n = _can_socket->read(ans);
-    std::cout << "Received SDO message from node " << static_cast<int>(ans.node_id()) << std::endl;
-    std::cout << "n = " << n << std::endl;
     if (n == static_cast<int>(sizeof(struct can_frame))) {
         if (ans.function_code() == CANopenEPOS::Message::FunctionCode::SDOReceive) {
             if (ans.is_abort()) {

@@ -6,27 +6,24 @@
 
 PLATFORMACC::PLATFORMACC() : ThreadedLoop("platform_acc", 0.0125)// Loop period of 80Hz
 {
-
 	init();
     start();
 }
 
 PLATFORMACC::~PLATFORMACC()
 {
-    motor_platform.set_velocity(0.0);
-    motor_platform.forward(0);
+    motor_platform.HaltVelocityMovement();
+    motor_platform.SetDisableState();
+    motor_platform.ClearFault();
     stop_and_join();
 }
 
 void PLATFORMACC::init()
 {
-    enc_value_old_ = motor_platform.get_enc_value();
+    motor_platform.GetPositionIs(enc_value_);
+    enc_value_ = enc_value_ - enc_value_init_;
     v_c_ = 0.0;
     v_c_motor_ = 0.0;
-    err_v_old_ = 0.0;
-    d_err_v_ = 0.0;
-    err_v_ = 0.0;
-    i_err_v_ = 0.0;
     loop_count_ = 0;
     sign = 1;
     i_ = 0;
@@ -37,70 +34,78 @@ void PLATFORMACC::cleanup()
 {
     v_c_ = 0.0;
     v_c_motor_ = 0.0;
-    err_v_old_ = 0.0;
-    d_err_v_ = 0.0;
-    err_v_ = 0.0;
-    i_err_v_ = 0.0;
     loop_count_ = 0;
     sign = 1;
     i_ = 0;
 	inc_ = 0;
-    motor_platform.set_velocity(0.0);
-    motor_platform.forward(0);
+    motor_platform.HaltVelocityMovement();
+}
+
+bool PLATFORMACC::check_limits(){
+    if (pos_x >= pos_max){
+        std::cout << "Limit max reached" << std::endl;
+        return false;
+    }
+    else if (pos_x < pos_min){
+        std::cout << "Limit min reached" << std::endl;
+        return false;
+    }
+    else {
+        return true;
+    }
 }
 
 void PLATFORMACC::loop(double dt, clock::time_point time){
-    if(start_==1){
+    // State 0 : Init encoder
+    // State 1 : Wait
+    // State 2 : Stop
+    // State 3 : Start first
+    // State 4 : Running
+    if(start_==3 or start_==4) {
+        if (start_==3) {
+            motor_platform.ActivateProfileVelocityMode();
+            motor_platform.SetEnableState();
+            start_ = 4;
+        }
     // Position:
-    //std::cout << "before enc" << std::endl;
-    // enc_value_ = motor_platform.get_enc_value();
-    // if (!motor_platform.check_limits(enc_value_)){std::cout<< "cut"<<std::endl; stop();};
-    //std::cout << "after enc get" << std::endl;
+    motor_platform.GetPositionIs(enc_value_);
+    enc_value_ = enc_value_ - enc_value_init_;
     pos_x = enc_value_ * coeff_mm_inc * 0.001; // position in m
+    if (!check_limits()){
+        std::cout << "Limit of platform reached" << std::endl;
+        start_ = 2;
+        }
 
     // Velocity:
-    //std::cout << "before speed" << std::endl;
-    //v_motor_ = (enc_value_ - enc_value_old_) / dt_; // velocity in inc/s
-    v_motor_ = motor_platform.get_speed_value(); // velocity in inc/s from the motor
-	//std::cout << "after speed" << std::endl;
+    motor_platform.GetVelocityIs(v_motor_);
     v_platform_ = v_motor_ * coeff_mm_inc * 0.001; // velocity in m/s
-    enc_value_old_ = enc_value_; // save the old encoder value
 
-    // Control PID
     // Consigne :
     compute_v_c(mode_v_);
-    // Error :
-    // err_v_ = v_c_ - v_platform_; // feedback from encoder in m/s
-    // d_err_v_ = (err_v_ - err_v_old_) / float(dt_);
-    // i_err_v_ += err_v_ * float(dt_); // not use for the moment
-    // delta_v_ = kp_p_ * err_v_ + ki_p_ * i_err_v_+ kd_p_ * d_err_v_;
-    // err_v_old_ = err_v_;
-    v_c_motor_ = v_c_ / (coeff_mm_inc * 0.001 * coeff_inc_degre); // velocity consigne in deg/s
+    v_c_motor_ = (v_c_ / (coeff_mm_inc * 0.001 * coeff_inc_degre))/6; // velocity consigne in rpm
 
-    //std::cout << "v_c_: " << v_c_ << " v_platform_: " << v_platform_ << " err_v_: " << err_v_ << " v_c_motor_: " << v_c_motor_ << std::endl;
+    std::cout << "start : " << start_ << " pos : " << pos_x << " m, v_platform : " << v_platform_ << " m/s, v_c : " << v_c_ << " m/s, v_c_motor : " << int(v_c_motor_) << " rpm" << std::endl;
+
     // CMD motor
-	//std::cout << "before" << std::endl;
-    motor_platform.set_velocity(v_c_motor_);
-	//std::cout << "after" << std::endl;
-    loop_count_++;}
-    else if (start_==0){
+    motor_platform.MoveWithVelocity(int(v_c_motor_));
+    loop_count_++;
+    }
+    else if (start_==2){
+        motor_platform.HaltVelocityMovement();
+        motor_platform.SetDisableState();
         v_c_ = 0.0;
         v_c_motor_ = 0.0;
-        err_v_old_ = 0.0;
-        d_err_v_ = 0.0;
-        err_v_ = 0.0;
-        i_err_v_ = 0.0;
         loop_count_ = 0;
         i_ = 0;
         sign = 1;
-        motor_platform.set_velocity(0.0);
-        motor_platform.forward(0);
-        start_ = 2;
+        start_ = 1;
 }
-}
-
-void PLATFORMACC::set_enc_value_platform_old(int e){
-    enc_value_old_ = e;
+    else if (start_==0){
+        motor_platform.GetPositionIs(enc_value_init_);
+        enc_value_ = 0;
+        start_ = 1;
+        std::cout << "Init encoder maxon value" << std::endl;
+    }
 }
 
 void PLATFORMACC::compute_v_c(int mode_v){
@@ -153,7 +158,7 @@ void PLATFORMACC::compute_v_c(int mode_v){
                     break;
                 }
                 case 2: {
-                    // low sinusoid + low perturbations
+                    // very high sinusoid (nex) // low sinusoid + low perturbations (old)
                     freq_sinus_ = 0.7;
                     //dirac_amplitude_ = 0.06;
                     v_c_ = inc_v_ * sin(2.0 * M_PI * freq_sinus_ * loop_count_ * dt_);

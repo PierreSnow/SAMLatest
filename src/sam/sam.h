@@ -116,7 +116,7 @@ public:
 	 std::unique_ptr<KtechMG8016Ei6> elbow_flexion_KtechMG8016Ei6;
 
     //std::unique_ptr<MotorPlatform> motor_platform_maxon;
-	// std::unique_ptr<PLATFORMACC> platform_acc;
+	std::unique_ptr<PLATFORMACC> platform_acc;
 
     std::unique_ptr<Actuator> elbow_flexion;
     std::unique_ptr<ShoulderRotator> shoulder_medial_rotation;
@@ -126,7 +126,7 @@ public:
     std::unique_ptr<TaskaHand> hand_taska;
     std::unique_ptr<RSLHand> hand_rsl;
     
-    std::unique_ptr<MoteurTest> moteur_test;
+    //std::unique_ptr<MoteurTest> moteur_test;
 
     std::unique_ptr<Worm::WormGearPan> wormGearPan;
     std::unique_ptr<Worm::WormGearTilt> wormGearTilt;

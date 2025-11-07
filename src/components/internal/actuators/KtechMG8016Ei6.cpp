@@ -18,7 +18,7 @@ KtechMG8016Ei6::KtechMG8016Ei6()
     //, currentDeg(0)
 
 {
-    set_params_technical((65536)/(360),360,6);
+    set_params_technical((65536 * 6)/(360),360,6);
     
 }
 

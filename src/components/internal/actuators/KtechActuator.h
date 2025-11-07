@@ -64,7 +64,9 @@ private:
     uint8_t can_command_encoder[8]; // 存储读取编码器命令
     //uint8_t can_command_velocity[8]; // 存储读取编码器命令
     float _currentDeg;
+    float _currentDeg_2;
     float _prevDeg;
+    float _prevDeg_2;
     int32_t _prevenc = 0;
     int32_t _enc = 0;
     float _tenthRev; 

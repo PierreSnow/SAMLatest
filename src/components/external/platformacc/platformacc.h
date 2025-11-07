@@ -26,48 +26,45 @@ public:
         return motor_platform.menu();  // forward explicitly to Base2
     }
 
-    int start_ = 2;
+    int start_ = 1;
     float v_c_ = 0.0; // velocity consigne in m/s
-    float acc_imu_platform_;
     float v_platform_; // velocity of the platform in m/s
     int mode_v_ = 5; // 1 = Constant velocity, 2 = Sinusoidal velocity, 3 = Ramp velocity, 4 = Sinusoidal velocity with dirac
     float inc_v_ = 0.04; // 0.04
-    void set_enc_value_platform_old(int e);
- int loop_max_ = 20; // use for sinus velocity consigne
+    int loop_max_ = 20; // use for sinus velocity consigne
+    float get_pos(){pos_x = enc_value_*coeff_mm_inc*0.001; return pos_x;}
+    int get_enc_value_platform() {
+        motor_platform.GetPositionIs(enc_value_);
+        enc_value_ = enc_value_ - enc_value_init_;
+        return enc_value_;
+    }
 
 private:
     void init();
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
     void compute_v_c(int mode_v);
-    void set_v_platform();
+    bool check_limits();
 
     // Control v PID platform
-    float err_v_ = 0.0;
-    float d_err_v_ = 0.0;
-    float i_err_v_ = 0.0;
-    float delta_v_ = 0.0;
-    float err_v_old_ = 0.0;
-    float kp_p_ = 0.05; // 0.06
-    float ki_p_ = 0.001; // 0.005
-    float kd_p_ = 0.0001; // 0.007
     int inc_ = 0; // use for ramp consigne
 
     // Parameter loop
     int loop_count_ = 0; // use for time
-
     double dt_ = 0.0125; // s (loop period)
 
     // Platform parameters for velocity control
     int v_motor_; // velocity of the motor in inc/s
     float v_c_motor_ = 0.0; // velocity consigne in deg/s
-    float coeff_mm_inc = 11.78/4096.0; // coeff to convert inc to m
+    float coeff_mm_inc = 73.0/25093; // coeff to convert inc to m
     float coeff_inc_degre = 4096.0/360.0; // coeff to convert deg to inc
     float pos_x = 0.0; // position of the platform in m
+    float pos_max = 0.073; // m
+    float pos_min = 0.0; // m
 
     // Sensors platform
     int enc_value_;
-    int enc_value_old_;
+    int enc_value_init_=0;
 
     // v consigne
     float sign = 1.0; // for ramp consigne

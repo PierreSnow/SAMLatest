@@ -218,6 +218,7 @@ double KtechActuator::pos_osl()
     uint8_t low_byte_c = (inverse_encoder_value >> 16) & 0xFF;
     uint8_t high_byte_c = (inverse_encoder_value >> 24) & 0xFF;
     int32_t encoder_value = ((high_byte_c << 8) | low_byte_c) - _offset;
+    // versio osl
     int32_t delta = encoder_value - _prevenc;
     if (delta>32768)
     {
@@ -229,8 +230,23 @@ double KtechActuator::pos_osl()
     }
     _enc = _enc + delta;
     _prevenc = encoder_value;
-    _currentDeg = (static_cast<float>(_enc) / _incs_per_deg) / 50.3;
-    std::cout << "enc : " << _enc << " deg : " << _currentDeg << std::endl;
+    _currentDeg = (static_cast<float>(_enc) / _incs_per_deg) / reduction_ratio_osl_;
+
+    // version old
+    float degree_value = static_cast<float>(encoder_value)/_incs_per_deg;
+    _currentDeg_2 = _tenthRev*_full_resolution_degree + degree_value;
+    if (_currentDeg_2-_prevDeg_2<-_full_resolution_degree/2)
+    {
+        _tenthRev++;
+        _currentDeg_2 = _tenthRev*_full_resolution_degree + degree_value;
+    }
+    if (_currentDeg_2-_prevDeg>_full_resolution_degree/2)
+    {
+        _tenthRev--;
+        _currentDeg_2 = _tenthRev*_full_resolution_degree + degree_value;
+    }
+    _prevDeg_2 = _currentDeg_2;
+    std::cout << "enc real = " << encoder_value << " enc : " << _enc << " deg : " << _currentDeg << " deg_yaodong = " << _currentDeg_2 << std::endl;
 
     return static_cast<double>(_currentDeg);
 }
