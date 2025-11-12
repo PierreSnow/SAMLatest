@@ -107,8 +107,9 @@ bool CEAC_3Dof::setup()
     euler_ref_CEAC_hand_[0] = euler_hand_[0];
     euler_ref_CEAC_hand_[1] = euler_hand_[1];
     euler_ref_CEAC_hand_[2] = euler_hand_[2];
-    lawCEAC_.setElbowControlGain(4.0);
-    lawCEAC_.setMaxElbowVel(50.0);
+    lawCEAC_.setElbowControlGain(-10.0);
+    lawCEAC_.setWristControlGain(2.0);
+    lawCEAC_.setMaxElbowVel(200.0);
     std::cout << "Reference positions initialized successfully" << std::endl;
     startTime_ = clock::now();
     exec_time = samplingPeriod * 0.000001; 
@@ -127,28 +128,25 @@ void CEAC_3Dof::loop(double dt, clock::time_point time)
 {
     //// BNO IMU on hand ////
     robot_->sensors.bnoImu->getEulerZYXZeroed(euler_hand_); // actually not euler angles but Twist angles
-    lawCEAC_.setBNO_IMUData(euler_hand_[1], euler_hand_[0], euler_hand_[2]);
-
+    lawCEAC_.setBNO_IMUData(euler_hand_[0], euler_hand_[2], euler_hand_[1]);
     ///// VIVE Tracker on hip ////
     // robot_->sensors.vive->update();
     // VIVE_data_t current_data = robot_->sensors.vive->get_last_data();
     // lawCEAC_.setViveData(current_data);
     // lawCEAC_.get_tracker_pos(tracker_id, hip_pos_);
     // printf("Hip x: %.2f, y: %.2f, z: %.2f\n", hip_pos_[0], hip_pos_[1], hip_pos_[2]);
-    lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->pos()); 
-    ///// NG IMU on torso ////
+    // lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->pos()); 
+
+    ///// NG IMU on torso /////
     robot_->sensors.torso_ngimu->get_euler(euler_torso_); 
     float euler_torso_temp[3];
     robot_->sensors.torso_ngimu->getEulerZYXZeroed(euler_torso_temp);
     euler_torso_[2] = euler_torso_temp[2];
     lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
-
-    lawEMG_.ComputeStates(robot_->sensors.myoband->get_emgs_rms(), hand_action_, wrist_mode_, elbow_mode_, Led_color_);
+    // lawEMG_.ComputeStates(robot_->sensors.myoband->get_emgs_rms(), hand_action_, wrist_mode_, elbow_mode_, Led_color_);
 
     lawCEAC_.CEAC_control_Mode_3Dof(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_, flex_vel_); 
-
     lawCEAC_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
-    
 
     // Set elbow velocity (only do closed loop if necessary since elbow is not backdrivable)
     (std::abs(elbow_vel_) > 0) ? robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_) : robot_->joints.elbow_flexion->forward(0);

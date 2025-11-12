@@ -31,6 +31,7 @@ CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("g", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowControlGain(temp);});
     _menu->add_item("gs", "Set side gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowControlSideGain(temp);});
     _menu->add_item("gw", "Set gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristControlGain(temp);});
+    _menu->add_item("gw2", "Set gain CEAC WRIST torso induced", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristControlSideGain(temp);});
     _menu->add_item("gws", "Set stabilisation gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristStabGain(temp);});
     _menu->add_item("d", "Set deadzone CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowDeadzone(temp);});
     _menu->add_item("dw", "Set deadzone CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristDeadzone(temp);});
@@ -42,8 +43,8 @@ CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("tc", "Threshold to close", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshClose(temp);});
     _menu->add_item("thco", "Set short Cocontr Thresh", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshCocontrShort(temp);});
     _menu->add_item("thho", "Set hold Cocontr Thresh", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshCocontrHold(temp);});
-    _menu->add_item("emaskop", "measure emg for new open mask", [this](std::string){lawEMG_.setEmgMaskOpen();});
-    _menu->add_item("emaskcl", "measure emg for new close mask", [this](std::string){lawEMG_.setEmgMaskClose();});
+    // _menu->add_item("emaskop", "measure emg for new open mask", [this](std::string){lawEMG_.setEmgMaskOpen();});
+    // _menu->add_item("emaskcl", "measure emg for new close mask", [this](std::string){lawEMG_.setEmgMaskClose();});
 }
 
 CEAC_2Dof::~CEAC_2Dof()
@@ -111,7 +112,7 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
 {
     //// BNO IMU on hand ////
     robot_->sensors.bnoImu->getEulerZYXZeroed(euler_hand_); // actually not euler angles but Twist angles
-    lawCEAC_.setBNO_IMUData(euler_hand_[0], euler_hand_[1], euler_hand_[2]);
+    lawCEAC_.setBNO_IMUData(euler_hand_[2], euler_hand_[1], euler_hand_[0]);
 
     ///// NG IMU on torso /////
     robot_->sensors.torso_ngimu->get_euler(euler_torso_); 
@@ -119,13 +120,13 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     robot_->sensors.torso_ngimu->getEulerZYXZeroed(euler_torso_temp);
     euler_torso_[2] = euler_torso_temp[2];
     lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
-    try {
-        emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
-        lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
-    } catch (const std::exception& e) {
-        emgs_rms_ = std::vector<int32_t>(8, 0); // If myoband not connected, set emg to zero
-        std::cerr << "Myoband not connected." << std::endl;
-    }
+    // try {
+    //     emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
+    //     lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
+    // } catch (const std::exception& e) {
+    //     emgs_rms_ = std::vector<int32_t>(8, 0); // If myoband not connected, set emg to zero
+    //     std::cerr << "Myoband not connected." << std::endl;
+    // }
     if(wrist_mode_ == WristMode::STAB) lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->pos()); // only send if needed to avoid unnecessary communication with the roboClaw
     else lawCEAC_.setWristRotation(0);
     if(previous_elbow_mode_ == ElbowMode::CECC && elbow_mode_ != ElbowMode::CECC) lawCEAC_.resetTorsoReference();
@@ -147,6 +148,9 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     robot_->user_feedback.leds->set(Led_color_, 11);
     previous_elbow_mode_ = elbow_mode_;
     previous_wrist_mode_ = wrist_mode_;
+
+    printf("trunk_flexion = %f, trunk_lateral_bending = %f, shoulder_abduction = %f\n", lawCEAC_.getTorsoRoll(), lawCEAC_.getTorsoPitch(), lawCEAC_.getHandRoll() - lawCEAC_.getTorsoPitch());
+
 
     SendDataMqtt();
 }

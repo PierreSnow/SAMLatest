@@ -26,6 +26,7 @@ public:
     void setWristDeadzone(double deadzone) { deadzoneWrist_ = deadzone; }
     void setElbowCutoffFrequency(double frequency) { cutoffFrequencyElbow_forward_bend_ = frequency; }
     void setWristCutoffFrequency(double frequency) { cutoffFrequencyWrist_ = frequency; }
+    
     void setControlMode(int mode) { controlMode_ = mode; }
     void setWristRotation(double rotation) { wrist_rot_ = rotation; }
     void setWristFlexion(double flexion) { wrist_flex_ = flexion; }
@@ -117,13 +118,13 @@ private:
     // Control parameters
     double controlGain_forward_bend_elbow_ = 3;
     double controlGain_side_bend_elbow_ = 5;
-    double controlGain_side_bend_wrist_ = -8;
-    double controlGainWrist_ = 5;
+    double controlGain_side_bend_wrist_ = -12;
+    double controlGainWrist_ = 6;
     double p_prono_stab_ = 2;
     double p_wrist_flex_side_ = 4;
     double p_wrist_flex_stab_ = 3;
     double deadzoneElbow_ = 2;
-    double deadzoneWrist_ = 3;
+    double deadzoneWrist_ = 2;
     double cutoffFrequencyElbow_forward_bend_ = 0.1;
     double cutoffFrequencyElbow_side_bend_ = 0.03;
     double cutoffFrequencyWrist_ = 0.1; 
@@ -142,7 +143,7 @@ private:
 
     double wrist_rot_ = 0.0;
     double roll_forearm_reference_stab_ = 0.0;
-    double dt_ = 0.02; //sampling time for low pass filter
+    double dt_ = 0.04; //sampling time for low pass filter
     double wrist_flex_ = 0.0;
 
     VIVE_data_t data_;

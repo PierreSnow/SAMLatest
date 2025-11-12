@@ -16,8 +16,8 @@ CustomElbow::CustomElbow()
 
 void CustomElbow::calibrate()
 {
-    Actuator::calibrate(15, 2, 0.5, false);
+    Actuator::calibrate(35, 0.1, 2, false);
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
-    move_to(-20, 40, true);
+    move_to(-20, 40, false);
 }
