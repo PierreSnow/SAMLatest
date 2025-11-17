@@ -52,8 +52,11 @@ private:
 	double kc_ = 10.4/1.01; // N.m/A (Ktech MG4010i36 cf YAO DONG)
 	double reduction_ratio_motor_ = 1.0/6.0; // reduction ratio of the motor
 	double reduction_ratio_osl_ = (83/11) * (50/18); // reduction ratio of the osl
+
+	// Angle limits
 	double angle_max_ = 30.0; // degree
 	double angle_min_ = -30.0; // degree
+	double angle_init_ = 0.0; // degree
 	double angle_; // degree
 
 	// Parameter loop

@@ -17,13 +17,13 @@ public:
     ATM102();
     ~ATM102();
     long get_enc();
+    int ppr_ = 512; // pulses per revolution
 private:
     void init();
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
 
     long enc_value_ = 0; // encoder value
-    int ppr_ = 512; // pulses per revolution
     std::string rx_buffer_;
 
     int serial_fd;

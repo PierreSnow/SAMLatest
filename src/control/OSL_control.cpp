@@ -32,14 +32,12 @@ OSLControl::OSLControl(std::shared_ptr<SAM::Components> robot)
       std::cout << "Objectif current set to : " << objectif_current_ << std::endl;
     });
   _menu->add_item("a", "Read angle", [this](std::string) {
-    std::cout << "Angle: " << robot_->joints.elbow_flexion_KtechMG8016Ei6->pos_osl() << "°" << std::endl;
-  });
-  _menu->add_item("i", "Init encoder", [this](std::string) {
-    std::cout << "Encoder offset: " << std::endl;
-    robot_->joints.elbow_flexion_KtechMG8016Ei6->init_encoder();
+    angle_ = static_cast<float>(robot_->sensors.encoder_atm->get_enc()) * (360.0 / robot_->sensors.encoder_atm->ppr_) - angle_init_;
+    std::cout << "Angle: " << angle_ << "°" << std::endl;
   });
   _menu->add_item("debug", "Debug OSL", [this](std::string) {
-          while (1) {robot_->joints.elbow_flexion_KtechMG8016Ei6->pos_osl();}
+    while (1) {angle_ = static_cast<float>(robot_->sensors.encoder_atm->get_enc()) * (360.0 / robot_->sensors.encoder_atm->ppr_) - angle_init_;
+std::cout << "Angle: " << angle_ << "°" << std::endl;}
     });
 
 }
@@ -69,7 +67,7 @@ std::cout << "Calibration angle foot: press s to set initial angle." << std::end
 while (true){
     char ch = getKeyPress();
     if (ch == 's'){
-      robot_->joints.elbow_flexion_KtechMG8016Ei6->init_encoder();
+      angle_init_ = static_cast<float>(robot_->sensors.encoder_atm->get_enc()) * (360.0 / robot_->sensors.encoder_atm->ppr_);
       break;
     }
   }
@@ -77,7 +75,7 @@ std::cout << "Calibration angle foot: press s to set max angle." << std::endl;
 while (true) {
   char ch = getKeyPress();
   if (ch == 's') {
-    angle_max_ = robot_->joints.elbow_flexion_KtechMG8016Ei6->pos_osl(); // degree
+    angle_max_ = static_cast<float>(robot_->sensors.encoder_atm->get_enc()) * (360.0 / robot_->sensors.encoder_atm->ppr_) - angle_init_; // degree
     std::cout << "Max angle set to : " << angle_max_ << std::endl;
     break;
   }
@@ -86,7 +84,7 @@ while (true) {
 while (true) {
   char ch = getKeyPress();
   if (ch == 's') {
-    angle_min_ = robot_->joints.elbow_flexion_KtechMG8016Ei6->pos_osl(); // degree
+    angle_min_ = static_cast<float>(robot_->sensors.encoder_atm->get_enc()) * (360.0 / robot_->sensors.encoder_atm->ppr_) - angle_init_;
     std::cout << "Min angle set to : " << angle_min_ << std::endl;
     break;
   }
@@ -96,7 +94,7 @@ while (true) {
 }
 
 bool OSLControl::check_limits() {
-  if (angle_ > angle_max_ - 3 || angle_ < angle_min_ + 3)
+  if (angle_ > angle_max_ - 2 || angle_ < angle_min_ + 2)
   {
     return false;
   }
@@ -110,7 +108,7 @@ bool OSLControl::check_limits() {
 bool OSLControl::setup()
 {
     startTime_ = clock::now();
-	  angle_ = robot_->joints.elbow_flexion_KtechMG8016Ei6->pos_osl(); // update angle
+	  angle_ = static_cast<float>(robot_->sensors.encoder_atm->get_enc()) * (360.0 / robot_->sensors.encoder_atm->ppr_) - angle_init_;
 return true;
 }
 
@@ -118,7 +116,7 @@ void OSLControl::cleanup()
 {
   std::cout << "Clean" << std::endl;
   robot_->joints.elbow_flexion_KtechMG8016Ei6->stop_motor();
-  angle_ = robot_->joints.elbow_flexion_KtechMG8016Ei6->pos_osl(); // update angle
+  angle_ = static_cast<float>(robot_->sensors.encoder_atm->get_enc()) * (360.0 / robot_->sensors.encoder_atm->ppr_) - angle_init_;
 }
 
 void OSLControl::loop(double dt, clock::time_point time) {
@@ -139,7 +137,7 @@ void OSLControl::loop(double dt, clock::time_point time) {
 
 void OSLControl::control_current() {
   // Observations and error
-  angle_ = robot_->joints.elbow_flexion_KtechMG8016Ei6->pos_osl(); // update angle
+  angle_ = static_cast<float>(robot_->sensors.encoder_atm->get_enc()) * (360.0 / robot_->sensors.encoder_atm->ppr_) - angle_init_;
 
   if (!check_limits()) {
     std::cout << "Angle limit exceeded! Current stop." << std::endl;
