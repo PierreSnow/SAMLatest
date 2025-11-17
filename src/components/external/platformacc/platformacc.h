@@ -72,6 +72,7 @@ private:
     float freq_sinus_ = 0.2; // Hz
     float dirac_amplitude_ = 0.06; // m/s
     int i_ = 0;
+    float t = 0.0; // for step consigne
 
     // Motor
     int max_enc_ = 27000;

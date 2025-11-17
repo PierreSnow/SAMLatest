@@ -1,6 +1,7 @@
 #ifndef SAM_H
 #define SAM_H
 
+#include "components/external/encoder/ATM102.h"
 #include "components/external/myoband/myoband.h"
 #include "components/external/optitrack/optitrack_listener.h"
 #include "components/external/platformacc/platformacc.h"
@@ -87,6 +88,7 @@ public:
     std::unique_ptr<OptiListener> optitrack;
     std::unique_ptr<AT42QT1070> touchsensor;
     std::unique_ptr<LOADCELL> loadcell;
+    std::unique_ptr<ATM102> encoder_atm;
 
 };
 

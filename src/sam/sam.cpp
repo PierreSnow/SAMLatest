@@ -1,5 +1,7 @@
 #include "sam.h"
 
+#include "components/external/encoder/ATM102.h"
+
 namespace SAM {
 
 Sensors::Sensors()
@@ -54,6 +56,7 @@ Sensors::Sensors()
     platform_ngimu = Components::make_component<NGIMU_WIFI>("platform_ngimu","platform_ngimu", "10.0.0.1", 8006);
     acc_pc = Components::make_component<REPLAY_DATA>("acc_pc", "acc_pc", "10.0.0.1", 9001);
     loadcell = Components::make_component<LOADCELL>("loadcell", "loadcell");
+    encoder_atm = Components::make_component<ATM102>("encoder_atm");
 }
 
 void Sensors::readEmgChannels(uint16_t* values)
@@ -193,9 +196,9 @@ Components::Components()
 {
     if (shield076Epos) {  // Jumper switch 1 OFF means shield v0.76 (designed for EPOS) is used
         mosfet_gpio = GPIO(18, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
-        btn1 = GPIO(5, GPIO::DIR_INPUT, GPIO::PULL_UP);
-        btn2 = GPIO(6, GPIO::DIR_INPUT, GPIO::PULL_UP);
-        btn3 = GPIO(13, GPIO::DIR_INPUT, GPIO::PULL_UP);
+        btn1 = GPIO(12, GPIO::DIR_INPUT, GPIO::PULL_UP);
+        //btn2 = GPIO(6, GPIO::DIR_INPUT, GPIO::PULL_UP);
+        //btn3 = GPIO(13, GPIO::DIR_INPUT, GPIO::PULL_UP);
 
         user_feedback.buzzer = std::make_unique<Buzzer>(26);
         user_feedback.leds->setEpos(true);

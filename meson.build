@@ -7,8 +7,10 @@ project(
 
 sam_public_headers = include_directories(['src'])
 
+
 sam_src = [
     'src/main.cpp',
+    'src/components/external/encoder/ATM102.cpp',
     'src/components/external/loadcell/loadcell.cpp',
     'src/components/external/myoband/myoLinux/gattclient.cpp',
     'src/components/external/myoband/myoLinux/myoclient.cpp',

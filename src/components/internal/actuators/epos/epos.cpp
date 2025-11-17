@@ -66,7 +66,7 @@ bool EPOS::sendMessage(const CANopenEPOS::SDOMessage msg)
                 }
             }
         } else {
-            std::cout << "Didn't receive a SDO answer" << std::endl;
+            //std::cout << "Didn't receive a SDO answer" << std::endl;
         }
     } else {
         std::cout << "Received incomplete CAN frame" << std::endl;

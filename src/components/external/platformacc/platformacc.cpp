@@ -77,14 +77,14 @@ void PLATFORMACC::loop(double dt, clock::time_point time){
         }
 
     // Velocity:
-    motor_platform.GetVelocityIs(v_motor_);
-    v_platform_ = v_motor_ * coeff_mm_inc * 0.001; // velocity in m/s
+    motor_platform.GetVelocityIsAveraged(v_motor_);
+    v_platform_ = v_motor_ * 6 * coeff_inc_degre * coeff_mm_inc * 0.001; // velocity rpm to m/s
 
     // Consigne :
     compute_v_c(mode_v_);
-    v_c_motor_ = (v_c_ / (coeff_mm_inc * 0.001 * coeff_inc_degre))/6; // velocity consigne in rpm
+    v_c_motor_ = (v_c_ / (coeff_mm_inc * 0.001 * coeff_inc_degre))/6; // velocity consigne in m/s ito rpm
 
-    std::cout << "start : " << start_ << " pos : " << pos_x << " m, v_platform : " << v_platform_ << " m/s, v_c : " << v_c_ << " m/s, v_c_motor : " << int(v_c_motor_) << " rpm" << std::endl;
+    //std::cout << "start : " << start_ << " pos : " << pos_x << " m, v_platform : " << v_platform_ << " m/s, v_c : " << v_c_ << " m/s, v_c_motor : " << int(v_c_motor_) << " rpm" << std::endl;
 
     // CMD motor
     motor_platform.MoveWithVelocity(int(v_c_motor_));
@@ -146,19 +146,20 @@ void PLATFORMACC::compute_v_c(int mode_v){
             if ((fmod(loop_count_*dt_,20) == 0) && (loop_count_!=0)){i_++; if (i_>=4){i_=0;}}
             switch (i_) {
                 case 0: {
-                    // low sinusoid
+                    // low freq sinusoid
+                    t = 0.0;
                     freq_sinus_ = 0.2;
                     v_c_ = inc_v_ * sin(2.0 * M_PI * freq_sinus_ * loop_count_ * dt_);
                     break;
                 }
                 case 1: {
-                    // high sinusoid
+                    // high freq sinusoid
                     freq_sinus_ = 0.4;
                     v_c_ = inc_v_ * sin(2.0 * M_PI * freq_sinus_ * loop_count_ * dt_);
                     break;
                 }
                 case 2: {
-                    // very high sinusoid (nex) // low sinusoid + low perturbations (old)
+                    // very high freq sinusoid (nex) // low sinusoid + low perturbations (old)
                     freq_sinus_ = 0.7;
                     //dirac_amplitude_ = 0.06;
                     v_c_ = inc_v_ * sin(2.0 * M_PI * freq_sinus_ * loop_count_ * dt_);
@@ -174,19 +175,24 @@ void PLATFORMACC::compute_v_c(int mode_v){
                     break;
                 }
                 case 3: {
-                    // low sinusoid + high perturbations
-                    freq_sinus_ = 0.2;
-                    dirac_amplitude_ = 0.1;
-                    v_c_ = inc_v_ * sin(2.0 * M_PI * freq_sinus_ * loop_count_ * dt_);
-                    float T = 1.0 / 0.6;
-                    float half_T = T / 2.0;
-                    float t_mod = std::fmod(loop_count_ * dt_, T);
-                    double x = std::fmod(0.1, T);
-                    if (std::fabs(t_mod - x) < eps_dirac_) {
-                        v_c_ += dirac_amplitude_;
-                    } else if (std::fabs(t_mod - x - half_T) < eps_dirac_) {
-                        v_c_ -= dirac_amplitude_;
-                    }
+                    // step
+                    float t1 = 0.3;
+                    float t2 = 0.5;
+                    float t3 = 0.8;
+                    float t4 = 2.0;
+                    //std::cout << "t: " << t << std::endl;
+                    float inc_sup = 0.08;
+                    if (t < t1) {v_c_ = t * inc_sup / t1;}
+                    else if (t1 <= t && t < t2) {v_c_ = inc_sup;}
+                    else if (t2 <= t && t < t3){v_c_ = (t - t3) * (inc_sup) / (t2 - t3);}
+                    else if (t3 <= t && t < t4){v_c_ = 0.0;}
+                    else if ((t4) <= t && t < (t4 + t1)) {v_c_ = (t - t4) * (-inc_sup) / t1;}
+                    else if ((t4 + t1) <= t && t < (t4 + t2)){v_c_ = -inc_sup;}
+                    else if ((t4 + t2) <= t && t < (t4 + t3)){v_c_ = (t - t4 - t3) * (-inc_sup) / (t2 - t3);}
+                    else if ((t4 + t3) <= t && t < (t4 + t4)) {v_c_ = 0.0;}
+                    else if (t >= (t4 + t4)) {t = 0.0;}
+                    else {v_c_ = 0.0;}
+                    t = t + dt_;
                     break;
                 }
             }
