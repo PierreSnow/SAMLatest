@@ -15,6 +15,7 @@
 #include "utils/log/log.h"
 #include <fcntl.h>
 #include <unistd.h>
+#include <fstream>
 
 class PLATFORMACC : public ThreadedLoop {
 public:
@@ -29,7 +30,7 @@ public:
     int start_ = 1;
     float v_c_ = 0.0; // velocity consigne in m/s
     float v_platform_; // velocity of the platform in m/s
-    int mode_v_ = 5; // 1 = Constant velocity, 2 = Sinusoidal velocity, 3 = Ramp velocity, 4 = Sinusoidal velocity with dirac
+    int mode_v_ = 6; // 1 = Constant velocity, 2 = Sinusoidal velocity, 3 = Ramp velocity, 4 = Sinusoidal velocity with dirac
     float inc_v_ = 0.04; // 0.04
     int loop_max_ = 20; // use for sinus velocity consigne
     float get_pos(){pos_x = enc_value_*coeff_mm_inc*0.001; return pos_x;}
@@ -77,6 +78,10 @@ private:
     // Motor
     int max_enc_ = 27000;
     int min_enc_ = 0;
+
+    // File
+    bool load_file_ = true;
+    std::ifstream file_cmd_;
 
 };
 

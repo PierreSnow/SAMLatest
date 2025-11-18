@@ -12,6 +12,11 @@ PLATFORMACC::PLATFORMACC() : ThreadedLoop("platform_acc", 0.0125)// Loop period 
 
 PLATFORMACC::~PLATFORMACC()
 {
+    if (load_file_) {
+        if (file_cmd_.is_open()) {
+            file_cmd_.close();
+        }
+    }
     motor_platform.HaltVelocityMovement();
     motor_platform.SetDisableState();
     motor_platform.ClearFault();
@@ -28,10 +33,21 @@ void PLATFORMACC::init()
     sign = 1;
     i_ = 0;
 	inc_ = 0;
+    if (load_file_) {
+        file_cmd_ = std::ifstream("velocity_rescaled.txt");
+        if (!file_cmd_.is_open()) {
+            std::cerr << "Error opening velocity_rescaled.txt" << std::endl;
+        }
+    }
 }
 
 void PLATFORMACC::cleanup()
 {
+    if (load_file_) {
+        if (file_cmd_.is_open()) {
+            file_cmd_.close();
+        }
+    }
     v_c_ = 0.0;
     v_c_motor_ = 0.0;
     loop_count_ = 0;
@@ -66,6 +82,12 @@ void PLATFORMACC::loop(double dt, clock::time_point time){
             motor_platform.ActivateProfileVelocityMode();
             motor_platform.SetEnableState();
             start_ = 4;
+            if (load_file_) {
+                file_cmd_ = std::ifstream("velocity_rescaled.txt");
+                if (!file_cmd_.is_open()) {
+                    std::cerr << "Error opening velocity_rescaled.txt" << std::endl;
+                }
+            }
         }
     // Position:
     motor_platform.GetPositionIs(enc_value_);
@@ -93,6 +115,11 @@ void PLATFORMACC::loop(double dt, clock::time_point time){
     else if (start_==2){
         motor_platform.HaltVelocityMovement();
         motor_platform.SetDisableState();
+        if (load_file_) {
+            if (file_cmd_.is_open()) {
+                file_cmd_.close();
+            }
+        }
         v_c_ = 0.0;
         v_c_motor_ = 0.0;
         loop_count_ = 0;
@@ -197,6 +224,15 @@ void PLATFORMACC::compute_v_c(int mode_v){
                 }
             }
         break;}
+        case 6: {
+            // Read cmd from file and send v_c_=0 when file ended
+            if (file_cmd_.is_open() && !file_cmd_.eof()) {
+                file_cmd_ >> v_c_;
+            } else {
+                v_c_ = 0.0;
+            }
+            break;
+        }
         default: {
             // Sinusoidal velocity with dirac
             v_c_ = inc_v_ * sin(2.0 * M_PI * freq_sinus_ * loop_count_ * dt_);
