@@ -63,6 +63,7 @@ bool CEAC_2Dof::setup()
     }
     //robot_->sensors.torso_ngimu->cleanup();
     std::cout << "Setup and calibration done" << std::endl;
+    elbow_pos_=robot_->joints.elbow_flexion->pos();
     lawCEAC_.setElbowControlGain(-4.0);
     lawCEAC_.setElbowControlSideGain(4.0);
     lawCEAC_.setMaxElbowVel(35.0);
@@ -81,6 +82,15 @@ bool CEAC_2Dof::setup()
         robot_->sensors.torso_ngimu->tare();
         robot_->sensors.torso_ngimu->get_euler(euler_ref_CEAC_torso_);
         lawCEAC_.setNG_IMUData(euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[2]);
+        float q_torso[4]; 
+        robot_->sensors.torso_ngimu->get_quat(q_torso);
+        lawCEAC_.SetTorsoQuat(q_torso[0], q_torso[1], q_torso[2], q_torso[3]); // w,x,y,z
+        // world←forearm quaternion
+        double q_forearm[4];
+        robot_->sensors.bnoImu->getQuat(q_forearm);
+        lawCEAC_.SetForearmQuat(q_forearm[0], q_forearm[1], q_forearm[2], q_forearm[3]); // w,x,y,z
+
+        lawCEAC_.ShoulderCalibrateQuat(elbow_pos_);
         initialized = lawCEAC_.InitReferencePositions(); 
         
         if (!initialized) {
@@ -110,6 +120,8 @@ void CEAC_2Dof::cleanup()
 
 void CEAC_2Dof::loop(double dt, clock::time_point time)
 {
+    
+    
     //// BNO IMU on hand ////
     robot_->sensors.bnoImu->getEulerZYXZeroed(euler_hand_); // actually not euler angles but Twist angles
     lawCEAC_.setBNO_IMUData(euler_hand_[2], euler_hand_[1], euler_hand_[0]);
@@ -120,6 +132,16 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     robot_->sensors.torso_ngimu->getEulerZYXZeroed(euler_torso_temp);
     euler_torso_[2] = euler_torso_temp[2];
     lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
+    
+    // world←torso quaternion (w,x,y,z)
+    float q_torso[4]; 
+    robot_->sensors.torso_ngimu->get_quat(q_torso);
+    lawCEAC_.SetTorsoQuat(q_torso[0], q_torso[1], q_torso[2], q_torso[3]); // w,x,y,z
+    // world←forearm quaternion
+    double q_forearm[4];
+    robot_->sensors.bnoImu->getQuat(q_forearm);
+    lawCEAC_.SetForearmQuat(q_forearm[0], q_forearm[1], q_forearm[2], q_forearm[3]); // w,x,y,z
+
     // try {
     //     emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
     //     lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
@@ -149,10 +171,20 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     previous_elbow_mode_ = elbow_mode_;
     previous_wrist_mode_ = wrist_mode_;
 
-    printf("trunk_flexion = %f, trunk_lateral_bending = %f, shoulder_abduction = %f\n", lawCEAC_.getTorsoRoll(), lawCEAC_.getTorsoPitch(), lawCEAC_.getHandRoll() - lawCEAC_.getTorsoPitch());
+    if (elbow_pos_ <= robot_->joints.elbow_flexion->get_min_angle() || elbow_pos_ >= robot_->joints.elbow_flexion->get_max_angle()) elbow_vel_ = 0; // safety stop if limits reached
+    elbow_pos_ += elbow_vel_ * dt; // simple integration for elbow position estimation to avoid crashing roboclaw
+    // every 100th loop, set the elbow position to avoid drift
+    static int loop_counter = 0;
+    loop_counter++;
+    if (loop_counter >= 100) {
+        loop_counter = 0;
+        elbow_pos_ = robot_->joints.elbow_flexion->pos();
+    }
+    lawCEAC_.compute_shoulder_angles(elbow_pos_,shoulder_abduction_,shoulder_flexion_,shoulder_rotation_);
+    // printf("elbow position: %f, trunk_flexion = %f, trunk_lateral_bending = %f, shoulder_abduction = %f\n", elbow_pos_, lawCEAC_.getTorsoRoll(), lawCEAC_.getTorsoPitch(), lawCEAC_.getHandRoll() - lawCEAC_.getTorsoPitch());
+    printf("elbow_angle = %.0f, shoulder_abduction = %.0f, shoulder_flexion = %.0f, shoulder_rotation = %.0f\n", elbow_pos_, shoulder_abduction_, shoulder_flexion_, shoulder_rotation_);
 
-
-    SendDataMqtt();
+    // SendDataMqtt();
 }
 void CEAC_2Dof::SendDataMqtt()
 {   
@@ -211,6 +243,7 @@ void CEAC_2Dof::SendDataMqtt()
 
     // joint Outputs
     _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
+    _mqtt.publish("sam/elbow_pos", std::to_string(elbow_pos_));
     _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));
 
 

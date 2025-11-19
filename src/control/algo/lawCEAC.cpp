@@ -383,3 +383,112 @@ void LawCEAC::get_tracker_pos(int trackerIndex, double(&pos)[3])
     pos[2] = data_.rigidBodies[trackerIndex].z;
     // printf("Tracker %d position: (%.2f, %.2f, %.2f)\n", trackerIndex, pos[0], pos[1], pos[2]);
 }
+
+void LawCEAC::SetTorsoQuat(double w,double x,double y,double z){ q_wt_ = Eigen::Quaterniond(w,x,y,z).normalized(); }
+void LawCEAC::SetForearmQuat(double w,double x,double y,double z){ q_wf_ = Eigen::Quaterniond(w,x,y,z).normalized(); }
+void LawCEAC::SetElbowAxisForearm(const Eigen::Vector3d& axis_f){ elbow_axis_f_ = axis_f.normalized(); }
+
+bool LawCEAC::ShoulderCalibrateQuat(double elbow_rad0)
+{
+    elbow_phi0_rad_ = elbow_rad0;
+    // torso←forearm at calibration
+    q_tf0_ = q_wt_.conjugate() * q_wf_;
+    if(elbow_axis_f_.norm() < 0.5) elbow_axis_f_ = Eigen::Vector3d::UnitX();
+    elbow_axis_f_.normalize();
+    shoulder_calibrated_ = true;
+    shoulder_angles_init_ = false;
+    return true;
+}
+
+void LawCEAC::compute_shoulder_angles(double elbow_rad,
+                                      double& abduction_deg,
+                                      double& flexion_deg,
+                                      double& rotation_deg)
+{
+    if(!shoulder_calibrated_){
+        abduction_deg = flexion_deg = rotation_deg = 0.0;
+        return;
+    }
+
+    // 1) Current torso←forearm
+    const Eigen::Quaterniond q_tf = q_wt_.conjugate() * q_wf_;
+
+    // 2) K(φ) = q_tf0_ * Rot_{axis_f}(φ-φ0)  (all in torso←forearm)
+    const double dphi = elbow_rad - elbow_phi0_rad_;
+    const Eigen::AngleAxisd aa_dphi(dphi, elbow_axis_f_);
+    const Eigen::Quaterniond q_dphi(aa_dphi);
+    const Eigen::Quaterniond q_K = (q_tf0_ * q_dphi).normalized();
+
+    // 3) Shoulder rotation (torso←upper-arm)
+    const Eigen::Quaterniond q_tu = (q_tf * q_K.conjugate()).normalized();
+    const Eigen::Matrix3d    R    = q_tu.toRotationMatrix();
+
+    // 4) ISB Y–X–Y: plane α, elevation β, axial γ
+    // Eigen's eulerAngles gives wrapped angles; we will unwrap to keep continuity.
+    Eigen::Array3i seq; seq << 1,0,1; // y,x,y
+    Eigen::Vector3d eul = R.eulerAngles(seq[0], seq[1], seq[2]); // [α,β,γ] wrapped to (-pi,pi]
+    double alpha = eul[0], beta = eul[1], gamma = eul[2];
+
+    // 5) Unwrap vs previous
+    if(!shoulder_angles_init_){
+        alpha_prev_ = alpha; beta_prev_ = beta; gamma_prev_ = gamma;
+        shoulder_angles_init_ = true;
+    }
+    alpha = unwrapToPrev(alpha_prev_, alpha);
+    beta  = unwrapToPrev(beta_prev_,  beta);
+    gamma = unwrapToPrev(gamma_prev_, gamma);
+
+    // 6) Handle Y–X–Y singularity: if |sinβ| small, γ is ill-defined → hold previous γ
+    const double s = std::abs(std::sin(beta));
+    if(s < 0.08) { // ~±4.6° from singularity
+        gamma = gamma_prev_;
+    }
+
+    // 7) Map to abduction/flexion
+    double abd  =  beta * std::cos(alpha);
+    double flex =  beta * std::sin(alpha);
+    double rot  =  gamma;
+
+    // 8) Rate limiting (deg/s) and low-pass smoothing
+    const double rate_max = max_rate_deg_s_ * dt_;
+    auto limit_rate = [&](double prev_deg, double now_deg){
+        double d = now_deg - prev_deg;
+        d = clamp(d, -rate_max, rate_max);
+        return prev_deg + d;
+    };
+
+    // Convert to deg
+    double abd_deg_m  = rad2deg(abd);
+    double flex_deg_m = rad2deg(flex);
+    double rot_deg_m  = rad2deg(rot);
+
+    // First-order LPF on measured angles (in deg) before rate limit
+    const double tau = 1.0/(2.0*M_PI*fc_angles_);
+    const double alpha_lpf = dt_/(tau + dt_);
+    abd_deg_m  = alpha_lpf*abd_deg_m  + (1.0-alpha_lpf)*rad2deg(abd_prev_);
+    flex_deg_m = alpha_lpf*flex_deg_m + (1.0-alpha_lpf)*rad2deg(flex_prev_);
+    rot_deg_m  = alpha_lpf*rot_deg_m  + (1.0-alpha_lpf)*rad2deg(rot_prev_);
+
+    // Rate limit
+    abd_deg_m  = limit_rate(rad2deg(abd_prev_),  abd_deg_m);
+    flex_deg_m = limit_rate(rad2deg(flex_prev_), flex_deg_m);
+    rot_deg_m  = limit_rate(rad2deg(rot_prev_),  rot_deg_m);
+
+    // 9) Clamp to ROM
+    abd_deg_m  = clamp(abd_deg_m,  -10.0, 120.0);
+    flex_deg_m = clamp(flex_deg_m, -60.0, 170.0);
+    rot_deg_m  = clamp(rot_deg_m,  -140.0, 140.0);
+
+    // 10) Outputs
+    abduction_deg = abd_deg_m;
+    flexion_deg   = flex_deg_m;
+    rotation_deg  = rot_deg_m;
+
+    // 11) Update prevs (store in radians)
+    alpha_prev_ = alpha;
+    beta_prev_  = beta;
+    gamma_prev_ = gamma;
+    abd_prev_   = abd_deg_m * M_PI/180.0;
+    flex_prev_  = flex_deg_m * M_PI/180.0;
+    rot_prev_   = rot_deg_m * M_PI/180.0;
+}

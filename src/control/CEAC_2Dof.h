@@ -41,6 +41,7 @@ private:
 
 
     double elbow_vel_=0;
+    double elbow_pos_=0;
     double wrist_vel_=0;
     double wrist_vel_torso_=0; // wrist velocity based on torso IMU
     float euler_torso_[3];
@@ -66,6 +67,10 @@ private:
 
     WristMode previous_wrist_mode_ = WristMode::CEAC;
     ElbowMode previous_elbow_mode_ = ElbowMode::CEAC;
+
+    double shoulder_abduction_=0.0;
+    double shoulder_flexion_=0.0;
+    double shoulder_rotation_=0.0;
 
 
 };

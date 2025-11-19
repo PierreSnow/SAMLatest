@@ -78,6 +78,16 @@ public:
     double getCutoffFrequencyElbowSideBend() const { return cutoffFrequencyElbow_side_bend_; }
     double getCutoffFrequencyWrist() const { return cutoffFrequencyWrist_; }
 
+    // Shoulder computatations
+    bool ShoulderCalibrateQuat(double elbow_rad0 /* e.g., M_PI/2 */);
+    void SetTorsoQuat(double w,double x,double y,double z);   // world←torso
+    void SetForearmQuat(double w,double x,double y,double z); // world←forearm
+    void SetElbowAxisForearm(const Eigen::Vector3d& axis_f);  // unit axis in forearm frame (at calibration)
+    void compute_shoulder_angles(double elbow_rad,
+                                double& abduction_deg,
+                                double& flexion_deg,
+                                double& rotation_deg);
+
 
 private:
     void getVIVEData();
@@ -147,6 +157,36 @@ private:
     double wrist_flex_ = 0.0;
 
     VIVE_data_t data_;
+
+
+    // Shoulder angles computation
+    static inline double rad2deg(double r){ return r*180.0/M_PI; }
+    static inline double clamp(double v,double lo,double hi){ return std::max(lo,std::min(hi,v)); }
+    static inline double wrapPi(double a){ // -> (-pi,pi]
+        a = std::fmod(a+M_PI, 2.0*M_PI);
+        if(a < 0) a += 2.0*M_PI;
+        return a - M_PI;
+    }
+    static inline double unwrapToPrev(double prev, double now_wrapped){
+        const double d = wrapPi(now_wrapped - prev);
+        return prev + d;
+    }
+
+    Eigen::Quaterniond q_wt_{1,0,0,0}; // world←torso
+    Eigen::Quaterniond q_wf_{1,0,0,0}; // world←forearm
+    Eigen::Quaterniond q_tf0_{1,0,0,0}; // torso←forearm @ calib
+    Eigen::Vector3d    elbow_axis_f_{1,0,0}; // hinge axis in forearm frame (at calib)
+    double             elbow_phi0_rad_{M_PI/2.0};
+    bool               shoulder_calibrated_{false};
+
+    // Continuous angle state (radians)
+    bool   shoulder_angles_init_{false};
+    double alpha_prev_{0}, beta_prev_{0}, gamma_prev_{0};
+    double abd_prev_{0}, flex_prev_{0}, rot_prev_{0};
+
+    // Smoothing & limits
+    double fc_angles_{6.0};        // Hz, first-order LPF on angles
+    double max_rate_deg_s_{240.0}; // per-angle rate limit
 };
 
 #endif // LawCEAC_H
