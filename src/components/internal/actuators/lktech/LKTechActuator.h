@@ -9,11 +9,17 @@ public:
     LKTechActuator(std::string name, std::string socketName, uint8_t motorId);
     virtual ~LKTechActuator();
 
+
     bool setup() override;
     void cleanup() override;
     void loop(double dt, clock::time_point time) override;
 
-    virtual void calibrate() { b_isCalibrated_ = true; }
+    // struct VelocityResponse {
+    //     double velocity;
+    //     double position;
+    // };
+
+    void calibrate(double velocity_deg_s, double final_pos, double velocity_threshold_deg_s);
 
     void sendCmdRaw(std::string cmd);
     int sendCommand(uint8_t frame[]);
@@ -22,6 +28,7 @@ public:
     void turnOn();
     void updatePosition();
     void setVelocity(double vel);  // [°/s]
+    void setVelocitySafe(double vel);  // [°/s] (with position limits)
     void setCurrent(double curr);  // [mA]
     void release();
     void stopActuator();
@@ -33,6 +40,8 @@ public:
                                                        maxAngle_ = maxAngle; }
     bool isCalibrated() { return b_isCalibrated_; }
     double getPosition() { return pos_; }
+    double getVelocity() { return vel_; }
+
 
 private:
     static inline constexpr double c_period = 100.;  // [ms]
@@ -53,6 +62,7 @@ private:
         halfResolution_;
 
     double pos_,
+           vel_,
            dirVel_;
     int prevEncVal_;
     int revCounter_;

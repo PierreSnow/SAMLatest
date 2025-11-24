@@ -10,7 +10,7 @@ MG4005Bowden::MG4005Bowden()
 
     setLimits(-100., 100.);
     setParamsEncoder(65536, 10.);
-    setMaxVelocity();
+    setMaxVelocity(80);
 
     start();
 }

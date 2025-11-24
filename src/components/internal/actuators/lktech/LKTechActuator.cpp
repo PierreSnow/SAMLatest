@@ -25,6 +25,7 @@ LKTechActuator::LKTechActuator(std::string name,
     _menu->add_item("r", "Release", [this](std::string) { release(); });
     _menu->add_item("z", "Set encoder zero", [this](std::string) { setEncoderZero(); });
     _menu->add_item("a", "Read angle", [this](std::string) { std::cout << getPosition() << "°" << std::endl; });
+    _menu->add_item("rv","Read velocity", [this](std::string) { std::cout << getVelocity() << "°/s" << std::endl; });
     _menu->add_item("e", "Read encoder", [this](std::string) { std::cout << getEncoderRaw() << std::endl; });
     _menu->add_item("v", "Set velocity (°/s)",
                     [this](std::string arg) { if (arg.length() == 0) arg = "0"; setVelocity(std::stod(arg)); });
@@ -51,6 +52,7 @@ void LKTechActuator::cleanup()
 void LKTechActuator::loop(double dt, clock::time_point time)
 {
     updatePosition();
+    printf("Velocity: %.2f, Position %.2f\n",getVelocity(),getPosition());
     if (!b_isReleased_ &&
         ((pos_ <= minAngle_ && dirVel_ < 0.) ||
          (pos_ >= maxAngle_ && dirVel_ > 0.))) {
@@ -91,8 +93,11 @@ void LKTechActuator::updatePosition()
 
 void LKTechActuator::setVelocity(double vel)  // [°/s]
 {
+    // Return actual velocity if return_vel is true, otherwise return encoder position
+
     uint8_t byteSeq[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     double absVel = std::min(fabs(vel), maxVel_);
+    printf("Max velocity: %.2f deg/s",maxVel_);
     int velAsInt = static_cast<int>(round(1000. * absVel));
     uint8_t highByte = (velAsInt >> 8) & 0xFF;
     uint8_t lowByte = velAsInt & 0xFF;
@@ -105,7 +110,30 @@ void LKTechActuator::setVelocity(double vel)  // [°/s]
         byteSeq[6] = 0xFF;
         byteSeq[7] = 0xFF;
     }
+    dirVel_ = vel == 0. ? 0. : copysign(1., vel);
+    b_isReleased_ = false;
+    sendCommand(byteSeq);
+}
 
+void LKTechActuator::setVelocitySafe(double vel)  // [°/s]
+{
+    // Return actual velocity if return_vel is true, otherwise return encoder position
+
+    uint8_t byteSeq[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    double absVel = std::min(fabs(vel), maxVel_);
+    if (pos_ <= minAngle_ || pos_>= maxAngle_ ) absVel = 0.;
+    int velAsInt = static_cast<int>(round(1000. * absVel));
+    uint8_t highByte = (velAsInt >> 8) & 0xFF;
+    uint8_t lowByte = velAsInt & 0xFF;
+    if (vel >= 0.) {
+        byteSeq[4] = lowByte;
+        byteSeq[5] = highByte;
+    } else {
+        byteSeq[4] = 0xFF - lowByte;
+        byteSeq[5] = 0xFF - highByte;
+        byteSeq[6] = 0xFF;
+        byteSeq[7] = 0xFF;
+    }
     dirVel_ = vel == 0. ? 0. : copysign(1., vel);
     b_isReleased_ = false;
     sendCommand(byteSeq);
@@ -219,6 +247,8 @@ int LKTechActuator::sendCommand(uint8_t frame[])
 
     if (frame[0] == 0x9C) {                             // Reply will contain all sensor data
         ans = (canRep.data[7] << 8 | canRep.data[6]);   // but we only keep encoder data
+        int16_t rawVel = (canRep.data[5] << 8) | canRep.data[4];
+        vel_ = static_cast<double>(rawVel) / 1000.0;
     } else if (frame[0] == 0x8C) {                      // Reading brake status
         ans = canRep.data[1];                           // only requires one byte from reply
     }
@@ -233,4 +263,17 @@ void LKTechActuator::sendCmdRaw(std::string byteSeqStr)
     std::ostringstream cmd(cmdBase);
     cmd << std::hex << cobId_ << "#" << byteSeqStr;
     system(cmd.str().c_str());
+}
+
+void LKTechActuator::calibrate(double velocity_deg_s, double final_pos, double velocity_threshold_deg_s)
+{
+    // setVelocity(velocity_deg_s);
+    // if (std::abs(getVelocity()) > velocity_threshold_deg_s) {
+    //     std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    //     setEncoderZero();
+    //     setCurrent(0);
+    //     b_isCalibrated_ = true;
+    // }
+    // move_to(final_pos, 10);
+
 }
