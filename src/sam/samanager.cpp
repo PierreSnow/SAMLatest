@@ -50,18 +50,7 @@ void SAManager::run(bool calledPostBoot)
         flashLedStrip(LedStrip::red);
     } else {
         // Release/stop all available actuators
-        if (_robot->joints.twoDofWrist) {
-            _robot->joints.twoDofWrist->releaseActuators();
-        } else {
-            if (_robot->joints.wrist_pronation)
-                _robot->joints.wrist_pronation->forward(0);
-            if (_robot->joints.wrist_flexion)
-                _robot->joints.wrist_flexion->forward(0);
-        }
-        if (_robot->joints.elbow_flexion)
-            _robot->joints.elbow_flexion->forward(0);
-        if (_robot->joints.shoulder_medial_rotation)
-            _robot->joints.shoulder_medial_rotation->forward(0);
+        printf("Releasing all actuators...\n");
 
         //_robot->mosfet_gpio = true;
 
@@ -72,7 +61,7 @@ void SAManager::run(bool calledPostBoot)
 
         if (calledPostBoot) {
             // SAM should also abort if it was called post-boot but failed to autostart an item
-            abort = autostartItem();
+            // abort = autostartItem();
         } else {
             flashLedStrip(LedStrip::green);
             std::this_thread::sleep_for(std::chrono::milliseconds(200));
@@ -87,52 +76,9 @@ void SAManager::run(bool calledPostBoot)
     }
 }
 
-bool SAManager::autostartItem()
-{
-    bool ret = false;  // Whether SAM should abort after this attempt to autostart
-
-    // Blue flash if autostart is successful, yellow flash otherwise
-    if (_cyb) {
-        returnValue_ = 2;
-        flashLedStrip(LedStrip::blue);
-        _main_menu->activate_item("cyb");
-        _cyb->start();
-    } else if (_demofds) {
-        returnValue_ = 2;
-        flashLedStrip(LedStrip::blue);
-        _main_menu->activate_item("demofds");
-        _demofds->start();
-    } else if (_demofds2) {
-        returnValue_ = 2;
-        flashLedStrip(LedStrip::blue);
-        _main_menu->activate_item("demofds2");
-        _demofds2->start();
-    } else if (_train) {
-        returnValue_ = 2;
-        flashLedStrip(LedStrip::blue);
-        _main_menu->activate_item("train");
-        _train->start();
-    } else {
-        returnValue_ = 3;
-        flashLedStrip(LedStrip::yellow);
-        // Stop SAM if no autostart is available
-        ret = true;
-    }
-
-    return ret;
-}
-
 void SAManager::fill_menus()
 {
     // Joints
-    // - RoboClaw-based
-    _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion);
-    _main_menu->add_submenu_from_user(_robot->joints.shoulder_medial_rotation);
-    _main_menu->add_submenu_from_user(_robot->joints.wrist_pronation);
-    _main_menu->add_submenu_from_user(_robot->joints.wrist_flexion);
-    _main_menu->add_submenu_from_user(_robot->joints.twoDofWrist);
-    _main_menu->add_submenu_from_user(_robot->joints.wormGearPan);
-    _main_menu->add_submenu_from_user(_robot->joints.wormGearTilt);
     // - Hands
     _main_menu->add_submenu_from_user(_robot->joints.hand_taska);
     _main_menu->add_submenu_from_user(_robot->joints.hand_rsl);
@@ -141,11 +87,8 @@ void SAManager::fill_menus()
     // - LKTech
     _main_menu->add_submenu_from_user(_robot->joints.lkTechElbow);
     _main_menu->add_submenu_from_user(_robot->joints.bowden);
-    // - EPOS
-    //_main_menu->add_submenu_from_user(_robot->joints.moteur_test);
 
     // Sensors
-    //_main_menu->add_submenu_from_user(_robot->sensors.touchsensor);
     _main_menu->add_item("btn", "Print button states", [this](std::string) { this->printButtonStates(); });
     if (_robot->sensors.ng_imu) {
         std::shared_ptr<MenuBackend> ngimu_submenu = std::make_shared<MenuBackend>("ngimu", "NGIMU");
@@ -169,40 +112,9 @@ void SAManager::fill_menus()
         _main_menu->add_item("led", "Change LED color", [this](std::string args) { this->changeLedColorCli(args); });
     }
 
-    // Main controls
-    _main_menu->add_submenu_from_user(_cyb);
-    _main_menu->add_submenu_from_user(_cybf);
-    _main_menu->add_submenu_from_user(_cyb39);
-    _main_menu->add_submenu_from_user(_cybCeac);
-    _main_menu->add_submenu_from_user(_demoEmgPot);
-    _main_menu->add_submenu_from_user(_demofds);
-    _main_menu->add_submenu_from_user(_demofds2);
-    _main_menu->add_submenu_from_user(_drillCcc);
-    _main_menu->add_submenu_from_user(_drillStab);
 
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
-    misc_submenu->add_submenu_from_user(_test);
-    misc_submenu->add_submenu_from_user(_recArm);
-    misc_submenu->add_submenu_from_user(_rw);
-    misc_submenu->add_submenu_from_user(_train);
-    misc_submenu->add_submenu_from_user(_sr);
-    misc_submenu->add_submenu_from_user(_hololens);
-    /*misc_submenu->add_submenu_from_user(_imu);
-    misc_submenu->add_submenu_from_user(_rm);
-    misc_submenu->add_submenu_from_user(_mr);
-    misc_submenu->add_submenu_from_user(_mo);
-    misc_submenu->add_submenu_from_user(_demo);
-    misc_submenu->add_submenu_from_user(_demoimu);
-    misc_submenu->add_submenu_from_user(_demoimu2dof);
-    misc_submenu->add_submenu_from_user(_myo2);
-    misc_submenu->add_submenu_from_user(_jfOpti);
-    misc_submenu->add_submenu_from_user(_jfOptiOrientation);
-    misc_submenu->add_submenu_from_user(_bretelles);
-    misc_submenu->add_submenu_from_user(_vc);
-    misc_submenu->add_submenu_from_user(_recordData);
-    misc_submenu->add_submenu_from_user(_pb);
-    misc_submenu->add_submenu_from_user(_opti);*/
     if (misc_submenu->getSize() > 1)  // A sub-menu always contains at least "exit"
         _main_menu->add_item(misc_submenu);
 
@@ -211,33 +123,6 @@ void SAManager::fill_menus()
 
 void SAManager::instantiate_controllers()
 {
-    try {
-        _cyb = std::make_unique<Cybathlon>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _cybf = std::make_unique<CybFeedback>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _cyb39 = std::make_unique<Cyb39>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _cybCeac = std::make_unique<CybCeac>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _demoEmgPot = std::make_unique<DemoEmgPot>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _demofds = std::make_unique<DemoFDS>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _demofds2 = std::make_unique<DemoFDS2>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _drillCcc = std::make_unique<DrillCCC>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _drillStab = std::make_unique<DrillStab>(_robot);
-    } catch (std::exception&) { }
 
     // Test sub-programs for sensors
     try {
@@ -249,74 +134,6 @@ void SAManager::instantiate_controllers()
     try {
         _testNg = std::make_unique<TestNgimuWifi>(_robot);
     } catch (std::exception&) { }
-
-    // Rarely used control sub-programs
-    try {
-        _test = std::make_unique<Test>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _sr = std::make_unique<SocketReceiver>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _recArm = std::make_unique<RecordArmband>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _rw = std::make_unique<RelayWrist>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _train = std::make_unique<TrainingBox>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _hololens = std::make_unique<Hololens>(_robot);
-    } catch (std::exception&) { }
-
-    // Deprecated sub-programs
-    /*try {
-        _vc = std::make_unique<VoluntaryControl>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _pb = std::make_unique<pushButtons>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _myo2 = std::make_unique<myo_2electrodes>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _rm = std::make_unique<RemoteComputerControl>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _mr = std::make_unique<MatlabReceiver>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _mo = std::make_unique<MatlabOptimization>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _opti = std::make_unique<CompensationOptitrack>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _imu = std::make_unique<CompensationIMU>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _demo = std::make_unique<Demo>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _demoimu = std::make_unique<DemoIMU>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _demoimu2dof = std::make_unique<DemoIMU2dof>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _jfOpti = std::make_unique<JacobianFormulationOpti>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _jfOptiOrientation = std::make_unique<JFOptiOrientation>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _recordData = std::make_unique<RecordData>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _bretelles = std::make_unique<ControleBretelles>(_robot);
-    } catch (std::exception&) { }
-    */
 }
 
 void SAManager::flashLedStrip(LedStrip::color col)

@@ -7,23 +7,11 @@
 #include "components/external/ximu/ximu.h"
 #include "components/external/ngimu/ngimu.h"
 #include "components/external/ngimu/ngimuWifi.h"
-#include "components/internal/actuators/custom_elbow.h"
-#include "components/internal/actuators/elbow_cybathlon.h"
-#include "components/internal/actuators/hosmer_elbow.h"
-#include "components/internal/actuators/pronosupination.h"
-#include "components/internal/actuators/shoulder_rotator.h"
-#include "components/internal/actuators/wrist_cybathlon.h"
-#include "components/internal/actuators/wrist_flexor.h"
-#include "components/internal/actuators/wrist_rotator.h"
-#include "components/internal/actuators/epos/moteur_test.h"
 #include "components/internal/actuators/lktech/MG4005Bowden.h"
 #include "components/internal/actuators/lktech/MG4010Elbow.h"
 #include "components/internal/actuators/lktech/MG4010Test.h"
-#include "components/internal/actuators/twoDofWrist/wristActuators.h"
-#include "components/internal/actuators/twoDofWrist/wristController.h"
-#include "components/internal/actuators/wormGear.h"
+
 #include "components/internal/adc/adafruit_ads1115.h"
-#include "components/internal/touchsensor/at42qt1070.h"
 #include "components/internal/gpio/gpio.h"
 #include "components/internal/hand/touch_bionics_hand.h"
 #include "components/internal/hand/quantum_hand.h"
@@ -80,7 +68,6 @@ public:
     std::unique_ptr<XIMU> white_imu;
     std::unique_ptr<XIMU> yellow_imu;
     std::unique_ptr<XIMU> red_imu;
-    std::unique_ptr<AT42QT1070> touchsensor;
 
 };
 
@@ -106,12 +93,6 @@ public:
     // 2-DoF wrist controller can access them and be declared as a member of Joints.
     // N.B. This makes it necessary to use separate calls to check_ptr
     // for unique_ptr arguments and shared_ptr arguments
-    std::shared_ptr<Actuator> wrist_pronation;
-    std::shared_ptr<Actuator> wrist_flexion;
-    std::unique_ptr<TwoDofWristController> twoDofWrist;
-
-    std::unique_ptr<Actuator> elbow_flexion;
-    std::unique_ptr<ShoulderRotator> shoulder_medial_rotation;
 
     std::unique_ptr<TouchBionicsHand> hand;
     std::unique_ptr<QuantumHand> hand_quantum;
@@ -121,10 +102,6 @@ public:
     std::unique_ptr<LKTechActuator> lkTechElbow;
     std::unique_ptr<LKTechActuator> bowden;
 
-    std::unique_ptr<Worm::WormGearPan> wormGearPan;
-    std::unique_ptr<Worm::WormGearTilt> wormGearTilt;
-    
-    std::unique_ptr<MoteurTest> moteur_test;
 };
 
 class Components {

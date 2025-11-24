@@ -132,34 +132,6 @@ void Sensors::readEmgChannels(uint16_t* values)
 
 Joints::Joints()
 {
-    elbow_flexion = Components::make_component<CustomElbow>("elbow_v2");
-    if (!elbow_flexion) {
-        elbow_flexion = Components::make_component<HosmerElbow>("elbow_v1");
-        if (!elbow_flexion) {
-            elbow_flexion = Components::make_component<ElbowCybathlon>("elbow_cybathlon");
-        }
-    }
-
-    shoulder_medial_rotation = Components::make_component<ShoulderRotator>("shoulder_medial_rotation");
-
-    wrist_pronation = Components::make_component<WristRotator>("wrist_pronation_v2");
-    if (!wrist_pronation) {
-        wrist_pronation = Components::make_component<PronoSupination>("wrist_pronation_v1");
-        if (!wrist_pronation) {
-            wrist_pronation = Components::make_component<WristCybathlon>("wrist_pronation_cybathlon");
-        }
-    }
-
-    wrist_flexion = Components::make_component<WristFlexor>("wrist_flexor");
-    if (!wrist_flexion) {
-        std::shared_ptr<TwoDofWrist::Flexor> flex = Components::make_component<TwoDofWrist::Flexor>("wrist_flex_2dof");
-        if (flex) {
-            std::shared_ptr<TwoDofWrist::Pronosup> pronat = Components::make_component<TwoDofWrist::Pronosup>("wrist_pronat_2dof");
-            twoDofWrist = Components::make_component<TwoDofWristController>("wrist_2dof", pronat, flex);
-            wrist_pronation = pronat;
-            wrist_flexion = flex;
-        }
-    }
 
     hand = Components::make_component<TouchBionicsHand>("touchbionics_hand");
     if (!hand) {
@@ -176,18 +148,11 @@ Joints::Joints()
         }
     }
 
-    // Motors for drill prototype
-    wormGearPan = Components::make_component<Worm::WormGearPan>("WormGearPan");
-    wormGearTilt = Components::make_component<Worm::WormGearTilt>("WormGearTilt");
-
     // LKTech motors
-    if (!elbow_flexion && !wormGearPan) {
-        lkTechElbow = Components::make_component<MG4010Elbow>("MG4010Elbow");
-        if (!lkTechElbow) {
-            bowden = Components::make_component<MG4005Bowden>("MG4005Bowden");
-        }
+    lkTechElbow = Components::make_component<MG4010Elbow>("MG4010Elbow");
+    if (!lkTechElbow) {
+        bowden = Components::make_component<MG4005Bowden>("MG4005Bowden");
     }
-
     // moteur_test = Components::make_component<MoteurTest>("moteur_test");
 }
 
@@ -205,10 +170,6 @@ Components::Components()
         user_feedback.buzzer = std::make_unique<Buzzer>(26);
         user_feedback.leds->setEpos(true);
 
-        if (joints.twoDofWrist) {  // If prototype v3.9 is detected (based on wrist actuators)
-            // RPi is upside down on this prototype, so reset BNO with appropriate orientation
-            sensors.bnoImu->resetDevice("36 0");
-        }
     } else {
         mosfet_gpio = GPIO(23, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
         hasNoEncoderFDS = GPIO(24, GPIO::DIR_INPUT, GPIO::PULL_UP);  // DIP 4
@@ -225,7 +186,7 @@ Components::Components()
 
     // On FdS prototype with potentiometers, prevent buttons from staying
     // lit up after SAM start-up
-    if (hasNoEncoderFDS && joints.wrist_pronation && joints.wrist_pronation->address() == 0x80) {
+    if (hasNoEncoderFDS) {
         GPIO lightGreenBtn(7, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN),
              lightRedBtn(16, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
         lightGreenBtn = false;

@@ -33,9 +33,6 @@ private:
 
     std::shared_ptr<SAM::Components> robot_;
 
-    RC::RoboClaw availableRC_;
-    bool b_isRCAvailable = false;
-
     Monitoring::CPUFreqMonitor _freq_mon;
     Monitoring::CPULoadMonitor _load_mon;
     Monitoring::CPUTempMonitor _temp_mon;
