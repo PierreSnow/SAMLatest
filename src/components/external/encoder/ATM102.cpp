@@ -4,7 +4,7 @@
 
 #include "ATM102.h"
 
-ATM102::ATM102() : ThreadedLoop("ATM102", 0.0125) // Loop period of 0.1s = 10Hz
+ATM102::ATM102() : ThreadedLoop("ATM102", 0.01) // Loop period of 0.1s = 10Hz
 {
     init();
     start();
@@ -89,7 +89,7 @@ void ATM102::loop(double dt, clock::time_point time)
 
         // Process the line
         try {
-            enc_value_ = std::stol(line);
+            enc_value_ = std::stol(line)/4; // ATM102 gives 2 counts per pulse
         }
         catch (...) {
             std::cerr << "Invalid data: " << line << std::endl;

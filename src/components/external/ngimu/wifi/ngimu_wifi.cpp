@@ -21,7 +21,7 @@ NGIMU_WIFI::NGIMU_WIFI(std::string filename, const char* DEST_IP, int PORT, int 
     //_menu->set_code("ngimu");
     //_menu->set_description("Example: read data from imu wireless");
 
-    std::cout << PORT << std::endl;
+    std::cout << "NGIMU : " << PORT << std::endl;
 
     set_loglevel(level);
     init();

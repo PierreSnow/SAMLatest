@@ -40,13 +40,13 @@ KtechActuator::KtechActuator(std::string name)
         //_connected = false; 
     //}
         if (!_initialized) {  // 仅第一个实例执行 CAN 初始化
-            //if (system("ip link set can0 down") != 0) {
-            //    std::cerr << "Failed to set CAN interface down." << std::endl;
-            //}
-////
-            //if (system("ip link set can0 up type can bitrate 500000") != 0) {
-            //    std::cerr << "Failed to set CAN interface bitrate and bring it up." << std::endl;
-            //}
+            if (system("ip link set can0 down") != 0) {
+                std::cerr << "Failed to set CAN interface down." << std::endl;
+            }
+
+            if (system("ip link set can0 up type can bitrate 1000000") != 0) {
+                std::cerr << "Failed to set CAN interface bitrate and bring it up." << std::endl;
+            }
 
             // 绑定 CAN socket
             if (_canSocket.bind() != 0) {

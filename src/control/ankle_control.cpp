@@ -354,8 +354,10 @@ void AnkleControl::control_impedance_mass() {
   }
 
   // Get acceleration of the platform
-  robot_->sensors.platform_ngimu->get_acc_filtred(acc_platform, fc_p_, dt_);
-  acc_imu_platform_ = acc_platform[0] * 9.81 - initAcc_imu_platform_;
+  //robot_->sensors.platform_ngimu->get_acc_filtred(acc_platform, fc_p_, dt_);
+  //acc_imu_platform_ = acc_platform[0] * 9.81 - initAcc_imu_platform_;
+  robot_->sensors.platform_ngimu->get_acc_l(acc_platform);
+  acc_imu_platform_ = acc_platform[0];
 
   // Compute speed
   if (abs((current_angle_ - old_angle_)/ dt_ - speed_angle_) < 100){ // to avoid spike
@@ -482,8 +484,10 @@ void AnkleControl::control_impedance_variable() {
   }
 
   // Get acceleration of the platform
-  robot_->sensors.platform_ngimu->get_acc_filtred(acc_platform, fc_p_, dt_);
-  acc_imu_platform_ = acc_platform[0] * 9.81 - initAcc_imu_platform_;
+  //robot_->sensors.platform_ngimu->get_acc_filtred(acc_platform, fc_p_, dt_);
+  //acc_imu_platform_ = acc_platform[0] * 9.81 - initAcc_imu_platform_;
+  robot_->sensors.platform_ngimu->get_acc_l(acc_platform);
+  acc_imu_platform_ = acc_platform[0];
 
   // Compute speed
   if (abs((current_angle_ - old_angle_)/ dt_ - speed_angle_) < 100){ // to avoid spike
