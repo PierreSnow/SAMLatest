@@ -150,9 +150,7 @@ Joints::Joints()
 
     // LKTech motors
     lkTechElbow = Components::make_component<MG4010Elbow>("MG4010Elbow");
-    if (!lkTechElbow) {
-        bowden = Components::make_component<MG4005Bowden>("MG4005Bowden");
-    }
+    //lkTechWrist = Components::make_component<MG4005Wrist>("MG4005Wrist");
     // moteur_test = Components::make_component<MoteurTest>("moteur_test");
 }
 

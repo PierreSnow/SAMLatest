@@ -24,11 +24,11 @@ LKTechActuator::LKTechActuator(std::string name,
     _menu->add_item("s", "Stop", [this](std::string) { stopActuator(); });
     _menu->add_item("r", "Release", [this](std::string) { release(); });
     _menu->add_item("z", "Set encoder zero", [this](std::string) { setEncoderZero(); });
-    _menu->add_item("a", "Read angle", [this](std::string) { std::cout << getPosition() << "°" << std::endl; });
-    _menu->add_item("rv","Read velocity", [this](std::string) { std::cout << getVelocity() << "°/s" << std::endl; });
+    _menu->add_item("a", "Read angle", [this](std::string) { updateCANPosVel(), std::cout << getPosition() << "°" << std::endl; });
+    _menu->add_item("rv","Read velocity", [this](std::string) { updateCANPosVel(), std::cout << getVelocity() << "°/s" << std::endl; });
     _menu->add_item("e", "Read encoder", [this](std::string) { std::cout << getEncoderRaw() << std::endl; });
     _menu->add_item("v", "Set velocity (°/s)",
-                    [this](std::string arg) { if (arg.length() == 0) arg = "0"; setVelocity(std::stod(arg)); });
+                    [this](std::string arg) { if (arg.length() == 0) arg = "0"; setVelocitySafe(std::stod(arg)); });
     _menu->add_item("c", "Set current (mA)",
                     [this](std::string arg) { if (arg.length() == 0) arg = "0"; setCurrent(std::stoi(arg)); });
     _menu->add_item("reset", "Reset internal controller", [this](std::string) { turnOn(); });
@@ -51,8 +51,8 @@ void LKTechActuator::cleanup()
 
 void LKTechActuator::loop(double dt, clock::time_point time)
 {
-    updatePosition();
-    printf("Velocity: %.2f, Position %.2f\n",getVelocity(),getPosition());
+    printf("LKTechActuator Loop running for %s\n", _name.c_str());
+    // updatePosition();
     if (!b_isReleased_ &&
         ((pos_ <= minAngle_ && dirVel_ < 0.) ||
          (pos_ >= maxAngle_ && dirVel_ > 0.))) {
@@ -97,19 +97,17 @@ void LKTechActuator::setVelocity(double vel)  // [°/s]
 
     uint8_t byteSeq[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     double absVel = std::min(fabs(vel), maxVel_);
-    printf("Max velocity: %.2f deg/s",maxVel_);
-    int velAsInt = static_cast<int>(round(1000. * absVel));
-    uint8_t highByte = (velAsInt >> 8) & 0xFF;
-    uint8_t lowByte = velAsInt & 0xFF;
-    if (vel >= 0.) {
-        byteSeq[4] = lowByte;
-        byteSeq[5] = highByte;
-    } else {
-        byteSeq[4] = 0xFF - lowByte;
-        byteSeq[5] = 0xFF - highByte;
-        byteSeq[6] = 0xFF;
-        byteSeq[7] = 0xFF;
-    }
+    printf("Max velocity: %.2f deg/s\n",maxVel_);
+    
+    // Use signed 32-bit integer to handle values > 65.535 deg/s and negative numbers correctly (2's complement)
+    double clampedVel = (vel >= 0) ? absVel : -absVel;
+    int32_t velAsInt = static_cast<int32_t>(round(1000.*3.6* clampedVel));
+
+    byteSeq[4] = velAsInt & 0xFF;
+    byteSeq[5] = (velAsInt >> 8) & 0xFF;
+    byteSeq[6] = (velAsInt >> 16) & 0xFF;
+    byteSeq[7] = (velAsInt >> 24) & 0xFF;
+
     dirVel_ = vel == 0. ? 0. : copysign(1., vel);
     b_isReleased_ = false;
     sendCommand(byteSeq);
@@ -122,21 +120,20 @@ void LKTechActuator::setVelocitySafe(double vel)  // [°/s]
     uint8_t byteSeq[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     double absVel = std::min(fabs(vel), maxVel_);
     if (pos_ <= minAngle_ || pos_>= maxAngle_ ) absVel = 0.;
-    int velAsInt = static_cast<int>(round(1000. * absVel));
-    uint8_t highByte = (velAsInt >> 8) & 0xFF;
-    uint8_t lowByte = velAsInt & 0xFF;
-    if (vel >= 0.) {
-        byteSeq[4] = lowByte;
-        byteSeq[5] = highByte;
-    } else {
-        byteSeq[4] = 0xFF - lowByte;
-        byteSeq[5] = 0xFF - highByte;
-        byteSeq[6] = 0xFF;
-        byteSeq[7] = 0xFF;
-    }
+    
+    // Use signed 32-bit integer to handle values > 65.535 deg/s and negative numbers correctly (2's complement)
+    double clampedVel = (vel >= 0) ? absVel : -absVel;
+    int32_t velAsInt = static_cast<int32_t>(round(1000. *3.6* clampedVel));
+
+    byteSeq[4] = velAsInt & 0xFF;
+    byteSeq[5] = (velAsInt >> 8) & 0xFF;
+    byteSeq[6] = (velAsInt >> 16) & 0xFF;
+    byteSeq[7] = (velAsInt >> 24) & 0xFF;
+
     dirVel_ = vel == 0. ? 0. : copysign(1., vel);
     b_isReleased_ = false;
-    sendCommand(byteSeq);
+    if (b_isCalibrated_) sendCommand(byteSeq);
+    else std::cout << "Actuator not calibrated, won't use set velocity safe!" << std::endl;
 }
 
 void LKTechActuator::setCurrent(double curr)  // [mA]
@@ -178,8 +175,6 @@ void LKTechActuator::setEncoderZero()
     prevEncVal_ = encOffset_;
     pos_ = 0.;
     revCounter_ = 0;
-
-    b_isCalibrated_ = true;
 }
 
 void LKTechActuator::setParamsEncoder(int resolution, double encoderRatio)
@@ -216,45 +211,57 @@ int LKTechActuator::getEncoderRaw()
 
 int LKTechActuator::sendCommand(uint8_t frame[])
 {
-    CANopen::Message canMsg(cobId_, frame, 8),  // Message to send
-                     canRep;                    // Reply message
-
+    CANopen::Message canMsg(cobId_, frame, 8), canRep;
     canMsg.can_dlc = 8;
     bool res = sock_->send(canMsg);
     int ans = static_cast<int>(res);
 
-    // This short pause between sending the message and reading the reply
-    // seems to solve most cases of reply mismatch when multiple LKTech
-    // actuators are communicating through the same CAN socket
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
     sock_->read(canRep);
-    // Extra safety: check CAN ID to ensure message is coming from right device
-    if (canRep.can_id != cobId_) {
-        // If it comes from another device, "redirect" it by
-        // putting it in corresponding pending message queue
-        CanFactory::pushMessage(canRep);
-        // Then, a second short pause to let another device
-        // receive and redirect actual reply in a similar way
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-        // Finally, actual reply is pulled from right device's queue
-        canRep = CanFactory::pullMessage(cobId_);
-        std::cout << "CAN - 0x" << std::hex << cobId_ << " Reply pulled from queue" << std::endl;
-    }
-    // Pause durations were determined empirically, and there is no
-    // guarantee that this every case of reply mismatch is properly
-    // handled with this safety measure. For the moment, in case of
-    // unresolved mismatch, CanFactory will throw a runtime error.
 
-    if (frame[0] == 0x9C) {                             // Reply will contain all sensor data
-        ans = (canRep.data[7] << 8 | canRep.data[6]);   // but we only keep encoder data
-        int16_t rawVel = (canRep.data[5] << 8) | canRep.data[4];
-        vel_ = static_cast<double>(rawVel) / 1000.0;
-    } else if (frame[0] == 0x8C) {                      // Reading brake status
-        ans = canRep.data[1];                           // only requires one byte from reply
+    if (canRep.can_id != cobId_) {
+        CanFactory::pushMessage(canRep);
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        canRep = CanFactory::pullMessage(cobId_);
+        std::cout << "CAN - 0x" << std::hex << cobId_
+                  << " Reply pulled from queue" << std::endl;
+    }
+
+    const uint8_t cmd = frame[0];
+
+    // Commands that return temp, iq, speed, encoder in the standard A0/A1/A2 layout
+    if (cmd == 0xA0 || cmd == 0xA1 || cmd == 0xA2
+        || cmd == 0xA3 || cmd == 0xA4 || cmd == 0xA5
+        || cmd == 0xA6 || cmd == 0xA7 || cmd == 0xA8
+        || cmd == 0x9C)   // 0x9C has the same speed/encoder fields
+    {
+        int16_t rawIq = (canRep.data[3] << 8) | canRep.data[2];
+        curr_mA_  = static_cast<double>(rawIq) * 33000.0 / 2048.0;
+        // speed
+        int16_t rawSpeed = (canRep.data[5] << 8) | canRep.data[4];
+        // adjust scale factor to what you measured (your 0x9C code uses /10.0)
+        vel_ = static_cast<double>(rawSpeed) / 36.0;
+
+        // encoder
+        uint16_t enc = (canRep.data[7] << 8) | canRep.data[6];
+        ans = enc;
+
+        // optionally update your multi-turn position here instead of via 0x9C:
+        int encDiff = static_cast<int>(enc) - prevEncVal_;
+        prevEncVal_ = enc;
+        if (std::abs(encDiff) > halfResolution_) {
+            revCounter_ += (encDiff > 0 ? -1 : 1);
+        }
+        pos_ = revCounter_ * degsPerRev_
+                + (enc - encOffset_) / incsPerDeg_;
+    }
+    else if (cmd == 0x8C) {
+        ans = canRep.data[1];
     }
 
     return ans;
 }
+
 
 void LKTechActuator::sendCmdRaw(std::string byteSeqStr)
 {
@@ -265,15 +272,42 @@ void LKTechActuator::sendCmdRaw(std::string byteSeqStr)
     system(cmd.str().c_str());
 }
 
-void LKTechActuator::calibrate(double velocity_deg_s, double final_pos, double velocity_threshold_deg_s)
+void LKTechActuator::calibrate(double vel, double final_pos, double velocity_threshold_deg_s, double curr_limit_mA)
 {
-    // setVelocity(velocity_deg_s);
-    // if (std::abs(getVelocity()) > velocity_threshold_deg_s) {
-    //     std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    //     setEncoderZero();
-    //     setCurrent(0);
-    //     b_isCalibrated_ = true;
-    // }
-    // move_to(final_pos, 10);
 
+    setVelocity(vel);
+    std::this_thread::sleep_for(std::chrono::milliseconds(25));
+    vel_=velocity_threshold_deg_s+5;
+    while ((std::abs(vel_) > velocity_threshold_deg_s) && (std::abs(curr_mA_)<curr_limit_mA)) {
+        updateCANPosVel();
+        printf("Current %.1f (%.1f), Position: %.1f, Velocity: %.1f (%.1f)\n",curr_mA_, curr_limit_mA, pos_,std::abs(vel_),velocity_threshold_deg_s);
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    printf("Current %.1f (%.1f), Position: %.1f, Velocity: %.1f (%.1f)\n",curr_mA_, curr_limit_mA, pos_,std::abs(vel_),velocity_threshold_deg_s);
+    setEncoderZero();
+    printf("Hit physical limit\n");
+    setVelocity(0);
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    setVelocity(-vel);
+    while (pos_ <= final_pos) {
+        updateCANPosVel();
+        printf("Current %.1f (%.1f), Position: %.1f, Velocity: %.1f (%.1f)\n",curr_mA_, curr_limit_mA, pos_,std::abs(vel_),velocity_threshold_deg_s);
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+
+    setVelocity(0);
+    setEncoderZero();
+    printf("Calibration done\n");
+    printf("Current %.1f (%.1f), Position: %.1f, Velocity: %.1f (%.1f)\n",curr_mA_, curr_limit_mA, pos_,std::abs(vel_),velocity_threshold_deg_s);
+    b_isCalibrated_ = true;
+}
+void LKTechActuator::updateCANPosVel()
+{
+    uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    // sendCommand will:
+    //  - read the reply
+    //  - update vel_
+    //  - update pos_ if b_isCalibrated_ is true
+    //  - return encoder value, which we ignore here
+    (void)sendCommand(byteSeq);
 }

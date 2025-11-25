@@ -7,7 +7,7 @@
 #include "components/external/ximu/ximu.h"
 #include "components/external/ngimu/ngimu.h"
 #include "components/external/ngimu/ngimuWifi.h"
-#include "components/internal/actuators/lktech/MG4005Bowden.h"
+#include "components/internal/actuators/lktech/MG4005Wrist.h"
 #include "components/internal/actuators/lktech/MG4010Elbow.h"
 #include "components/internal/actuators/lktech/MG4010Test.h"
 
@@ -100,7 +100,7 @@ public:
     std::unique_ptr<RSLHand> hand_rsl;
 
     std::unique_ptr<LKTechActuator> lkTechElbow;
-    std::unique_ptr<LKTechActuator> bowden;
+    std::unique_ptr<LKTechActuator> lkTechWrist;
 
 };
 

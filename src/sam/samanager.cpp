@@ -86,7 +86,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_robot->joints.hand_quantum);
     // - LKTech
     _main_menu->add_submenu_from_user(_robot->joints.lkTechElbow);
-    _main_menu->add_submenu_from_user(_robot->joints.bowden);
+    _main_menu->add_submenu_from_user(_robot->joints.lkTechWrist);
 
     // Sensors
     _main_menu->add_item("btn", "Print button states", [this](std::string) { this->printButtonStates(); });

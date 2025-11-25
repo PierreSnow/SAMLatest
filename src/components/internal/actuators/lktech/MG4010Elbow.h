@@ -7,7 +7,7 @@ class MG4010Elbow : public LKTechActuator
 {
 public:
     MG4010Elbow();
-
+    void calibrate();
 private:
 
 };

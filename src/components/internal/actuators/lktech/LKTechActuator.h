@@ -19,11 +19,12 @@ public:
     //     double position;
     // };
 
-    void calibrate(double velocity_deg_s, double final_pos, double velocity_threshold_deg_s);
+    void calibrate(double velocity_deg_s, double final_pos, double velocity_threshold_deg_s, double curr_limit_mA);
 
     void sendCmdRaw(std::string cmd);
     int sendCommand(uint8_t frame[]);
     int getEncoderRaw();
+    void updateCANPosVel();
 
     void turnOn();
     void updatePosition();
@@ -61,9 +62,10 @@ private:
     int encOffset_,
         halfResolution_;
 
-    double pos_,
-           vel_,
-           dirVel_;
+    double curr_mA_,
+            pos_,
+            vel_,
+            dirVel_;
     int prevEncVal_;
     int revCounter_;
 };

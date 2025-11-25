@@ -29,7 +29,7 @@ sam_src = [
     'src/components/external/ximu/ximu.cpp',
     'src/components/internal/actuators/lktech/LKTechActuator.cpp',
     'src/components/internal/actuators/lktech/LKTechWithBrake.cpp',
-    'src/components/internal/actuators/lktech/MG4005Bowden.cpp',
+    'src/components/internal/actuators/lktech/MG4005Wrist.cpp',
     'src/components/internal/actuators/lktech/MG4010Elbow.cpp',
     'src/components/internal/actuators/lktech/MG4010Test.cpp',
 

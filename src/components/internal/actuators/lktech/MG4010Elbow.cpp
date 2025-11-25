@@ -7,10 +7,17 @@ MG4010Elbow::MG4010Elbow()
 {
     _menu->set_description("MG4010 Elbow");
     _menu->set_code("elbow");
+    _menu->add_item("cal", "Calibrate", [this](std::string) { calibrate(); });
+
 
     setLimits(-10., 90.);
     setParamsEncoder(65536, 1.);
-    setMaxVelocity(80.);
+    setMaxVelocity(600.);
 
-    start();
+    // start();
+}
+void MG4010Elbow::calibrate()
+{
+    LKTechActuator::calibrate(-5, 26, 1.0, 650);
+    //move_to(0, 30, true);
 }
