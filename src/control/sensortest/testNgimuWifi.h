@@ -2,7 +2,7 @@
 #define TESTNGIMUWIFI_H
 
 #include "sam/sam.h"
-#include "components/external/ngimu/ngimuWifi.h"
+#include "components/external/ngimu/wifi/ngimu_wifi.h"
 #include "utils/threaded_loop.h"
 
 class TestNgimuWifi : public ThreadedLoop {

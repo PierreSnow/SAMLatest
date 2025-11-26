@@ -223,7 +223,7 @@ void LawCEAC::LowPassFilter(double cutoffFrequency, double input, double& output
 
 void LawCEAC::ComputeRelativeTransformation(double &x, double &y, double &z)    
 {
-    getVIVEData();
+    // getVIVEData();
     // Create transformation matrices
     Eigen::Isometry3d T_ref = Eigen::Isometry3d::Identity();
     T_ref.linear() = q_ref.normalized().toRotationMatrix();
@@ -242,59 +242,59 @@ void LawCEAC::ComputeRelativeTransformation(double &x, double &y, double &z)
     z = T_relative.translation().z();
 }
 
-void LawCEAC::getVIVEData()
-{
-    // Store last valid data as static to persist between calls
-    static Eigen::Quaterniond last_q_control;
-    static Eigen::Vector3d last_t_control;
-    static Eigen::Quaterniond last_q_ref;
-    static Eigen::Vector3d last_t_ref;
+// void LawCEAC::getVIVEData()
+// {
+//     // Store last valid data as static to persist between calls
+//     static Eigen::Quaterniond last_q_control;
+//     static Eigen::Vector3d last_t_control;
+//     static Eigen::Quaterniond last_q_ref;
+//     static Eigen::Vector3d last_t_ref;
 
-    if (data_.rigidBodies.size() >= 1) {
-        //// control tracker  
-        // Process primary tracker (index 0)
-        Eigen::Quaterniond new_q_control(
-            data_.rigidBodies[0].qw,
-            data_.rigidBodies[0].qx,
-            data_.rigidBodies[0].qy,
-            data_.rigidBodies[0].qz
-        );
+//     if (data_.rigidBodies.size() >= 1) {
+//         //// control tracker  
+//         // Process primary tracker (index 0)
+//         Eigen::Quaterniond new_q_control(
+//             data_.rigidBodies[0].qw,
+//             data_.rigidBodies[0].qx,
+//             data_.rigidBodies[0].qy,
+//             data_.rigidBodies[0].qz
+//         );
         
-        Eigen::Vector3d new_t_control(
-            data_.rigidBodies[0].x,
-            data_.rigidBodies[0].y,
-            data_.rigidBodies[0].z
-        );
+//         Eigen::Vector3d new_t_control(
+//             data_.rigidBodies[0].x,
+//             data_.rigidBodies[0].y,
+//             data_.rigidBodies[0].z
+//         );
 
-        // Update primary tracker data
-        q_control = new_q_control.normalized();
-        t_control = new_t_control;
-        last_q_control = q_control;
-        last_t_control = t_control;
-    }
+//         // Update primary tracker data
+//         q_control = new_q_control.normalized();
+//         t_control = new_t_control;
+//         last_q_control = q_control;
+//         last_t_control = t_control;
+//     }
         
-    //// reference tracker
-    // Process secondary tracker if available (index 1)
-    if (data_.rigidBodies.size() > 1) {
-        Eigen::Quaterniond new_q_ref(
-            data_.rigidBodies[1].qw,
-            data_.rigidBodies[1].qx,
-            data_.rigidBodies[1].qy,
-            data_.rigidBodies[1].qz
-        );
+//     //// reference tracker
+//     // Process secondary tracker if available (index 1)
+//     if (data_.rigidBodies.size() > 1) {
+//         Eigen::Quaterniond new_q_ref(
+//             data_.rigidBodies[1].qw,
+//             data_.rigidBodies[1].qx,
+//             data_.rigidBodies[1].qy,
+//             data_.rigidBodies[1].qz
+//         );
         
-        Eigen::Vector3d new_t_ref(
-            data_.rigidBodies[1].x,
-            data_.rigidBodies[1].y,
-            data_.rigidBodies[1].z
-        );
+//         Eigen::Vector3d new_t_ref(
+//             data_.rigidBodies[1].x,
+//             data_.rigidBodies[1].y,
+//             data_.rigidBodies[1].z
+//         );
 
-        q_ref = new_q_ref.normalized();
-        t_ref = new_t_ref;
-        last_q_ref = q_ref;
-        last_t_ref = t_ref;
-    }
-}
+//         q_ref = new_q_ref.normalized();
+//         t_ref = new_t_ref;
+//         last_q_ref = q_ref;
+//         last_t_ref = t_ref;
+//     }
+// }
 void LawCEAC::CEAC_control_Mode_Christophe_2Dof(ElbowMode elbow_mode, WristMode wrist_mode, double &elbow_vel_,double &wrist_vel_)
 {   
     if (elbow_mode == ElbowMode::CEAC) LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_); //forward bending
@@ -372,14 +372,14 @@ void LawCEAC::CEAC_control_Mode_Christophe_2Dof(ElbowMode elbow_mode, WristMode 
     printf("hand roll: %.2f (%.2f), hand pitch: %.2f(), hand yaw: %.2f, epsilon sidebend %.2f, rotation_factor: %.2f\n", roll_forearm_, roll_forearm_reference_, pitch_forearm_, yaw_forearm_, epsilon_sidebend,rotation_factor);
 }
 
-void LawCEAC::get_tracker_pos(int trackerIndex, double(&pos)[3])
-{
-    if (trackerIndex < 0 || trackerIndex >= data_.rigidBodies.size()) {
-        std::cerr << "Invalid tracker index" << std::endl;
-        return;
-    }
-    pos[0] = data_.rigidBodies[trackerIndex].x;
-    pos[1] = data_.rigidBodies[trackerIndex].y;
-    pos[2] = data_.rigidBodies[trackerIndex].z;
-    // printf("Tracker %d position: (%.2f, %.2f, %.2f)\n", trackerIndex, pos[0], pos[1], pos[2]);
-}
+// void LawCEAC::get_tracker_pos(int trackerIndex, double(&pos)[3])
+// {
+//     if (trackerIndex < 0 || trackerIndex >= data_.rigidBodies.size()) {
+//         std::cerr << "Invalid tracker index" << std::endl;
+//         return;
+//     }
+//     pos[0] = data_.rigidBodies[trackerIndex].x;
+//     pos[1] = data_.rigidBodies[trackerIndex].y;
+//     pos[2] = data_.rigidBodies[trackerIndex].z;
+//     // printf("Tracker %d position: (%.2f, %.2f, %.2f)\n", trackerIndex, pos[0], pos[1], pos[2]);
+// }

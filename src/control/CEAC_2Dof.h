@@ -49,7 +49,6 @@ private:
     double wrist_rot_=0;
     LedStrip::color Led_color_= LedStrip::white;
 
-    LawImu2Dof lawImu_;
     LawCEAC lawCEAC_;
     LawEMG lawEMG_;
 
