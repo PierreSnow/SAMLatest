@@ -43,7 +43,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
     if ((regRead & 0x01) != 0x00) {
         comRes = i2c_smbus_write_byte_data(i2cPort_, 0x07, 0x00);
         if (comRes < 0) {
-            printf("BNO - Failed to set page. Previous value: 0x%X\n", regRead);
+            printf("BNO - Failed to set page. Previous value: %u\n", regRead);
             return false; }
     }
 
@@ -84,7 +84,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
         nAttempts++;
     }
     if (!isAxesConfigOk) {
-        printf("BNO - Failed to set axes mapping. Previous value: 0x%X\n", regRead & 0x3F);
+        printf("BNO - Failed to set axes mapping. Previous value: %u\n", regRead & 0x3F);
         return false; }
 
     // SET AXES SIGNS - Register at 0x42
@@ -102,7 +102,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
         nAttempts++;
     }
     if (!isAxesConfigOk) {
-        printf("BNO - Failed to set axes signs. Previous value: 0x%X\n", regRead & 0x07);
+        printf("BNO - Failed to set axes signs. Previous value: %u\n", regRead & 0x07);
         return false; }
 
     // SET CLOCK - Register at 0x3F
@@ -152,10 +152,10 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
 
     // Debug info
     std::cout << "BNO - Debug: ";
-    for (int i = 0; i < c_maxAttempts; i++) {
+    for (int i = 0; i < 3; i++) {
         regRead = i2c_smbus_read_byte_data(i2cPort_, 0x07);
-        std::cout << static_cast<int>(regRead & 0x7F) << " ";
-        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        std::cout << (int) regRead << " ";
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
     std::cout << std::endl;
 
@@ -186,7 +186,7 @@ bool BNO055::resetDevice(std::string args)
         } catch (std::invalid_argument&) {
             nextPos = std::string::npos;
         }
-        // Keep parsing until the second argument or an invalid argument is found
+        // Keep parsing until the third argument or an invalid argument is found
         if ((++argIndex < 2) && (nextPos < substring.size())) {
             substring = substring.substr(nextPos + 1, std::string::npos);
         } else {
@@ -199,14 +199,14 @@ bool BNO055::resetDevice(std::string args)
 
 void BNO055::showDeviceIds()
 {
-    printf("Chip: 0x%X\tBL: 0x%X\tSW: 0x%X\n",
-           chipId_,           // 0xA0
-           bootloaderRevId_,  // 0x15 or 0x95
-           softwareRevId_);   // 0x311
-    printf("Gyr: 0x%X\tAcc: 0x%X\tMag: 0x%X\n",
-           gyroRevId_,        // 0x0F or 0x8D
-           accelRevId_,       // 0xFB
-           magRevId_);        // 0x32 or 0xB2
+    printf("Chip: %u\tBL: %u\tSW: %u\n",
+           chipId_,
+           bootloaderRevId_,
+           softwareRevId_);
+    printf("Gyr: %u\tAcc: %u\tMag: %u\n",
+           gyroRevId_,
+           accelRevId_,
+           magRevId_);
 }
 
 void BNO055::showCalibStatus()
@@ -214,9 +214,9 @@ void BNO055::showCalibStatus()
     // READ CALIBRATION STATUS - Register at 0x35
     uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, 0x35);
     printf("Sys: %u\tGyr: %u\tAcc: %u\tMag: %u\n",
-           (regVal & 0xC0) >> 6,  // Values range from
-           (regVal & 0x30) >> 4,  // 0 (not calibrated)
-           (regVal & 0x0C) >> 2,  // to 3 (fully calibrated)
+           (regVal & 0xC0) >> 6,
+           (regVal & 0x30) >> 4,
+           (regVal & 0x0C) >> 2,
            regVal & 0x03);
 }
 
@@ -225,10 +225,10 @@ void BNO055::showUnits()
     // READ UNIT SELECTION - Register at 0x3B
     uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, 0x3B);
     printf("Ori: %u\tEul: %u\tGyr: %u\tAcc: %u\n",
-           (regVal & 0x80) >> 7,  // 1: Android orientation convention
-           (regVal & 0x04) >> 2,  // 0: °
-           (regVal & 0x02) >> 1,  // 0: °/s
-           regVal & 0x01);        // 0: m/s^2
+           (regVal & 0x80) >> 7,
+           (regVal & 0x04) >> 2,
+           (regVal & 0x02) >> 1,
+           regVal & 0x01);
 }
 
 void BNO055::getQuat(double* quat)
@@ -237,7 +237,7 @@ void BNO055::getQuat(double* quat)
     const int quatRegStart = 0x20;
     // Scale factor to convert values into coordinates of a unitary quaternion
     const double unitFactor = 1. / 16384.;  // 2^-14
-    // Coordinates are stored as double* for inter-operability with other IMU devices
+    // Coordinates are stored as double for inter-operability with other IMU devices
 
     uint8_t quatReg;
     uint16_t quatValUnsigned;
@@ -342,5 +342,96 @@ void BNO055::readRegister(std::string arg)
         reg = 0x07;
     }
     uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, reg);
-    printf("Register 0x%X: 0x%X\n", reg, regVal);
+    printf("Register 0x%X: %u\n", reg, regVal);
+}
+static inline double rad2deg(double r){ return r * 180.0 / M_PI; }
+static inline double clamp(double v, double lo, double hi){
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+
+/////////////////////////////////////
+///////// NEW OWN FUNCTIONS /////////
+/////////////////////////////////////
+
+// bno055.cpp (Hilfsfunktionen + neue Methoden)
+
+static inline void quat_norm(double& w, double& x, double& y, double& z){
+    double n = std::sqrt(w*w + x*x + y*y + z*z);
+    if (n == 0){ w=1; x=y=z=0; return; }
+    w/=n; x/=n; y/=n; z/=n;
+}
+static inline void quat_conj(const double q[4], double qc[4]){
+    qc[0]= q[0]; qc[1]=-q[1]; qc[2]=-q[2]; qc[3]=-q[3];
+}
+static inline void quat_mul(const double a[4], const double b[4], double out[4]){
+    out[0]=a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3];
+    out[1]=a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2];
+    out[2]=a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1];
+    out[3]=a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0];
+}
+
+void BNO055::tare()
+{
+    double q[4]; getQuat(q);                 // (w,x,y,z)
+    quat_norm(q[0], q[1], q[2], q[3]);
+    quat_conj(q, q0_inv_);                   // Inverses (bei Einheitsquat = Konjugiertes)
+    zero_set_ = true;
+}
+
+void BNO055::getQuatZeroed(double* quat_rel)
+{
+    double q[4]; getQuat(q);
+    quat_norm(q[0], q[1], q[2], q[3]);
+    if (!zero_set_) {                        // vor tare(): einfach normiertes aktuelles q
+        quat_rel[0]=q[0]; quat_rel[1]=q[1]; quat_rel[2]=q[2]; quat_rel[3]=q[3];
+        return;
+    }
+    // Relatives Quaternion: q_rel = q0_inv ⊗ q
+    quat_mul(q0_inv_, q, quat_rel);
+}
+
+void BNO055::getEulerZYXZeroed(double* euler) // roll, pitch, yaw in deg
+{
+    double q[4]; getQuatZeroed(q);
+    double w=q[0], x=q[1], y=q[2], z=q[3];
+    // ZYX
+    double sinr_cosp = 2*(w*x + y*z);
+    double cosr_cosp = 1 - 2*(x*x + y*y);
+    double ax = std::atan2(sinr_cosp, cosr_cosp);
+
+    double sinp = 2*(w*y - z*x);
+    double ay = std::asin(clamp(sinp, -1.0, 1.0));
+
+    double yaw_rad = std::atan2(2*(w*z + x*y), 1 - 2*(y*y + z*z));
+    double yaw_deg = rad2deg(yaw_rad);
+    if (yaw_deg < 0) yaw_deg += 360.0;
+
+    euler[0] = rad2deg(ax);
+    euler[1] = rad2deg(ay);
+    euler[2] = yaw_deg;
+}
+
+static inline double twistAxisDeg(double w, double axisComp, int wrap360){
+    double n = std::sqrt(w*w + axisComp*axisComp);
+    if (n == 0.0) return 0.0;
+    w       /= n;
+    axisComp/= n;
+    double ang = 2.0 * std::atan2(axisComp, w);   // (-pi,pi]
+    double deg = rad2deg(ang);
+    if (wrap360 && deg < 0.0) deg += 360.0;
+    return deg;
+}
+
+void BNO055::getXYZanglesZeroed(double* angles)
+{
+    double q[4]; getQuatZeroed(q);          // q = (w,x,y,z)
+    double w=q[0], x=q[1], y=q[2], z=q[3];
+
+    // Enforce canonical sign to reduce flips (q and -q are same rotation)
+    if (w < 0){ w=-w; x=-x; y=-y; z=-z; }
+
+    // Twist about each body axis (swing–twist per axis, independent extractions)
+    angles[0] = twistAxisDeg(w, x, false);  // X
+    angles[1] = twistAxisDeg(w, y, true);  // Y
+    angles[2] = twistAxisDeg(w, z, false);  // Z
 }

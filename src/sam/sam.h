@@ -6,10 +6,12 @@
 #include "components/external/vive/viveListener.h"
 #include "components/external/ximu/ximu.h"
 #include "components/external/ngimu/ngimu.h"
-#include "components/external/ngimu/ngimuWifi.h"
+#include "components/external/ngimu//wifi/ngimu_wifi.h"
 #include "components/internal/actuators/lktech/MG4005Wrist.h"
 #include "components/internal/actuators/lktech/MG4010Elbow.h"
 #include "components/internal/actuators/lktech/MG4010Test.h"
+
+#include "control/algo/ControlTypes.h"
 
 #include "components/internal/adc/adafruit_ads1115.h"
 #include "components/internal/gpio/gpio.h"
@@ -55,7 +57,7 @@ public:
     std::unique_ptr<Myoband> myoband;
     std::unique_ptr<NGIMU> ng_imu;
     std::unique_ptr<NGIMU> red_ngimu;
-    std::unique_ptr<NgimuWifi> torsoNgimu;
+    std::unique_ptr<NGIMU_WIFI> torso_ngimu;
     std::unique_ptr<BNO055> bnoImu;
     std::unique_ptr<Adafruit_ADS1115> adc0;
     std::unique_ptr<Adafruit_ADS1115> adc1;
@@ -99,8 +101,8 @@ public:
     std::unique_ptr<TaskaHand> hand_taska;
     std::unique_ptr<RSLHand> hand_rsl;
 
-    std::unique_ptr<LKTechActuator> lkTechElbow;
-    std::unique_ptr<LKTechActuator> lkTechWrist;
+    std::unique_ptr<LKTechActuator> elbow_flexion;
+    std::unique_ptr<LKTechActuator> wrist_pronation;
 
 };
 

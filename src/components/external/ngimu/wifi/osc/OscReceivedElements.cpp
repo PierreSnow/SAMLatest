@@ -34,8 +34,10 @@
 	requested that these non-binding requests be included whenever the
 	above license is reproduced.
 */
-#include "OscReceivedElements.h"
-#include "OscHostEndianness.h"
+#include "components/external/ngimu/wifi/osc/OscReceivedElements.h"
+
+#include "components/external/ngimu/wifi/osc/OscHostEndianness.h"
+
 #include <cstddef> // ptrdiff_t
 
 namespace osc{
@@ -46,8 +48,8 @@ namespace osc{
 // the string is terminated correctly.
 static inline const char* FindStr4End( const char *p )
 {
-    if( p[0] == '\0' )    // special case for SuperCollider integer address pattern
-        return p + 4;
+	if( p[0] == '\0' )    // special case for SuperCollider integer address pattern
+		return p + 4;
 
     p += 3;
 
@@ -65,8 +67,8 @@ static inline const char* FindStr4End( const char *p, const char *end )
     if( p >= end )
         return 0;
 
-    if( p[0] == '\0' )  // special case for SuperCollider integer address pattern
-        return p + 4;
+	if( p[0] == '\0' )    // special case for SuperCollider integer address pattern
+		return p + 4;
 
     p += 3;
     end -= 1;

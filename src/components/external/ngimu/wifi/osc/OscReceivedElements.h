@@ -41,8 +41,8 @@
 #include <cstddef>
 #include <cstring> // size_t
 
-#include "OscTypes.h"
-#include "OscException.h"
+#include "components/external/ngimu/wifi/osc/OscTypes.h"
+#include "components/external/ngimu/wifi/osc/OscException.h"
 
 
 namespace osc{

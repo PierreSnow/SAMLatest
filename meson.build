@@ -33,6 +33,8 @@ sam_src = [
     'src/components/internal/actuators/lktech/MG4010Elbow.cpp',
     'src/components/internal/actuators/lktech/MG4010Test.cpp',
 
+
+
     'src/components/internal/adc/adafruit_ads1115.cpp',
     'src/components/internal/dac/mcp4728.cpp',
     'src/components/internal/gpio/gpio.cpp',
@@ -45,6 +47,10 @@ sam_src = [
     'src/control/sensortest/testAdc.cpp',
     'src/control/sensortest/testBno.cpp',
     'src/control/sensortest/testNgimuWifi.cpp',
+
+    'src/control/CEAC_2Dof.cpp',
+    'src/control/algo/lawCEAC.cpp',
+    'src/control/algo/lawEMG.cpp',
 
     'src/sam/sam.cpp',
     'src/sam/samanager.cpp',

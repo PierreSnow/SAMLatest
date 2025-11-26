@@ -16,21 +16,7 @@ Sensors::Sensors()
 
     white_imu = Components::make_component<XIMU>("white_imu", "/dev/ximu_white", XIMU::XIMU_LOGLEVEL_NONE, B115200);
 
-    torsoNgimu = Components::make_component<NgimuWifi>("torsoNgimu", 8004);
-
-    int cnt = 0;
-    do {
-        ng_imu = Components::make_component<NGIMU>("ng_imu", "/dev/ngimu"+std::to_string(cnt), B115200);
-        if (ng_imu) {
-            while(!ng_imu->is_serialnumber_available())
-                ng_imu->send_command_serial_number();
-            if (ng_imu->get_serialnumber() == "0035F6E2") {
-                //red_ngimu = std::move(ng_imu);
-                info() << "red_ngimu";
-            }
-        }
-        ++cnt;
-    } while (!ng_imu && cnt < 3);
+    torso_ngimu = Components::make_component<NGIMU_WIFI>("torso_ngimu","torso_ngimu", "10.0.0.1", 8004);
 
     try {
         bnoImu = Components::make_component<BNO055>("bno", "/dev/i2c-1", BNO055::c_i2cAddr1);
@@ -149,8 +135,8 @@ Joints::Joints()
     }
 
     // LKTech motors
-    lkTechElbow = Components::make_component<MG4010Elbow>("MG4010Elbow");
-    //lkTechWrist = Components::make_component<MG4005Wrist>("MG4005Wrist");
+    elbow_flexion = Components::make_component<MG4010Elbow>("MG4010Elbow");
+    wrist_pronation = Components::make_component<MG4005Wrist>("MG4005Wrist");
     // moteur_test = Components::make_component<MoteurTest>("moteur_test");
 }
 

@@ -84,9 +84,12 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_robot->joints.hand_rsl);
     _main_menu->add_submenu_from_user(_robot->joints.hand);
     _main_menu->add_submenu_from_user(_robot->joints.hand_quantum);
+
+    // controllers
+    _main_menu->add_submenu_from_user(_CEAC_2Dof);
     // - LKTech
-    _main_menu->add_submenu_from_user(_robot->joints.lkTechElbow);
-    _main_menu->add_submenu_from_user(_robot->joints.lkTechWrist);
+    _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion);
+    _main_menu->add_submenu_from_user(_robot->joints.wrist_pronation);
 
     // Sensors
     _main_menu->add_item("btn", "Print button states", [this](std::string) { this->printButtonStates(); });
@@ -123,6 +126,11 @@ void SAManager::fill_menus()
 
 void SAManager::instantiate_controllers()
 {
+
+    try {
+        _CEAC_2Dof = std::make_unique<CEAC_2Dof>(_robot);
+    } catch (std::exception&) {
+    }
 
     // Test sub-programs for sensors
     try {

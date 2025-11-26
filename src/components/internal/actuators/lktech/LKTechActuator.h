@@ -19,7 +19,7 @@ public:
     //     double position;
     // };
 
-    void calibrate(double velocity_deg_s, double final_pos, double velocity_threshold_deg_s, double curr_limit_mA);
+    virtual void calibrate() {}
 
     void sendCmdRaw(std::string cmd);
     int sendCommand(uint8_t frame[]);
@@ -43,8 +43,11 @@ public:
     double getPosition() { return pos_; }
     double getVelocity() { return vel_; }
 
+protected:
+    void calibrate(double velocity_deg_s, double final_pos, double velocity_threshold_deg_s, double curr_limit_mA);
 
 private:
+
     static inline constexpr double c_period = 100.;  // [ms]
 
     uint32_t cobId_;

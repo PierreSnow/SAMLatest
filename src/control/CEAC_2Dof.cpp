@@ -1,0 +1,239 @@
+#include "CEAC_2Dof.h"
+#include "utils/check_ptr.h"
+#include <list>
+#include <numeric>
+#include <ctime>
+#include <random>
+#include <map>
+#include <map>
+#include <string>
+#include <cmath> 
+#include <algorithm>
+#define samplingPeriod 0.04
+
+CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
+    : ThreadedLoop("CEAC_2Dof.cpp", samplingPeriod)
+    , robot_(robot)
+{
+
+    if (!check_ptr(robot_->sensors.bnoImu)) {
+        throw std::runtime_error("Test BNO is missing components");
+    }
+
+    // Check for required components: wrist pronation, hand_rsl, and custom elbow
+    // if (!check_ptr(robot_->joints.wrist_pronation, robot_->joints.hand_rsl) || 
+    //     robot_->joints.elbow_flexion->address() != 0x83) 
+    // {
+    //     throw std::runtime_error("CEAC 2DOF is missing required components (wrist_pronation, hand_rsl, or custom elbow)");
+    // }
+    _menu->set_code("CEAC2");
+    _menu->set_description("CEAC control mode for 1 Dof wrist and osmer elbow");
+    _menu->add_item("g", "Set gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowControlGain(temp);});
+    _menu->add_item("gs", "Set side gain CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowControlSideGain(temp);});
+    _menu->add_item("gw", "Set gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristControlGain(temp);});
+    _menu->add_item("gw2", "Set gain CEAC WRIST torso induced", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristControlSideGain(temp);});
+    _menu->add_item("gws", "Set stabilisation gain CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristStabGain(temp);});
+    _menu->add_item("d", "Set deadzone CEAC ELBOW", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setElbowDeadzone(temp);});
+    _menu->add_item("dw", "Set deadzone CEAC WRIST", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setWristDeadzone(temp);});
+    _menu->add_item("f", "Set cutoff frequency for the elbow", [this](std::string arg) { double temp = std::stod(arg); lawCEAC_.setElbowCutoffFrequency(temp); });
+    _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) { double temp = std::stod(arg); lawCEAC_.setWristCutoffFrequency(temp); });
+    // _menu->add_item("no", "Number of cycles to open", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handopen_=temp;});
+    // _menu->add_item("nc", "Number of cycles to close", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handclose_=temp;});
+    _menu->add_item("to", "Threshold to open", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshOpen(temp);});
+    _menu->add_item("tc", "Threshold to close", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshClose(temp);});
+    _menu->add_item("thco", "Set short Cocontr Thresh", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshCocontrShort(temp);});
+    _menu->add_item("thho", "Set hold Cocontr Thresh", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshCocontrHold(temp);});
+    // _menu->add_item("emaskop", "measure emg for new open mask", [this](std::string){lawEMG_.setEmgMaskOpen();});
+    // _menu->add_item("emaskcl", "measure emg for new close mask", [this](std::string){lawEMG_.setEmgMaskClose();});
+}
+
+CEAC_2Dof::~CEAC_2Dof()
+{
+    stop_and_join();
+}
+
+bool CEAC_2Dof::setup()
+{
+    lawCEAC_.setSamplingTime(samplingPeriod);
+    robot_->joints.wrist_pronation->setEncoderZero();
+    if (!robot_->joints.elbow_flexion->isCalibrated())
+    {
+        robot_->joints.elbow_flexion->calibrate();
+        std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+    }
+    //robot_->sensors.torso_ngimu->cleanup();
+    std::cout << "Setup and calibration done" << std::endl;
+    lawCEAC_.setElbowControlGain(-4.0);
+    lawCEAC_.setElbowControlSideGain(4.0);
+    lawCEAC_.setMaxElbowVel(35.0);
+    lawCEAC_.setWristControlGain(4.0);
+    lawCEAC_.setWristStabGain(4.0);
+    
+    // --- Robust Initialization Loop (copied from CEAC.cpp) ---²
+    int init_attempts = 0;
+    const int MAX_INIT_ATTEMPTS = 10;
+    bool initialized = false;
+    while (!initialized && init_attempts < MAX_INIT_ATTEMPTS) {
+        robot_->sensors.bnoImu->initDevice();
+        robot_->sensors.bnoImu->tare();
+        robot_->sensors.bnoImu->getEulerZYXZeroed(euler_hand_);
+        lawCEAC_.setBNO_IMUData(euler_hand_[0], euler_hand_[1], euler_hand_[2]);
+        robot_->sensors.torso_ngimu->tare();
+        robot_->sensors.torso_ngimu->get_euler(euler_ref_CEAC_torso_);
+        lawCEAC_.setNG_IMUData(euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[2]);
+        initialized = lawCEAC_.InitReferencePositions(); 
+        
+        if (!initialized) {
+            std::cout << "Failed to initialize NG IMU reference positions (Attempt " << init_attempts + 1 << "/" << MAX_INIT_ATTEMPTS << "). Retrying..." << std::endl;
+            //std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            init_attempts++;
+        }
+    }
+    
+    if (!initialized) {
+        std::cout << "Failed to initialize NG IMU reference positions after " << MAX_INIT_ATTEMPTS << " attempts. Check if IMU on the torso is turned on and connected." << std::endl;
+        return false;
+    }
+    
+
+    startTime_ = clock::now();
+    return true;
+}
+
+void CEAC_2Dof::cleanup()
+{
+    robot_->joints.wrist_pronation->setCurrent(0);
+    robot_->joints.elbow_flexion->setCurrent(0);
+    // robot_->user_feedback.leds->set(LedStrip::red, 11);
+    std::cout << "CEAC 2Dof cleanup done. Program stopped." << std::endl;
+}
+
+void CEAC_2Dof::loop(double dt, clock::time_point time)
+{
+    //// BNO IMU on hand ////
+    robot_->sensors.bnoImu->getEulerZYXZeroed(euler_hand_); // actually not euler angles but Twist angles
+    lawCEAC_.setBNO_IMUData(euler_hand_[2], euler_hand_[1], euler_hand_[0]);
+
+    ///// NG IMU on torso /////
+    robot_->sensors.torso_ngimu->get_euler(euler_torso_); 
+    float euler_torso_temp[3];
+    robot_->sensors.torso_ngimu->getEulerZYXZeroed(euler_torso_temp);
+    euler_torso_[2] = euler_torso_temp[2];
+    lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
+    // emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
+    // lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
+    lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->getPosition()); // only send if needed to avoid unnecessary communication with the roboClaw
+    if(previous_elbow_mode_ == ElbowMode::CECC && elbow_mode_ != ElbowMode::CECC) lawCEAC_.resetTorsoReference();
+    lawCEAC_.CEAC_control_Mode_2Dof(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_);
+
+    if (previous_elbow_mode_ != elbow_mode_) robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
+    if (previous_wrist_mode_ != wrist_mode_) robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ),lawCEAC_.resetWristReference();
+    if (hand_action_==HandAction::CLOSE) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
+    if (hand_action_==HandAction::OPEN) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
+    // if (hand_action_==HandAction::STOP) robot_->joints.hand_rsl->makeContraction(RSLHand::STOP, 2, 4);
+    
+    lawCEAC_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
+    
+    // Set elbow velocity (only do closed loop if necessary since elbow is not backdrivable)
+    robot_->joints.elbow_flexion->setVelocitySafe(elbow_vel_);
+    // Set wrist velocity with saturation at 127
+    robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
+    // Set LED color
+    // robot_->user_feedback.leds->set(Led_color_, 11);
+    previous_elbow_mode_ = elbow_mode_;
+    previous_wrist_mode_ = wrist_mode_;
+
+    printf("trunk_flexion = %f, trunk_lateral_bending = %f, shoulder_abduction = %f\n", lawCEAC_.getTorsoRoll(), lawCEAC_.getTorsoPitch(), lawCEAC_.getHandRoll() - lawCEAC_.getTorsoPitch());
+
+
+    SendDataMqtt();
+}
+void CEAC_2Dof::SendDataMqtt()
+{   
+    // conventions for MQTT messages (modes):
+    // 1: CEAC
+    // -1: CECC
+    // -10: OFF
+    // 5: CCC
+    // 0: STAB
+
+    // Myoband EMG Data
+    for (int i = 0; i < 8; i++) {
+        _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(emgs_rms_[i]));
+    }
+    _mqtt.publish("sam/emg_sum", std::to_string(emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7]));
+    int emg_thresh_open, emg_thresh_close, emg_thresh_cocontr_short, emg_thresh_cocontr_hold;
+    lawEMG_.getEMGThresholds(emg_thresh_open, emg_thresh_close, emg_thresh_cocontr_short, emg_thresh_cocontr_hold);
+    _mqtt.publish("sam/emg_thresh_open", std::to_string(emg_thresh_open)); // emg threshold for cocontraction
+    _mqtt.publish("sam/emg_thresh_close", std::to_string(emg_thresh_close));
+    _mqtt.publish("sam/emg_thresh_cocontr_short", std::to_string(emg_thresh_cocontr_short));
+    _mqtt.publish("sam/emg_thresh_cocontr_hold", std::to_string(emg_thresh_cocontr_hold));
+
+    // IMU Data
+    _mqtt.publish("sam/imu_trunk_roll", std::to_string(lawCEAC_.getTorsoRoll()));
+    _mqtt.publish("sam/imu_trunk_roll_initial", std::to_string(lawCEAC_.getTorsoInitialRoll()));
+    _mqtt.publish("sam/imu_trunk_roll_ref", std::to_string(lawCEAC_.getTorsoReferenceRoll()));
+    _mqtt.publish("sam/imu_trunk_pitch", std::to_string(lawCEAC_.getTorsoPitch()));
+    _mqtt.publish("sam/imu_trunk_pitch_ref", std::to_string(lawCEAC_.getTorsoReferencePitch()));
+    _mqtt.publish("sam/imu_trunk_yaw", std::to_string(lawCEAC_.getTorsoYaw()));
+    _mqtt.publish("sam/imu_trunk_yaw_ref", std::to_string(lawCEAC_.getTorsoReferenceYaw()));
+    _mqtt.publish("sam/imu_bno_roll", std::to_string(lawCEAC_.getHandRoll()));
+    _mqtt.publish("sam/imu_bno_roll_ref", std::to_string(lawCEAC_.getHandReferenceRoll()));
+    _mqtt.publish("sam/imu_bno_roll_ref_stab", std::to_string(lawCEAC_.getHandReferenceRollStab()));
+    _mqtt.publish("sam/imu_bno_pitch", std::to_string(lawCEAC_.getHandPitch()));
+    _mqtt.publish("sam/imu_bno_pitch_ref", std::to_string(lawCEAC_.getHandReferencePitch()));
+    _mqtt.publish("sam/imu_bno_yaw", std::to_string(lawCEAC_.getHandYaw()));
+    _mqtt.publish("sam/imu_bno_yaw_ref", std::to_string(lawCEAC_.getHandReferenceYaw()));
+
+    // Control Gains
+    _mqtt.publish("sam/gain_elbow_forward", std::to_string(lawCEAC_.getControlGainForwardBendElbow()));
+    _mqtt.publish("sam/gain_elbow_side", std::to_string(lawCEAC_.getControlGainSideBendElbow()));
+    _mqtt.publish("sam/gain_wrist_side", std::to_string(lawCEAC_.getControlGainSideBendWrist()));
+    _mqtt.publish("sam/gain_wrist", std::to_string(lawCEAC_.getControlGainWrist()));
+    _mqtt.publish("sam/gain_prono_stab", std::to_string(lawCEAC_.getPronoStabGain()));
+    _mqtt.publish("sam/gain_wrist_flex_side", std::to_string(lawCEAC_.getWristFlexSideGain()));
+    _mqtt.publish("sam/gain_wrist_flex_stab", std::to_string(lawCEAC_.getWristFlexStabGain()));
+
+    // Deadzones
+    _mqtt.publish("sam/deadzone_elbow", std::to_string(lawCEAC_.getDeadzoneElbow()));
+    _mqtt.publish("sam/deadzone_wrist", std::to_string(lawCEAC_.getDeadzoneWrist()));
+
+    // Cutoff Frequencies
+    _mqtt.publish("sam/cutoff_freq_elbow_forward", std::to_string(lawCEAC_.getCutoffFrequencyElbowForwardBend()));
+    _mqtt.publish("sam/cutoff_freq_elbow_side", std::to_string(lawCEAC_.getCutoffFrequencyElbowSideBend()));
+    _mqtt.publish("sam/cutoff_freq_wrist", std::to_string(lawCEAC_.getCutoffFrequencyWrist()));
+
+    // joint Outputs
+    _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
+    _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));
+
+
+    switch (hand_action_) {
+    case HandAction::OPEN:
+        _mqtt.publish("sam/hand_mode", std::to_string(1));
+        break;
+    case HandAction::CLOSE:
+        _mqtt.publish("sam/hand_mode", std::to_string(0));
+        break;
+    }    
+    switch (elbow_mode_) {
+    case ElbowMode::CEAC:
+        _mqtt.publish("sam/elbow_mode", std::to_string(5));
+        break;
+    case ElbowMode::CCC:
+        _mqtt.publish("sam/elbow_mode", std::to_string(1));
+        break;
+    case ElbowMode::CECC:
+        _mqtt.publish("sam/elbow_mode", std::to_string(-1));
+        break;
+    }    
+    switch (wrist_mode_)
+    {
+    case WristMode::CEAC:
+        _mqtt.publish("sam/wrist_mode", std::to_string(1));
+        break;
+    case WristMode::STAB:
+        _mqtt.publish("sam/wrist_mode", std::to_string(-1));
+        break;
+    }
+}
