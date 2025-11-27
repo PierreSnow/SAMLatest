@@ -119,7 +119,7 @@ void LKTechActuator::setVelocitySafe(double vel)  // [°/s]
 
     uint8_t byteSeq[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     double absVel = std::min(fabs(vel), maxVel_);
-    if (pos_ <= minAngle_ || pos_>= maxAngle_ ) absVel = 0.;
+    if ((pos_ <= minAngle_ && vel <0 )||(pos_>= maxAngle_ && vel > 0)) absVel = 0.;
     
     // Use signed 32-bit integer to handle values > 65.535 deg/s and negative numbers correctly (2's complement)
     double clampedVel = (vel >= 0) ? absVel : -absVel;
@@ -288,7 +288,7 @@ void LKTechActuator::calibrate(double vel, double final_pos, double velocity_thr
     printf("Hit physical limit\n");
     setVelocity(0);
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-    setVelocity(-vel);
+    setVelocity(-3*vel);
     while (pos_ <= final_pos) {
         updateCANPosVel();
         printf("Current %.1f (%.1f), Position: %.1f, Velocity: %.1f (%.1f)\n",curr_mA_, curr_limit_mA, pos_,std::abs(vel_),velocity_threshold_deg_s);

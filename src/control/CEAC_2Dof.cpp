@@ -39,10 +39,10 @@ CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("fw", "Set cutoff frequency for the wrist", [this](std::string arg) { double temp = std::stod(arg); lawCEAC_.setWristCutoffFrequency(temp); });
     // _menu->add_item("no", "Number of cycles to open", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handopen_=temp;});
     // _menu->add_item("nc", "Number of cycles to close", [this](std::string arg){double temp = std::stod(arg); threshold_cycles_handclose_=temp;});
-    _menu->add_item("to", "Threshold to open", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshOpen(temp);});
-    _menu->add_item("tc", "Threshold to close", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshClose(temp);});
-    _menu->add_item("thco", "Set short Cocontr Thresh", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshCocontrShort(temp);});
-    _menu->add_item("thho", "Set hold Cocontr Thresh", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshCocontrHold(temp);});
+    // _menu->add_item("to", "Threshold to open", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshOpen(temp);});
+    // _menu->add_item("tc", "Threshold to close", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshClose(temp);});
+    // _menu->add_item("thco", "Set short Cocontr Thresh", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshCocontrShort(temp);});
+    // _menu->add_item("thho", "Set hold Cocontr Thresh", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshCocontrHold(temp);});
     // _menu->add_item("emaskop", "measure emg for new open mask", [this](std::string){lawEMG_.setEmgMaskOpen();});
     // _menu->add_item("emaskcl", "measure emg for new close mask", [this](std::string){lawEMG_.setEmgMaskClose();});
 }
@@ -55,7 +55,7 @@ CEAC_2Dof::~CEAC_2Dof()
 bool CEAC_2Dof::setup()
 {
     lawCEAC_.setSamplingTime(samplingPeriod);
-    robot_->joints.wrist_pronation->setEncoderZero();
+    // robot_->joints.wrist_pronation->setEncoderZero();
     if (!robot_->joints.elbow_flexion->isCalibrated())
     {
         robot_->joints.elbow_flexion->calibrate();
@@ -64,8 +64,9 @@ bool CEAC_2Dof::setup()
     //robot_->sensors.torso_ngimu->cleanup();
     std::cout << "Setup and calibration done" << std::endl;
     lawCEAC_.setElbowControlGain(-4.0);
+
     lawCEAC_.setElbowControlSideGain(4.0);
-    lawCEAC_.setMaxElbowVel(35.0);
+    lawCEAC_.setMaxElbowVel(600.0);
     lawCEAC_.setWristControlGain(4.0);
     lawCEAC_.setWristStabGain(4.0);
     
@@ -102,7 +103,7 @@ bool CEAC_2Dof::setup()
 
 void CEAC_2Dof::cleanup()
 {
-    robot_->joints.wrist_pronation->setCurrent(0);
+    // robot_->joints.wrist_pronation->setCurrent(0);
     robot_->joints.elbow_flexion->setCurrent(0);
     // robot_->user_feedback.leds->set(LedStrip::red, 11);
     std::cout << "CEAC 2Dof cleanup done. Program stopped." << std::endl;
@@ -122,7 +123,7 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
     // emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
     // lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
-    lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->getPosition()); // only send if needed to avoid unnecessary communication with the roboClaw
+    // lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->getPosition()); // only send if needed to avoid unnecessary communication with the roboClaw
     if(previous_elbow_mode_ == ElbowMode::CECC && elbow_mode_ != ElbowMode::CECC) lawCEAC_.resetTorsoReference();
     lawCEAC_.CEAC_control_Mode_2Dof(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_);
 
@@ -137,16 +138,16 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     // Set elbow velocity (only do closed loop if necessary since elbow is not backdrivable)
     robot_->joints.elbow_flexion->setVelocitySafe(elbow_vel_);
     // Set wrist velocity with saturation at 127
-    robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
+    // robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
     // Set LED color
     // robot_->user_feedback.leds->set(Led_color_, 11);
     previous_elbow_mode_ = elbow_mode_;
     previous_wrist_mode_ = wrist_mode_;
 
-    printf("trunk_flexion = %f, trunk_lateral_bending = %f, shoulder_abduction = %f\n", lawCEAC_.getTorsoRoll(), lawCEAC_.getTorsoPitch(), lawCEAC_.getHandRoll() - lawCEAC_.getTorsoPitch());
+    // printf("trunk_flexion = %f, trunk_lateral_bending = %f, shoulder_abduction = %f\n", lawCEAC_.getTorsoRoll(), lawCEAC_.getTorsoPitch(), lawCEAC_.getHandRoll() - lawCEAC_.getTorsoPitch());
+    printf("Elbow velocity: %.1f\n", elbow_vel_);
 
-
-    SendDataMqtt();
+    // SendDataMqtt();
 }
 void CEAC_2Dof::SendDataMqtt()
 {   
@@ -163,7 +164,7 @@ void CEAC_2Dof::SendDataMqtt()
     }
     _mqtt.publish("sam/emg_sum", std::to_string(emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7]));
     int emg_thresh_open, emg_thresh_close, emg_thresh_cocontr_short, emg_thresh_cocontr_hold;
-    lawEMG_.getEMGThresholds(emg_thresh_open, emg_thresh_close, emg_thresh_cocontr_short, emg_thresh_cocontr_hold);
+    // lawEMG_.getEMGThresholds(emg_thresh_open, emg_thresh_close, emg_thresh_cocontr_short, emg_thresh_cocontr_hold);
     _mqtt.publish("sam/emg_thresh_open", std::to_string(emg_thresh_open)); // emg threshold for cocontraction
     _mqtt.publish("sam/emg_thresh_close", std::to_string(emg_thresh_close));
     _mqtt.publish("sam/emg_thresh_cocontr_short", std::to_string(emg_thresh_cocontr_short));

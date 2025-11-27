@@ -101,12 +101,12 @@ void LawCEAC::CEAC_control_Mode_2Dof(ElbowMode elbow_mode, WristMode wrist_mode,
     if(wrist_mode==WristMode::STAB) //stabilization of wrist
     {
         wrist_vel_ = -p_prono_stab_ * (wrist_rot_ - roll_forearm_-roll_forearm_reference_stab_);
-        printf("hand roll: %.2f, wrist_rot: %.2f,  ref: %.2f\n", roll_forearm_, wrist_rot_, roll_forearm_reference_stab_);
+        // printf("hand roll: %.2f, wrist_rot: %.2f,  ref: %.2f\n", roll_forearm_, wrist_rot_, roll_forearm_reference_stab_);
     }
     else //normal CEAC mode
     {
         wrist_vel_= -controlGainWrist_ * epsilon_wrist + controlGain_side_bend_wrist_*epsilon_sidebend * (1-rotation_factor) + side_bend_sign_*controlGain_side_bend_wrist_*epsilon_forwardbend * rotation_factor;
-        printf("hand roll: %.2f (%.2f), hand pitch: %.2f(), hand yaw: %.2f, epsilon sidebend %.2f, rotation_factor: %.2f\n", roll_forearm_, roll_forearm_reference_, pitch_forearm_, yaw_forearm_, epsilon_sidebend,rotation_factor);
+        // printf("hand roll: %.2f (%.2f), hand pitch: %.2f(), hand yaw: %.2f, epsilon sidebend %.2f, rotation_factor: %.2f\n", roll_forearm_, roll_forearm_reference_, pitch_forearm_, yaw_forearm_, epsilon_sidebend,rotation_factor);
 
     }
     // printf("Torso forward bend (negative forward): %.2f (%.2f),  Torso side bend: %.2f (%.2f), Torso rotation: %.2f (%.2f), rotation_factor: %.2f\n", roll_torso_, roll_torso_reference_, pitch_torso_, pitch_torso_reference_, yaw_torso_, yaw_torso_reference_, rotation_factor);
