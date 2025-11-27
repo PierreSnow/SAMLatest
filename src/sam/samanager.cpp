@@ -174,6 +174,7 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_cybf);
     _main_menu->add_submenu_from_user(_cyb39);
     _main_menu->add_submenu_from_user(_cybCeac);
+    _main_menu->add_submenu_from_user(_sendEmgMqtt);
     _main_menu->add_submenu_from_user(_demoEmgPot);
     _main_menu->add_submenu_from_user(_demofds);
     _main_menu->add_submenu_from_user(_demofds2);

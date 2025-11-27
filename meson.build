@@ -77,6 +77,7 @@ sam_src = [
     'src/control/cybFeedback.cpp',
     'src/control/cyb39.cpp',
     'src/control/cybCeac.cpp',
+    'src/control/SendEMG_mqtt.cpp',
     'src/control/demo.cpp',
     'src/control/demoEmgPot.cpp',
     'src/control/demoFds.cpp',
