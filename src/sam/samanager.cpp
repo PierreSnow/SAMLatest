@@ -225,6 +225,9 @@ void SAManager::instantiate_controllers()
         _cybCeac = std::make_unique<CybCeac>(_robot);
     } catch (std::exception&) { }
     try {
+        _sendEmgMqtt = std::make_unique<SendEMG_mqtt>(_robot);
+    } catch (std::exception&) { }
+    try {
         _demoEmgPot = std::make_unique<DemoEmgPot>(_robot);
     } catch (std::exception&) { }
     try {

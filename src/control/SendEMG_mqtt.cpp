@@ -6,9 +6,9 @@ SendEMG_mqtt::SendEMG_mqtt(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("SendEMG_mqtt", c_period / 1000.)
     , robot_(robot)
 {
-    if (!check_ptr(robot_)) {
-        throw std::runtime_error("SendEMG_mqtt is missing components");
-    }
+    // if (!check_ptr(robot_)) {
+    //     throw std::runtime_error("SendEMG_mqtt is missing components");
+    // }
 
     _menu->set_description("SendEMG_mqtt");
     _menu->set_code("emgmqtt");
