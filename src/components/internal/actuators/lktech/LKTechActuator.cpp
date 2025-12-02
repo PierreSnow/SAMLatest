@@ -66,30 +66,30 @@ void LKTechActuator::turnOn()
     sendCommand(byteSeq);
 }
 
-void LKTechActuator::updatePosition()
-{
-    if (b_isCalibrated_) {
-        int encVal = getEncoderRaw();
-        int encDiff = encVal - prevEncVal_;
-        prevEncVal_ = encVal;
+// void LKTechActuator::updatePosition()
+// {
+//     if (b_isCalibrated_) {
+//         int encVal = getEncoderRaw();
+//         int encDiff = encVal - prevEncVal_;
+//         prevEncVal_ = encVal;
 
-        // Internal encoder resets after each revolution of its shaft.
-        // So computing actual angular position requires to count how many
-        // such complete revolutions occurred since latest calibration.
-        // A complete revolution is detected when a value jump happens
-        // between current and previous encoder measurements.
-        // The jump threshold is set as half the encoder's resolution,
-        // which offers the best compromise to avoid both false positives
-        // and false negatives.
-        // Revolution counter is incremented or decremented depending
-        // on sign of value jump.
-        if (abs(encDiff) > halfResolution_) {
-            revCounter_ += (encDiff > 0 ? -1 : 1);
-        }
+//         // Internal encoder resets after each revolution of its shaft.
+//         // So computing actual angular position requires to count how many
+//         // such complete revolutions occurred since latest calibration.
+//         // A complete revolution is detected when a value jump happens
+//         // between current and previous encoder measurements.
+//         // The jump threshold is set as half the encoder's resolution,
+//         // which offers the best compromise to avoid both false positives
+//         // and false negatives.
+//         // Revolution counter is incremented or decremented depending
+//         // on sign of value jump.
+//         if (abs(encDiff) > halfResolution_) {
+//             revCounter_ += (encDiff > 0 ? -1 : 1);
+//         }
 
-        pos_ = revCounter_ * degsPerRev_ + (encVal - encOffset_) / incsPerDeg_;
-    }
-}
+//         pos_ = revCounter_ * degsPerRev_ + (encVal - encOffset_) / incsPerDeg_;
+//     }
+// }
 
 void LKTechActuator::setVelocity(double vel)  // [°/s]
 {
@@ -119,7 +119,12 @@ void LKTechActuator::setVelocitySafe(double vel)  // [°/s]
 
     uint8_t byteSeq[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     double absVel = std::min(fabs(vel), maxVel_);
-    if ((pos_ <= minAngle_ && vel <0 )||(pos_>= maxAngle_ && vel > 0)) absVel = 0.;
+    // Check both current position limits and predicted position after dt (important at high velocities near limits)
+    if ((pos_ <= minAngle_ && vel < 0) || (pos_ >= maxAngle_ && vel > 0) ||
+        (vel < 0 && pos_ + c_period/1000.0 * vel <= minAngle_) ||
+        (vel > 0 && pos_ + c_period/1000.0 * vel >= maxAngle_)) {
+        absVel = 0.;
+    }
     
     // Use signed 32-bit integer to handle values > 65.535 deg/s and negative numbers correctly (2's complement)
     double clampedVel = (vel >= 0) ? absVel : -absVel;
