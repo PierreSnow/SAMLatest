@@ -27,7 +27,7 @@ LKTechActuator::LKTechActuator(std::string name,
     _menu->add_item("a", "Read angle", [this](std::string) { updateCANPosVel(), std::cout << getPosition() << "°" << std::endl; });
     _menu->add_item("rv","Read velocity", [this](std::string) { updateCANPosVel(), std::cout << getVelocity() << "°/s" << std::endl; });
     _menu->add_item("e", "Read encoder", [this](std::string) { std::cout << getEncoderRaw() << std::endl; });
-    _menu->add_item("v", "Set velocity (°/s)",
+    _menu->add_item("v", "Set velocity (°/s) (ATTENTION: IGNORES LIMITS!)",
                     [this](std::string arg) { if (arg.length() == 0) arg = "0"; setVelocitySafe(std::stod(arg)); });
     _menu->add_item("c", "Set current (mA)",
                     [this](std::string arg) { if (arg.length() == 0) arg = "0"; setCurrent(std::stoi(arg)); });
@@ -97,7 +97,7 @@ void LKTechActuator::setVelocity(double vel)  // [°/s]
 
     uint8_t byteSeq[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     double absVel = std::min(fabs(vel), maxVel_);
-    printf("Max velocity: %.2f deg/s\n",maxVel_);
+    // printf("Max velocity: %.2f deg/s\n",maxVel_);
     
     // Use signed 32-bit integer to handle values > 65.535 deg/s and negative numbers correctly (2's complement)
     double clampedVel = (vel >= 0) ? absVel : -absVel;
@@ -281,18 +281,17 @@ void LKTechActuator::calibrate(double vel, double final_pos, double velocity_thr
     while ((std::abs(vel_) > velocity_threshold_deg_s) && (std::abs(curr_mA_)<curr_limit_mA)) {
         updateCANPosVel();
         printf("Current %.1f (%.1f), Position: %.1f, Velocity: %.1f (%.1f)\n",curr_mA_, curr_limit_mA, pos_,std::abs(vel_),velocity_threshold_deg_s);
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
-    printf("Current %.1f (%.1f), Position: %.1f, Velocity: %.1f (%.1f)\n",curr_mA_, curr_limit_mA, pos_,std::abs(vel_),velocity_threshold_deg_s);
     setEncoderZero();
     printf("Hit physical limit\n");
-    setVelocity(0);
+    setCurrent(0);
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-    setVelocity(-3*vel);
+    setVelocity(-6*vel);
     while (pos_ <= final_pos) {
         updateCANPosVel();
         printf("Current %.1f (%.1f), Position: %.1f, Velocity: %.1f (%.1f)\n",curr_mA_, curr_limit_mA, pos_,std::abs(vel_),velocity_threshold_deg_s);
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
 
     setVelocity(0);

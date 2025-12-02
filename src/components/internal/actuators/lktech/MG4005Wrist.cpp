@@ -3,7 +3,7 @@
 MG4005Wrist::MG4005Wrist()
     :LKTechActuator("MG4005_Wrist",
                     "can0",
-                    1)
+                    2)
 {
     _menu->set_description("MG4005 Wrist");
     _menu->set_code("wrist");

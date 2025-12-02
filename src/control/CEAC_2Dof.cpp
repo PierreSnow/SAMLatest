@@ -55,7 +55,7 @@ CEAC_2Dof::~CEAC_2Dof()
 bool CEAC_2Dof::setup()
 {
     lawCEAC_.setSamplingTime(samplingPeriod);
-    // robot_->joints.wrist_pronation->setEncoderZero();
+    robot_->joints.wrist_pronation->setEncoderZero();
     if (!robot_->joints.elbow_flexion->isCalibrated())
     {
         robot_->joints.elbow_flexion->calibrate();
@@ -103,7 +103,7 @@ bool CEAC_2Dof::setup()
 
 void CEAC_2Dof::cleanup()
 {
-    // robot_->joints.wrist_pronation->setCurrent(0);
+    robot_->joints.wrist_pronation->setCurrent(0);
     robot_->joints.elbow_flexion->setCurrent(0);
     // robot_->user_feedback.leds->set(LedStrip::red, 11);
     std::cout << "CEAC 2Dof cleanup done. Program stopped." << std::endl;
@@ -123,7 +123,7 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
     // emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
     // lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
-    // lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->getPosition()); // only send if needed to avoid unnecessary communication with the roboClaw
+    lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->getPosition()); 
     if(previous_elbow_mode_ == ElbowMode::CECC && elbow_mode_ != ElbowMode::CECC) lawCEAC_.resetTorsoReference();
     lawCEAC_.CEAC_control_Mode_2Dof(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_);
 
@@ -138,7 +138,7 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     // Set elbow velocity (only do closed loop if necessary since elbow is not backdrivable)
     robot_->joints.elbow_flexion->setVelocitySafe(elbow_vel_);
     // Set wrist velocity with saturation at 127
-    // robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
+    robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
     // Set LED color
     // robot_->user_feedback.leds->set(Led_color_, 11);
     previous_elbow_mode_ = elbow_mode_;

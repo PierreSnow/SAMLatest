@@ -105,7 +105,7 @@ void LawCEAC::CEAC_control_Mode_2Dof(ElbowMode elbow_mode, WristMode wrist_mode,
     }
     else //normal CEAC mode
     {
-        wrist_vel_= -controlGainWrist_ * epsilon_wrist + controlGain_side_bend_wrist_*epsilon_sidebend * (1-rotation_factor) + side_bend_sign_*controlGain_side_bend_wrist_*epsilon_forwardbend * rotation_factor;
+        wrist_vel_= -0*controlGainWrist_ * epsilon_wrist + controlGain_side_bend_wrist_*epsilon_sidebend * (1-rotation_factor) + side_bend_sign_*controlGain_side_bend_wrist_*epsilon_forwardbend * rotation_factor;
         // printf("hand roll: %.2f (%.2f), hand pitch: %.2f(), hand yaw: %.2f, epsilon sidebend %.2f, rotation_factor: %.2f\n", roll_forearm_, roll_forearm_reference_, pitch_forearm_, yaw_forearm_, epsilon_sidebend,rotation_factor);
 
     }
