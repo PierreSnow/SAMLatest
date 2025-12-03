@@ -97,16 +97,16 @@ bool SAManager::autostartItem()
         flashLedStrip(LedStrip::blue);
         _main_menu->activate_item("cyb");
         _cyb->start();
-    } else if (_demofds) {
-        returnValue_ = 2;
-        flashLedStrip(LedStrip::blue);
-        _main_menu->activate_item("demofds");
-        _demofds->start();
     } else if (_demofds2) {
         returnValue_ = 2;
         flashLedStrip(LedStrip::blue);
         _main_menu->activate_item("demofds2");
         _demofds2->start();
+    } else if (_demofds) {
+        returnValue_ = 2;
+        flashLedStrip(LedStrip::blue);
+        _main_menu->activate_item("demofds");
+        _demofds->start();
     } else if (_train) {
         returnValue_ = 2;
         flashLedStrip(LedStrip::blue);

@@ -418,7 +418,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                 } else if (emgTriceps > c_emgTh[1] && emgTriceps > emgBiceps) {
                     switch (currState) {
                     // Start first contraction
-                    case 0:
+                    case NEUTRAL:
                         currState = TRIC_FIRST_CONTRACT;
                         currStateDuration = 1;
                         break;
@@ -528,6 +528,9 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
             prevBtnPress = false;
         }
     }
+    std::string stateStr;
+    stateStr += static_cast<int>(currState) + ":" + currStateDuration;
+    _mqtt.publish("sam/emg/state", stateStr);
 }
 
 void Cybathlon::getQuat()

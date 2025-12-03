@@ -94,6 +94,7 @@ public:
     // DAC commands
     void makeContraction(CONTRACTION_TYPE contraction_type=CONTRACTION, int emg=2, uint16_t intensity=6);
     void analogOutput(uint8_t channel, uint16_t value) { _dac->analogWrite(channel, value); }
+    void useDac0() { _dac = std::make_unique<MCP4728>("/dev/i2c-1", 0x60); }
 
 private:
     bool setup() override;

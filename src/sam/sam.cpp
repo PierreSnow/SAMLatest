@@ -223,16 +223,27 @@ Components::Components()
     user_feedback.buzzer->set_preferred_cpu(2);
     user_feedback.leds->init();
 
-    // On FdS prototype with potentiometers, prevent buttons from staying
-    // lit up after SAM start-up
-    if (hasNoEncoderFDS && joints.wrist_pronation && joints.wrist_pronation->address() == 0x80) {
-        GPIO lightGreenBtn(7, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN),
-             lightRedBtn(16, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
-        lightGreenBtn = false;
-        lightRedBtn = false;
-        // Local variable should be deleted when it goes out of scope,
-        // so it should not obstruct the creation of another GPIO object
-        // associated with the same pin
+    // Special tweaks for Fête de la Science prototypes
+    if (joints.wrist_pronation && joints.wrist_pronation->address() == 0x80) {
+        // On prototype with potentiometers, prevent buttons from staying
+        // lit up after SAM start-up
+        if (hasNoEncoderFDS) {
+            GPIO lightGreenBtn(7, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN),
+                 lightRedBtn(16, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
+            lightGreenBtn = false;
+            lightRedBtn = false;
+            // Local variable should be deleted when it goes out of scope,
+            // so it should not obstruct the creation of another GPIO object
+            // associated with the same pin
+        } else {
+            // 02/09/25 Quick fix after DAC1 was replaced with DAC0 on this prototype's shield
+            if (joints.hand_taska) {
+                joints.hand_taska->useDac0();
+            } else {
+                joints.hand_rsl->useDac0();
+            } 
+            std::cout << "DAC - Changed device to DAC0" << std::endl;
+        }
     }
 }
 }

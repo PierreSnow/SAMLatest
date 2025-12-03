@@ -376,7 +376,7 @@ void Cyb39::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps)
         } else if (emgTriceps > Cybathlon::c_emgTh[1] && emgTriceps > emgBiceps) {
             switch (currState) {
             // Start first contraction
-            case 0:
+            case NEUTRAL:
                 currState = TRIC_FIRST_CONTRACT;
                 currStateDuration = 1;
                 break;

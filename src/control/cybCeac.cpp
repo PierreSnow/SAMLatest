@@ -16,7 +16,7 @@ CybCeac::CybCeac(std::shared_ptr<SAM::Components> robot)
     }
 
     _menu->set_description("CybCeac");
-    _menu->set_code("cyb");
+    _menu->set_code("cybc");
     _menu->add_item(robot_->joints.elbow_flexion->menu());
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_taska->menu());
@@ -405,7 +405,7 @@ void CybCeac::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t
                 } else if (emgTriceps > Cybathlon::c_emgTh[1] && emgBiceps <= Cybathlon::c_emgTh[0]) {
                     switch (currState) {
                     // Start first contraction
-                    case 0:
+                    case Cybathlon::NEUTRAL:
                         currState = Cybathlon::TRIC_FIRST_CONTRACT;
                         currStateDuration = 1;
                         break;
