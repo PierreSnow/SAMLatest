@@ -19,7 +19,7 @@ protected:
 
 private:
     // current
-    double current_max_ = 100; // mA
+    double current_max_ = 75; // mA
     double current_ = 0.0; // mA
 
     bool check_angle_limits(double deg);

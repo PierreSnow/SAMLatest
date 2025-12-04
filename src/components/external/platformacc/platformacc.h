@@ -39,6 +39,7 @@ public:
         enc_value_ = enc_value_ - enc_value_init_;
         return enc_value_;
     }
+    void set_freq_sinus(float f){freq_sinus_ = f;}
 
 private:
     void init();
@@ -74,6 +75,7 @@ private:
     float dirac_amplitude_ = 0.06; // m/s
     int i_ = 0;
     float t = 0.0; // for step consigne
+    clock::time_point startTime_;
 
     // Motor
     int max_enc_ = 27000;

@@ -13,8 +13,7 @@ public:
     virtual ~KtechActuator() {}   // 问一下seb这个的作用
 
     //virtual void calibrate() {}
-    double pos();
-    double pos_osl();
+    void pos();
     //using RC::RoboClaw::move_to;
     //virtual void move_to(double deg, double speed, bool block = false);
     double set_velocity(double deg_s);    //这个先做设置速度
@@ -22,6 +21,7 @@ public:
     void set_params_technical(unsigned int incs_per_deg, float full_resolution_degree, int reduction_ratio); 
     void stop_motor();
     double set_current(int32_t ma);    //这个先做设置速度A
+    double set_current2(int32_t ma);
 	double get_current();
     double get_velocity();
     //virtual void set_velocity_safe(double deg_s);
@@ -37,6 +37,11 @@ public:
     void start_threads();  // 启动多线程
     void stop_threads();   // 停止多线程
     void position_loop();
+    struct {
+        double angle;
+        double velocity;
+        double current;
+    } state_;
 protected:
     virtual void on_exit();
 

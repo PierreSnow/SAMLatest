@@ -22,10 +22,10 @@ class OSLControl : public ThreadedLoop {
 public:
     explicit OSLControl(std::shared_ptr<SAM::Components> robot);
     ~OSLControl() override;
-    int Mode_ = 2; // Select control mode
+    int Mode_ = 1; // Select control mode
 	float freq_;
 	float cmd_angle_ = 5.0; // degree
-	float cmd_current_ = 30.0; // mA
+	float cmd_current_ = 20.0; // mA
 	int consigne_position_mode_ = 1;
 	int consigne_current_mode_ = 1;
 	float kp_position_ = 1400.0;
@@ -88,8 +88,8 @@ private:
 	float error_angle_;
 	float error_current_;
 	float epsilon_position_ = 0.05; // degree
-	float epsilon_current_ = 10.0; // mA
-	float current_cmd_;
+	float epsilon_current_ = 1.0; // mA
+	float current_cmd_motor_;
 	double motor_velocity_;
 
 	// Reduction osl to motor

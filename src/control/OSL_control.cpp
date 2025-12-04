@@ -178,6 +178,7 @@ return true;
 void OSLControl::cleanup()
 {
   current_ = 0.0;
+  current_cmd_motor_ = 0.0;
   robot_->joints.elbow_flexion_KtechMG8016Ei6->set_velocity(0.0);
   robot_->joints.elbow_flexion_KtechMG8016Ei6->set_current_safe(0.0);
   robot_->joints.elbow_flexion_KtechMG8016Ei6->stop_motor();
@@ -210,36 +211,20 @@ void OSLControl::control_current() {
   float t = static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(duration).count()) * 0.001; // time in s
   set_current_consigne(t);
 
-  // Observations and error
+  // Observations and error -> Closed loop in motor
   angle_ = static_cast<float>(robot_->sensors.encoder_atm->get_enc()) * (360.0 / robot_->sensors.encoder_atm->ppr_) - angle_init_;
   error_current_ = current_consigne_ - current_;
-
-  if (!check_limits()) {
-    std::cout << "Angle limit exceeded! Current stop." << std::endl;
-    current_cmd_ = 0.0;
-  }
-  else {
-    // Compute current command
-    if (abs(error_current_) <= epsilon_current_) {
-      current_cmd_ = 0.0;
-    }
-    else if (error_current_ > 0) {
-      current_cmd_ += kp_current_ * error_current_;
-    }
-    else {
-      current_cmd_ += kp_current_ * error_current_;
-    }
-    // Saturation already done in set_current_safe
-  }
-  current_ = robot_->joints.elbow_flexion_KtechMG8016Ei6->set_current_safe(current_cmd_); // send current command with current and angle check
+  current_cmd_motor_ = current_consigne_;
+  current_ = robot_->joints.elbow_flexion_KtechMG8016Ei6->set_current_safe(current_cmd_motor_); // send current command with current and angle check
 
   if (send_mode_) {
      nlohmann::json_abi_v3_11_3::json data;
      data["obj_current"] = current_consigne_;
-     data["cmd_current"] = current_cmd_;
+     data["current_cmd_motor"] = current_cmd_motor_;
      data["error_current"] = error_current_;
      data["motor_current"] = current_;
      data["curr_angle"] = angle_;
+     data["time"] = t;
 
      // Convert JSON to string
      json_data_ = data.dump();

@@ -82,6 +82,7 @@ void PLATFORMACC::loop(double dt, clock::time_point time){
             motor_platform.ActivateProfileVelocityMode();
             motor_platform.SetEnableState();
             start_ = 4;
+            startTime_ = clock::now();
             if (load_file_) {
                 file_cmd_ = std::ifstream("velocity_rescaled.txt");
                 if (!file_cmd_.is_open()) {
@@ -89,6 +90,8 @@ void PLATFORMACC::loop(double dt, clock::time_point time){
                 }
             }
         }
+    clock::duration duration = clock::now() - startTime_;
+    t = static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(duration).count()) * 0.001; // time in s
     // Position:
     motor_platform.GetPositionIs(enc_value_);
     enc_value_ = enc_value_ - enc_value_init_;
@@ -230,6 +233,18 @@ void PLATFORMACC::compute_v_c(int mode_v){
                 file_cmd_ >> v_c_;
             } else {
                 v_c_ = 0.0;
+                start_ = 2;
+            }
+            break;
+        }
+        case 7: {
+            if (t <= 4 / freq_sinus_) {
+                inc_v_ = 0.05 * freq_sinus_ * M_PI;
+                v_c_ = inc_v_ * sin(2 * M_PI * freq_sinus_ * t);
+            }
+            else {
+                v_c_ = 0.0;
+                start_ = 2;
             }
             break;
         }

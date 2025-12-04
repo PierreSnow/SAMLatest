@@ -30,7 +30,7 @@ double KtechMG8016Ei6::set_current_safe(double ma)
     }
     else
     {
-        std::cout << "Current limit exceeded! Current command not sent." << std::endl;
+        std::cout << "Current limit exceeded! Current command not sent : "<< ma << " mA"  << std::endl;
         return current_;
     }
 }

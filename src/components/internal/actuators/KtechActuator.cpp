@@ -70,7 +70,7 @@ KtechActuator::KtechActuator(std::string name)
     //_menu->add_item("s", "Stop", [this](std::string) { forward(0); });
     //_menu->add_item("calib", "Calibrate", [this](std::string) { calibrate(); });
     //_menu->add_item("e", "Read encoder", [this](std::string) { std::cout << "Position: " << read_encoder_position() << " steps" << std::endl; });
-    _menu->add_item("a", "Read angle", [this](std::string) { std::cout << "Angle: " << pos() << "°" << std::endl; });
+    _menu->add_item("a", "Read angle", [this](std::string) { pos(); std::cout << "Angle: " << state_.angle << "°" << std::endl; });
     //_menu->add_item("g", "Go to", [this](std::string args) { if (args.length() > 0) move_to(std::stod(args), 10); });
     _menu->add_item("i", "Init encoder", [this](std::string) { init_encoder(); });
     //_menu->add_item("v", "Set velocity (deg/s)", [this](std::string args) { if (args.length() == 0) args = "0"; set_velocity_safe(std::stod(args)); });
@@ -82,7 +82,8 @@ KtechActuator::KtechActuator(std::string name)
     //_menu->add_item("z", "Set encoder zero", [this](std::string) { set_encoder_position(0); });
     _menu->add_item("l", "Read angle loop", [this](std::string) {
         while (true) {
-            std::cout << "Angle: " << pos() << "°" << std::endl;
+            pos();
+            std::cout << "Angle: " << state_.angle << "°" << std::endl;
             //set_velocity(5);
             std::this_thread::sleep_for(std::chrono::milliseconds(10)); 
         }
@@ -182,12 +183,14 @@ double KtechActuator::set_velocity(double deg_s) //deg_s是啥
 
 }
 
-double KtechActuator::pos()
+void KtechActuator::pos()
 {
         uint8_t can_command[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
         CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));
-        _canSocket.send(can_message);     
+        _canSocket.send(can_message);
         int32_t inverse_encoder_value = _canSocket.read(can_message);
+
+        // angle
         uint8_t low_byte_c = (inverse_encoder_value >> 16) & 0xFF;     
         uint8_t high_byte_c = (inverse_encoder_value >> 24) & 0xFF;  
         int32_t encoder_value = (high_byte_c << 8) | low_byte_c;      
@@ -204,40 +207,23 @@ double KtechActuator::pos()
             _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
         }
         _prevDeg = _currentDeg;
+        state_.angle = _currentDeg;
 
-
-        return static_cast<double>(_currentDeg);
+        // velocity
+        high_byte_c = (inverse_encoder_value >> 8) & 0xFF;
+        low_byte_c = inverse_encoder_value & 0xFF;
+        int32_t act_velocity = (high_byte_c << 8) | low_byte_c;
+        if (act_velocity>30000)
+        {
+            act_velocity = act_velocity-65535;
+        }
+        else
+        {
+            act_velocity = act_velocity;
+        }
+        act_velocity = act_velocity/_reduction_ratio;
+        state_.velocity = act_velocity;
 }
-
-double KtechActuator::pos_osl()
-{
-    uint8_t can_command[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));
-    _canSocket.send(can_message);
-    int32_t inverse_encoder_value = _canSocket.read(can_message);
-    uint8_t low_byte_c = (inverse_encoder_value >> 16) & 0xFF;
-    uint8_t high_byte_c = (inverse_encoder_value >> 24) & 0xFF;
-    int32_t encoder_value = ((high_byte_c << 8) | low_byte_c);
-    // versio osl
-    int32_t delta = encoder_value - _prevenc;
-    if (delta>32768)
-    {
-        delta -= 65536;
-    }
-    if (delta<-32768)
-    {
-        delta += 65536;
-    }
-    _enc = _enc + delta;
-    _prevenc = encoder_value;
-    float ratio_deg_inc = 360.0/65536;
-    _currentDeg = (static_cast<float>(_enc) * ratio_deg_inc) / reduction_ratio_osl_;
-
-    std::cout << "enc real = " << encoder_value << " enc : " << _enc << " deg : " << _currentDeg << std::endl;
-
-    return static_cast<double>(_currentDeg);
-}
-
 
 double KtechActuator::get_current()
 {
@@ -328,11 +314,46 @@ double KtechActuator::set_current(int32_t ma)
         can_command[5] = 0xFF-high_byte;             
     }               
 
-    // send the velocity control command to the motor
+    // send the current control command to the motor
     CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));         
     _canSocket.send(can_message);
+    int32_t act_current_ = _canSocket.read(can_message);
+    uint8_t low_byte_c = (act_current_ >> 16) & 0xFF;
+    uint8_t high_byte_c = (act_current_ >> 24) & 0xFF;
+    int32_t act_current = (high_byte_c << 8) | low_byte_c;
 
+    if (act_current>60000)
+    {
+        act_current = act_current-65536;
+    }
+    //std::cout << "Actual current: " << act_current << " mA" << std::endl;
+     return static_cast<double>(act_current);
 
+}
+
+double KtechActuator::set_current2(int32_t ma)
+{
+
+    uint8_t can_command[8] = {0xA1, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    int32_t ma_abs = abs(static_cast<int32_t>(round(ma)));
+
+    uint8_t high_byte = (ma_abs >> 8) & 0xFF;
+    uint8_t low_byte = ma_abs & 0xFF;
+
+    if (ma>=0)
+    {
+        can_command[4] = low_byte;
+        can_command[5] = high_byte;
+    }
+    if (ma<0)
+    {
+        can_command[4] = 0xFF-low_byte;
+        can_command[5] = 0xFF-high_byte;
+    }
+
+    // send the current control command to the motor
+    CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));
+    _canSocket.send(can_message);
     int32_t inverse_encoder_value = _canSocket.read(can_message);
     uint8_t low_byte_c = (inverse_encoder_value >> 16) & 0xFF;
     uint8_t high_byte_c = (inverse_encoder_value >> 24) & 0xFF;
@@ -350,36 +371,24 @@ double KtechActuator::set_current(int32_t ma)
         _currentDeg = _tenthRev*_full_resolution_degree + degree_value;
     }
     _prevDeg = _currentDeg;
-    //std::cout << _currentDeg << std::endl;
+
+    state_.angle = _currentDeg;
+
+    high_byte = (inverse_encoder_value >> 8) & 0xFF;
+    low_byte = inverse_encoder_value & 0xFF;
+    int32_t act_velocity = (high_byte << 8) | low_byte;
+    if (act_velocity>30000)
+    {
+        act_velocity = act_velocity-65535;
+    }
+    else
+    {
+        act_velocity = act_velocity;
+    }
+    act_velocity = act_velocity/_reduction_ratio;
+    state_.velocity = act_velocity;
 
     return static_cast<double>(_currentDeg);
-
-    // int32_t act_current = _canSocket.read(can_message);
-//
-    // if (act_current>60000)
-    // {
-    //     act_current = act_current-65536;
-    // }
-    //
-
-    //uint8_t low_byte_c = (inverse_encoder_value >> 16) & 0xFF;     
-    //uint8_t high_byte_c = (inverse_encoder_value >> 24) & 0xFF;  
-    //int32_t encoder_value = (high_byte_c << 8) | low_byte_c;      
-    //float degree_value = static_cast<float>(encoder_value-_offset)/_incs_per_deg; 
-    //_currentDeg = _tenthRev*_full_resolution_degree + degree_value;
-    //if (_currentDeg-_prevDeg<-_full_resolution_degree/2)
-    //{
-       // _tenthRev++;
-        //_currentDeg = _tenthRev*_full_resolution_degree + degree_value;
-    //}
-    //if (_currentDeg-_prevDeg>_full_resolution_degree/2)
-    //{
-       // _tenthRev--;
-        //_currentDeg = _tenthRev*_full_resolution_degree + degree_value;
-    //}
-    //_prevDeg = _currentDeg;
-
-    // return static_cast<double>(act_current);
 
 }
 
