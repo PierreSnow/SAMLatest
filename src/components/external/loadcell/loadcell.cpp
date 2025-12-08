@@ -6,15 +6,21 @@
 
 LOADCELL::LOADCELL(std::string filename) : ThreadedLoop(filename, 0.0125)// Loop period of 80Hz
 {
-    _sp = std::make_shared<SerialPort>("/dev/ttyUSB0", B230400);
+	_sp = std::make_shared<SerialPort>("/dev/ttyUSB0", B230400);
     init();
     start();
 }
 
 LOADCELL::~LOADCELL()
 {
-    cleanup();
     stop_and_join();
+	try {
+		_sp -> close();
+	}
+	catch (const std::exception& e) {
+		std::cerr << "LOADCELL: Error closing serial port: " << e.what() << std::endl;
+	}
+
 }
 
 void LOADCELL::init()
@@ -81,8 +87,8 @@ void LOADCELL::loop(double dt, clock::time_point time){
 				val_b_tare = std::stoi(values[0]); // convert to
 				filter((std::stoi(values[1]) - 0*val_f_tare), val_f_, alpha_, 1); //* a_f_; // convert to g
                 filter((std::stoi(values[0]) - 0*val_b_tare), val_b_, alpha_, 0); //* a_b_; // convert to g
-				m_f_ = val_f_ * a_f_; // convert to g
-                m_b_ = val_b_ * a_b_; // convert to g
+				m_f_ = val_f_ * a_f_; // convert to gramme
+                m_b_ = val_b_ * a_b_; // convert to gramme
             }
             catch (const std::exception& e) {
 				std::cout << "LOADCELL: Read data: " << s << "size : " << s.size() << std::endl;

@@ -23,7 +23,7 @@ class AnkleControl : public ThreadedLoop {
 public:
     explicit AnkleControl(std::shared_ptr<SAM::Components> robot);
     ~AnkleControl() override;
-    int Mode_ = 4; // Select control mode
+    int Mode_ = 5; // Select control mode
     double k_ = 0.06; // Nm/degree (proportional gain form Culver 2018) 5 for impedance ankle 0.025
     double b_ = k_ * 10e-1; // Nm.s/degree (derivative gain from Culver 2018) 0.5 impedance ankle
     double km_ = 0.9; // Active mass compensation
@@ -117,8 +117,11 @@ private:
 
     // Impedance variable
 	bool first_filter_ = true;
-    double k_min_ = 0.05; // Nm/degree
-    double k_max_ = 0.2; // Nm/degree
+    double k_min_ = 0.1; // Nm/degree
+    double k_max_ = 0.5; // Nm/degree
+	double k_old_ = 0.1; // Nm/degree
+	double b_min_ = 0.001 ; // Nm.s/degree
+	double b_max_ = 0.05 ; // Nm.s/degree
     double mass_b_ = 0.0; // g
     double mass_f_ = 0.0; // g
 	double mass_b_old_ = 0.0; // g
@@ -128,24 +131,19 @@ private:
 	double mass_b_f_ = 0.0; // g
     double mass_f_f_ = 0.0; // g
     double d_b_ = 8.0; // cm
-    double d_f_ = 6.0; // cm
+    double d_f_ = 7.0; // cm
     double cop_=0.0; // cm
     double vcop_=0.0; // cm/s
     double cop_old_=0.0; // cm
     double filtered_vcop_=0.0; // cm/s
     double old_filtered_vcop_=0.0; // cm/s
 	double acop_=0.0; // cm/s^2
-    double acc_filtered_vcop_=0.0; // cm/s^2
-	double old_acc_filtered_vcop_=0.0; // cm/s^2
-    double fc_vcop_ = 2.0; // Hz
-	double moy_ = 0.0;
-    double alpha_mass_ = 1 - exp(-2.0 * M_PI * fc_vcop_ * dt_);
-
-    // Fixe plateforme
-    float p_v_ = 0.06250; //0.25
-    float i_v_ = 0.005; //0.015
-    float d_v_ = 0.0; //0.0015
-    unsigned int q_v_ = 496312; //487000
+    double filtered_acop_=0.0; // cm/s^2
+	double old_filtered_acop_=0.0; // cm/s^2
+    double alpha_mass_ = 0.3;
+	double beta_ = 0.002;
+	double gamma_ = 0.03;
+	double alpha_k_ = 0.2;
 
 };
 
