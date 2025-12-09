@@ -33,6 +33,7 @@
 #include "control/voluntary_control.h"
 #include "control/sensortest/testAdc.h"
 #include "control/sensortest/testBno.h"
+#include "control/sensortest/testNgimu.h"
 #include "control/sensortest/testNgimuWifi.h"
 #include "sam/sam.h"
 #include "sam/system_monitor.h"
@@ -66,7 +67,8 @@ private:
     // Test sub-programs for sensors
     std::unique_ptr<TestAdc> _testAdc;
     std::unique_ptr<TestBNO> _testBno;
-    std::unique_ptr<TestNgimuWifi> _testNg;
+    std::unique_ptr<TestNgimu> _testNg;
+    std::unique_ptr<TestNgimuWifi> _testNgWifi;
 
     // Control sub-programs
     std::unique_ptr<Cybathlon> _cyb;

@@ -145,18 +145,11 @@ void SAManager::fill_menus()
     //_main_menu->add_submenu_from_user(_robot->joints.moteur_test);
 
     // Sensors
-    //_main_menu->add_submenu_from_user(_robot->sensors.touchsensor);
     _main_menu->add_item("btn", "Print button states", [this](std::string) { this->printButtonStates(); });
-    if (_robot->sensors.ng_imu) {
-        std::shared_ptr<MenuBackend> ngimu_submenu = std::make_shared<MenuBackend>("ngimu", "NGIMU");
-        ngimu_submenu->add_item("id", "Identify", [this](std::string) { _robot->sensors.ng_imu->send_command_identify(); });
-        ngimu_submenu->add_item("init", "Initialise", [this](std::string) { _robot->sensors.ng_imu->send_command_algorithm_init(); });
-        ngimu_submenu->add_item("serial", "Get serial number", [this](std::string) { _robot->sensors.ng_imu->send_command_serial_number(); });
-        _main_menu->add_item(ngimu_submenu);
-    }
     _main_menu->add_submenu_from_user(_testAdc);
     _main_menu->add_submenu_from_user(_testBno);
     _main_menu->add_submenu_from_user(_testNg);
+    _main_menu->add_submenu_from_user(_testNgWifi);
 
     // User feedback
     std::shared_ptr<MenuBackend> buzzer_submenu = std::make_shared<MenuBackend>("buzzer", "Buzzer");
@@ -183,11 +176,12 @@ void SAManager::fill_menus()
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
     misc_submenu->add_submenu_from_user(_test);
+    misc_submenu->add_submenu_from_user(_train);
+    /*misc_submenu->add_submenu_from_user(_sr);
     misc_submenu->add_submenu_from_user(_recArm);
     misc_submenu->add_submenu_from_user(_rw);
-    misc_submenu->add_submenu_from_user(_train);
-    misc_submenu->add_submenu_from_user(_sr);
-    misc_submenu->add_submenu_from_user(_hololens);
+    misc_submenu->add_submenu_from_user(_hololens); */
+
     /*misc_submenu->add_submenu_from_user(_imu);
     misc_submenu->add_submenu_from_user(_rm);
     misc_submenu->add_submenu_from_user(_mr);
@@ -247,7 +241,10 @@ void SAManager::instantiate_controllers()
         _testBno = std::make_unique<TestBNO>(_robot);
     } catch (std::exception&) { }
     try {
-        _testNg = std::make_unique<TestNgimuWifi>(_robot);
+        _testNg = std::make_unique<TestNgimu>(_robot);
+    } catch (std::exception&) { }
+    try {
+        _testNgWifi = std::make_unique<TestNgimuWifi>(_robot);
     } catch (std::exception&) { }
 
     // Rarely used control sub-programs
@@ -255,6 +252,9 @@ void SAManager::instantiate_controllers()
         _test = std::make_unique<Test>(_robot);
     } catch (std::exception&) { }
     try {
+        _train = std::make_unique<TrainingBox>(_robot);
+    } catch (std::exception&) { }
+    /*try {
         _sr = std::make_unique<SocketReceiver>(_robot);
     } catch (std::exception&) { }
     try {
@@ -264,11 +264,8 @@ void SAManager::instantiate_controllers()
         _rw = std::make_unique<RelayWrist>(_robot);
     } catch (std::exception&) { }
     try {
-        _train = std::make_unique<TrainingBox>(_robot);
-    } catch (std::exception&) { }
-    try {
         _hololens = std::make_unique<Hololens>(_robot);
-    } catch (std::exception&) { }
+    } catch (std::exception&) { }*/
 
     // Deprecated sub-programs
     /*try {

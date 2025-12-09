@@ -69,6 +69,7 @@ sam_src = [
     'src/control/algo/myocontrol.cpp',
     'src/control/sensortest/testAdc.cpp',
     'src/control/sensortest/testBno.cpp',
+    'src/control/sensortest/testNgimu.cpp',
     'src/control/sensortest/testNgimuWifi.cpp',
     'src/control/compensation_imu.cpp',
     'src/control/compensation_optitrack.cpp',
