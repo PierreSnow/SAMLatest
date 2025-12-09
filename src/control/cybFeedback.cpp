@@ -23,10 +23,7 @@ CybFeedback::CybFeedback(std::shared_ptr<SAM::Components> robot)
     }
 
     if (check_ptr(robot_->joints.hand_taska)) {
-        b_useHand_ = true;
         _menu->add_item(robot_->joints.hand_taska->menu());
-        robot_->joints.hand_taska->analogOutput(0, 0);
-        robot_->joints.hand_taska->analogOutput(1, 0);
     }
 
     if (!b_useTwoDofWrist_ &&
@@ -44,7 +41,7 @@ CybFeedback::CybFeedback(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("abort", "Abort sequence", [this](std::string arg) { abortSeq(); });
     _menu->add_item("t", "Toggle priority lock", [this](std::string arg) { b_elbowPriority_ = !b_elbowPriority_; });
 
-    if (c_useLedMatrix && robot_->user_feedback.leds->getLedCount() == 10 + 1) {
+    if (Cybathlon::c_useLedMatrix && robot_->user_feedback.leds->getLedCount() == 10 + 1) {
         robot_->user_feedback.leds->setLedCount(32 + 10 + 1);
         robot_->user_feedback.leds->set(LedStrip::none);
     }
@@ -73,14 +70,8 @@ void CybFeedback::cleanup()
         robot_->joints.wrist_pronation->forward(0);
     }
 
-    if (b_useHand_) {
-        robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
-        robot_->joints.hand_taska->analogOutput(0, 0);
-        robot_->joints.hand_taska->analogOutput(1, 0);
-    }
-
     robot_->user_feedback.leds->setBracelet(LedStrip::white);
-    if (c_useLedMatrix) {
+    if (Cybathlon::c_useLedMatrix) {
         robot_->user_feedback.leds->setRange(LedStrip::none, 0, 32);
     }
     file_.close();
@@ -161,7 +152,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
     if (emgValues_[0] > Cybathlon::c_emgTh[0] && emgValues_[0] > emgValues_[1]) {
         activationStr += "0";
         colEmg1 = LedStrip::red;
-        if (handState_ != SAM::Joints::PRONAT_EXTEND_CLOSE && b_useHand_) {
+        if (handState_ != SAM::Joints::PRONAT_EXTEND_CLOSE) {
             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, 2);
             handState_ = SAM::Joints::PRONAT_EXTEND_CLOSE;
         }
@@ -169,7 +160,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
     } else if (emgValues_[1] > Cybathlon::c_emgTh[1] && emgValues_[1] > emgValues_[0]) {
         activationStr += "1";
         colEmg2 = LedStrip::green;
-        if (handState_ != SAM::Joints::SUPIN_FLEX_OPEN && b_useHand_) {
+        if (handState_ != SAM::Joints::SUPIN_FLEX_OPEN) {
             robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, 2);
             handState_ = SAM::Joints::SUPIN_FLEX_OPEN;
         }
@@ -177,7 +168,7 @@ void CybFeedback::loop(double dt, clock::time_point time)
     } else {
         colEmg1 = LedStrip::none;
         colEmg2 = LedStrip::none;
-        if (handState_ != SAM::Joints::STOP && b_useHand_) {
+        if (handState_ != SAM::Joints::STOP) {
             robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
             handState_ = SAM::Joints::STOP;
         }
@@ -233,9 +224,6 @@ void CybFeedback::loop(double dt, clock::time_point time)
             } else if (b_useOneDofWrist_) {
                 robot_->joints.wrist_pronation->forward(127);  // ~ 100°/s
             }
-            if (b_useHand_) {
-                robot_->joints.hand_taska->analogOutput(0, 1000);
-            }
             pronosupState_ = SAM::Joints::SUPIN_FLEX_OPEN;
         }
     // # EMG4
@@ -251,9 +239,6 @@ void CybFeedback::loop(double dt, clock::time_point time)
             } else if (b_useOneDofWrist_) {
                 robot_->joints.wrist_pronation->backward(127);
             }
-            if (b_useHand_) {
-                robot_->joints.hand_taska->analogOutput(0, 2000);
-            }
             pronosupState_ = SAM::Joints::PRONAT_EXTEND_CLOSE;
         }
     // # STOP WRIST
@@ -262,9 +247,6 @@ void CybFeedback::loop(double dt, clock::time_point time)
             robot_->joints.twoDofWrist->setVelPronosup(0);
         } else if (b_useOneDofWrist_) {
             robot_->joints.wrist_pronation->forward(0);
-        }
-        if (b_useHand_) {
-            robot_->joints.hand_taska->analogOutput(0, 0);
         }
         pronosupState_ = SAM::Joints::STOP;
     }
@@ -279,9 +261,6 @@ void CybFeedback::loop(double dt, clock::time_point time)
             if (b_useTwoDofWrist_) {
                 robot_->joints.twoDofWrist->setVelFlexor(10);
             }
-            if (b_useHand_) {
-                robot_->joints.hand_taska->analogOutput(1, 1000);
-            }
             flexorState_ = SAM::Joints::SUPIN_FLEX_OPEN;
         }
     // # EMG8
@@ -293,9 +272,6 @@ void CybFeedback::loop(double dt, clock::time_point time)
             if (b_useTwoDofWrist_) {
                 robot_->joints.twoDofWrist->setVelFlexor(-10);
             }
-            if (b_useHand_) {
-                robot_->joints.hand_taska->analogOutput(1, 2000);
-            }
             flexorState_ = SAM::Joints::PRONAT_EXTEND_CLOSE;
         }
     } else {
@@ -305,15 +281,12 @@ void CybFeedback::loop(double dt, clock::time_point time)
             if (b_useTwoDofWrist_) {
                 robot_->joints.twoDofWrist->setVelFlexor(0);
             }
-            if (b_useHand_) {
-                robot_->joints.hand_taska->analogOutput(1, 0);
-            }
             flexorState_ = SAM::Joints::STOP;
         }
     }
 
     // Update feedback on LED matrix
-    if (c_useLedMatrix) {
+    if (Cybathlon::c_useLedMatrix) {
         robot_->user_feedback.leds->set(LedStrip::getMatrix4Strips(colEmg1,
                                                                    colEmg8,
                                                                    colEmg7,

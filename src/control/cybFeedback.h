@@ -19,7 +19,6 @@ public:
     void cleanup() override;
 
 private:
-    static const bool c_useLedMatrix = true;
     static const int c_period = 40;  // [ms]
 
     static inline const std::string c_logfileBase = "rec_";
@@ -52,8 +51,7 @@ private:
     bool b_elbowPriority_ = true,
          b_useElbow_ = false,
          b_useOneDofWrist_ = false,
-         b_useTwoDofWrist_ = false,
-         b_useHand_ = false;
+         b_useTwoDofWrist_ = false;
 
     // Sequence of instructions, as a vector of strings
     // Each instruction is coded as a one- or two-digit number indicating site(s) to contract

@@ -40,14 +40,13 @@ private:
     void changeGripPattern(std::string gripCode);
     void getQuat(bool fromTrunk);
     void tareBothImu();
-    void initImu();
+    void initForearmImu();
     void setAlpha(std::string val, bool forTrunk = true);
 
     clock::time_point startTime_;
 
     std::shared_ptr<SAM::Components> robot_;
     std::vector<LedStrip::color> braceletColors_;
-    bool b_prevBtn2Val_;
 
     uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
 

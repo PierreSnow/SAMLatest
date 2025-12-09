@@ -3,8 +3,10 @@
 #include "utils/log/log.h"
 #include <iostream>
 
-TwoDofWristController::TwoDofWristController(std::shared_ptr<TwoDofWrist::Pronosup> pronosup,
-                                             std::shared_ptr<TwoDofWrist::Flexor> flexor)
+using namespace TwoDofWrist;
+
+TwoDofWristController::TwoDofWristController(std::shared_ptr<Pronosup> pronosup,
+                                             std::shared_ptr<Flexor> flexor)
     : ThreadedLoop("Two-DoF wrist controller", c_period / 1000.)
     , calibSwitch(c_pinGpio, GPIO::DIR_INPUT, GPIO::PULL_UP)
     , pronosup_(pronosup)
@@ -55,8 +57,8 @@ void TwoDofWristController::loop(double dt, clock::time_point time)
     // With feed-forward commands, joint coupling is not managed
     // so stop both actuators regardless of direction of motion
     if (isFeedForwardActive &&
-        (fabs(pronosupPos_) >= TwoDofWrist::Pronosup::c_maxAbsAngle ||
-         fabs(flexorPos_) >= TwoDofWrist::Flexor::c_maxAbsAngle)) {
+        (fabs(pronosupPos_) >= Pronosup::c_maxAbsAngle ||
+         fabs(flexorPos_) >= Flexor::c_maxAbsAngle)) {
         pronosupVel_ = 0.;
         flexorVel_ = 0.;
     } else {
@@ -220,16 +222,16 @@ void TwoDofWristController::updateJointPos()
     // Compute joint positions from raw encoder values
     // Sign changes are applied when encoder's orientation is opposite to joint's direction of rotation
     // Positive value = supination
-    pronosupPos_ = - static_cast<double>(pronEncPos_) / TwoDofWrist::Pronosup::c_incsPerDeg;
+    pronosupPos_ = - static_cast<double>(pronEncPos_) / Pronosup::c_incsPerDeg;
     // Positive value = flexion
-    flexorPos_ = static_cast<double>(flexEncPos_) / TwoDofWrist::Flexor::c_incsPerDeg - pronosupPos_ / c_gearCoupling;
+    flexorPos_ = static_cast<double>(flexEncPos_) / Flexor::c_incsPerDeg - pronosupPos_ / c_gearCoupling;
 }
 
 bool TwoDofWristController::checkLimitDirection(double vel, bool forPronosup)
 {
     double pos = (forPronosup ? pronosupPos_ : flexorPos_),
-           lim = (forPronosup ? TwoDofWrist::Pronosup::c_maxAbsAngle :
-                                TwoDofWrist::Flexor::c_maxAbsAngle);
+           lim = (forPronosup ? Pronosup::c_maxAbsAngle :
+                                Flexor::c_maxAbsAngle);
     // Compare velocity sign and position sign to determine if
     // direction of motion would bring joint further beyond limit
     return !(fabs(pos) >= lim && pos * vel > 0.);

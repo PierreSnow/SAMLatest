@@ -1,7 +1,7 @@
 #include "cybCeac.h"
 #include "ui/visual/ledstrip.h"
 #include "utils/check_ptr.h"
-#include <filesystem>
+#include <algorithm>
 
 CybCeac::CybCeac(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("CybCeac", c_period / 1000.)
@@ -22,7 +22,7 @@ CybCeac::CybCeac(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(robot_->joints.hand_taska->menu());
     _menu->add_item("trunka", "Set trunk alpha", [this](std::string arg) { if (arg.length() > 0) setAlpha(arg, true); });
     _menu->add_item("arma", "Set arm alpha", [this](std::string arg) { if (arg.length() > 0) setAlpha(arg, false); });
-    _menu->add_item("init", "Initialize NG IMU", [this](std::string) { this->initImu(); });
+    _menu->add_item("init", "Initialize arm IMU", [this](std::string) { this->initForearmImu(); });
 
     for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
         emgValues_[i] = 0;
@@ -50,13 +50,6 @@ void CybCeac::cleanup()
 
 bool CybCeac::setup()
 {
-    if (!robot_->joints.hand_taska->isconnected()) {
-        robot_->joints.hand_taska->connect(TaskaHand::c_TaskaRight);
-    }
-
-    if (!robot_->joints.elbow_flexion->is_calibrated())
-        robot_->joints.elbow_flexion->calibrate();
-
     int cnt = 0;
     while (cnt < 5 && !robot_->sensors.torsoNgimu->isConnected()) {
         cnt++;
@@ -68,7 +61,17 @@ bool CybCeac::setup()
         return false;
     }
 
-    b_prevBtn2Val_ = robot_->btn2;
+    if (!robot_->joints.hand_taska->isconnected()) {
+        robot_->joints.hand_taska->connect(TaskaHand::c_TaskaRight);
+    }
+
+    if (!robot_->joints.elbow_flexion->is_calibrated())
+        robot_->joints.elbow_flexion->calibrate();
+
+    if (b_isCeacActive_) {
+        tareBothImu();
+    }
+
     robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
     startTime_ = clock::now();
 
@@ -111,9 +114,7 @@ void CybCeac::loop(double dt, clock::time_point time)
     std::string payload = "";
     for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
         payload += std::to_string(emgValues_[i]) + ",";
-        std::cout << emgValues_[i] << "\t";
     }
-    std::cout << std::endl;
     _mqtt.publish("sam/emg/values1to8", payload);
 
     // ACTUATORS
@@ -134,11 +135,18 @@ void CybCeac::loop(double dt, clock::time_point time)
     int16_t wristButtonsValue = robot_->sensors.adc0->readADC_SingleEnded(0);
     processHandMotion(emgValues_[0], emgValues_[1], wristButtonsValue);
 
+    // Console output: EMG or deviation angles depending on mode
+    if (b_isCeacActive_) {
+        printf("%.2f\t%.2f\t", lawTrunkImu_.getDof1Ang(), lawTrunkImu_.getDof2Ang());
+        printf("%.2f\t%.2f\n", lawForearmImu_.getDof1Ang(), lawForearmImu_.getDof2Ang());
+    } else {
+        std::replace(payload.begin(), payload.end(), ',', '\t');
+        std::cout << payload << std::endl;
+    }
+
     // USER INTERACTION
     // Update LED colors
     robot_->user_feedback.leds->setBracelet(braceletColors_);
-    // Update short-term memory
-    b_prevBtn2Val_ = robot_->btn2;
 }
 
 void CybCeac::processElbowMotion(uint16_t emgFlex, uint16_t emgExt)
@@ -146,18 +154,18 @@ void CybCeac::processElbowMotion(uint16_t emgFlex, uint16_t emgExt)
     // CEAC
     if (b_isCeacActive_) {
         // Trunk IMU reference frame
-        //  * X pointing left
-        //  * Y pointing downward, vertically
+        //  * X pointing right
+        //  * Y pointing upward, vertically
         //  * Z pointing backward
         // XZ rotation sequence corresponds to
-        //  * Sagittal trunk bend (positive when bending forward)
+        //  * Sagittal trunk bend (positive when bending backward)
         //  * Lateral trunk bend (positive when bending left)
         getQuat(true);
         lawTrunkImu_.computeDiffMat(quatTrunk_);
         lawTrunkImu_.computeJointAngles(0., "xz");
-        lawTrunkImu_.computeJointVelocity(2., 3., true);
+        lawTrunkImu_.computeJointVelocity(3, 5., true);
         // Sagittal trunk bend controls elbow: bending forward extends the elbow
-        robot_->joints.elbow_flexion->set_velocity_safe(- lawTrunkImu_.getDof1Vel());
+        robot_->joints.elbow_flexion->set_velocity_safe(lawTrunkImu_.getDof1Vel());
         lawTrunkImu_.slerpRefQuat(quatTrunk_, alphaTrunk_);
     }
     // MYO
@@ -206,10 +214,10 @@ void CybCeac::processWristMotion(uint16_t emgPronat, uint16_t emgSupin)
         // Compute measured IMU orientation offset
         getQuat(false);
         lawForearmImu_.computeDiffMat(quatForearm_);
-        lawForearmImu_.computeJointAngles();
+        lawForearmImu_.computeJointAngles(0., "xz");
         // Combine lateral trunk bend and shoulder abduction to get actual axial forearm rotation angle
         double cumulAng = lawForearmImu_.getDof1Ang() - lawTrunkImu_.getDof2Ang();
-        double pronoSupVel = LawImu2Dof::computeJointVelocity(2., 3., cumulAng);
+        double pronoSupVel = LawImu2Dof::computeJointVelocity(4., 4., cumulAng);
         // Without encoder, only feed-forward motor commands are available
         uint8_t absVel = static_cast<uint8_t>(std::min(127., abs(pronoSupVel) * c_velPronoSupGain));
         if (pronoSupVel < 0) {  // Pronation
@@ -265,7 +273,7 @@ void CybCeac::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t
     const int contractMinDuration = 80 / c_period,
               contractMaxDuration = 240 / c_period,
               releaseMinDuration = 80 / c_period,
-              releaseMaxDurationBic = 120 / c_period,
+              releaseMaxDurationBic = 160 / c_period,
               releaseMaxDurationTric = 240 / c_period;
 
     // Current durations of specific events
@@ -567,11 +575,10 @@ void CybCeac::getQuat(bool fromTrunk)
     double quat[4];
     if (fromTrunk) {
         robot_->sensors.torsoNgimu->getQuat(quat);
-        quatTrunk_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized();
+        quatTrunk_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized().conjugate();
     } else {
        robot_->sensors.ng_imu->get_quat(quat);
-        quatForearm_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized();
-        quatForearm_ = quatForearm_.conjugate();
+        quatForearm_ = Eigen::Quaterniond(quat[0], quat[1], quat[2], quat[3]).normalized().conjugate();
     }
 }
 
@@ -607,7 +614,7 @@ void CybCeac::changeGripPattern(std::string gripCode)
     }
 }
 
-void CybCeac::initImu()
+void CybCeac::initForearmImu()
 {
     if (robot_->sensors.ng_imu)
         robot_->sensors.ng_imu->send_command_algorithm_init();

@@ -44,6 +44,8 @@ public:
     // of about 100°/s, so conversion factor is roughly 127 / 100 = 1.27
     static constexpr double c_velPronoSupGain = 1.27;
 
+    static const bool c_useLedMatrix = false;
+
     explicit Cybathlon(std::shared_ptr<SAM::Components> robot);
     ~Cybathlon() override;
 
@@ -52,7 +54,6 @@ public:
     void cleanup() override;
 
 private:
-    static const bool c_useLedMatrix = false;
     static const int c_period = 40;  // [ms]
 
     // Strategy-specific grip sequences
