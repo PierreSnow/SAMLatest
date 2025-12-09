@@ -3,35 +3,35 @@
 
 #include "control/ankle_control.h"
 #include "control/OSL_control.h"
-#include "control/compensation_imu.h"
-#include "control/compensation_optitrack.h"
-#include "control/cybathlon.h"
-#include "control/cybFeedback.h"
-#include "control/controle_bretelles.h"
-#include "control/demo.h"
-#include "control/demoFds.h"
-#include "control/demoFds2.h"
-#include "control/demo_imu.h"
-#include "control/demo_imu_2dof.h"
-#include "control/drillCCC.h"
-#include "control/manipCCC.h"
-#include "control/optiCCC.h"
-#include "control/jf_opti.h"
-#include "control/jfoptiorientation.h"
-#include "control/matlab_optimization.h"
-#include "control/matlab_receiver.h"
-#include "control/socketReceiver.h"
-#include "control/myo_2electrodes.h"
-#include "control/pushbuttons.h"
-#include "control/readEmg.h"
-#include "control/recorddata.h"
-#include "control/remote_computer_control.h"
-#include "control/test.h"
+// #include "control/compensation_imu.h"
+// #include "control/compensation_optitrack.h"
+// #include "control/cybathlon.h"
+// #include "control/cybFeedback.h"
+// #include "control/controle_bretelles.h"
+// #include "control/demo.h"
+//#include "control/demoFds.h"
+//#include "control/demoFds2.h"
+// #include "control/demo_imu.h"
+// #include "control/demo_imu_2dof.h"
+// #include "control/drillCCC.h"
+// #include "control/manipCCC.h"
+// #include "control/optiCCC.h"
+// #include "control/jf_opti.h"
+// #include "control/jfoptiorientation.h"
+// #include "control/matlab_optimization.h"
+// #include "control/matlab_receiver.h"
+// #include "control/socketReceiver.h"
+// #include "control/myo_2electrodes.h"
+// #include "control/pushbuttons.h"
+// #include "control/readEmg.h"
+// #include "control/recorddata.h"
+// #include "control/remote_computer_control.h"
+// #include "control/test.h"
 #include "control/testBNO.h"
-#include "control/training_box.h"
-#include "control/hololens.h"
-#include "control/voluntary_control.h"
-#include "control/impedance_bowden.h"
+// #include "control/training_box.h"
+// #include "control/hololens.h"
+// #include "control/voluntary_control.h"
+// #include "control/impedance_bowden.h"
 #include "control/moteur_tests.h"
 #include "sam/sam.h"
 #include "sam/system_monitor.h"
@@ -54,8 +54,8 @@ private:
     void instantiate_controllers();
     bool autostartItem(bool isRunningPostBoot);
     // void autostart_adc();
-    void flashLedStrip(LedStrip::color);
-    void changeLedColorCli(std::string args);
+    //void flashLedStrip(LedStrip::color);
+    //void changeLedColorCli(std::string args);
     void testButtons();
 
     int returnValue_;  // Value returned by SAM on exit
@@ -64,11 +64,11 @@ private:
     std::mutex _cv_mutex;
 
     // Control sub-programs
-    std::unique_ptr<Cybathlon> _cyb;
+    //std::unique_ptr<Cybathlon> _cyb;
     //std::unique_ptr<CybFeedback> _cybf;
-    std::unique_ptr<DemoFDS> _demofds;
-    std::unique_ptr<DemoFDS2> _demofds2;
-    std::unique_ptr<TrainingBox> _train;
+    //std::unique_ptr<DemoFDS> _demofds;
+    //std::unique_ptr<DemoFDS2> _demofds2;
+    //std::unique_ptr<TrainingBox> _train;
     //std::unique_ptr<ManipCCC> _manipCcc;
     //std::unique_ptr<OptiCCC> _optiCcc;
     //std::unique_ptr<DrillCCC> _drillCcc;

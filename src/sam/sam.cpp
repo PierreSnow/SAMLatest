@@ -128,7 +128,9 @@ void Sensors::readEmgChannels(uint16_t* values)
 
 UserFeedback::UserFeedback()
 {
-    leds = std::make_unique<LedStrip>();
+    // leds = std::make_unique<LedStrip>();
+    std::cout << "Creating LED object" << std::endl;
+    leds = std::make_unique<Led>();
 }
 
 Joints::Joints()
@@ -201,6 +203,7 @@ Components::Components()
         //btn3 = GPIO(13, GPIO::DIR_INPUT, GPIO::PULL_UP);
 
         user_feedback.buzzer = std::make_unique<Buzzer>(26);
+        std::cout << "Creating LED object for EPOS shield" << std::endl;
         user_feedback.leds->setEpos(true);
 
         if (joints.twoDofWrist) {  // If prototype v3.9 is detected (based on wrist actuators)
@@ -218,6 +221,7 @@ Components::Components()
 
     user_feedback.buzzer->set_prio(90);
     user_feedback.buzzer->set_preferred_cpu(2);
+    std::cout << "INIT LED" << std::endl;
     user_feedback.leds->init();
 }
 }

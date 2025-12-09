@@ -19,6 +19,7 @@
 #include <eigen3/Eigen/Dense>
 #include "components/external/platformacc/platformacc.h"
 
+
 class AnkleControl : public ThreadedLoop {
 public:
     explicit AnkleControl(std::shared_ptr<SAM::Components> robot);

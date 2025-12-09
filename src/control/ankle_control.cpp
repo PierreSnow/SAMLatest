@@ -4,6 +4,7 @@
 
 #include "ankle_control.h"
 #include "utils/check_ptr.h"
+#include "ui/visual/led.h"
 
 AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Ankle control", 0.0125)  // Loop period of 0.0125s = 80Hz
@@ -89,6 +90,12 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
       robot_->joints.platform_acc->mode_v_ = std::stoi(arg);
       std::cout << "Mode velocity set to : " << robot_->joints.platform_acc->mode_v_ << std::endl;
     });
+  _menu->add_item("l", "Set leds ", [this](std::string) {
+    robot_->user_feedback.leds->setLedColor(0, Led::purple);
+    robot_->user_feedback.leds->setLedColor(1, Led::cyan);
+    robot_->user_feedback.leds->sendAllBytes();
+   });
+
   //_menu->add_item("fp", "Set frequence of sinus for velocty platform", [this](std::string arg) {
   //  robot_->joints.platform_acc->set_freq_sinus(std::stof(arg));
   //  std::cout << "Frequency platform set to : " << arg << " Hz" << std::endl;
@@ -147,6 +154,7 @@ bool AnkleControl::setup()
     robot_->joints.elbow_flexion_KtechMG4010i36->set_current2(0.0);
 	  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->state_.angle;
 
+
 return true;
 }
 
@@ -161,6 +169,9 @@ void AnkleControl::cleanup()
   first_ = true; // reset the first loop flag
   first_platform_ = true; // reset the first loop flag for platform
   old_angle_ = current_angle_;
+  robot_->user_feedback.leds->setLedColor(0, Led::purple);
+  robot_->user_feedback.leds->setLedColor(1, Led::cyan);
+  robot_->user_feedback.leds->sendAllBytes();
   std::cout << "Clean" << std::endl;
 }
 
@@ -386,6 +397,11 @@ void AnkleControl::control_impedance_variable() {
 
   // Remap k between b_min and b_max
   b_ = b_min_ + (k_ - k_min_) * (b_max_ - b_min_) / (k_max_ - k_min_);
+
+  // Set leds color
+  robot_->user_feedback.leds->colormapGreenRed(k_, k_min_, k_max_, 0);
+  robot_->user_feedback.leds->colormapGreenRed(b_, b_min_, b_max_, 1);
+  robot_->user_feedback.leds->sendAllBytes();
 
   // Find slope of the ground
   if (robot_->sensors.foot_ngimu) {

@@ -3,6 +3,8 @@
 #include <unistd.h>
 #include <bcm2835.h>
 
+#include "ux/mosquittopp/subscription_factory.h"
+
 SAManager::SAManager()
     : returnValue_(0)
     , _main_menu(std::make_unique<MenuBackend>("main", "Main menu", [this] { _cv.notify_one(); }))
@@ -21,7 +23,7 @@ SAManager::~SAManager()
 {
     _menu_mqtt_binding->show_message("Exited gracefully.");
     if (_robot->user_feedback.leds)
-        _robot->user_feedback.leds->setBracelet(LedStrip::none);
+        //_robot->user_feedback.leds->setBracelet(LedStrip::none);
     _robot->mosfet_gpio = false;
     //    if (_robot->joints.elbow_flexion) {
     //        _robot->joints.elbow_flexion->move_to(0, 20);
@@ -48,7 +50,7 @@ void SAManager::run(bool runPostBoot)
     bool abort = (runPostBoot && _robot->runPostBoot && _robot->btn1);
     if (abort) {
         returnValue_ = 1;
-        flashLedStrip(LedStrip::red);
+        //flashLedStrip(LedStrip::red);
     } else {
         if (_robot->joints.twoDofWrist) {
             _robot->joints.twoDofWrist->stopBoth();
@@ -85,118 +87,118 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
 
     // Try autostarting an item only if jumper switch 2 or btn1 is ON
     // Blue flash if autostart is successful, purple flash otherwise
-    if (!_robot->autoStart || !_robot->btn1) {
-        if (_cyb) {
-            returnValue_ = 2;
-            flashLedStrip(LedStrip::blue);
-            std::cout << "Autostart: cyb" << std::endl;
-            _main_menu->activate_item("cyb");
-            _cyb->start();
-        } else if (_demofds) {
-            returnValue_ = 2;
-            flashLedStrip(LedStrip::blue);
-            std::cout << "Autostart: demofds" << std::endl;
-            _main_menu->activate_item("demofds");
-            _demofds->start();
-        } else if (_demofds2) {
-            if (!_robot->joints.hand_taska->isconnected()) {
-                _main_menu->activate_item("taska");
-                _robot->joints.hand_taska->menu()->activate_item("connect");
-                std::cout << "Wait..." << std::endl;
-                std::this_thread::sleep_for(std::chrono::milliseconds(2000));
-                _robot->joints.hand_taska->menu()->activate_item("exit");
-                std::this_thread::sleep_for(std::chrono::milliseconds(100));
-            }
-            returnValue_ = 2;
-            flashLedStrip(LedStrip::blue);
-            std::cout << "Autostart: demofds2" << std::endl;
-            _main_menu->activate_item("demofds2");
-            _demofds2->start();
-        } else if (_train) {
-            returnValue_ = 2;
-            flashLedStrip(LedStrip::blue);
-            std::cout << "Autostart: train>" << std::endl;
-            _main_menu->activate_item("train");
-            _train->start();
-        }else if (_ankle) {
-            returnValue_ = 2;
-            // flashLedStrip(LedStrip::blue);
-            std::cout << "Autostart: ankle" << std::endl;
-            _main_menu->activate_item("AnkleControl");
-            _ankle->start();
-        } else {
-            std::cout << "Found no item to autostart" << std::endl;
-            returnValue_ = 3;
-            flashLedStrip(LedStrip::purple);
-            // Stop SAM if starting post-boot but no autostart is available
-            ret = isRunningPostBoot;
-        }
-    } else {
+    //if (!_robot->autoStart || !_robot->btn1) {
+        //if (_cyb) {
+        //    returnValue_ = 2;
+        //    //flashLedStrip(LedStrip::blue);
+        //    std::cout << "Autostart: cyb" << std::endl;
+        //    _main_menu->activate_item("cyb");
+        //    _cyb->start();
+        //} else if (_demofds) {
+        //    returnValue_ = 2;
+        //    //flashLedStrip(LedStrip::blue);
+        //    std::cout << "Autostart: demofds" << std::endl;
+        //    _main_menu->activate_item("demofds");
+        //    _demofds->start();
+        //} else if (_demofds2) {
+        //    if (!_robot->joints.hand_taska->isconnected()) {
+        //        _main_menu->activate_item("taska");
+        //        _robot->joints.hand_taska->menu()->activate_item("connect");
+        //        std::cout << "Wait..." << std::endl;
+        //        std::this_thread::sleep_for(std::chrono::milliseconds(2000));
+        //        _robot->joints.hand_taska->menu()->activate_item("exit");
+        //        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        //    }
+        //    returnValue_ = 2;
+        //    //flashLedStrip(LedStrip::blue);
+        //    std::cout << "Autostart: demofds2" << std::endl;
+        //    _main_menu->activate_item("demofds2");
+        //    _demofds2->start();
+        //} else if (_train) {
+        //    returnValue_ = 2;
+        //    //flashLedStrip(LedStrip::blue);
+        //    std::cout << "Autostart: train>" << std::endl;
+        //    _main_menu->activate_item("train");
+        //    _train->start();
+        //else if (_ankle) {
+        //    returnValue_ = 2;
+        //    // flashLedStrip(LedStrip::blue);
+        //    std::cout << "Autostart: ankle" << std::endl;
+        //    _main_menu->activate_item("AnkleControl");
+        //    _ankle->start();
+        //} else {
+        //    std::cout << "Found no item to autostart" << std::endl;
+        //    returnValue_ = 3;
+        //    // flashLedStrip(LedStrip::purple);
+        //    // Stop SAM if starting post-boot but no autostart is available
+        //    ret = isRunningPostBoot;
+        //}
+    //} else {
         returnValue_ = static_cast<int>(isRunningPostBoot);
-        flashLedStrip(isRunningPostBoot ? LedStrip::yellow : LedStrip::green);
+        //flashLedStrip(isRunningPostBoot ? LedStrip::yellow : LedStrip::green);
         // Stop SAM if starting post-boot but no autostart is expected (yellow flash)
         ret = isRunningPostBoot;
         // Otherwise, set LEDs to stay white (after green flash)
-        if (!ret && _robot->user_feedback.leds) {
-            _robot->user_feedback.leds->setBracelet(LedStrip::white);
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        }
-    }
+        //if (!ret && _robot->user_feedback.leds) {
+        //    _robot->user_feedback.leds->setBracelet(LedStrip::white);
+        //    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        //}
+    //}
 
     return ret;
 }
 
-void SAManager::flashLedStrip(LedStrip::color col)
-{
-    if (_robot->user_feedback.leds)
-    {
-        _robot->user_feedback.leds->setBracelet(col);
-        std::this_thread::sleep_for(std::chrono::milliseconds(500));
-        _robot->user_feedback.leds->setBracelet(LedStrip::none);
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    }
-}
+// void SAManager::flashLedStrip(LedStrip::color col)
+// {
+//     if (_robot->user_feedback.leds)
+//     {
+//         _robot->user_feedback.leds->setBracelet(col);
+//         std::this_thread::sleep_for(std::chrono::milliseconds(500));
+//         _robot->user_feedback.leds->setBracelet(LedStrip::none);
+//         std::this_thread::sleep_for(std::chrono::milliseconds(100));
+//     }
+// }
 
-void SAManager::changeLedColorCli(std::string args)
-{
-    // Parse command-line arguments to find three to five integers
-    uint8_t ledValues[3] = {50, 50, 50};  // Short-term memory arrays are
-    int rangeValues[2] = {-1, 0};         // initialized with default values
-    std::string substring = args;
-    int argIndex = 0, parsedVal;
-
-    bool keepParsing = true;
-    while (keepParsing) {
-        uint32_t nextPos = substring.find_first_of(' ');  // Arguments are separated by spaces
-        try {
-            parsedVal = stoi(substring.substr(0, nextPos));
-        } catch (std::invalid_argument&) {
-            nextPos = std::string::npos;
-        }
-        // Store parsed argument value in appropriate array
-        if (argIndex < 3) {
-            ledValues[argIndex] = parsedVal;
-        } else {
-            rangeValues[argIndex - 3] = parsedVal;
-        }
-        // Keep parsing until fifth argument or invalid argument is found
-        if ((++argIndex < 5) && (nextPos < substring.size())) {
-            substring = substring.substr(nextPos + 1, std::string::npos);
-        } else {
-            keepParsing = false;
-        }
-    }
-
-    // Update LED color
-    LedStrip::color newColor(ledValues[0], ledValues[1], ledValues[2], 1);
-    // If only three arguments were given, only update bracelet color 
-    if (rangeValues[0] < 0) {
-        _robot->user_feedback.leds->setBracelet(newColor);
-    } else  // All five arguments are needed to update range of LEDs
-    if (rangeValues[1] > 0) {
-        _robot->user_feedback.leds->setRange(newColor, rangeValues[0], rangeValues[1]);
-    }
-}
+// void SAManager::changeLedColorCli(std::string args)
+// {
+//     // Parse command-line arguments to find three to five integers
+//     uint8_t ledValues[3] = {50, 50, 50};  // Short-term memory arrays are
+//     int rangeValues[2] = {-1, 0};         // initialized with default values
+//     std::string substring = args;
+//     int argIndex = 0, parsedVal;
+//
+//     bool keepParsing = true;
+//     while (keepParsing) {
+//         uint32_t nextPos = substring.find_first_of(' ');  // Arguments are separated by spaces
+//         try {
+//             parsedVal = stoi(substring.substr(0, nextPos));
+//         } catch (std::invalid_argument&) {
+//             nextPos = std::string::npos;
+//         }
+//         // Store parsed argument value in appropriate array
+//         if (argIndex < 3) {
+//             ledValues[argIndex] = parsedVal;
+//         } else {
+//             rangeValues[argIndex - 3] = parsedVal;
+//         }
+//         // Keep parsing until fifth argument or invalid argument is found
+//         if ((++argIndex < 5) && (nextPos < substring.size())) {
+//             substring = substring.substr(nextPos + 1, std::string::npos);
+//         } else {
+//             keepParsing = false;
+//         }
+//     }
+//
+//     // Update LED color
+//     LedStrip::color newColor(ledValues[0], ledValues[1], ledValues[2], 1);
+//     // If only three arguments were given, only update bracelet color
+//     if (rangeValues[0] < 0) {
+//         _robot->user_feedback.leds->setBracelet(newColor);
+//     } else  // All five arguments are needed to update range of LEDs
+//     if (rangeValues[1] > 0) {
+//         _robot->user_feedback.leds->setRange(newColor, rangeValues[0], rangeValues[1]);
+//     }
+// }
 
 void SAManager::testButtons()
 {
@@ -248,9 +250,9 @@ void SAManager::fill_menus()
     buzzer_submenu->add_item("tb", "Triple buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ); });
     buzzer_submenu->add_item("sd", "Short double buzz", [this](std::string) { _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_DOUBLE); });
     _main_menu->add_item(buzzer_submenu);
-    if (_robot->user_feedback.leds) {
-        _main_menu->add_item("led", "Change LED color", [this](std::string args) { this->changeLedColorCli(args); });
-    }
+    //if (_robot->user_feedback.leds) {
+    //    _main_menu->add_item("led", "Change LED color", [this](std::string args) { this->changeLedColorCli(args); });
+    //}
 
     // Main controls
     //_main_menu->add_submenu_from_user(_cyb);

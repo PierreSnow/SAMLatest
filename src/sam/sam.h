@@ -33,7 +33,8 @@
 #include "components/internal/hand/rsl_hand.h"
 #include "components/internal/imu/bno055.h"
 #include "ui/sound/buzzer.h"
-#include "ui/visual/ledstrip.h"
+// #include "ui/visual/ledstrip.h"
+#include "ui/visual/led.h"
 #include "utils/log/log.h"
 #include "utils/named_object.h"
 #include "ux/mosquittopp/client.h"
@@ -97,7 +98,8 @@ public:
     UserFeedback();
 
     std::unique_ptr<Buzzer> buzzer;
-    std::unique_ptr<LedStrip> leds;
+    //std::unique_ptr<LedStrip> leds;
+    std::unique_ptr<Led> leds;
 };
 
 class Joints {

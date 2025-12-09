@@ -12,10 +12,8 @@ int main(int argc, char** argv)
     mallopt(M_TRIM_THRESHOLD, -1);
     // Turn off mmap usage.
     mallopt(M_MMAP_MAX, 0);
-
     void* buf = malloc(MEMORY_POOL);
     free(buf);
-
     // Check if program was called from Shell script in /etc/init.d/
     bool calledPostBoot = false;
     if (argc == 2) {
@@ -26,7 +24,6 @@ int main(int argc, char** argv)
 
     SAManager sam;
     sam.run(calledPostBoot);
-    std::cout << "Exit SAM " << sam.returnValue() << std::endl;
 
     return 0;
 }
