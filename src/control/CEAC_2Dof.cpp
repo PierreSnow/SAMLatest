@@ -249,7 +249,7 @@ void CEAC_2Dof::SendDataMqtt()
     // joint Outputs
     _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
     _mqtt.publish("sam/elbow_pos", std::to_string(elbow_pos_));
-    _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));
+        _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));
 
 
     switch (hand_action_) {

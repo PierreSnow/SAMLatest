@@ -58,6 +58,8 @@ bool EMG_2Dof::setup()
         std::this_thread::sleep_for(std::chrono::milliseconds(2000));
     //robot_->sensors.torso_ngimu->cleanup();
     std::cout << "Setup and calibration done" << std::endl;
+    elbow_pos_=robot_->joints.elbow_flexion->pos();
+
     
     // --- Robust Initialization Loop (copied from EMG.cpp) ---
     int init_attempts = 0;
@@ -180,34 +182,40 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
 
     if (static_cast<int>(buf[elbow_extension]) == 0) {
         std::cout << "Elbow extension" << std::endl;
-        robot_->joints.elbow_flexion->set_velocity_safe(elbow_gain_);
         elbow_vel_ = elbow_gain_;
         wrist_vel_ = 0;
     }
     else if (static_cast<int>(buf[elbow_flexion]) == 0) {
         std::cout << "Elbow flexion" << std::endl;
-        robot_->joints.elbow_flexion->set_velocity_safe(-elbow_gain_);
         elbow_vel_ = -elbow_gain_;
         wrist_vel_ = 0;
     }
     else if (static_cast<int>(buf[wrist_prono]) == 0) {
         std::cout << "Wrist pronation" << std::endl;
-        robot_->joints.wrist_pronation->forward(wrist_gain_);
         wrist_vel_ = wrist_gain_;
         elbow_vel_ = 0;
     }
     else if (static_cast<int>(buf[wrist_supna]) == 0) {
         std::cout << "Wrist supination" << std::endl;
-        robot_->joints.wrist_pronation->backward(wrist_gain_);
         wrist_vel_ = -wrist_gain_;
         elbow_vel_ = 0;
     }
     else{
         std::cout << "No action" << std::endl;
-        robot_->joints.elbow_flexion->set_velocity_safe(0);
-        robot_->joints.wrist_pronation->forward(0);
         elbow_vel_ = 0;
         wrist_vel_ = 0;
+    }
+    robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_);
+    robot_->joints.wrist_pronation->set_velocity_safe(wrist_vel_);
+
+    if (elbow_pos_ <= robot_->joints.elbow_flexion->get_min_angle() || elbow_pos_ >= robot_->joints.elbow_flexion->get_max_angle()) elbow_vel_ = 0; // safety stop if limits reached
+    elbow_pos_ += elbow_vel_ * samplingPeriod; // simple integration for elbow position estimation to avoid crashing roboclaw
+    // every 100th loop, set the elbow position to avoid drift
+    static int loop_counter = 0;
+    loop_counter++;
+    if (loop_counter >= 10) {
+        loop_counter = 0;
+        elbow_pos_ = robot_->joints.elbow_flexion->pos();
     }
 
     SendDataMqtt();
@@ -271,6 +279,7 @@ void EMG_2Dof::SendDataMqtt()
 
     // joint Outputs
     _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
+    _mqtt.publish("sam/elbow_pos", std::to_string(elbow_pos_));
     _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));
 
 

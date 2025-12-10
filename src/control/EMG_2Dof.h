@@ -91,10 +91,11 @@ private:
     int emg_handopen_threshold_ = 20;
     int emg_handclose_threshold_ = 20;
 
+    double elbow_pos_=0;
     int elbow_gain_ = 18;
     int wrist_gain_ = 90;
-    int elbow_vel_ = 0;
-    int wrist_vel_ = 0;
+    double elbow_vel_ = 0;
+    double wrist_vel_ = 0;
     
     LawImu2Dof lawImu_;
     LawCEAC lawCEAC_;
