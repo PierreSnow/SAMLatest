@@ -8,7 +8,6 @@
 #include "components/external/loadcell/loadcell.h"
 #include "components/external/ximu/ximu.h"
 #include "components/external/ngimu/ngimu.h"
-#include "components/external/ngimu/replay_data.h"
 #include "components/external/ngimu/wifi/ngimu_wifi.h"
 #include "components/internal/actuators/actuator.h"
 #include "components/internal/actuators/custom_elbow.h"
@@ -80,7 +79,6 @@ public:
     std::unique_ptr<NGIMU_WIFI> tibias_ngimu;
     std::unique_ptr<NGIMU_WIFI> foot_ngimu;
     std::unique_ptr<NGIMU_WIFI> platform_ngimu;
-    std::unique_ptr<REPLAY_DATA> acc_pc;
     std::unique_ptr<BNO055> bnoImu;
     std::unique_ptr<Adafruit_ADS1115> adc0;
     std::unique_ptr<Adafruit_ADS1115> adc1;

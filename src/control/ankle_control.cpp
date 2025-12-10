@@ -95,6 +95,30 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
     robot_->user_feedback.leds->setLedColor(1, Led::cyan);
     robot_->user_feedback.leds->sendAllBytes();
    });
+  _menu->add_item("home", "Go to init postion", [this](std::string) {
+    robot_->joints.elbow_flexion_KtechMG4010i36->set_current2(0.0);
+    current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->state_.angle;
+    error_angle_ = 0.0 - current_angle_;
+    std::cout << "Current angle : " << current_angle_ << " °, error : " << error_angle_ << " °" << std::endl;
+    while (abs(error_angle_)>0.01) {
+      std::cout << "Current angle : " << current_angle_ << " °, error : " << error_angle_ << " °" << std::endl;
+      robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(error_angle_ * 12.0); // send velocity command
+      current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->state_.angle;
+      error_angle_ = 0.0 - current_angle_;
+    }
+    robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(0.0);
+    current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->state_.angle;
+    std::cout << "Go to init position done : "<< current_angle_ << " °" << std::endl;
+    });
+  _menu->add_item("mb", "Set mode b to 1 for b=0 during var ", [this](std::string arg) {
+    mode_b_ = std::stoi(arg);
+   });
+  _menu->add_item("beta", "Set beta ", [this](std::string arg) {
+  beta_ = std::stod(arg);
+ });
+  _menu->add_item("gamma", "Set gamma ", [this](std::string arg) {
+gamma_ = std::stod(arg);
+});
 
   //_menu->add_item("fp", "Set frequence of sinus for velocty platform", [this](std::string arg) {
   //  robot_->joints.platform_acc->set_freq_sinus(std::stof(arg));
@@ -104,9 +128,9 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
 
 AnkleControl::~AnkleControl()
 {
-    //robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
+  robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
 	shutdown(sockfd_data_, 0);
-    stop_and_join();
+  stop_and_join();
 	close(sockfd_data_);
 }
 
@@ -172,6 +196,8 @@ void AnkleControl::cleanup()
   robot_->user_feedback.leds->setLedColor(0, Led::purple);
   robot_->user_feedback.leds->setLedColor(1, Led::cyan);
   robot_->user_feedback.leds->sendAllBytes();
+  k_ = k_min_;
+  b_ = b_min_;
   std::cout << "Clean" << std::endl;
 }
 
@@ -397,6 +423,7 @@ void AnkleControl::control_impedance_variable() {
 
   // Remap k between b_min and b_max
   b_ = b_min_ + (k_ - k_min_) * (b_max_ - b_min_) / (k_max_ - k_min_);
+  if (mode_b_ == 1) {b_ = 0.0;}
 
   // Set leds color
   robot_->user_feedback.leds->colormapGreenRed(k_, k_min_, k_max_, 0);

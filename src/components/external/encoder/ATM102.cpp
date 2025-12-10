@@ -24,47 +24,47 @@ void ATM102::init()
     serial_fd = open(port, O_RDWR | O_NOCTTY | O_NDELAY);
     if (serial_fd == -1) {
         std::cerr << "Error opening " << port << std::endl;
-        ;
-    }
 
-    // Configure serial port
-    struct termios tty;
-    memset(&tty, 0, sizeof tty);
+    } else {
+        // Configure serial port
+        struct termios tty;
+        memset(&tty, 0, sizeof tty);
 
-    if (tcgetattr(serial_fd, &tty) != 0) {
-        std::cerr << "Error getting terminal attributes\n";
-        close(serial_fd);
-    }
+        if (tcgetattr(serial_fd, &tty) != 0) {
+            std::cerr << "Error getting terminal attributes\n";
+            close(serial_fd);
+        }
 
-    // Set baud rate
-    cfsetospeed(&tty, B9600);
-    cfsetispeed(&tty, B9600);
+        // Set baud rate
+        cfsetospeed(&tty, B9600);
+        cfsetispeed(&tty, B9600);
 
-    // 8N1 Mode
-    tty.c_cflag &= ~PARENB; // No parity
-    tty.c_cflag &= ~CSTOPB; // 1 stop bit
-    tty.c_cflag &= ~CSIZE;
-    tty.c_cflag |= CS8;     // 8 bits per byte
-    tty.c_cflag &= ~CRTSCTS; // No hardware flow control
-    tty.c_cflag |= CREAD | CLOCAL; // Enable reading
+        // 8N1 Mode
+        tty.c_cflag &= ~PARENB; // No parity
+        tty.c_cflag &= ~CSTOPB; // 1 stop bit
+        tty.c_cflag &= ~CSIZE;
+        tty.c_cflag |= CS8;     // 8 bits per byte
+        tty.c_cflag &= ~CRTSCTS; // No hardware flow control
+        tty.c_cflag |= CREAD | CLOCAL; // Enable reading
 
-    tty.c_lflag &= ~ICANON;
-    tty.c_lflag &= ~ECHO;   // Disable echo
-    tty.c_lflag &= ~ECHOE;
-    tty.c_lflag &= ~ISIG;   // Disable signals
+        tty.c_lflag &= ~ICANON;
+        tty.c_lflag &= ~ECHO;   // Disable echo
+        tty.c_lflag &= ~ECHOE;
+        tty.c_lflag &= ~ISIG;   // Disable signals
 
-    tty.c_iflag &= ~(IXON | IXOFF | IXANY); // Disable software flow control
-    tty.c_iflag &= ~(ICRNL | INLCR); // Disable CR-to-NL mapping
+        tty.c_iflag &= ~(IXON | IXOFF | IXANY); // Disable software flow control
+        tty.c_iflag &= ~(ICRNL | INLCR); // Disable CR-to-NL mapping
 
-    tty.c_oflag &= ~OPOST; // Raw output
+        tty.c_oflag &= ~OPOST; // Raw output
 
-    // Set read timeout
-    tty.c_cc[VMIN] = 0;  // Minimum number of characters to read
-    tty.c_cc[VTIME] = 10; // Timeout in deciseconds (1 second)
+        // Set read timeout
+        tty.c_cc[VMIN] = 0;  // Minimum number of characters to read
+        tty.c_cc[VTIME] = 10; // Timeout in deciseconds (1 second)
 
-    if (tcsetattr(serial_fd, TCSANOW, &tty) != 0) {
-        std::cerr << "Error setting terminal attributes\n";
-        close(serial_fd);
+        if (tcsetattr(serial_fd, TCSANOW, &tty) != 0) {
+            std::cerr << "Error setting terminal attributes\n";
+            close(serial_fd);
+        }
     }
 
 }

@@ -30,9 +30,11 @@ NGIMU_WIFI::NGIMU_WIFI(std::string filename, const char* DEST_IP, int PORT, int 
 
 NGIMU_WIFI::~NGIMU_WIFI()
 {
-    shutdown(sockfd, 0);
+    try {shutdown(sockfd, 0);}
+    catch (const std::exception& e) {}
+    try {close(sockfd);}
+    catch (const std::exception& e) {}
     stop_and_join();
-    close(sockfd);
 }
 
 int NGIMU_WIFI::set_loglevel(int i)
@@ -251,7 +253,7 @@ void NGIMU_WIFI::loop(double dt, clock::time_point time)
             std::cerr << "Error parsing OSC message: " << e.what() << "\n";
         }
     } else {
-        std::cerr << "Error receiving data\n";
+        //std::cerr << "Error receiving data\n";
     }
 }
 

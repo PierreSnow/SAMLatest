@@ -24,7 +24,6 @@ sam_src = [
     'src/components/external/ngimu/Osc99/OscPacket.cpp',
     'src/components/external/ngimu/Osc99/OscSlip.cpp',
     'src/components/external/ngimu/ngimu.cpp',
-    'src/components/external/ngimu/replay_data.cpp',
     'src/components/external/ngimu/wifi/ngimu_wifi.cpp',
     'src/components/external/ngimu/wifi/osc/OscReceivedElements.cpp',
     'src/components/external/ngimu/wifi/osc/OscTypes.cpp',

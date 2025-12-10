@@ -54,7 +54,6 @@ Sensors::Sensors()
     tibias_ngimu = Components::make_component<NGIMU_WIFI>("tibias_ngimu","tibias_ngimu", "10.0.0.1", 8005);
     foot_ngimu = Components::make_component<NGIMU_WIFI>("foot_ngimu","foot_ngimu", "10.0.0.1", 8004);
     platform_ngimu = Components::make_component<NGIMU_WIFI>("platform_ngimu","platform_ngimu", "10.0.0.1", 8006);
-    acc_pc = Components::make_component<REPLAY_DATA>("acc_pc", "acc_pc", "10.0.0.1", 9001);
     loadcell = Components::make_component<LOADCELL>("loadcell", "loadcell");
     encoder_atm = Components::make_component<ATM102>("encoder_atm");
 }
@@ -129,7 +128,6 @@ void Sensors::readEmgChannels(uint16_t* values)
 UserFeedback::UserFeedback()
 {
     // leds = std::make_unique<LedStrip>();
-    std::cout << "Creating LED object" << std::endl;
     leds = std::make_unique<Led>();
 }
 
@@ -203,7 +201,6 @@ Components::Components()
         //btn3 = GPIO(13, GPIO::DIR_INPUT, GPIO::PULL_UP);
 
         user_feedback.buzzer = std::make_unique<Buzzer>(26);
-        std::cout << "Creating LED object for EPOS shield" << std::endl;
         user_feedback.leds->setEpos(true);
 
         if (joints.twoDofWrist) {  // If prototype v3.9 is detected (based on wrist actuators)
@@ -221,7 +218,6 @@ Components::Components()
 
     user_feedback.buzzer->set_prio(90);
     user_feedback.buzzer->set_preferred_cpu(2);
-    std::cout << "INIT LED" << std::endl;
     user_feedback.leds->init();
 }
 }

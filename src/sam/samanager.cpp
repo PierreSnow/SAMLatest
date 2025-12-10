@@ -22,7 +22,11 @@ SAManager::SAManager()
 SAManager::~SAManager()
 {
     _menu_mqtt_binding->show_message("Exited gracefully.");
-    if (_robot->user_feedback.leds)
+    if (_robot->user_feedback.leds) {
+        _robot->user_feedback.leds->setLedColor(0, Led::none);
+        _robot->user_feedback.leds->setLedColor(1, Led::none);
+        _robot->user_feedback.leds->sendAllBytes();
+    }
         //_robot->user_feedback.leds->setBracelet(LedStrip::none);
     _robot->mosfet_gpio = false;
     //    if (_robot->joints.elbow_flexion) {

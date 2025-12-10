@@ -24,6 +24,6 @@ int main(int argc, char** argv)
 
     SAManager sam;
     sam.run(calledPostBoot);
-
+    std::cout << "SAM exited with code : " << sam.returnValue() << std::endl;
     return 0;
 }

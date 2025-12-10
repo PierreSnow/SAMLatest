@@ -9,12 +9,15 @@ Led::~Led()
 {
     // Turn off all LEDs up to address 50 to avoid edge effects
     sendOpeningBytes();
-    for (int i = 0; i < 5; i++) {sendColorBytes(none);
+    for (int i = 0; i < 3; i++) {
+        sendColorBytes(none);
     }
     sendClosingBytes();
     // Close SPI connection
-    if (useEpos_) {bcm2835_aux_spi_end();
-    } else {bcm2835_spi_end();
+    if (useEpos_) {
+        bcm2835_aux_spi_end();
+    } else {
+        bcm2835_spi_end();
     }
 }
 

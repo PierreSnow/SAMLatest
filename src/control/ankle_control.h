@@ -30,14 +30,15 @@ public:
     double km_ = 0.9; // Active mass compensation
     double ka_ = 0.5; // Active acceleration compensation
 	int mode_control_ = 0; // 0 : for active ankle; 1: for passive ankle
+	int mode_b_ = 0;
+	double beta_ = 0.005;
+	double gamma_ = 0.065;
 
 private:
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
     char getKeyPress();
-    void control_speed_and_fsr();
-    void angle_foot_calibration();
     void control_impedance_mass();
     void control_impedance_variable();
     void set_consigne_angle(double consigne_angle);
@@ -142,9 +143,8 @@ private:
     double filtered_acop_=0.0; // cm/s^2
 	double old_filtered_acop_=0.0; // cm/s^2
     double alpha_mass_ = 0.3;
-	double beta_ = 0.002;
-	double gamma_ = 0.03;
 	double alpha_k_ = 0.2;
+
 
 };
 
