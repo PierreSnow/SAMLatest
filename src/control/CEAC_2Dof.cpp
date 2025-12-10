@@ -43,6 +43,7 @@ CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("tc", "Threshold to close", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshClose(temp);});
     _menu->add_item("thco", "Set short Cocontr Thresh", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshCocontrShort(temp);});
     _menu->add_item("thho", "Set hold Cocontr Thresh", [this](std::string arg){double temp = std::stod(arg); lawEMG_.setEmgThreshCocontrHold(temp);});
+
     // _menu->add_item("emaskop", "measure emg for new open mask", [this](std::string){lawEMG_.setEmgMaskOpen();});
     // _menu->add_item("emaskcl", "measure emg for new close mask", [this](std::string){lawEMG_.setEmgMaskClose();});
 }
@@ -120,11 +121,9 @@ void CEAC_2Dof::cleanup()
 
 void CEAC_2Dof::loop(double dt, clock::time_point time)
 {
-    
-    
     //// BNO IMU on hand ////
     robot_->sensors.bnoImu->getEulerZYXZeroed(euler_hand_); // actually not euler angles but Twist angles
-    lawCEAC_.setBNO_IMUData(euler_hand_[2], euler_hand_[1], euler_hand_[0]);
+    lawCEAC_.setBNO_IMUData(euler_hand_[0], euler_hand_[1], euler_hand_[2]);
 
     ///// NG IMU on torso /////
     robot_->sensors.torso_ngimu->get_euler(euler_torso_); 
@@ -142,13 +141,13 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     robot_->sensors.bnoImu->getQuat(q_forearm);
     lawCEAC_.SetForearmQuat(q_forearm[0], q_forearm[1], q_forearm[2], q_forearm[3]); // w,x,y,z
 
-    // try {
-    //     emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
-    //     lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
-    // } catch (const std::exception& e) {
-    //     emgs_rms_ = std::vector<int32_t>(8, 0); // If myoband not connected, set emg to zero
-    //     std::cerr << "Myoband not connected." << std::endl;
-    // }
+    try {
+        emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
+        lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
+    } catch (const std::exception& e) {
+        emgs_rms_ = std::vector<int32_t>(8, 0); // If myoband not connected, set emg to zero
+        std::cerr << "Myoband not connected." << std::endl;
+    }
     if(wrist_mode_ == WristMode::STAB) lawCEAC_.setWristRotation(robot_->joints.wrist_pronation->pos()); // only send if needed to avoid unnecessary communication with the roboClaw
     else lawCEAC_.setWristRotation(0);
     if(previous_elbow_mode_ == ElbowMode::CECC && elbow_mode_ != ElbowMode::CECC) lawCEAC_.resetTorsoReference();
@@ -167,24 +166,33 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     // Set wrist velocity with saturation at 127
     (wrist_vel_ >= 0) ? robot_->joints.wrist_pronation->forward(std::min(127.0, wrist_vel_)) : robot_->joints.wrist_pronation->backward(std::min(127.0, -wrist_vel_));
     // Set LED color
-    robot_->user_feedback.leds->set(Led_color_, 11);
+
     previous_elbow_mode_ = elbow_mode_;
     previous_wrist_mode_ = wrist_mode_;
 
     if (elbow_pos_ <= robot_->joints.elbow_flexion->get_min_angle() || elbow_pos_ >= robot_->joints.elbow_flexion->get_max_angle()) elbow_vel_ = 0; // safety stop if limits reached
-    elbow_pos_ += elbow_vel_ * dt; // simple integration for elbow position estimation to avoid crashing roboclaw
+    elbow_pos_ += elbow_vel_ * samplingPeriod; // simple integration for elbow position estimation to avoid crashing roboclaw
     // every 100th loop, set the elbow position to avoid drift
     static int loop_counter = 0;
     loop_counter++;
-    if (loop_counter >= 100) {
+    if (loop_counter >= 10) {
         loop_counter = 0;
         elbow_pos_ = robot_->joints.elbow_flexion->pos();
     }
-    lawCEAC_.compute_shoulder_angles(elbow_pos_,shoulder_abduction_,shoulder_flexion_,shoulder_rotation_);
-    // printf("elbow position: %f, trunk_flexion = %f, trunk_lateral_bending = %f, shoulder_abduction = %f\n", elbow_pos_, lawCEAC_.getTorsoRoll(), lawCEAC_.getTorsoPitch(), lawCEAC_.getHandRoll() - lawCEAC_.getTorsoPitch());
-    printf("elbow_angle = %.0f, shoulder_abduction = %.0f, shoulder_flexion = %.0f, shoulder_rotation = %.0f\n", elbow_pos_, shoulder_abduction_, shoulder_flexion_, shoulder_rotation_);
+    if ((std::abs(elbow_vel_)>0)||(std::abs(wrist_vel_)>0))
+    {
+        if ((std::abs(elbow_vel_)>0)&&(std::abs(wrist_vel_)==0)) Led_color_= LedStrip::green;
+        else if ((std::abs(elbow_vel_)==0)&&(std::abs(wrist_vel_)>0)) Led_color_= LedStrip::yellow;
+        else Led_color_= LedStrip::purple;
 
-    // SendDataMqtt();
+    }
+    else Led_color_= LedStrip::red;
+    robot_->user_feedback.leds->set(Led_color_, 11);
+    // lawCEAC_.compute_shoulder_angles(elbow_pos_,shoulder_abduction_,shoulder_flexion_,shoulder_rotation_);
+    printf("elbow position: %.0f, trunk_flexion = %.0f, trunk_lateral_bending = %.0f, forarm_rotation = %.0f\n", elbow_pos_, lawCEAC_.getTorsoRoll(), lawCEAC_.getTorsoPitch(), lawCEAC_.getHandRoll());
+    // printf("elbow_angle = %.0f, shoulder_abduction = %.0f, shoulder_flexion = %.0f, shoulder_rotation = %.0f\n", elbow_pos_, shoulder_abduction_, shoulder_flexion_, shoulder_rotation_);
+
+    SendDataMqtt();
 }
 void CEAC_2Dof::SendDataMqtt()
 {   
@@ -217,7 +225,6 @@ void CEAC_2Dof::SendDataMqtt()
     _mqtt.publish("sam/imu_trunk_yaw_ref", std::to_string(lawCEAC_.getTorsoReferenceYaw()));
     _mqtt.publish("sam/imu_bno_roll", std::to_string(lawCEAC_.getHandRoll()));
     _mqtt.publish("sam/imu_bno_roll_ref", std::to_string(lawCEAC_.getHandReferenceRoll()));
-    _mqtt.publish("sam/imu_bno_roll_ref_stab", std::to_string(lawCEAC_.getHandReferenceRollStab()));
     _mqtt.publish("sam/imu_bno_pitch", std::to_string(lawCEAC_.getHandPitch()));
     _mqtt.publish("sam/imu_bno_pitch_ref", std::to_string(lawCEAC_.getHandReferencePitch()));
     _mqtt.publish("sam/imu_bno_yaw", std::to_string(lawCEAC_.getHandYaw()));
@@ -229,8 +236,6 @@ void CEAC_2Dof::SendDataMqtt()
     _mqtt.publish("sam/gain_wrist_side", std::to_string(lawCEAC_.getControlGainSideBendWrist()));
     _mqtt.publish("sam/gain_wrist", std::to_string(lawCEAC_.getControlGainWrist()));
     _mqtt.publish("sam/gain_prono_stab", std::to_string(lawCEAC_.getPronoStabGain()));
-    _mqtt.publish("sam/gain_wrist_flex_side", std::to_string(lawCEAC_.getWristFlexSideGain()));
-    _mqtt.publish("sam/gain_wrist_flex_stab", std::to_string(lawCEAC_.getWristFlexStabGain()));
 
     // Deadzones
     _mqtt.publish("sam/deadzone_elbow", std::to_string(lawCEAC_.getDeadzoneElbow()));
@@ -238,8 +243,8 @@ void CEAC_2Dof::SendDataMqtt()
 
     // Cutoff Frequencies
     _mqtt.publish("sam/cutoff_freq_elbow_forward", std::to_string(lawCEAC_.getCutoffFrequencyElbowForwardBend()));
-    _mqtt.publish("sam/cutoff_freq_elbow_side", std::to_string(lawCEAC_.getCutoffFrequencyElbowSideBend()));
     _mqtt.publish("sam/cutoff_freq_wrist", std::to_string(lawCEAC_.getCutoffFrequencyWrist()));
+    _mqtt.publish("sam/cutoff_freq_wrist_torso", std::to_string(lawCEAC_.getCutoffFrequencyWristSideBend()));
 
     // joint Outputs
     _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));

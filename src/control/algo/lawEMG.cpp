@@ -69,10 +69,14 @@ void LawEMG::ComputeStates(std::vector<int32_t> emgs_values, HandAction &hand_ac
         break;
     }
 
+    // hand_action_new = hand_action;
+    // wrist_mode_new = wrist_mode;
+    // elbow_mode_new = elbow_mode;
+    // led_color_new = led_color;
+    elbow_mode_new = ElbowMode::CEAC;
+    wrist_mode_new = WristMode::CEAC;
     hand_action_new = hand_action;
-    wrist_mode_new = wrist_mode;
-    elbow_mode_new = elbow_mode;
-    led_color_new = led_color;
+    led_color = LedStrip::green;
 }
 
 std::vector<int32_t> LawEMG::FilterEmg(std::vector<int32_t> emgs_values)

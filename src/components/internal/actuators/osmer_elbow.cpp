@@ -16,7 +16,7 @@ OsmerElbow::OsmerElbow()
 
 void OsmerElbow::calibrate()
 {
-    Actuator::calibrate(15, 2, 0.5, false);
+    Actuator::calibrate(35, 2, 0.5, false);
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    move_to(-90, 20, false);
+    move_to(-90, 35, false);
 }

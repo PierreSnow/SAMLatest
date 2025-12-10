@@ -39,7 +39,7 @@ void LawCEAC::CEAC_control_Mode_2Dof(ElbowMode elbow_mode, WristMode wrist_mode,
 
     // Use the first tracker (index 0)
     LowPassFilter(cutoffFrequencyWrist_, yaw_torso_, yaw_torso_reference_); // ?
-    LowPassFilter(cutoffFrequencyElbow_side_bend_, pitch_torso_, pitch_torso_reference_); //?
+    LowPassFilter(cutoffFrequencyWrist_side_bend_, pitch_torso_, pitch_torso_reference_); //?
     LowPassFilter(cutoffFrequencyWrist_, roll_forearm_, roll_forearm_reference_); 
     LowPassFilter(cutoffFrequencyWrist_, yaw_forearm_, yaw_forearm_reference_);
     LowPassFilter(cutoffFrequencyWrist_, pitch_forearm_, pitch_forearm_reference_);
@@ -106,7 +106,7 @@ void LawCEAC::CEAC_control_Mode_2Dof(ElbowMode elbow_mode, WristMode wrist_mode,
     else //normal CEAC mode
     {
         wrist_vel_= -controlGainWrist_ * epsilon_wrist + controlGain_side_bend_wrist_*epsilon_sidebend * (1-rotation_factor) + side_bend_sign_*controlGain_side_bend_wrist_*epsilon_forwardbend * rotation_factor;
-        printf("hand roll: %.2f (%.2f), hand pitch: %.2f(), hand yaw: %.2f, epsilon sidebend %.2f, rotation_factor: %.2f\n", roll_forearm_, roll_forearm_reference_, pitch_forearm_, yaw_forearm_, epsilon_sidebend,rotation_factor);
+        // printf("hand roll: %.2f (%.2f), hand pitch: %.2f(), hand yaw: %.2f, epsilon sidebend %.2f, rotation_factor: %.2f\n", roll_forearm_, roll_forearm_reference_, pitch_forearm_, yaw_forearm_, epsilon_sidebend,rotation_factor);
 
     }
     // printf("Torso forward bend (negative forward): %.2f (%.2f),  Torso side bend: %.2f (%.2f), Torso rotation: %.2f (%.2f), rotation_factor: %.2f\n", roll_torso_, roll_torso_reference_, pitch_torso_, pitch_torso_reference_, yaw_torso_, yaw_torso_reference_, rotation_factor);
@@ -124,7 +124,7 @@ void LawCEAC::CEAC_control_Mode_3Dof(ElbowMode elbow_mode, WristMode wrist_mode,
     else if (elbow_mode == ElbowMode::CECC) LowPassFilter(cutoffFrequencyElbow_forward_bend_, roll_torso_, roll_torso_reference_);
 
     LowPassFilter(cutoffFrequencyWrist_, yaw_torso_, yaw_torso_reference_); // ?
-    LowPassFilter(cutoffFrequencyElbow_side_bend_, pitch_torso_, pitch_torso_reference_); //?
+    LowPassFilter(cutoffFrequencyWrist_side_bend_, pitch_torso_, pitch_torso_reference_); //?
     LowPassFilter(cutoffFrequencyWrist_, roll_forearm_, roll_forearm_reference_); 
     LowPassFilter(cutoffFrequencyWrist_, yaw_forearm_, yaw_forearm_reference_);
     LowPassFilter(cutoffFrequencyWrist_, pitch_forearm_, pitch_forearm_reference_);
@@ -303,7 +303,7 @@ void LawCEAC::CEAC_control_Mode_Christophe_2Dof(ElbowMode elbow_mode, WristMode 
 
     // Use the first tracker (index 0)
     LowPassFilter(cutoffFrequencyWrist_, yaw_torso_, yaw_torso_reference_); // ?
-    LowPassFilter(cutoffFrequencyElbow_side_bend_, pitch_torso_, pitch_torso_reference_); //?
+    LowPassFilter(cutoffFrequencyWrist_side_bend_, pitch_torso_, pitch_torso_reference_); //?
     LowPassFilter(cutoffFrequencyWrist_, roll_forearm_, roll_forearm_reference_); 
     LowPassFilter(cutoffFrequencyWrist_, yaw_forearm_, yaw_forearm_reference_);
     LowPassFilter(cutoffFrequencyWrist_, pitch_forearm_, pitch_forearm_reference_);

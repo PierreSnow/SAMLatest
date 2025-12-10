@@ -75,7 +75,7 @@ public:
     double getDeadzoneElbow() const { return deadzoneElbow_; }
     double getDeadzoneWrist() const { return deadzoneWrist_; }
     double getCutoffFrequencyElbowForwardBend() const { return cutoffFrequencyElbow_forward_bend_; }
-    double getCutoffFrequencyElbowSideBend() const { return cutoffFrequencyElbow_side_bend_; }
+    double getCutoffFrequencyWristSideBend() const { return cutoffFrequencyWrist_side_bend_; }
     double getCutoffFrequencyWrist() const { return cutoffFrequencyWrist_; }
 
     // Shoulder computatations
@@ -136,7 +136,7 @@ private:
     double deadzoneElbow_ = 2;
     double deadzoneWrist_ = 2;
     double cutoffFrequencyElbow_forward_bend_ = 0.1;
-    double cutoffFrequencyElbow_side_bend_ = 0.03;
+    double cutoffFrequencyWrist_side_bend_ = 0.03;
     double cutoffFrequencyWrist_ = 0.1; 
 
     // Elbow variables
