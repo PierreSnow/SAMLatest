@@ -50,6 +50,30 @@ private:
     double z1_plus;
     double z2_plus;
     double t_m;
+    double ld1 = 2.5;
+    double ld2 = 2.5*2.5;
+    double k1 = 10;
+    double k2 = 400;
+    double tau = 5; 
+    double delta_z1 = 0;
+    double delta_z2 = 0;
+    double delta_z3 = 0;
+    double z3 = 0;
+    double alpha = 0;  
+    double diff_e1 = 0;
+    double ym = 0;
+    double y_side = 0;
+    double yf_1 = 0;
+    double yf_2 = 0;
+    double yf_3 = 0;
+    double yf_4 = 0;
+    double ym_side = 0;
+    double ym_1 = 0;
+    double ym_2 = 0;
+    double ym_3 = 0;
+    double ym_4 = 0;
+    double yf = 0;
+    double abs_yf = 0;
 
     std::ofstream outputFile_;  // 用于记录数据到文件
     RC::RoboClaw roboclaw;

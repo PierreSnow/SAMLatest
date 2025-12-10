@@ -313,41 +313,39 @@ void TmechControl::loop(double dt, clock::time_point now)
             std::cout << "current: " << current_a << std::endl; 
 
 
-            double lamda_1 = 80*0.7; 
-            double lamda_2 = 80*0.7;
-
-            double theta_1 = 0.6;
-            double theta_2 = 0.6;
-
-            double diff_alpha = 0.9;
-            double diff_mu = 10; 
-
-
             // differentiator 主体
-            double diff_e1 = SlaveAngle - z1;
-            // Projector N_theta1 theta参数用于降低噪声
-            double N_theta1, E1_plus;
-            if ((1-theta_1) * pow(fabs(diff_e1), 1 - diff_alpha) < (lamda_1 * diff_mu * h)) {
-                N_theta1 = (1-theta_1) * pow(fabs(diff_e1), 1 - diff_alpha) * ((diff_e1 > 0) - (diff_e1 < 0)) / (lamda_1 * diff_mu * h);
-                E1_plus = 1.0;
-            } else {
-                N_theta1 = (diff_e1 > 0) - (diff_e1 < 0);  // sign function
-                E1_plus = 0.0;
-            }
+            diff_e1 = SlaveAngle - z1;
 
-            // Projector N_theta2
-            double N_theta2, E2_plus;
-            if ((1-theta_2) * pow(fabs(diff_e1), 2 * (1 - diff_alpha)) < (lamda_2 * diff_mu * diff_mu * h * h)) {
-                N_theta2 = (1-theta_2) * pow(fabs(diff_e1), 2 * (1 - diff_alpha)) * ((diff_e1 > 0) - (diff_e1 < 0)) / (lamda_2 * diff_mu * diff_mu * h * h);
-                E2_plus = 1.0;
-            } else {
-                N_theta2 = (diff_e1 > 0) - (diff_e1 < 0);  // sign function
-                E2_plus = 0.0;
-            }
+            ym = SlaveAngle;
 
-            // 添加 differentiator 预测的速度
-            z2_plus = z2 + E1_plus * h * lamda_2 * pow(diff_mu, 2) * pow(fabs(diff_e1), 2 * diff_alpha - 1) * N_theta2;
-            z1_plus = z1 + h * (z2_plus + lamda_1 * diff_mu * pow(fabs(diff_e1), diff_alpha) * N_theta1);
+            y_side = -3.19*yf_1+3.88*yf_2-2.12*yf_3+0.44*yf_4;
+            ym_side = 0.66*ym-2.66*ym_1+3.99*ym_2-2.66*ym_3+0.66*ym_4;
+
+            yf = -y_side + ym_side;
+            abs_yf = fabs(yf);
+
+            yf_4 = yf_3;
+            yf_3 = yf_2;
+            yf_2 = yf_1;
+            yf_1 = yf;
+
+            ym_4 = ym_3;
+            ym_3 = ym_2;
+            ym_2 = ym_1;
+            ym_1 = ym;
+            //----------------------------------------------------------------------------------update z3
+            delta_z3 = -tau*z3+tau*abs_yf;
+            z3 = z3 + delta_z3*h;
+            //----------------------------------------------------------------------------------update alpha
+            alpha = 0.5*(1+z3/(z3+2));
+            //alpha = 0.5;
+            //alpha = 0.5;
+            //微分器-----------------------------------------------------------------------------------------
+
+            delta_z2 = ld2*k2*alpha*pow(fabs(diff_e1),2*alpha-1)*((diff_e1 > 0) - (diff_e1 < 0)); 
+            z2_plus = z2+delta_z2*h;
+            delta_z1 = ld1*k1*(fabs(diff_e1), alpha)*((diff_e1 > 0) - (diff_e1 < 0))  + z2_plus;
+            z1_plus = z1+delta_z1*h;
 
             diff_est_vel = z2_plus; 
 
