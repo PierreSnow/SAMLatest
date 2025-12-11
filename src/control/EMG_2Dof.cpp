@@ -105,12 +105,16 @@ void EMG_2Dof::cleanup()
 
 void EMG_2Dof::loop(double dt, clock::time_point time)
 {
-    // robot_->sensors.vive->update();
-    // auto data = robot_->sensors.vive->get_last_data();
-    robot_->sensors.torso_ngimu->get_euler(euler_torso_);
+    //// BNO IMU on hand ////
+    robot_->sensors.bnoImu->getEulerZYXZeroed(euler_hand_); // actually not euler angles but Twist angles
+    lawCEAC_.setBNO_IMUData(euler_hand_[0], euler_hand_[1], euler_hand_[2]);
+
+    ///// NG IMU on torso /////
+    robot_->sensors.torso_ngimu->get_euler(euler_torso_); 
+    float euler_torso_temp[3];
+    robot_->sensors.torso_ngimu->getEulerZYXZeroed(euler_torso_temp);
+    euler_torso_[2] = euler_torso_temp[2];
     lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
-    //std::cout<<data<<std::endl;
-    //lawCEAC_.setViveData(data);
     
     // Set elbow velocity
     //robot_->joints.elbow_flexion->set_velocity_safe(elbow_vel_);
