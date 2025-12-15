@@ -90,6 +90,9 @@ void LawImu2Dof::computeJointAngles(double currAngPronoSup, std::string seq)
         double changeBasis20 = cos(currAngPronoSup) * diffMatForearm_(2, 0) + sin(currAngPronoSup) * diffMatForearm_(2, 1);
         angFlexExt_ = atan2(- changeBasis20, diffMatForearm_(2, 2)) * 180. / M_PI;
     }
+    //printf("%.2f\t\n",
+           //angFlexExt_);
+    printf("Current angFlexExt_: %.2f\n", angFlexExt_);   
 }
 
 void LawImu2Dof::computeJointVelocities(double lambdaToVel, double angThresh)
@@ -101,6 +104,9 @@ void LawImu2Dof::computeJointVelocities(double lambdaToVel, double angThresh)
 
     double thFlexExt = std::max(0., abs(angFlexExt_) - angThresh);
     velFlexExt_ = lambdaToVel * copysign(thFlexExt, angFlexExt_);
+    //printf("%.2f\t\n",
+           //angFlexExt_);    
+    printf("Current velFlexExt_: %.2f\n", velFlexExt_);    
 }
 
 void LawImu2Dof::printDiffQuat()

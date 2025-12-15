@@ -59,7 +59,7 @@ void DrillCCC::loop(double dt, clock::time_point time)
     // Compute angular velocities to compensate measured IMU orientation offset
     double currPanPos = robot_->joints.wormGearPan->read_encoder_position() / c_encoderPanGain;
     lawImu_.computeDiffMat(quatRecord_);
-    lawImu_.computeJointAngles(currPanPos, "zy");
+    lawImu_.computeJointAngles(currPanPos, "xz");
     lawImu_.computeJointVelocities();
     double panVel = lawImu_.getPronoSupVel();
     // Change sign to account for motor orientation

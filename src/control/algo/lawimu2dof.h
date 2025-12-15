@@ -43,6 +43,7 @@ private:
     Eigen::Quaternion<double, Eigen::DontAlign> refQuatForearm_;    // Reference orientation
     Eigen::Quaternion<double, Eigen::DontAlign> diffQuatForearm_;   // Rotation from reference to current orientation
     Eigen::Matrix<double, 3, 3, Eigen::DontAlign> diffMatForearm_;  // Corresponding rotation matrix
+    
 };
 
 #endif // LAWIMU2DOF_H

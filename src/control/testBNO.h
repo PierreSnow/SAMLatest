@@ -4,7 +4,8 @@
 #include "sam/sam.h"
 #include "components/internal/imu/bno055.h"
 #include "utils/threaded_loop.h"
-#include "algo/lawimu2dof.h"
+#include <components/internal/gpio/gpio.h>
+#include "control/algo/lawimu2dof.h"
 //#include "components/internal/adc/adafruit_ads1115.h" 
 
 class TestBNO : public ThreadedLoop, LawImu2Dof{
@@ -22,6 +23,13 @@ private:
     double prev_e1;
     double prev_e3;
     bool indicator_mode;
+    bool is_initialized_;
+    double roll0_, pitch0_, yaw0_;
+    double roll, pitch, yaw;
+    void getQuatFromImu();
+    void tareImu();
+    LawImu2Dof lawImu_;
+    Eigen::Quaterniond quatRecord_;
     RC::RoboClaw roboclaw;    
 };
 
