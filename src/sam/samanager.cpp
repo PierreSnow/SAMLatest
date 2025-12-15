@@ -145,11 +145,10 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_robot->joints.hand_quantum);
     // - DAC submenu for direct access to analog output commands
     std::shared_ptr<MenuBackend> dacSubmenu = std::make_shared<MenuBackend>("dac", "DAC commands");
-    dacSubmenu->add_item("dz", "Change to DAC0", [this](std::string) { _robot->joints.handDac->changeAddress(0);} );
-    dacSubmenu->add_item("do", "Change to DAC1", [this](std::string) { _robot->joints.handDac->changeAddress(1);} );
-    dacSubmenu->add_item("sa", "Stop all channels", [this](std::string) { _robot->joints.handDac->analogWrite(0, 0, 0, 0);} );
-    dacSubmenu->add_item("dc", "Output on DAC channel", [this](std::string arg) { if (arg.length() != 1) arg = "0";
-                                                                                  _robot->joints.handDac->analogWrite(stoi(arg), 2000); });
+    dacSubmenu->add_item("devz", "Change to device address 0", [this](std::string) { _robot->joints.handDac->changeAddress(0x60); });
+    dacSubmenu->add_item("devo", "Change to device address 1", [this](std::string) { _robot->joints.handDac->changeAddress(0x61); });
+    dacSubmenu->add_item("c", "Output on DAC channel", [this](std::string arg) { writeDacOutput(arg); });
+    dacSubmenu->add_item("s", "Stop all channels", [this](std::string) { _robot->joints.handDac->analogWrite(0, 0, 0, 0); });
     _main_menu->add_item(dacSubmenu);
 
     // Sensors
@@ -373,6 +372,33 @@ void SAManager::changeLedColorCli(std::string args)
     if (rangeValues[1] > 0) {
         _robot->user_feedback.leds->setRange(newColor, rangeValues[0], rangeValues[1]);
     }
+}
+
+void SAManager::writeDacOutput(std::string args)
+{
+    // Parse command-line arguments
+    int values[2] = {0, 1000};  // Initialized with default values
+    std::string substring = args;
+    int argIndex = 0;
+    bool keepParsing = true;
+    while (keepParsing) {
+        uint32_t nextPos = substring.find_first_of(' ');  // Arguments are separated by spaces
+        try {
+            values[argIndex] = stod(substring.substr(0, nextPos));
+        } catch (std::invalid_argument&) {
+            nextPos = std::string::npos;
+        }
+        // Keep parsing until second argument or invalid argument is found
+        if ((++argIndex < 2) && (nextPos < substring.size())) {
+            substring = substring.substr(nextPos + 1, std::string::npos);
+        } else {
+            keepParsing = false;
+        }
+    }
+
+    // Write given output on given channel, after restricting values to valid ranges
+    _robot->joints.handDac->analogWrite(std::max(0, std::min(values[0], 3)),
+                                        std::max(0, std::min(values[1], 5000)));
 }
 
 void SAManager::printButtonStates()

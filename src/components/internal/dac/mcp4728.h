@@ -11,12 +11,12 @@ public:
 
     void changeAddress(uint8_t i2cAddress);
 
+    void analogWrite(uint16_t, uint16_t, uint16_t, uint16_t);
+    void analogWrite(uint8_t, uint16_t);
     void vdd(uint16_t);
     void reset();
     void wake();
     void update();
-    void analogWrite(uint16_t, uint16_t, uint16_t, uint16_t);
-    void analogWrite(uint8_t, uint16_t);
     void eepromWrite(uint16_t, uint16_t, uint16_t, uint16_t);
     void eepromWrite(uint8_t, uint16_t);
     void eepromWrite();

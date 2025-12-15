@@ -55,8 +55,10 @@ private:
     void fill_menus();
     void instantiate_controllers();
     bool autostartItem();
+
     void flashLedStrip(LedStrip::color);
     void changeLedColorCli(std::string args);
+    void writeDacOutput(std::string args);
     void printButtonStates();
 
     int returnValue_;  // Value returned by SAM on exit

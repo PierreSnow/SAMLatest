@@ -81,6 +81,7 @@ MCP4728::~MCP4728()
     }
 }
 
+// Change device address without creating a new object
 void MCP4728::changeAddress(uint8_t i2cAddress)
 {
     if (_i2cPort != -1) {
