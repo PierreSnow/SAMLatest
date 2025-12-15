@@ -6,7 +6,7 @@
 TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Test BNO", 0.005)
     , robot_(robot)
-    , outputFile_("imu_data.txt")
+    , outputFile_("control_data.txt")
     , indicator(false)
     , prev_e1(0)
     , prev_e3(0)
@@ -30,7 +30,7 @@ TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("units", "Show units", [this](std::string) { robot_->sensors.bnoImu->showUnits(); });
     _menu->add_item("read", "Read register", [this](std::string arg) { robot_->sensors.bnoImu->readRegister(arg); });
 
-    lawImu_.setParams(5., 5. * M_PI / 180.);  // Parameters for IMU-based control law
+    lawImu_.setParams(1., 5. * M_PI / 180.);  // Parameters for IMU-based control law
 }
 
 TestBNO::~TestBNO()
@@ -45,6 +45,9 @@ bool TestBNO::setup()
 {
     startTime_ = clock::now();
     tareImu();
+
+    roboclaw.init("/dev/ttyACM0", 115200, 0x80, RC::RoboClaw::M1);
+    roboclaw.set_encoder_position(0);  
     return true;
 }
 
@@ -93,16 +96,28 @@ void TestBNO::tareImu()
 
 void TestBNO::loop(double dt, clock::time_point now)
 {
-
+    double t = std::chrono::duration<double>(now - startTime_).count();
     getQuatFromImu();
     // Compute angular velocities to compensate measured IMU orientation offset
     lawImu_.computeDiffMat(quatRecord_);
     lawImu_.computeJointAngles(0, "zy");
     lawImu_.computeJointVelocities();
-
-    double elbow_velocity = lawImu_.getFlexExtVel();    
-    robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(elbow_velocity);
-
+ 
+    //robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(elbow_velocity);
+    double motor_position = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
+    double elbow_velocity = -36*lawImu_.getFlexExtVel();  
+    printf("Elbow motor pos: %.2f deg\n",  motor_position); 
+    // safe condition
+    if (motor_position<0 && elbow_velocity<0)
+    {
+        robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(0);
+    }else
+    {  
+        robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(elbow_velocity);
+    }
+    int32_t encoderPosition = roboclaw.read_encoder_position();
+    double SecondaryAngle = -static_cast<float>(encoderPosition)*360/(512*4);     
+    outputFile_ << std::fixed << std::setprecision(3) << t << " "<< elbow_velocity <<" "<< SecondaryAngle << " "<< std::endl;
 
 }
 
