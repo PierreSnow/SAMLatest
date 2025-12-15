@@ -8,6 +8,9 @@ class MCP4728 {
 public:
     MCP4728(const char* deviceName, uint8_t i2cAddress);
     ~MCP4728();
+
+    void changeAddress(uint8_t i2cAddress);
+
     void vdd(uint16_t);
     void reset();
     void wake();
@@ -18,7 +21,6 @@ public:
     void eepromWrite(uint8_t, uint16_t);
     void eepromWrite();
     void eepromReset();
-    void print();
     void setVref(uint8_t, uint8_t, uint8_t, uint8_t);
     void setVref(uint8_t, uint8_t);
     void setGain(uint8_t, uint8_t, uint8_t, uint8_t);

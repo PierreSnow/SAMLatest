@@ -6,12 +6,11 @@ const std::string TaskaHand::c_TaskaRight = "88:6B:0F:A6:6B:C1",  // Small, whit
                   TaskaHand::c_TaskaLeft = "88:6B:0F:A6:68:1D";   // Large, black
                   // "88:6B:0F:A6:67:E3";  // Old right hand
 
-TaskaHand::TaskaHand()
+TaskaHand::TaskaHand(std::shared_ptr<MCP4728> dac)
     : ThreadedLoop("taska_hand", 0.0025)
-    , _connected(false)
+    , _dac(dac)
 {
     _sp.open("/dev/taska", B4800);
-    _dac = std::make_unique<MCP4728>("/dev/i2c-1", 0x61);
 
     _menu->set_description("Taska Hand");
     _menu->set_code("taska");
@@ -31,8 +30,6 @@ TaskaHand::TaskaHand()
                                                                    moveOneFinger(static_cast<FINGER>(std::stoi(arg)), 0); });
     _menu->add_item("cf", "Close finger", [this](std::string arg) { if (arg.length() != 1) arg = "3";
                                                                     moveOneFinger(static_cast<FINGER>(std::stoi(arg)), 255); });
-    _menu->add_item("cdac", "Set DAC value to close", [this](std::string arg) { _dac->analogWrite(3, stoi(arg)); });
-    _menu->add_item("odac", "Set DAC value to open", [this](std::string arg) { _dac->analogWrite(2, stoi(arg)); });
 
     /*_menu->add_item("eer", "Enable encoder read", [this](std::string) { enableEncoderRead();});
     _menu->add_item("fp", "Get encoder position", [this](std::string arg) { if (arg.length() != 1) arg = "0";  // Index finger
@@ -284,18 +281,20 @@ std::vector<std::byte> TaskaHand::send(std::vector<std::byte> msg)
     return ans;
 }
 
-bool TaskaHand::checkAnswer(const std::vector<std::byte>& msg, const std::vector<std::byte>& ans) 
+bool TaskaHand::checkAnswer(const std::vector<std::byte>& msg, const std::vector<std::byte>& ans)
 {
-    if (static_cast<char>(ans.at(0))=='@') { //s'il s'agit bien d'une réponse
-        if (static_cast<char>(ans.at(1))==static_cast<char>(msg.at(1))) { //si c'est une réponse au bon message
-            if (static_cast<uint8_t>(ans.at(3))==ans.size()) { //si le nombre d'éléments est bon
-                int sum = 0;
-                for (auto i : ans)
-                    sum += static_cast<uint8_t>(i);
-                sum -= static_cast<uint8_t>(ans.back());
-                sum = sum % 256;
-                if (static_cast<uint8_t>(ans.back())==sum) { //si la checksum est bonne
-                    return true;
+    if (ans.size() > 0) {
+        if (static_cast<char>(ans.at(0))=='@') { //s'il s'agit bien d'une réponse
+            if (static_cast<char>(ans.at(1))==static_cast<char>(msg.at(1))) { //si c'est une réponse au bon message
+                if (static_cast<uint8_t>(ans.at(3))==ans.size()) { //si le nombre d'éléments est bon
+                    int sum = 0;
+                    for (auto i : ans)
+                        sum += static_cast<uint8_t>(i);
+                    sum -= static_cast<uint8_t>(ans.back());
+                    sum = sum % 256;
+                    if (static_cast<uint8_t>(ans.back())==sum) { //si la checksum est bonne
+                        return true;
+                    }
                 }
             }
         }

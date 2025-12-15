@@ -48,7 +48,7 @@ void CanFactory::makeMsgQueue(uint32_t canId)
 void CanFactory::pushMessage(CANopen::Message msg)
 {
     if (pendingMessages.find(msg.can_id) == pendingMessages.end()) {
-        std::string err = "No queue for CAN ID " + msg.can_id;
+        std::string err = "No queue to push in for CAN ID " + std::to_string(msg.can_id);
         throw std::runtime_error(err);
     } else {
         // Add current message to existing queue at corresponding ID
@@ -61,7 +61,7 @@ CANopen::Message CanFactory::pullMessage(uint32_t canId)
     CANopen::Message res;
 
     if (pendingMessages.find(canId) == pendingMessages.end()) {
-        std::string err = "No queue for CAN ID " + canId;
+        std::string err = "No queue to pull from for CAN ID " + std::to_string(canId);
         throw std::runtime_error(err);
     } else {
         if (pendingMessages.at(canId).size() > 0) {

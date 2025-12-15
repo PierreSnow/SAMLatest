@@ -3,11 +3,10 @@
 #include "utils/log/log.h"
 #include <iostream>
 
-QuantumHand::QuantumHand()
+QuantumHand::QuantumHand(std::shared_ptr<MCP4728> dac)
     : ThreadedLoop("quantum_hand", 0.)
+    , _dac(dac)
 {
-    _dac = std::make_unique<MCP4728>("/dev/i2c-1", 0x61);
-
     _menu->set_description("Quantum Hand ");
     _menu->set_code("quantum");
 
@@ -32,44 +31,44 @@ void QuantumHand::loop(double, clock::time_point)
 {
     if (_cfg.opening_before) {
         if (_cfg.emg1_activated) {
-            _dac->analogWrite(2,_cfg.intensity*250);
+            _dac->analogWrite(2, _cfg.intensity*250);
         } else {
-            _dac->analogWrite(2,0);
+            _dac->analogWrite(2, 0);
         }
         if (_cfg.emg2_activated) {
-            _dac->analogWrite(3,_cfg.intensity*250);
+            _dac->analogWrite(3, _cfg.intensity*250);
         } else {
-            _dac->analogWrite(3,0);
+            _dac->analogWrite(3, 0);
         }
 
         std::this_thread::sleep_for(std::chrono::microseconds(_cfg.time_opening_before_us));
 
-        _dac->analogWrite(2,0);
-        _dac->analogWrite(3,0);
+        _dac->analogWrite(2, 0);
+        _dac->analogWrite(3, 0);
 
         std::this_thread::sleep_for(std::chrono::microseconds(_cfg.time_between_contractions_us*3));
     }
 
     for (; _cfg.n_contractions > 0; --_cfg.n_contractions) {
         if (_cfg.emg1_activated && !_cfg.emg2_activated) {
-            _dac->analogWrite(2,_cfg.intensity*250);
-            _dac->analogWrite(3,0);
+            _dac->analogWrite(2, _cfg.intensity*250);
+            _dac->analogWrite(3, 0);
         } else if (!_cfg.emg1_activated && _cfg.emg2_activated){
-            _dac->analogWrite(2,0);
-            _dac->analogWrite(3,_cfg.intensity*250);
+            _dac->analogWrite(2, 0);
+            _dac->analogWrite(3, _cfg.intensity*250);
         } else if (_cfg.emg1_activated && _cfg.emg2_activated) {
             _dac->analogWrite(0, 0, _cfg.intensity*250, _cfg.intensity*250);
         } else {
-            _dac->analogWrite(2,0);
-            _dac->analogWrite(3,0);
+            _dac->analogWrite(2, 0);
+            _dac->analogWrite(3, 0);
         }
 
         if (_cfg.time_limited) {
 
             std::this_thread::sleep_for(std::chrono::microseconds(_cfg.time_contraction_us));
 
-            _dac->analogWrite(2,0);
-            _dac->analogWrite(3,0);
+            _dac->analogWrite(2, 0);
+            _dac->analogWrite(3, 0);
 
             if (_cfg.n_contractions > 1)
                 std::this_thread::sleep_for(std::chrono::microseconds(_cfg.time_between_contractions_us));

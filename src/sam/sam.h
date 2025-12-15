@@ -113,17 +113,21 @@ public:
     std::unique_ptr<Actuator> elbow_flexion;
     std::unique_ptr<ShoulderRotator> shoulder_medial_rotation;
 
-    std::unique_ptr<TouchBionicsHand> hand;
-    std::unique_ptr<QuantumHand> hand_quantum;
+    // DAC-based hands
+    std::shared_ptr<MCP4728> handDac;
     std::unique_ptr<TaskaHand> hand_taska;
     std::unique_ptr<RSLHand> hand_rsl;
+    std::unique_ptr<QuantumHand> hand_quantum;
+
+    // Serial-based hands
+    std::unique_ptr<TouchBionicsHand> hand;
 
     std::unique_ptr<LKTechActuator> lkTechElbow;
     std::unique_ptr<LKTechActuator> bowden;
 
     std::unique_ptr<Worm::WormGearPan> wormGearPan;
     std::unique_ptr<Worm::WormGearTilt> wormGearTilt;
-    
+
     std::unique_ptr<MoteurTest> moteur_test;
 };
 

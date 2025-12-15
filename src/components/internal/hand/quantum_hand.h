@@ -29,7 +29,7 @@ public:
         uint16_t intensity;
     };
 
-    QuantumHand();
+    QuantumHand(std::shared_ptr<MCP4728> dac);
     ~QuantumHand() override;
 
     void makeContraction(CONTRACTION_TYPE contraction_type=SHORT_CONTRACTION, int emg=2, uint16_t intensity=2, bool opening=true);
@@ -39,7 +39,7 @@ private:
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
 
-    std::unique_ptr<MCP4728> _dac;
+    std::shared_ptr<MCP4728> _dac;
     ContractionConfig _cfg;
 };
 

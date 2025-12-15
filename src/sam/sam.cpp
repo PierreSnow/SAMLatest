@@ -163,7 +163,8 @@ Joints::Joints()
 
     hand = Components::make_component<TouchBionicsHand>("touchbionics_hand");
     if (!hand) {
-        hand_taska= Components::make_component<TaskaHand>("taska_hand");
+        handDac = std::make_shared<MCP4728>("/dev/i2c-1", 0x61);
+        hand_taska = Components::make_component<TaskaHand>("taska_hand", handDac);
         if (hand_taska) {
             hand_taska->connect(TaskaHand::c_TaskaRight);
             if (!hand_taska->isconnected()) {
@@ -171,8 +172,8 @@ Joints::Joints()
                 hand_taska->connect(TaskaHand::c_TaskaLeft);
             }
         } else {
-            hand_rsl = Components::make_component<RSLHand>("rsl_hand");
-            // hand_quantum = Components::make_component<QuantumHand>("quantum_hand");
+            hand_rsl = Components::make_component<RSLHand>("rsl_hand", handDac);
+            // hand_quantum = Components::make_component<QuantumHand>("quantum_hand", handDac);
         }
     }
 
@@ -237,12 +238,8 @@ Components::Components()
             // associated with the same pin
         } else {
             // 02/09/25 Quick fix after DAC1 was replaced with DAC0 on this prototype's shield
-            if (joints.hand_taska) {
-                joints.hand_taska->useDac0();
-            } else {
-                joints.hand_rsl->useDac0();
-            } 
-            std::cout << "DAC - Changed device to DAC0" << std::endl;
+            joints.handDac->changeAddress(0);
+            std::cout << "DAC - Changed address to access DAC0" << std::endl;
         }
     }
 }

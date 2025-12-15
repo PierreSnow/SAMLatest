@@ -81,6 +81,15 @@ MCP4728::~MCP4728()
     }
 }
 
+void MCP4728::changeAddress(uint8_t i2cAddress)
+{
+    if (_i2cPort != -1) {
+        if (ioctl(_i2cPort, I2C_SLAVE, i2cAddress) == -1) {
+            critical() << "MCP4728 ERROR : Failed to set address " << i2cAddress << ". Error " << errno << ": " << strerror(errno);
+        }
+    }
+}
+
 /*
 Specific Call Reset of MCP4728 - EEPROM value will loaded to input register. refer to DATASHEET 5.4.1
 */

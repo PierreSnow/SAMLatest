@@ -133,16 +133,24 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_robot->joints.twoDofWrist);
     _main_menu->add_submenu_from_user(_robot->joints.wormGearPan);
     _main_menu->add_submenu_from_user(_robot->joints.wormGearTilt);
+    // - EPOS-based
+    //_main_menu->add_submenu_from_user(_robot->joints.moteur_test);
+    // - LKTech
+    _main_menu->add_submenu_from_user(_robot->joints.lkTechElbow);
+    _main_menu->add_submenu_from_user(_robot->joints.bowden);
     // - Hands
     _main_menu->add_submenu_from_user(_robot->joints.hand_taska);
     _main_menu->add_submenu_from_user(_robot->joints.hand_rsl);
     _main_menu->add_submenu_from_user(_robot->joints.hand);
     _main_menu->add_submenu_from_user(_robot->joints.hand_quantum);
-    // - LKTech
-    _main_menu->add_submenu_from_user(_robot->joints.lkTechElbow);
-    _main_menu->add_submenu_from_user(_robot->joints.bowden);
-    // - EPOS
-    //_main_menu->add_submenu_from_user(_robot->joints.moteur_test);
+    // - DAC submenu for direct access to analog output commands
+    std::shared_ptr<MenuBackend> dacSubmenu = std::make_shared<MenuBackend>("dac", "DAC commands");
+    dacSubmenu->add_item("dz", "Change to DAC0", [this](std::string) { _robot->joints.handDac->changeAddress(0);} );
+    dacSubmenu->add_item("do", "Change to DAC1", [this](std::string) { _robot->joints.handDac->changeAddress(1);} );
+    dacSubmenu->add_item("sa", "Stop all channels", [this](std::string) { _robot->joints.handDac->analogWrite(0, 0, 0, 0);} );
+    dacSubmenu->add_item("dc", "Output on DAC channel", [this](std::string arg) { if (arg.length() != 1) arg = "0";
+                                                                                  _robot->joints.handDac->analogWrite(stoi(arg), 2000); });
+    _main_menu->add_item(dacSubmenu);
 
     // Sensors
     _main_menu->add_item("btn", "Print button states", [this](std::string) { this->printButtonStates(); });

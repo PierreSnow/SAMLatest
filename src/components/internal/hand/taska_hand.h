@@ -69,7 +69,7 @@ public:
     // Parameters of linear function converting contraction intensity
     static const int c_analogSlope = 60, c_analogIntercept = 640;
 
-    TaskaHand();
+    TaskaHand(std::shared_ptr<MCP4728> dac);
     ~TaskaHand() override;
 
     // Bluetooth management
@@ -93,8 +93,6 @@ public:
 
     // DAC commands
     void makeContraction(CONTRACTION_TYPE contraction_type=CONTRACTION, int emg=2, uint16_t intensity=6);
-    void analogOutput(uint8_t channel, uint16_t value) { _dac->analogWrite(channel, value); }
-    void useDac0() { _dac = std::make_unique<MCP4728>("/dev/i2c-1", 0x60); }
 
 private:
     bool setup() override;
@@ -105,10 +103,11 @@ private:
     bool checkAnswer(const std::vector<std::byte> & msg, const std::vector<std::byte> & ans);
     std::vector<std::byte> getStatus();
 
-    SerialPort _sp;
-    std::unique_ptr<MCP4728> _dac;
+    // Two modes of interaction with Taska hand
+    SerialPort _sp;                 // Digital commands and feedback over Bluetooth
+    std::shared_ptr<MCP4728> _dac;  // Analog signals (feed-forward only) through coaxial plug
     
-    bool _connected;
+    bool _connected = false;
 
     ContractionConfig _cfg;
 };
