@@ -30,12 +30,13 @@ public:
     double km_ = 0.9; // Active mass compensation
     double ka_ = 0.5; // Active acceleration compensation
 	int mode_control_ = 0; // 0 : for active ankle; 1: for passive ankle
-	int mode_b_ = 0;
+	int mode_d_ = 0;
 	double beta_ = 0.00001;
 	double gamma_ = 0.04;
 	double a_ = 0.5;
 	double mu_ = 0.05;
 	double kf_ = 0.0;
+	bool mode_ref_ = true;
 
 private:
     bool setup() override;
@@ -157,6 +158,7 @@ private:
 	double alpha_acop_ = 0.0125 / (0.0125 + (1/(2*M_PI*15))); // cutoff frequency of 15Hz
 	double alpha_jerk_ = alpha_acop_; // cutoff frequency of 15Hz
 	double alpha_k_ = 0.2;
+	double alpha_ref_angle_ = 0.01;
 
 
 };

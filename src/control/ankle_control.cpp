@@ -110,7 +110,7 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
     std::cout << "Go to init position done : "<< current_angle_ << " °" << std::endl;
     });
   _menu->add_item("mb", "Set mode b to 1 for b=0 during var ", [this](std::string arg) {
-    mode_b_ = std::stoi(arg);
+    mode_d_ = std::stoi(arg);
    });
   _menu->add_item("beta", "Set beta ", [this](std::string arg) {
   beta_ = std::stod(arg);
@@ -132,6 +132,10 @@ a_ = std::stod(arg);
   _menu->add_item("mu", "Set mu ", [this](std::string arg) {
 mu_ = std::stod(arg);
     std::cout << "Mu set to : " << mu_ << std::endl;
+});
+  _menu->add_item("ref", "Set mode ref ", [this](std::string arg) {
+mode_ref_ = std::stoi(arg);
+  std::cout << "Mode ref set to : " << mode_ref_ << std::endl;
 });
   //_menu->add_item("fp", "Set frequence of sinus for velocty platform", [this](std::string arg) {
   //  robot_->joints.platform_acc->set_freq_sinus(std::stof(arg));
@@ -190,6 +194,7 @@ bool AnkleControl::setup()
     cop_old_ = (d_f_ * mass_f_f_ - d_b_ * mass_b_f_) / (mass_f_f_ + mass_b_f_);
     robot_->joints.elbow_flexion_KtechMG4010i36->set_current2(0.0);
 	  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->state_.angle;
+    ref_angle_ = consigne_angle_;
 
 
 return true;
@@ -221,6 +226,8 @@ void AnkleControl::cleanup()
   jerk_cop_=0.0;
   filtered_jerk_cop_=0.0;
   old_filtered_jerk_cop_=0.0;
+  consigne_angle_ = 0.0;
+  ref_angle_ = consigne_angle_;
   std::cout << "Clean" << std::endl;
 }
 
@@ -447,7 +454,7 @@ void AnkleControl::control_impedance_variable() {
 
   // Remap k between b_min and b_max
   d_ = d_min_ + (k_ - k_min_) * (d_max_ - d_min_) / (k_max_ - k_min_);
-  if (mode_b_ == 1) {d_ = 0.0;}
+  if (mode_d_ == 1) {d_ = 0.0;}
 
   // Set leds color
   robot_->user_feedback.leds->colormapGreenRed(k_, k_min_, k_max_, 0);
@@ -469,11 +476,11 @@ void AnkleControl::control_impedance_variable() {
 	acceleration_avant_ = acc_tibias_[0] * sin((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180) + acc_tibias_[2] * cos((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180); // acceleration in the direction of the tibias (m/s^2)
   }
 
-  // Get acceleration of the platform
-  //robot_->sensors.platform_ngimu->get_acc_filtred(acc_platform, fc_p_, dt_);
-  //acc_imu_platform_ = acc_platform[0] * 9.81 - initAcc_imu_platform_;
-  robot_->sensors.platform_ngimu->get_acc_l(acc_platform);
-  acc_imu_platform_ = acc_platform[0];
+  // Update angle ref
+  ref_angle_ = alpha_ref_angle_ * current_angle_ + (1 - alpha_ref_angle_) * ref_angle_;
+  if (mode_ref_ == true) {
+    consigne_angle_ = ref_angle_;
+  }
 
   // Compute objectif angle with slope
   objectif_angle_ = consigne_angle_ - pente_control_mode_ * theta_slope_;
@@ -534,6 +541,7 @@ void AnkleControl::control_impedance_variable() {
      data["obj_torque"] = objectif_torque_;
      data["obj_current"] = objectif_current_;
      data["obj_angle"] = objectif_angle_;
+     data["ref_angle"] = ref_angle_;
      data["curr_angle"] = current_angle_;
      data["err_angle"] = error_angle_;
      data["speed_angle"] = speed_angle_;
