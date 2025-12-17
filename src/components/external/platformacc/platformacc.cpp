@@ -34,9 +34,9 @@ void PLATFORMACC::init()
     i_ = 0;
 	inc_ = 0;
     if (load_file_) {
-        file_cmd_ = std::ifstream("velocity_rescaled.txt");
+        file_cmd_ = std::ifstream(name_file_);
         if (!file_cmd_.is_open()) {
-            std::cerr << "Error opening velocity_rescaled.txt" << std::endl;
+            std::cerr << "Error opening " + name_file_ << std::endl;
         }
     }
 }
@@ -84,9 +84,9 @@ void PLATFORMACC::loop(double dt, clock::time_point time){
             start_ = 4;
             startTime_ = clock::now();
             if (load_file_) {
-                file_cmd_ = std::ifstream("velocity_rescaled.txt");
+                file_cmd_ = std::ifstream(name_file_);
                 if (!file_cmd_.is_open()) {
-                    std::cerr << "Error opening velocity_rescaled.txt" << std::endl;
+                    std::cerr << "Error opening " + name_file_ << std::endl;
                 }
             }
         }
@@ -246,6 +246,11 @@ void PLATFORMACC::compute_v_c(int mode_v){
                 v_c_ = 0.0;
                 start_ = 2;
             }
+            break;
+        }
+        case 8: {
+            v_c_ = 0.0;
+            start_ = 2;
             break;
         }
         default: {

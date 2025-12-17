@@ -25,14 +25,17 @@ public:
     explicit AnkleControl(std::shared_ptr<SAM::Components> robot);
     ~AnkleControl() override;
     int Mode_ = 5; // Select control mode
-    double k_ = 0.06; // Nm/degree (proportional gain form Culver 2018) 5 for impedance ankle 0.025
-    double b_ = k_ * 10e-1; // Nm.s/degree (derivative gain from Culver 2018) 0.5 impedance ankle
+    double k_ = 0.1; // Nm/degree (proportional gain form Culver 2018) 5 for impedance ankle 0.025
+    double d_ = k_ * 10e-1; // Nm.s/degree (derivative gain from Culver 2018) 0.5 impedance ankle
     double km_ = 0.9; // Active mass compensation
     double ka_ = 0.5; // Active acceleration compensation
 	int mode_control_ = 0; // 0 : for active ankle; 1: for passive ankle
 	int mode_b_ = 0;
-	double beta_ = 0.005;
-	double gamma_ = 0.065;
+	double beta_ = 0.00001;
+	double gamma_ = 0.04;
+	double a_ = 0.5;
+	double mu_ = 0.05;
+	double kf_ = 0.0;
 
 private:
     bool setup() override;
@@ -61,6 +64,7 @@ private:
     double angle_max_ = 30.0; // degree
     double angle_min_ = -30.0; // degree
 	double objectif_angle_; // degree
+	double ref_angle_ = 0.0; // degree
 	double error_angle_; // degree
 	double current_angle_; // degree
 	double consigne_angle_= 0.0; // degree
@@ -85,6 +89,8 @@ private:
     double current_current_; // mA
     double objectif_current_; // mA
     double error_current_; // mA
+	double feedforward_torque_; // Nm
+	double oldfeedforward_torque_ = 0.0; // Nm
 
     // Ktech motor parameters
 	double kc_ = 10.4/1.01; // N.m/A (Ktech MG4010i36 cf YAO DONG)
@@ -118,12 +124,11 @@ private:
 	double dt_ = 0.0125; // s (loop period)
 
     // Impedance variable
-	bool first_filter_ = true;
     double k_min_ = 0.1; // Nm/degree
     double k_max_ = 0.5; // Nm/degree
 	double k_old_ = 0.1; // Nm/degree
-	double b_min_ = 0.001 ; // Nm.s/degree
-	double b_max_ = 0.05 ; // Nm.s/degree
+	double d_min_ = 0.001 ; // Nm.s/degree
+	double d_max_ = 0.05 ; // Nm.s/degree
     double mass_b_ = 0.0; // g
     double mass_f_ = 0.0; // g
 	double mass_b_old_ = 0.0; // g
@@ -142,7 +147,15 @@ private:
 	double acop_=0.0; // cm/s^2
     double filtered_acop_=0.0; // cm/s^2
 	double old_filtered_acop_=0.0; // cm/s^2
-    double alpha_mass_ = 0.3;
+	double jerk_cop_=0.0; // cm/s^3
+	double filtered_jerk_cop_=0.0; // cm/s^3
+	double old_filtered_jerk_cop_=0.0; // cm/s^3
+
+	// Low pass filter parameters alpha
+    double alpha_cop_ = 0.0125 / (0.0125 + (1/(2*M_PI*5))); // cutoff frequency of 5Hz
+	double alpha_vcop_ = 0.0125 / (0.0125 + (1/(2*M_PI*10))); // cutoff frequency of 10Hz
+	double alpha_acop_ = 0.0125 / (0.0125 + (1/(2*M_PI*15))); // cutoff frequency of 15Hz
+	double alpha_jerk_ = alpha_acop_; // cutoff frequency of 15Hz
 	double alpha_k_ = 0.2;
 
 

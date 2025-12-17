@@ -40,6 +40,7 @@ public:
         return enc_value_;
     }
     void set_freq_sinus(float f){freq_sinus_ = f;}
+    std::string name_file_ = "velocity_stand.txt";
 
 private:
     void init();

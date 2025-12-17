@@ -1,5 +1,6 @@
 #include "threaded_loop.h"
 #include <cmath>
+# include <iostream>
 
 ThreadedLoop::ThreadedLoop(std::string name, double period_s)
     : NamedObject(name)

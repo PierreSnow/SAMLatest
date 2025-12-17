@@ -9,8 +9,8 @@
 // #include "control/cybFeedback.h"
 // #include "control/controle_bretelles.h"
 // #include "control/demo.h"
-//#include "control/demoFds.h"
-//#include "control/demoFds2.h"
+// #include "control/demoFds.h"
+// #include "control/demoFds2.h"
 // #include "control/demo_imu.h"
 // #include "control/demo_imu_2dof.h"
 // #include "control/drillCCC.h"
@@ -27,12 +27,12 @@
 // #include "control/recorddata.h"
 // #include "control/remote_computer_control.h"
 // #include "control/test.h"
-#include "control/testBNO.h"
+// #include "control/testBNO.h"
 // #include "control/training_box.h"
 // #include "control/hololens.h"
 // #include "control/voluntary_control.h"
 // #include "control/impedance_bowden.h"
-#include "control/moteur_tests.h"
+//#include "control/moteur_tests.h"
 #include "sam/sam.h"
 #include "sam/system_monitor.h"
 #include "ui/menu/menu_console.h"
@@ -72,11 +72,11 @@ private:
     //std::unique_ptr<ManipCCC> _manipCcc;
     //std::unique_ptr<OptiCCC> _optiCcc;
     //std::unique_ptr<DrillCCC> _drillCcc;
-    std::unique_ptr<TestBNO> _testBno;
+    // std::unique_ptr<TestBNO> _testBno;
     //std::unique_ptr<ReadEmg> _read;
     //std::unique_ptr<SocketReceiver> _sr;
     std::unique_ptr<AnkleControl> _ankle;
-    std::unique_ptr<MoteurTests> _moteurTests;
+    //std::unique_ptr<MoteurTests> _moteurTests;
     std::unique_ptr<OSLControl> _osl;
 
     // Older control sub-programs

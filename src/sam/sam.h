@@ -2,35 +2,35 @@
 #define SAM_H
 
 #include "components/external/encoder/ATM102.h"
-#include "components/external/myoband/myoband.h"
-#include "components/external/optitrack/optitrack_listener.h"
+// #include "components/external/myoband/myoband.h"
+// #include "components/external/optitrack/optitrack_listener.h"
 #include "components/external/platformacc/platformacc.h"
 #include "components/external/loadcell/loadcell.h"
-#include "components/external/ximu/ximu.h"
-#include "components/external/ngimu/ngimu.h"
+// #include "components/external/ximu/ximu.h"
+// #include "components/external/ngimu/ngimu.h"
 #include "components/external/ngimu/wifi/ngimu_wifi.h"
 #include "components/internal/actuators/actuator.h"
-#include "components/internal/actuators/custom_elbow.h"
+// #include "components/internal/actuators/custom_elbow.h"
 #include "components/internal/actuators/motor_platform.h"
-#include "components/internal/actuators/elbow_cybathlon.h"
-#include "components/internal/actuators/hosmer_elbow.h"
-#include "components/internal/actuators/pronosupination.h"
-#include "components/internal/actuators/shoulder_rotator.h"
-#include "components/internal/actuators/wrist_cybathlon.h"
-#include "components/internal/actuators/wrist_flexor.h"
-#include "components/internal/actuators/wrist_rotator.h"
-#include "components/internal/actuators/epos/moteur_test.h"
-#include "components/internal/actuators/wormGear.h"
-#include "components/internal/actuators/twoDofWrist/wristActuators.h"
-#include "components/internal/actuators/twoDofWrist/wristController.h"
+// #include "components/internal/actuators/elbow_cybathlon.h"
+// #include "components/internal/actuators/hosmer_elbow.h"
+// #include "components/internal/actuators/pronosupination.h"
+// #include "components/internal/actuators/shoulder_rotator.h"
+// #include "components/internal/actuators/wrist_cybathlon.h"
+// #include "components/internal/actuators/wrist_flexor.h"
+// #include "components/internal/actuators/wrist_rotator.h"
+// #include "components/internal/actuators/epos/moteur_test.h"
+// #include "components/internal/actuators/wormGear.h"
+// #include "components/internal/actuators/twoDofWrist/wristActuators.h"
+// #include "components/internal/actuators/twoDofWrist/wristController.h"
 #include "components/internal/adc/adafruit_ads1115.h"
 #include "components/internal/touchsensor/at42qt1070.h"
 #include "components/internal/gpio/gpio.h"
-#include "components/internal/hand/touch_bionics_hand.h"
-#include "components/internal/hand/quantum_hand.h"
-#include "components/internal/hand/taska_hand.h"
-#include "components/internal/hand/rsl_hand.h"
-#include "components/internal/imu/bno055.h"
+// #include "components/internal/hand/touch_bionics_hand.h"
+// #include "components/internal/hand/quantum_hand.h"
+// #include "components/internal/hand/taska_hand.h"
+// #include "components/internal/hand/rsl_hand.h"
+// #include "components/internal/imu/bno055.h"
 #include "ui/sound/buzzer.h"
 // #include "ui/visual/ledstrip.h"
 #include "ui/visual/led.h"
@@ -39,7 +39,7 @@
 #include "ux/mosquittopp/client.h"
 #include <memory>
 #include "components/internal/actuators/KtechActuator.h"
-#include "components/internal/actuators/KtechMG4005v2.h"
+//#include "components/internal/actuators/KtechMG4005v2.h"
 #include "components/internal/actuators/KtechMG4010i36.h"
 #include "components/internal/actuators/KtechMG8016Ei6.h"
 
@@ -68,24 +68,24 @@ public:
     static const int c_nElectrodes = 8;
 
     Sensors();
-    void readEmgChannels(uint16_t* values);
+    //void readEmgChannels(uint16_t* values);
 
-    std::unique_ptr<Myoband> myoband;
-    std::unique_ptr<XIMU> white_imu;
-    std::unique_ptr<XIMU> red_imu;
-    std::unique_ptr<XIMU> yellow_imu;
-    std::unique_ptr<NGIMU> ng_imu;
-    std::unique_ptr<NGIMU> red_ngimu;
+    // std::unique_ptr<Myoband> myoband;
+    // std::unique_ptr<XIMU> white_imu;
+    // std::unique_ptr<XIMU> red_imu;
+    // std::unique_ptr<XIMU> yellow_imu;
+    // std::unique_ptr<NGIMU> ng_imu;
+    // std::unique_ptr<NGIMU> red_ngimu;
     std::unique_ptr<NGIMU_WIFI> tibias_ngimu;
     std::unique_ptr<NGIMU_WIFI> foot_ngimu;
     std::unique_ptr<NGIMU_WIFI> platform_ngimu;
-    std::unique_ptr<BNO055> bnoImu;
+    // std::unique_ptr<BNO055> bnoImu;
     std::unique_ptr<Adafruit_ADS1115> adc0;
     std::unique_ptr<Adafruit_ADS1115> adc1;
     std::unique_ptr<Adafruit_ADS1115> adc2;
     std::unique_ptr<Adafruit_ADS1115> adc3;
-    std::unique_ptr<OptiListener> optitrack;
-    std::unique_ptr<AT42QT1070> touchsensor;
+    // std::unique_ptr<OptiListener> optitrack;
+    // std::unique_ptr<AT42QT1070> touchsensor;
     std::unique_ptr<LOADCELL> loadcell;
     std::unique_ptr<ATM102> encoder_atm;
 
@@ -108,30 +108,30 @@ public:
     // 2-DoF wrist controller can access them and be declared as a member of Joints.
     // N.B. This makes it necessary to use separate calls to check_ptr
     // for unique_ptr arguments and shared_ptr arguments
-    std::shared_ptr<Actuator> wrist_pronation;
-    std::shared_ptr<Actuator> wrist_flexion;
+    // std::shared_ptr<Actuator> wrist_pronation;
+    // std::shared_ptr<Actuator> wrist_flexion;
 
-    std::unique_ptr<TwoDofWristController> twoDofWrist;
+    // std::unique_ptr<TwoDofWristController> twoDofWrist;
     //std::unique_ptr<KtechActuator> elbow_flexion_Ktech;
-     std::unique_ptr<KtechMG4005v2> elbow_flexion_KtechMG4005v2;
+     // std::unique_ptr<KtechMG4005v2> elbow_flexion_KtechMG4005v2;
      std::unique_ptr<KtechMG4010i36> elbow_flexion_KtechMG4010i36;
 	 std::unique_ptr<KtechMG8016Ei6> elbow_flexion_KtechMG8016Ei6;
 
     //std::unique_ptr<MotorPlatform> motor_platform_maxon;
 	std::unique_ptr<PLATFORMACC> platform_acc;
 
-    std::unique_ptr<Actuator> elbow_flexion;
-    std::unique_ptr<ShoulderRotator> shoulder_medial_rotation;
+    // std::unique_ptr<Actuator> elbow_flexion;
+    // std::unique_ptr<ShoulderRotator> shoulder_medial_rotation;
 
-    std::unique_ptr<TouchBionicsHand> hand;
-    std::unique_ptr<QuantumHand> hand_quantum;
-    std::unique_ptr<TaskaHand> hand_taska;
-    std::unique_ptr<RSLHand> hand_rsl;
+    // std::unique_ptr<TouchBionicsHand> hand;
+    // std::unique_ptr<QuantumHand> hand_quantum;
+    // std::unique_ptr<TaskaHand> hand_taska;
+    // std::unique_ptr<RSLHand> hand_rsl;
     
     //std::unique_ptr<MoteurTest> moteur_test;
 
-    std::unique_ptr<Worm::WormGearPan> wormGearPan;
-    std::unique_ptr<Worm::WormGearTilt> wormGearTilt;
+    // std::unique_ptr<Worm::WormGearPan> wormGearPan;
+    // std::unique_ptr<Worm::WormGearTilt> wormGearTilt;
 
     // std::unique_ptr<PLATFORM> platform_acc;
 };

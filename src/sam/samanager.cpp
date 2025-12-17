@@ -56,18 +56,18 @@ void SAManager::run(bool runPostBoot)
         returnValue_ = 1;
         //flashLedStrip(LedStrip::red);
     } else {
-        if (_robot->joints.twoDofWrist) {
-            _robot->joints.twoDofWrist->stopBoth();
-        } else {
-            if (_robot->joints.wrist_pronation)
-                _robot->joints.wrist_pronation->forward(0);
-            if (_robot->joints.wrist_flexion)
-                _robot->joints.wrist_flexion->forward(0);
-        }
-        if (_robot->joints.elbow_flexion)
-            _robot->joints.elbow_flexion->forward(0);
-        if (_robot->joints.shoulder_medial_rotation)
-            _robot->joints.shoulder_medial_rotation->forward(0);
+        // if (_robot->joints.twoDofWrist) {
+        //     _robot->joints.twoDofWrist->stopBoth();
+        // } else {
+        //     if (_robot->joints.wrist_pronation)
+        //         _robot->joints.wrist_pronation->forward(0);
+        //     if (_robot->joints.wrist_flexion)
+        //         _robot->joints.wrist_flexion->forward(0);
+        // }
+        // if (_robot->joints.elbow_flexion)
+        //     _robot->joints.elbow_flexion->forward(0);
+        // if (_robot->joints.shoulder_medial_rotation)
+        //     _robot->joints.shoulder_medial_rotation->forward(0);
 
         _robot->mosfet_gpio = true;
         _sm = std::make_unique<SystemMonitor>(_robot);
@@ -215,20 +215,20 @@ void SAManager::testButtons()
 void SAManager::fill_menus()
 {
     // Joints
-    _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion);
-    _main_menu->add_submenu_from_user(_robot->joints.shoulder_medial_rotation);
-    _main_menu->add_submenu_from_user(_robot->joints.wrist_pronation);
-    _main_menu->add_submenu_from_user(_robot->joints.wrist_flexion);
-    _main_menu->add_submenu_from_user(_robot->joints.twoDofWrist);
-    _main_menu->add_submenu_from_user(_robot->joints.hand_taska);
-    _main_menu->add_submenu_from_user(_robot->joints.hand_rsl);
-    _main_menu->add_submenu_from_user(_robot->joints.hand);
-    _main_menu->add_submenu_from_user(_robot->joints.hand_quantum);
-    _main_menu->add_submenu_from_user(_robot->joints.wormGearPan);
-    _main_menu->add_submenu_from_user(_robot->joints.wormGearTilt);
+    //_main_menu->add_submenu_from_user(_robot->joints.elbow_flexion);
+    //_main_menu->add_submenu_from_user(_robot->joints.shoulder_medial_rotation);
+    //_main_menu->add_submenu_from_user(_robot->joints.wrist_pronation);
+    //_main_menu->add_submenu_from_user(_robot->joints.wrist_flexion);
+    //_main_menu->add_submenu_from_user(_robot->joints.twoDofWrist);
+    //_main_menu->add_submenu_from_user(_robot->joints.hand_taska);
+    //_main_menu->add_submenu_from_user(_robot->joints.hand_rsl);
+    //_main_menu->add_submenu_from_user(_robot->joints.hand);
+    //_main_menu->add_submenu_from_user(_robot->joints.hand_quantum);
+    //_main_menu->add_submenu_from_user(_robot->joints.wormGearPan);
+    //_main_menu->add_submenu_from_user(_robot->joints.wormGearTilt);
 
    //_main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_Ktech);
-   _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4005v2);
+   //_main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4005v2);
    _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4010i36);
     _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG8016Ei6);
 
@@ -239,13 +239,13 @@ void SAManager::fill_menus()
     // Sensors
     //_main_menu->add_submenu_from_user(_robot->sensors.touchsensor);
     _main_menu->add_item("btn", "Test buttons", [this](std::string) { this->testButtons(); });
-    if (_robot->sensors.ng_imu) {
-        std::shared_ptr<MenuBackend> ngimu_submenu = std::make_shared<MenuBackend>("ngimu", "NGIMU submenu");
-        ngimu_submenu->add_item("id", "Identify", [this](std::string) { _robot->sensors.ng_imu->send_command_identify(); });
-        ngimu_submenu->add_item("init", "Initialise", [this](std::string) { _robot->sensors.ng_imu->send_command_algorithm_init(); });
-        ngimu_submenu->add_item("serial", "Get serial number", [this](std::string) { _robot->sensors.ng_imu->send_command_serial_number(); });
-        _main_menu->add_item(ngimu_submenu);
-    }
+    // if (_robot->sensors.ng_imu) {
+    //     std::shared_ptr<MenuBackend> ngimu_submenu = std::make_shared<MenuBackend>("ngimu", "NGIMU submenu");
+    //     ngimu_submenu->add_item("id", "Identify", [this](std::string) { _robot->sensors.ng_imu->send_command_identify(); });
+    //     ngimu_submenu->add_item("init", "Initialise", [this](std::string) { _robot->sensors.ng_imu->send_command_algorithm_init(); });
+    //     ngimu_submenu->add_item("serial", "Get serial number", [this](std::string) { _robot->sensors.ng_imu->send_command_serial_number(); });
+    //     _main_menu->add_item(ngimu_submenu);
+    // }
 
     // User feedback
     std::shared_ptr<MenuBackend> buzzer_submenu = std::make_shared<MenuBackend>("buzzer", "Buzzer submenu");
@@ -266,7 +266,7 @@ void SAManager::fill_menus()
     //_main_menu->add_submenu_from_user(_manipCcc);
     //_main_menu->add_submenu_from_user(_train);
     //_main_menu->add_submenu_from_user(_read);
-    _main_menu->add_submenu_from_user(_testBno);
+    //_main_menu->add_submenu_from_user(_testBno);
     //_main_menu->add_submenu_from_user(_drillCcc);
     _main_menu->add_submenu_from_user(_ankle);
     _main_menu->add_submenu_from_user(_osl);
@@ -343,18 +343,18 @@ void SAManager::instantiate_controllers()
     //     _train = std::make_unique<TrainingBox>(_robot);
     // } catch (std::exception&) {
     // }
-    try {
-        _testBno = std::make_unique<TestBNO>(_robot);
-    } catch (std::exception&) {
-    }
+    // try {
+    //     _testBno = std::make_unique<TestBNO>(_robot);
+    // } catch (std::exception&) {
+    // }
     try {
         _ankle = std::make_unique<AnkleControl>(_robot);
     } catch (std::exception&) {
     }
-    try {
-        _moteurTests = std::make_unique<MoteurTests>(_robot);
-    } catch (std::exception&) {
-    }
+    //try {
+    //    _moteurTests = std::make_unique<MoteurTests>(_robot);
+    //} catch (std::exception&) {
+    //}
     try {
         _osl = std::make_unique<OSLControl>(_robot);
     } catch (std::exception&) {

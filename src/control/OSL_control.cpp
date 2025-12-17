@@ -8,6 +8,7 @@
 OSLControl::OSLControl(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("OSL control", 0.0125)  // Loop period of 0.0125s = 80Hz
     , robot_(robot) {
+
   // Create the UDP socket server
   if((sockfd_data_ = socket(AF_INET, SOCK_DGRAM,0))<0){
     throw std::runtime_error("UDP server creation failed");

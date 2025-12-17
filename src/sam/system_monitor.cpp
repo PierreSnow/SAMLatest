@@ -10,10 +10,11 @@ SystemMonitor::SystemMonitor(std::shared_ptr<SAM::Components> robot)
 {
     // Check for RoboClaw at specific address among generic joints, so that the
     // battery level monitor is only enabled for « Fête de la Science » demonstrators
-    if (check_ptr(robot_->joints.wrist_pronation) && robot_->joints.wrist_pronation->address() == 0x80) {
-        availableRC_ = *robot_->joints.wrist_pronation;
-        b_isRCAvailable = true;
-    }
+    //if (check_ptr(robot_->joints.wrist_pronation) && robot_->joints.wrist_pronation->address() == 0x80) {
+    //    availableRC_ = *robot_->joints.wrist_pronation;
+    //    b_isRCAvailable = true;
+    //}
+    b_isRCAvailable = true;
 }
 
 SystemMonitor::~SystemMonitor()
@@ -41,15 +42,14 @@ void SystemMonitor::loop(double, clock::time_point)
     _mqtt.publish("system/cpu_freq", _freq_mon.formatted_output());
 
     // Battery level monitor checks voltage if a Roboclaw is available
-    if (b_isRCAvailable && !b_isBatteryLow) {
-        double voltage = availableRC_.read_main_battery_voltage();
-        if (voltage < c_lowBatteryThreshold) {
-            b_isBatteryLow = true;
-            // LED strip is changed to alternating red-yellow
-            //robot_->user_feedback.leds->setBracelet(c_lowBatteryColors);
-        }
-    }
-
+    // if (b_isRCAvailable && !b_isBatteryLow) {
+    //     double voltage = availableRC_.read_main_battery_voltage();
+    //     if (voltage < c_lowBatteryThreshold) {
+    //         b_isBatteryLow = true;
+    //         // LED strip is changed to alternating red-yellow
+    //         //robot_->user_feedback.leds->setBracelet(c_lowBatteryColors);
+    //     }
+    // }
     // Audio cue repeats until SAM exits: five-beep burst every second
     if (b_isBatteryLow) {
         robot_->user_feedback.buzzer->makeNoise(Buzzer::ERROR_BUZZ);

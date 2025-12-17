@@ -10,7 +10,6 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("Ankle control", 0.0125)  // Loop period of 0.0125s = 80Hz
     , robot_(robot)
 {
-
     // Create the UDP socket server
     if((sockfd_data_ = socket(AF_INET, SOCK_DGRAM,0))<0){
       throw std::runtime_error("UDP server creation failed");
@@ -43,8 +42,8 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
         std::cout << "Proportional gain k_ set to : " << k_ << std::endl;
       });
     _menu->add_item("b", "Set the derivative gain", [this](std::string arg) {
-        b_ = std::stod(arg);
-        std::cout << "Derivative gain b_ set to : " << b_ << std::endl;
+        d_ = std::stod(arg);
+        std::cout << "Derivative gain b_ set to : " << d_ << std::endl;
       });
     _menu->add_item("km", "Set the weigth of gravity compensation", [this](std::string arg) {
       km_ = std::stod(arg);
@@ -119,7 +118,21 @@ AnkleControl::AnkleControl(std::shared_ptr<SAM::Components> robot)
   _menu->add_item("gamma", "Set gamma ", [this](std::string arg) {
 gamma_ = std::stod(arg);
 });
-
+  _menu->add_item("nf", "Set new name file for velocity platform ", [this](std::string arg) {
+  robot_->joints.platform_acc->name_file_ = arg;
+  std::cout << "New name file : " << robot_->joints.platform_acc->name_file_ << std::endl;
+});
+  _menu->add_item("kf", "Set feedforward mode ", [this](std::string arg) {
+kf_ = std::stod(arg);
+});
+  _menu->add_item("alpha", "Set alpha ", [this](std::string arg) {
+a_ = std::stod(arg);
+    std::cout << "Alpha set to : " << a_ << std::endl;
+});
+  _menu->add_item("mu", "Set mu ", [this](std::string arg) {
+mu_ = std::stod(arg);
+    std::cout << "Mu set to : " << mu_ << std::endl;
+});
   //_menu->add_item("fp", "Set frequence of sinus for velocty platform", [this](std::string arg) {
   //  robot_->joints.platform_acc->set_freq_sinus(std::stof(arg));
   //  std::cout << "Frequency platform set to : " << arg << " Hz" << std::endl;
@@ -197,7 +210,17 @@ void AnkleControl::cleanup()
   robot_->user_feedback.leds->setLedColor(1, Led::cyan);
   robot_->user_feedback.leds->sendAllBytes();
   k_ = k_min_;
-  b_ = b_min_;
+  d_ = d_min_;
+  cop_=0.0;
+  vcop_=0.0;
+  filtered_vcop_=0.0;
+  cop_old_=0.0;
+  acop_=0.0;
+  filtered_acop_=0.0;
+  old_filtered_acop_=0.0;
+  jerk_cop_=0.0;
+  filtered_jerk_cop_=0.0;
+  old_filtered_jerk_cop_=0.0;
   std::cout << "Clean" << std::endl;
 }
 
@@ -300,7 +323,7 @@ void AnkleControl::control_impedance_mass() {
   if (mode_control_ == 0) {
     // Compute torque
     mass_torque_ = -l_ * m_ * g_ * sin((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180); // for babyfoot prototype only
-    impedance_torque_ = k_ * error_angle_ - b_ * speed_angle_; // impedance control
+    impedance_torque_ = k_ * error_angle_ - d_ * speed_angle_; // impedance control
     acceleration_torque_ = m_ * acceleration_avant_ * l_ * cos((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180); // torque due to acceleration
     objectif_torque_ = km_ * mass_torque_ + impedance_torque_ + ka_ * acceleration_torque_; // torque in Nm
 
@@ -338,7 +361,7 @@ void AnkleControl::control_impedance_mass() {
      data["err_angle"] = error_angle_;
      data["speed_angle"] = speed_angle_;
      data["k_"] = k_;
-     data["b_"] = b_;
+     data["d_"] = d_;
      data["slope"] = theta_slope_;
      data["acc_tibias_z"] = acceleration_avant_;
      data["acceleration_torque"] = acceleration_torque_;
@@ -390,28 +413,29 @@ void AnkleControl::control_impedance_variable() {
   // Compute CoP
   cop_ = (d_f_ * mass_f_f_ - d_b_ * mass_b_f_) / (mass_f_f_ + mass_b_f_);
 
+  // Filtre low pass on cop
+  cop_ = alpha_cop_ * cop_ + (1 - alpha_cop_) * cop_old_;
+
   // Compute CoP velocity
   vcop_ = (cop_ - cop_old_) / dt_;
 
   // Filtre low pass on vcop
-  filtered_vcop_ = alpha_mass_ * vcop_ + (1 - alpha_mass_) * old_filtered_vcop_;
+  filtered_vcop_ = alpha_vcop_ * vcop_ + (1 - alpha_vcop_) * old_filtered_vcop_;
 
   // Compute CoP acceleration
   acop_ = (filtered_vcop_ - old_filtered_vcop_) / dt_;
 
   // Filtre low pass on acop
-  filtered_acop_ = alpha_mass_ * acop_ + (1 - alpha_mass_) * old_filtered_acop_;
+  filtered_acop_ = alpha_acop_ * acop_ + (1 - alpha_acop_) * old_filtered_acop_;
+
+  // Compute jerk + abs + sqrt
+  jerk_cop_ = abs((filtered_acop_ - old_filtered_acop_) / dt_);
+
+  // Filtre low pass on jerk
+  filtered_jerk_cop_ = alpha_jerk_ * jerk_cop_ + (1 - alpha_jerk_) * old_filtered_jerk_cop_;
 
   // Compute k and b depending on the cop position
-  if (abs(filtered_acop_) > abs(old_filtered_acop_)) {
-    k_ = k_old_ + beta_ * abs(abs(filtered_acop_) - abs(old_filtered_acop_));
-  }
-  else if (abs(filtered_acop_) < abs(old_filtered_acop_)) {
-    k_ = k_old_ - gamma_;
-  }
-
-  // Filter low pass on k
-  k_ = alpha_k_ * k_ + (1 - alpha_k_) * k_old_;
+  k_ = beta_ * filtered_jerk_cop_ - gamma_ + k_old_;
 
   // Saturation
   if (k_ > k_max_){
@@ -422,12 +446,12 @@ void AnkleControl::control_impedance_variable() {
   }
 
   // Remap k between b_min and b_max
-  b_ = b_min_ + (k_ - k_min_) * (b_max_ - b_min_) / (k_max_ - k_min_);
-  if (mode_b_ == 1) {b_ = 0.0;}
+  d_ = d_min_ + (k_ - k_min_) * (d_max_ - d_min_) / (k_max_ - k_min_);
+  if (mode_b_ == 1) {d_ = 0.0;}
 
   // Set leds color
   robot_->user_feedback.leds->colormapGreenRed(k_, k_min_, k_max_, 0);
-  robot_->user_feedback.leds->colormapGreenRed(b_, b_min_, b_max_, 1);
+  robot_->user_feedback.leds->colormapGreenRed(d_, d_min_, d_max_, 1);
   robot_->user_feedback.leds->sendAllBytes();
 
   // Find slope of the ground
@@ -457,10 +481,9 @@ void AnkleControl::control_impedance_variable() {
 
   if (mode_control_ == 0) {
     // Compute torque
-    //mass_torque_ = -l_ * m_ * g_ * sin((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180); // for babyfoot prototype only
-    impedance_torque_ = k_ * error_angle_ - b_ * speed_angle_; // impedance control
-    //acceleration_torque_ = m_ * acceleration_avant_ * l_ * cos((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180); // torque due to acceleration
-    objectif_torque_ = impedance_torque_; // torque in Nm
+    impedance_torque_ = k_ * error_angle_ - d_ * speed_angle_; // impedance control
+    feedforward_torque_ = a_ * error_angle_ - (1 - mu_) * oldfeedforward_torque_; // feedforward control
+    objectif_torque_ = impedance_torque_ + kf_ * feedforward_torque_; // torque in Nm
 
     // Compute current
     objectif_current_ =  1000 * objectif_torque_ / kc_; // current in mA, cst from datasheet of Ktech MG4010i36
@@ -489,6 +512,8 @@ void AnkleControl::control_impedance_variable() {
   old_filtered_vcop_ = filtered_vcop_;
   old_filtered_acop_ = filtered_acop_;
   k_old_ = k_;
+  oldfeedforward_torque_ = feedforward_torque_;
+  old_filtered_jerk_cop_ = filtered_jerk_cop_;
 
 
   if (send_mode_) {
@@ -503,7 +528,9 @@ void AnkleControl::control_impedance_variable() {
      data["filtered_vcop"] = filtered_vcop_;
 	   data["acc_vcop"] = acop_;
      data["filtered_acop_"] = filtered_acop_;
+     data["jerk_cop"] = jerk_cop_;
      data["impedance_torque"] = impedance_torque_;
+     data["feedforward_torque"] = feedforward_torque_;
      data["obj_torque"] = objectif_torque_;
      data["obj_current"] = objectif_current_;
      data["obj_angle"] = objectif_angle_;
@@ -511,7 +538,7 @@ void AnkleControl::control_impedance_variable() {
      data["err_angle"] = error_angle_;
      data["speed_angle"] = speed_angle_;
      data["k_"] = k_;
-     data["b_"] = b_;
+     data["d_"] = d_;
      data["acc_tibias_z"] = acceleration_avant_;
 	   data["acc_imu_platform"] = acc_imu_platform_;
      data["v_consigne"] = robot_->joints.platform_acc->v_c_;
