@@ -134,10 +134,10 @@ void LawCEAC::CEAC_control_Mode_3Dof(ElbowMode elbow_mode, WristMode wrist_mode,
     /////////////////////////////////////////////////////////////////////////////
     double epsilon_sidebend = pitch_torso_ - pitch_torso_reference_;
     // Apply deadzone for side bend
-    if (std::abs(epsilon_sidebend) <= deadzoneElbow_) {
+    if (std::abs(epsilon_sidebend) <= deadzoneWristTorso_) {
         epsilon_sidebend = 0;
     } else {
-        epsilon_sidebend = epsilon_sidebend - copysign(deadzoneElbow_, epsilon_sidebend);
+        epsilon_sidebend = epsilon_sidebend - copysign(deadzoneWristTorso_, epsilon_sidebend);
     }
 
     // Treating forward bend for elbow control

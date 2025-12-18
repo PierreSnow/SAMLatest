@@ -24,6 +24,7 @@ public:
     void setWristFlexStabGain(double gain) { p_wrist_flex_stab_ = gain; }
     void setElbowDeadzone(double deadzone) { deadzoneElbow_ = deadzone; }
     void setWristDeadzone(double deadzone) { deadzoneWrist_ = deadzone; }
+    void setWristDeadzoneTorso(double deadzone) { deadzoneWrist_ = deadzone; }
     void setElbowCutoffFrequency(double frequency) { cutoffFrequencyElbow_forward_bend_ = frequency; }
     void setWristCutoffFrequency(double frequency) { cutoffFrequencyWrist_ = frequency; }
     
@@ -135,8 +136,9 @@ private:
     double p_wrist_flex_stab_ = 3;
     double deadzoneElbow_ = 2;
     double deadzoneWrist_ = 2;
+    double deadzoneWristTorso_ = 4;
     double cutoffFrequencyElbow_forward_bend_ = 0.1;
-    double cutoffFrequencyWrist_side_bend_ = 0.03;
+    double cutoffFrequencyWrist_side_bend_ = 0.02;
     double cutoffFrequencyWrist_ = 0.1; 
 
     // Elbow variables

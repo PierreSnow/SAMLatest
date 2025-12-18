@@ -130,7 +130,7 @@ void EMG_2Dof::loop(double dt, clock::time_point time)
     robot_->sensors.bnoImu->getEuler(euler_hand_);
 
     emgs_rms_ = robot_-> sensors.myoband->get_emgs_rms();
-
+    // emgs_rms_ = {0,0,0,0,0,0,0,0};
     int emg_sum = emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7];
     int emg_threshold = 130;
     
