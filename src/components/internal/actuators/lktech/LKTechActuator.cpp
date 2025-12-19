@@ -120,11 +120,18 @@ void LKTechActuator::setVelocitySafe(double vel)  // [°/s]
     uint8_t byteSeq[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     double absVel = std::min(fabs(vel), maxVel_);
     // Check both current position limits and predicted position after dt (important at high velocities near limits)
-    if ((pos_ <= minAngle_ && vel < 0) || (pos_ >= maxAngle_ && vel > 0) ||
-        (vel < 0 && pos_ + c_period/1000.0 * vel <= minAngle_) ||
-        (vel > 0 && pos_ + c_period/1000.0 * vel >= maxAngle_)) {
+    if ((pos_ <= minAngle_ && vel < 0) || (pos_ >= maxAngle_ && vel > 0))
+    {
         absVel = 0.;
     }
+    else if (vel < 0 && pos_ + c_period/1000.0 * vel <= minAngle_) {
+        // Half the velocity magnitude that would reach the limit within one sampling period.
+        absVel = abs((pos_ - minAngle_) * (1000.0/c_period) * 0.5);
+    }
+    else if (vel > 0 && pos_ + (c_period/1000.0) * vel >= maxAngle_) {
+        absVel = abs((maxAngle_ - pos_) * (1000.0/c_period) * 0.5);
+    }
+
     
     // Use signed 32-bit integer to handle values > 65.535 deg/s and negative numbers correctly (2's complement)
     double clampedVel = (vel >= 0) ? absVel : -absVel;
@@ -135,7 +142,7 @@ void LKTechActuator::setVelocitySafe(double vel)  // [°/s]
     byteSeq[6] = (velAsInt >> 16) & 0xFF;
     byteSeq[7] = (velAsInt >> 24) & 0xFF;
 
-    dirVel_ = vel == 0. ? 0. : copysign(1., vel);
+    dirVel_ = clampedVel == 0. ? 0. : copysign(1., clampedVel);
     b_isReleased_ = false;
     if (b_isCalibrated_) sendCommand(byteSeq);
     else std::cout << "Actuator not calibrated, won't use set velocity safe!" << std::endl;
