@@ -4,7 +4,7 @@
 #include "algo/lawimu2dof.h"
 
 TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("Test BNO", 0.005)
+    : ThreadedLoop("Test BNO", 0.01)
     , robot_(robot)
     , outputFile_("control_data.txt")
     , indicator(false)
@@ -30,7 +30,7 @@ TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("units", "Show units", [this](std::string) { robot_->sensors.bnoImu->showUnits(); });
     _menu->add_item("read", "Read register", [this](std::string arg) { robot_->sensors.bnoImu->readRegister(arg); });
 
-    lawImu_.setParams(1., 5. * M_PI / 180.);  // Parameters for IMU-based control law
+    lawImu_.setParams(5., 5. * M_PI / 180.);  // Parameters for IMU-based control law
 }
 
 TestBNO::~TestBNO()
@@ -94,6 +94,87 @@ void TestBNO::tareImu()
 }
 
 
+double TestBNO::differentiateSecondary(double h, double SecondaryAngle)
+{
+    // 参数或常量可以改为类成员或传入参数（此处按你原代码中的常量使用）
+    double lamda_1 = 80 * 0.7;
+    double lamda_2 = 80 * 0.7;
+    double theta_1 = 0.6;
+    double theta_2 = 0.6;
+    double diff_alpha = 0.90;
+    double diff_mu = 4;
+
+    double diff_e1 = SecondaryAngle - z1;
+
+    double N_theta1, E1_plus;
+    if ((1 - theta_1) * pow(fabs(diff_e1), 1 - diff_alpha) < (lamda_1 * diff_mu * h)) {
+        N_theta1 = (1 - theta_1) * pow(fabs(diff_e1), 1 - diff_alpha) * ((diff_e1 > 0) - (diff_e1 < 0)) / (lamda_1 * diff_mu * h);
+        E1_plus = 1.0;
+    } else {
+        N_theta1 = (diff_e1 > 0) - (diff_e1 < 0);
+        E1_plus = 0.0;
+    }
+
+    double N_theta2, E2_plus;
+    if ((1 - theta_2) * pow(fabs(diff_e1), 2 * (1 - diff_alpha)) < (lamda_2 * diff_mu * diff_mu * h * h)) {
+        N_theta2 = (1 - theta_2) * pow(fabs(diff_e1), 2 * (1 - diff_alpha)) * ((diff_e1 > 0) - (diff_e1 < 0)) / (lamda_2 * diff_mu * diff_mu * h * h);
+        E2_plus = 1.0;
+    } else {
+        N_theta2 = (diff_e1 > 0) - (diff_e1 < 0);
+        E2_plus = 0.0;
+    }
+
+    z2_plus = z2 + E1_plus * h * lamda_2 * pow(diff_mu, 2) * pow(fabs(diff_e1), 2 * diff_alpha - 1) * N_theta2;
+    z1_plus = z1 + h * (z2_plus + lamda_1 * diff_mu * pow(fabs(diff_e1), diff_alpha) * N_theta1);
+
+    z1 = z1_plus;
+    z2 = z2_plus;
+
+    return z2_plus; // diff_est_vel
+}
+
+
+double TestBNO::differentiateMain(double h, double Mainangle)
+{
+    // 参数或常量可以改为类成员或传入参数（此处按你原代码中的常量使用）
+    double lamda_1 = 80 * 0.7;
+    double lamda_2 = 80 * 0.7;
+    double theta_1 = 0.6;
+    double theta_2 = 0.6;
+    double diff_alpha = 0.95;
+    double diff_mu = 3;
+
+    double diff_e1 = Mainangle - z3;
+
+    double N_theta1, E1_plus;
+    if ((1 - theta_1) * pow(fabs(diff_e1), 1 - diff_alpha) < (lamda_1 * diff_mu * h)) {
+        N_theta1 = (1 - theta_1) * pow(fabs(diff_e1), 1 - diff_alpha) * ((diff_e1 > 0) - (diff_e1 < 0)) / (lamda_1 * diff_mu * h);
+        E1_plus = 1.0;
+    } else {
+        N_theta1 = (diff_e1 > 0) - (diff_e1 < 0);
+        E1_plus = 0.0;
+    }
+
+    double N_theta2, E2_plus;
+    if ((1 - theta_2) * pow(fabs(diff_e1), 2 * (1 - diff_alpha)) < (lamda_2 * diff_mu * diff_mu * h * h)) {
+        N_theta2 = (1 - theta_2) * pow(fabs(diff_e1), 2 * (1 - diff_alpha)) * ((diff_e1 > 0) - (diff_e1 < 0)) / (lamda_2 * diff_mu * diff_mu * h * h);
+        E2_plus = 1.0;
+    } else {
+        N_theta2 = (diff_e1 > 0) - (diff_e1 < 0);
+        E2_plus = 0.0;
+    }
+
+    z4_plus = z4 + E1_plus * h * lamda_2 * pow(diff_mu, 2) * pow(fabs(diff_e1), 2 * diff_alpha - 1) * N_theta2;
+    z3_plus = z3 + h * (z4_plus + lamda_1 * diff_mu * pow(fabs(diff_e1), diff_alpha) * N_theta1);
+
+    z3 = z3_plus;
+    z4 = z4_plus;
+
+    return z4_plus; // diff_est_vel
+}
+
+
+
 void TestBNO::loop(double dt, clock::time_point now)
 {
     double t = std::chrono::duration<double>(now - startTime_).count();
@@ -103,21 +184,43 @@ void TestBNO::loop(double dt, clock::time_point now)
     lawImu_.computeJointAngles(0, "zy");
     lawImu_.computeJointVelocities();
  
+
     //robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(elbow_velocity);
-    double motor_position = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
-    double elbow_velocity = -36*lawImu_.getFlexExtVel();  
-    printf("Elbow motor pos: %.2f deg\n",  motor_position); 
-    // safe condition
-    if (motor_position<0 && elbow_velocity<0)
+    double motor_position = robot_->joints.elbow_flexion_KtechMG4005v2->pos();
+    double elbow_velocity = -10*lawImu_.getFlexExtVel(); 
+    double abs_error = abs(elbow_velocity-elbow_prev_velocity);
+    if (abs_error>3000)
     {
-        robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(0);
-    }else
-    {  
-        robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(elbow_velocity);
+        elbow_velocity = elbow_prev_velocity;
+        printf("calculate mistake");
     }
+    
+    elbow_prev_velocity = elbow_velocity;
+    printf("Elbow velocity: %.2f deg/s\n",  elbow_velocity); 
+    //printf("Elbow motor pos: %.2f deg\n",  motor_position); 
+    // safe condition
     int32_t encoderPosition = roboclaw.read_encoder_position();
-    double SecondaryAngle = -static_cast<float>(encoderPosition)*360/(512*4);     
-    outputFile_ << std::fixed << std::setprecision(3) << t << " "<< elbow_velocity <<" "<< SecondaryAngle << " "<< std::endl;
+    double SecondaryAngle = static_cast<float>(encoderPosition)*360/(2048*4);    
+    printf("SecondaryAngle: %.2f deg/s\n",  SecondaryAngle); 
+    double vm = 0;
+    //if (SecondaryAngle<0 && elbow_velocity<0)
+    //{
+        //robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(0);
+    //}else
+    //{  
+    robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(elbow_velocity);
+
+    //}
+    //elbow_velocity = 360*2*3.14*1*cos(1*2*3.14*(t+0.25/1));
+    //robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(elbow_velocity);
+    // 原来计算 diff_est_vel 的位置
+    double diff_est_vel_sec = differentiateSecondary(h, SecondaryAngle);
+    //double diff_est_vel_main = differentiateMain(h,motor_position);
+
+
+
+    outputFile_ << std::fixed << std::setprecision(3) << t << " "<< elbow_velocity <<" "<< SecondaryAngle << " "<<  diff_est_vel_sec <<" "<< motor_position <<std::endl;
+
 
 }
 

@@ -26,11 +26,28 @@ private:
     bool is_initialized_;
     double roll0_, pitch0_, yaw0_;
     double roll, pitch, yaw;
+    double elbow_prev_velocity=0;
     void getQuatFromImu();
     void tareImu();
     LawImu2Dof lawImu_;
     Eigen::Quaterniond quatRecord_;
     RC::RoboClaw roboclaw;    
+
+    double h = 0.01;
+    double z1 = 0;
+    double z2 = 360*2*3.14*2*0.005*0;
+    double z1_plus = 0.0;
+    double z2_plus = 0.0;
+
+    double z3 = 0;
+    double z4 = 360*2*3.14*2*0.005*0;
+    double z3_plus = 0.0;
+    double z4_plus = 0.0;
+
+    // differentiator 函数，返回估计速度（diff_est_vel）
+    double differentiateSecondary(double h, double SecondaryAngle);
+    double differentiateMain(double h, double MainAngle);
+
 };
 
 #endif // TESTBNO_H
