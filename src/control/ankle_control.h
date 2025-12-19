@@ -27,16 +27,18 @@ public:
     int Mode_ = 5; // Select control mode
     double k_ = 0.1; // Nm/degree (proportional gain form Culver 2018) 5 for impedance ankle 0.025
     double d_ = k_ * 10e-1; // Nm.s/degree (derivative gain from Culver 2018) 0.5 impedance ankle
-    double km_ = 0.9; // Active mass compensation
-    double ka_ = 0.5; // Active acceleration compensation
+    double km_ = 0.0; // Active mass compensation
+    double ka_ = 0.0; // Active acceleration compensation
 	int mode_control_ = 0; // 0 : for active ankle; 1: for passive ankle
 	int mode_d_ = 0;
 	double beta_ = 0.00001;
-	double gamma_ = 0.04;
-	double a_ = 0.5;
-	double mu_ = 0.05;
-	double kf_ = 0.0;
-	bool mode_ref_ = true;
+	double gamma_ = 0.0095;
+	double a_ = 0.1;
+	double mu_ = 0.01;
+	double kf_ = 1.0;
+	bool mode_ref_ = false;
+	double delta_ = 0.01;
+	double delta2_ = 0.01;
 
 private:
     bool setup() override;
@@ -71,8 +73,6 @@ private:
 	double consigne_angle_= 0.0; // degree
 	double old_angle_ = 0.0; // degree
 	float speed_angle_=0.0; // degree/s
-	float sign[4] = {1.0, -1.0, -1.0, 1.0};
-	int i = 0;
 	double error_angle_int_ = 0.0;
 	bool first_ = true; // for the first loop
 	bool first_platform_ = true; // for the first loop platform
@@ -90,7 +90,7 @@ private:
     double current_current_; // mA
     double objectif_current_; // mA
     double error_current_; // mA
-	double feedforward_torque_; // Nm
+	double feedforward_torque_ = 0.0; // Nm
 	double oldfeedforward_torque_ = 0.0; // Nm
 
     // Ktech motor parameters
@@ -129,7 +129,7 @@ private:
     double k_max_ = 0.5; // Nm/degree
 	double k_old_ = 0.1; // Nm/degree
 	double d_min_ = 0.001 ; // Nm.s/degree
-	double d_max_ = 0.05 ; // Nm.s/degree
+	double d_max_ = 0.02 ; // Nm.s/degree
     double mass_b_ = 0.0; // g
     double mass_f_ = 0.0; // g
 	double mass_b_old_ = 0.0; // g
@@ -160,7 +160,45 @@ private:
 	double alpha_k_ = 0.2;
 	double alpha_ref_angle_ = 0.01;
 
+	struct ButterworthLowpass {
+		double b0{0.0}, b1{0.0}, b2{0.0};
+		double a1{0.0}, a2{0.0};
+		double x1{0.0}, x2{0.0};
+		double y1{0.0}, y2{0.0};
 
+		void init(double cutoff_freq, double sample_freq) {
+			const double Q = 1.0 / std::sqrt(2.0); // Butterworth
+			double omega = 2.0 * M_PI * cutoff_freq / sample_freq;
+			double sinw = std::sin(omega);
+			double cosw = std::cos(omega);
+			double alpha = sinw / (2.0 * Q);
+
+			double a0 = 1.0 + alpha;
+
+			b0 = (1.0 - cosw) / 2.0 / a0;
+			b1 = (1.0 - cosw) / a0;
+			b2 = (1.0 - cosw) / 2.0 / a0;
+			a1 = -2.0 * cosw / a0;
+			a2 = (1.0 - alpha) / a0;
+
+			reset();
+		}
+
+		inline double process(double x) {
+			double y = b0 * x + b1 * x1 + b2 * x2
+					   - a1 * y1 - a2 * y2;
+
+			x2 = x1; x1 = x;
+			y2 = y1; y1 = y;
+
+			return y;
+		}
+
+		void reset() {
+			x1 = x2 = y1 = y2 = 0.0;
+		}
+	};
+	ButterworthLowpass vangle_filter_;
 };
 
 

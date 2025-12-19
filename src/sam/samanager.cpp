@@ -270,6 +270,7 @@ void SAManager::fill_menus()
     //_main_menu->add_submenu_from_user(_drillCcc);
     _main_menu->add_submenu_from_user(_ankle);
     _main_menu->add_submenu_from_user(_osl);
+    _main_menu->add_submenu_from_user(_ganesh);
     //_main_menu->add_submenu_from_user(_moteurTests);
     //_main_menu->add_submenu_from_user(_impendancebowden);
 
@@ -357,6 +358,10 @@ void SAManager::instantiate_controllers()
     //}
     try {
         _osl = std::make_unique<OSLControl>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _ganesh = std::make_unique<Ganesh>(_robot);
     } catch (std::exception&) {
     }
 

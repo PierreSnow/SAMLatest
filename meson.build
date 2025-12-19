@@ -38,6 +38,7 @@ sam_src = [
     'src/components/internal/gpio/gpio.cpp',
     'src/control/ankle_control.cpp',
     'src/control/OSL_control.cpp',
+    'src/control/ganesh.cpp',
     'src/sam/sam.cpp',
     'src/sam/samanager.cpp',
     'src/sam/system_monitor.cpp',

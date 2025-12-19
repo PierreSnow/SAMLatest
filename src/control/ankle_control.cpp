@@ -195,6 +195,8 @@ bool AnkleControl::setup()
     robot_->joints.elbow_flexion_KtechMG4010i36->set_current2(0.0);
 	  current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->state_.angle;
     ref_angle_ = consigne_angle_;
+    speed_angle_ = 0.0;
+    vangle_filter_.init(5, 1/dt_); // cutoff frequency of 15Hz
 
 
 return true;
@@ -228,6 +230,8 @@ void AnkleControl::cleanup()
   old_filtered_jerk_cop_=0.0;
   consigne_angle_ = 0.0;
   ref_angle_ = consigne_angle_;
+  speed_angle_ = 0.0;
+  feedforward_torque_ = 0.0;
   std::cout << "Clean" << std::endl;
 }
 
@@ -316,10 +320,12 @@ void AnkleControl::control_impedance_mass() {
   acc_imu_platform_ = acc_platform[0];
 
   // Compute speed
+  double real_v = robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity;
   if (abs(robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity - speed_angle_) < 100){ // to avoid spike
-    speed_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity;}
+    // speed_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity;
+    speed_angle_ = vangle_filter_.process(robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity);}
   else {
-    speed_angle_ = 0.6 * speed_angle_ + 0.4 * robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity;
+    speed_angle_ = vangle_filter_.process(robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity);;
     std::cout << " Big gap speed " << std::endl;
   }
 
@@ -367,6 +373,7 @@ void AnkleControl::control_impedance_mass() {
      data["curr_angle"] = current_angle_;
      data["err_angle"] = error_angle_;
      data["speed_angle"] = speed_angle_;
+     data["real_v"] = real_v;
      data["k_"] = k_;
      data["d_"] = d_;
      data["slope"] = theta_slope_;
@@ -476,20 +483,20 @@ void AnkleControl::control_impedance_variable() {
 	acceleration_avant_ = acc_tibias_[0] * sin((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180) + acc_tibias_[2] * cos((current_angle_ + pente_control_mode_ * theta_slope_) * M_PI/180); // acceleration in the direction of the tibias (m/s^2)
   }
 
-  // Update angle ref
-  ref_angle_ = alpha_ref_angle_ * current_angle_ + (1 - alpha_ref_angle_) * ref_angle_;
-  if (mode_ref_ == true) {
-    consigne_angle_ = ref_angle_;
-  }
-
-  // Compute objectif angle with slope
-  objectif_angle_ = consigne_angle_ - pente_control_mode_ * theta_slope_;
+  // Compute error angle
   error_angle_ = objectif_angle_ - current_angle_;
+
+  // Update angle ref
+  ref_angle_ += - delta_ * error_angle_ + delta2_ * (consigne_angle_ - ref_angle_);
+  if (mode_ref_ == true) {
+    objectif_angle_ = ref_angle_ - pente_control_mode_ * theta_slope_ ;
+  }
+  else {objectif_angle_ = consigne_angle_ - pente_control_mode_ * theta_slope_;}
 
   if (mode_control_ == 0) {
     // Compute torque
     impedance_torque_ = k_ * error_angle_ - d_ * speed_angle_; // impedance control
-    feedforward_torque_ = a_ * error_angle_ - (1 - mu_) * oldfeedforward_torque_; // feedforward control
+    feedforward_torque_ += a_ * error_angle_ - (1 - mu_) * oldfeedforward_torque_; // feedforward control
     objectif_torque_ = impedance_torque_ + kf_ * feedforward_torque_; // torque in Nm
 
     // Compute current
