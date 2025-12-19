@@ -110,14 +110,14 @@ private:
     // GAINS (lambda)
     double controlGain_forward_bend_elbow_ = 6.0;
     double controlGain_side_bend_elbow_ = 4.0;
-    double controlGain_side_bend_wrist_ = 4.0;
+    double controlGain_side_bend_wrist_ = 3.5;
     double controlGain_forearm_wrist_ = 6.0;
     // DEADZONES (zeta)
-    double deadzone_forward_bend_elbow_ = 2;
+    double deadzone_forward_bend_elbow_ = 1;
     double deadzone_side_bend_elbow_ = 2;
     double deadzone_forearm_wrist_ = 2;
     double deadzone_forward_bend_wrist_ = 2;
-    double deadzone_side_bend_wrist_ = 5;
+    double deadzone_side_bend_wrist_ = 1;
     // CUT OFF FREQUENCIES (f_c)
     double cutoffFrequency_forward_bend_ = 0.1;
     double cutoffFrequency_lateral_bend_ = 0.03;

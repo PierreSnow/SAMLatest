@@ -62,13 +62,16 @@ bool CEAC_2Dof::setup()
     const int MAX_INIT_ATTEMPTS = 10;
     bool initialized = false;
     while (!initialized && init_attempts < MAX_INIT_ATTEMPTS) {
+        // INIT BNO (forearm)
         robot_->sensors.bnoImu->initDevice();
         robot_->sensors.bnoImu->tare();
         robot_->sensors.bnoImu->getEulerZYXZeroed(euler_hand_);
-        lawCEAC_.setBNO_IMUData(euler_hand_[0], euler_hand_[1], euler_hand_[2]);
+        lawCEAC_.setBNO_IMUData(euler_hand_[2], euler_hand_[1], euler_hand_[0]);
+        // INIT NGIMU (torso)
         robot_->sensors.torso_ngimu->tare();
         robot_->sensors.torso_ngimu->get_euler(euler_ref_CEAC_torso_);
-        lawCEAC_.setNG_IMUData(euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[2]);
+        lawCEAC_.setNG_IMUData(euler_ref_CEAC_torso_[0], euler_ref_CEAC_torso_[1], euler_ref_CEAC_torso_[2]);
+        // INIT ALL REFERENCES (forearm + torso)
         initialized = lawCEAC_.InitReferencePositions(); 
         
         if (!initialized) {
@@ -108,33 +111,20 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     robot_->sensors.torso_ngimu->getEulerZYXZeroed(euler_torso_temp);
     euler_torso_[2] = euler_torso_temp[2];
     lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
-    // emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
-    // lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
-    lawCEAC_.updateWristPosition(robot_->joints.wrist_pronation->getPosition()); 
-    if(previous_elbow_mode_ == ElbowMode::CECC && elbow_mode_ != ElbowMode::CECC) lawCEAC_.resetTorsoReference();
-    lawCEAC_.CEAC_control_Mode_2Dof(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_);
 
-    if (previous_elbow_mode_ != elbow_mode_) robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-    // if (previous_wrist_mode_ != wrist_mode_) robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ),lawCEAC_.resetWristReference();
-    if (hand_action_==HandAction::CLOSE) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
-    if (hand_action_==HandAction::OPEN) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
-    // if (hand_action_==HandAction::STOP) robot_->joints.hand_rsl->makeContraction(RSLHand::STOP, 2, 4);
+    // Update wrist positon for closed control loop for stab ///
+    lawCEAC_.updateWristPosition(robot_->joints.wrist_pronation->getPosition()); 
+    // Call control law to get elbow and wirst velocities
+    lawCEAC_.CEAC_control_Mode_2Dof(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_);    
+    // set execution time for filters
+    lawCEAC_.setExecTime(samplingPeriod);
     
-    lawCEAC_.setExecTime(std::chrono::duration_cast<std::chrono::microseconds>(time - startTime_).count());
-    
-    // Set elbow velocity (only do closed loop if necessary since elbow is not backdrivable)
     robot_->joints.elbow_flexion->setVelocitySafe(elbow_vel_);
-    // Set wrist velocity with saturation at 127
     robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
     // Set LED color
     // robot_->user_feedback.leds->set(Led_color_, 11);
-    previous_elbow_mode_ = elbow_mode_;
-    previous_wrist_mode_ = wrist_mode_;
-
-    // printf("trunk_flexion = %f, trunk_lateral_bending = %f, shoulder_abduction = %f\n", lawCEAC_.getTorsoRoll(), lawCEAC_.getTorsoPitch(), lawCEAC_.getHandRoll() - lawCEAC_.getTorsoPitch());
     printf("Elbow velocity: %.0f (%.0f), Current in mAh: %.0f\n", robot_->joints.elbow_flexion->getVelocity(), elbow_vel_,robot_->joints.elbow_flexion->getCurrent());
 
-    // SendDataMqtt();
 }
 void CEAC_2Dof::SendDataMqtt()
 {   
