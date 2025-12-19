@@ -89,7 +89,7 @@ void TaskaHand::loop(double, clock::time_point)
     stop();
 }
 
-void TaskaHand::makeContraction(CONTRACTION_TYPE contraction_type, int emg, uint16_t intensity)
+void TaskaHand::makeContraction(CONTRACTION_TYPE contraction_type, int emg, int intensity)
 {
     if (_thread.joinable()) {
         _thread.join();
@@ -108,7 +108,7 @@ void TaskaHand::makeContraction(CONTRACTION_TYPE contraction_type, int emg, uint
         _cfg.emg1_activated = emg == 1;
         _cfg.emg2_activated = emg == 2;
         // Convert intensity level [1-9] into analog output [700-1180] with linear function
-        _cfg.intensity = std::max(1, std::min(9, static_cast<int>(intensity))) * c_analogSlope + c_analogIntercept;
+        _cfg.intensity = std::max(1, std::min(intensity, 9)) * c_analogSlope + c_analogIntercept;
         if (emg == 1) {  // Avoid excessively low opening speed
             _cfg.intensity = std::max(static_cast<uint16_t>(720), _cfg.intensity);
         }
@@ -191,11 +191,11 @@ void TaskaHand::connect(std::string address)
         if (ans2 == vect) {
             _connected = true;
             std::cout << "TASKA - " << side << " hand connected" << std::endl;
+        } else {
+            std::cout << "TASKA - Invalid answer. " << side << "hand failed to connect" << std::endl;
         }
-    }
-
-    if (!_connected) {
-        std::cout << "TASKA - " << side << " hand failed to connect" << std::endl;
+    } else {
+        std::cout << "TASKA - No answer received. " << side << "hand failed to connect" << std::endl;
     }
 }
 

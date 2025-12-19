@@ -338,9 +338,9 @@ void SAManager::changeLedColorCli(std::string args)
     // Parse command-line arguments to find three to five integers
     uint8_t ledValues[3] = {50, 50, 50};  // Short-term memory arrays are
     int rangeValues[2] = {-1, 0};         // initialized with default values
+
     std::string substring = args;
     int argIndex = 0, parsedVal;
-
     bool keepParsing = true;
     while (keepParsing) {
         uint32_t nextPos = substring.find_first_of(' ');  // Arguments are separated by spaces
@@ -365,12 +365,14 @@ void SAManager::changeLedColorCli(std::string args)
 
     // Update LED color
     LedStrip::color newColor(ledValues[0], ledValues[1], ledValues[2], 1);
-    // If only three arguments were given, only update bracelet color 
+    // If only three arguments were given, only update bracelet color
     if (rangeValues[0] < 0) {
         _robot->user_feedback.leds->setBracelet(newColor);
-    } else  // All five arguments are needed to update range of LEDs
-    if (rangeValues[1] > 0) {
+    }  // All five arguments are needed to update range of LEDs
+    else if (rangeValues[1] > 0 && rangeValues[1] > rangeValues[0]) {
         _robot->user_feedback.leds->setRange(newColor, rangeValues[0], rangeValues[1]);
+    } else {
+        std::cout << "LED - One or more invalid arguments in: " << args << std::endl;
     }
 }
 
@@ -378,15 +380,18 @@ void SAManager::writeDacOutput(std::string args)
 {
     // Parse command-line arguments
     int values[2] = {0, 1000};  // Initialized with default values
+
+    bool isArgumentInvalid = false;
     std::string substring = args;
     int argIndex = 0;
     bool keepParsing = true;
     while (keepParsing) {
         uint32_t nextPos = substring.find_first_of(' ');  // Arguments are separated by spaces
         try {
-            values[argIndex] = stod(substring.substr(0, nextPos));
+            values[argIndex] = stoi(substring.substr(0, nextPos));
         } catch (std::invalid_argument&) {
             nextPos = std::string::npos;
+            isArgumentInvalid = true;
         }
         // Keep parsing until second argument or invalid argument is found
         if ((++argIndex < 2) && (nextPos < substring.size())) {
@@ -394,6 +399,10 @@ void SAManager::writeDacOutput(std::string args)
         } else {
             keepParsing = false;
         }
+    }
+
+    if (isArgumentInvalid) {
+        std::cout << "DAC - One or more invalid arguments in: " << args << std::endl;
     }
 
     // Write given output on given channel, after restricting values to valid ranges

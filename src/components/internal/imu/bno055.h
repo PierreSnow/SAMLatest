@@ -16,6 +16,8 @@ public:
 
     bool initDevice(bool useExternalClock=false, uint8_t axesMapVal=0x24, uint8_t axesSignsVal=0x03);
     bool resetDevice(std::string args);
+    bool setAxesTransform(uint8_t mapVal, uint8_t signsVal);
+    void parseAxesArgs(std::string args, uint8_t values[]);
 
     void showDeviceIds();
     void showCalibStatus();

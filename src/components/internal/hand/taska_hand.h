@@ -92,7 +92,7 @@ public:
     std::vector<std::byte> getMotorCPU(FINGER finger);
 
     // DAC commands
-    void makeContraction(CONTRACTION_TYPE contraction_type=CONTRACTION, int emg=2, uint16_t intensity=6);
+    void makeContraction(CONTRACTION_TYPE contraction_type=CONTRACTION, int emg=2, int intensity=6);
 
 private:
     bool setup() override;

@@ -68,42 +68,9 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
         std::this_thread::sleep_for(std::chrono::milliseconds(25));
     }
 
-    // SET AXES MAPPING - Register at 0x41
-    regRead = i2c_smbus_read_byte_data(i2cPort_, 0x41);
-    // Values of six least significant bits determine axes mapping
-    regWrite = (axesMapVal & 0x3F) | (regRead & 0xC0);  // Preserve other two bits
-    // Default value is 0x24
-    bool isAxesConfigOk = false;
-    int nAttempts = 0;
-    while (!isAxesConfigOk && nAttempts < c_maxAttempts) {
-        comRes = i2c_smbus_write_byte_data(i2cPort_, 0x41, regWrite);
-        std::this_thread::sleep_for(std::chrono::milliseconds(25));
-        // Check if write operation was successful
-        regRead = i2c_smbus_read_byte_data(i2cPort_, 0x41);
-        isAxesConfigOk = (comRes >= 0 && (regRead & 0x3F) == (axesMapVal & 0x3F));
-        nAttempts++;
+    if (!setAxesTransform(axesMapVal, axesSignsVal)) {
+        return false;
     }
-    if (!isAxesConfigOk) {
-        printf("BNO - Failed to set axes mapping. Previous value: 0x%X\n", regRead & 0x3F);
-        return false; }
-
-    // SET AXES SIGNS - Register at 0x42
-    regRead = i2c_smbus_read_byte_data(i2cPort_, 0x42);
-    // Values of three least significant bits determine axes signs
-    regWrite = (axesSignsVal & 0x07) | (regRead & 0xF8);  // Preserve other five bits
-    // Default value is 0x00
-    isAxesConfigOk = false;
-    nAttempts = 0;
-    while (!isAxesConfigOk && nAttempts < c_maxAttempts) {
-        comRes = i2c_smbus_write_byte_data(i2cPort_, 0x42, regWrite);
-        std::this_thread::sleep_for(std::chrono::milliseconds(25));
-        regRead = i2c_smbus_read_byte_data(i2cPort_, 0x42);
-        isAxesConfigOk = (comRes >= 0 && (regRead & 0x07) == (axesSignsVal & 0x07));
-        nAttempts++;
-    }
-    if (!isAxesConfigOk) {
-        printf("BNO - Failed to set axes signs. Previous value: 0x%X\n", regRead & 0x07);
-        return false; }
 
     // SET CLOCK - Register at 0x3F
     if (useExternalClock)
@@ -118,7 +85,7 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
         std::this_thread::sleep_for(std::chrono::milliseconds(600));
         // After this delay, periodically read status bit until it is cleared
         bool isStatusBitCleared = false;
-        nAttempts = 0;
+        int nAttempts = 0;
         while (!isStatusBitCleared && nAttempts < c_maxAttempts) {
             regRead = i2c_smbus_read_byte_data(i2cPort_, 0x38);
             isStatusBitCleared = (regRead & 0x01) == 0;  // Check least significant bit only
@@ -129,7 +96,8 @@ bool BNO055::initDevice(bool useExternalClock, uint8_t axesMapVal, uint8_t axesS
         regRead = i2c_smbus_read_byte_data(i2cPort_, 0x3F);
         if ((regRead & 0x80) >> 7 != 1) {  // Check most significant bit only
             std::cout << "BNO - Failed to configure clock" << std::endl;
-            return false; }
+            return false;
+        }
     }
 
     // CHANGE MODE - Register at 0x3D
@@ -174,17 +142,70 @@ bool BNO055::resetDevice(std::string args)
 
     std::this_thread::sleep_for(std::chrono::milliseconds(700));
 
-    // Parse command line arguments
-    bool keepParsing = true;
-    int argIndex = 0;
-    uint8_t argValues[2] = {0x24, 0x03};  // Default values
+    // Default settings to align internal reference frame with prototype reference frame
+    uint8_t argValues[2] = {0x24, 0x03};
+    parseAxesArgs(args, argValues);
+
+    return initDevice(true, argValues[0], argValues[1]);
+}
+
+bool BNO055::setAxesTransform(uint8_t mapVal, uint8_t signsVal)
+{
+    int comRes;
+
+    // SET AXES MAPPING - Register at 0x41
+    uint8_t regRead = i2c_smbus_read_byte_data(i2cPort_, 0x41);
+    // Values of six least significant bits determine axes mapping
+    uint8_t regWrite = (mapVal & 0x3F) | (regRead & 0xC0);  // Preserve other two bits
+    // Default value is 0x24
+    bool isAxesConfigOk = false;
+    int nAttempts = 0;
+    while (!isAxesConfigOk && nAttempts < c_maxAttempts) {
+        comRes = i2c_smbus_write_byte_data(i2cPort_, 0x41, regWrite);
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        // Check if write operation was successful
+        regRead = i2c_smbus_read_byte_data(i2cPort_, 0x41);
+        isAxesConfigOk = (comRes >= 0 && (regRead & 0x3F) == (mapVal & 0x3F));
+        nAttempts++;
+    }
+    if (!isAxesConfigOk) {
+        printf("BNO - Failed to set axes mapping. Previous value: 0x%X\n", regRead & 0x3F);
+        return false; }
+
+    // SET AXES SIGNS - Register at 0x42
+    regRead = i2c_smbus_read_byte_data(i2cPort_, 0x42);
+    // Values of three least significant bits determine axes signs
+    regWrite = (signsVal & 0x07) | (regRead & 0xF8);  // Preserve other five bits
+    // Default value is 0x00
+    isAxesConfigOk = false;
+    nAttempts = 0;
+    while (!isAxesConfigOk && nAttempts < c_maxAttempts) {
+        comRes = i2c_smbus_write_byte_data(i2cPort_, 0x42, regWrite);
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        regRead = i2c_smbus_read_byte_data(i2cPort_, 0x42);
+        isAxesConfigOk = (comRes >= 0 && (regRead & 0x07) == (signsVal & 0x07));
+        nAttempts++;
+    }
+    if (!isAxesConfigOk) {
+        printf("BNO - Failed to set axes signs. Previous value: 0x%X\n", regRead & 0x07);
+        return false; }
+
+    return true;
+}
+
+void BNO055::parseAxesArgs(std::string args, uint8_t values[])
+{
+    bool isArgumentInvalid = false;
     std::string substring = args;
+    int argIndex = 0;
+    bool keepParsing = true;
     while (keepParsing) {
         uint32_t nextPos = substring.find_first_of(' ');  // Arguments are separated by spaces
         try {
-            argValues[argIndex] = stoi(substring.substr(0, nextPos));
+            values[argIndex] = stoi(substring.substr(0, nextPos));
         } catch (std::invalid_argument&) {
             nextPos = std::string::npos;
+            isArgumentInvalid = true;
         }
         // Keep parsing until the second argument or an invalid argument is found
         if ((++argIndex < 2) && (nextPos < substring.size())) {
@@ -194,7 +215,9 @@ bool BNO055::resetDevice(std::string args)
         }
     }
 
-    return initDevice(true, argValues[0], argValues[1]);
+    if (isArgumentInvalid) {
+        std::cout << "BNO - One or more invalid arguments in: " << args << std::endl;
+    }
 }
 
 void BNO055::showDeviceIds()

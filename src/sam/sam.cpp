@@ -207,8 +207,8 @@ Components::Components()
         user_feedback.leds->setEpos(true);
 
         if (joints.twoDofWrist) {  // If prototype v3.9 is detected (based on wrist actuators)
-            // RPi is upside down on this prototype, so reset BNO with appropriate orientation
-            sensors.bnoImu->resetDevice("36 0");
+            // RPi is upside down on this prototype, so set BNO axes at appropriate orientation
+            sensors.bnoImu->setAxesTransform(0x24, 0x00);
         }
     } else {
         mosfet_gpio = GPIO(23, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
