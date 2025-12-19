@@ -10,77 +10,74 @@ class LawCEAC {
 public:
     LawCEAC();
     ~LawCEAC();
-    void setViveData(VIVE_data_t data) { data_ = data; }
+    void printGains() {
+        std::cout << "ELBOW:" << std::endl;
+        std::cout << std::setw(35) << std::left << "Forward Bend Gain [g1]:" 
+              << std::setw(8) << std::right << controlGain_forward_bend_elbow_ 
+              << " | f_c [f1]: " << std::setw(6) << cutoffFrequency_forward_bend_ 
+              << " | Deadzone [d1]: " << std::setw(4) << deadzone_forward_bend_elbow_ << std::endl;
+        
+        std::cout << std::endl;
+        std::cout << "WRIST:" << std::endl;
+        std::cout << std::setw(35) << std::left << "Forearm Rotation Gain [g2]:" 
+              << std::setw(8) << std::right << controlGain_forearm_wrist_ 
+              << " | f_c [f2]: " << std::setw(6) << cutoffFrequency_forearm_ 
+              << " | Deadzone [d2]: " << std::setw(4) << deadzone_forearm_wrist_ << std::endl;
+        std::cout << std::setw(35) << std::left << "Lateral Bend Gain [g3]:" 
+              << std::setw(8) << std::right << controlGain_side_bend_wrist_ 
+              << " | f_c [f3]: " << std::setw(6) << cutoffFrequency_lateral_bend_ 
+              << " | Deadzone [d3]: " << std::setw(4) << deadzone_side_bend_wrist_ << std::endl;
+    }
+    void setExecTime(double exec_time) { dt_ = exec_time; }
+    
+    void updateWristPosition(double wrist_rot) { wrist_pos_ = wrist_rot; }
     void setNG_IMUData(double roll, double pitch, double yaw) { roll_torso_ = roll; pitch_torso_ = pitch; yaw_torso_ = yaw; }
     void setBNO_IMUData(double roll, double pitch, double yaw) { roll_forearm_ = roll; pitch_forearm_ = pitch; yaw_forearm_ = yaw; }
-    void setElbowControlGain(double gain) { controlGain_forward_bend_elbow_ = gain; }
-    void setWristControlSideGain(double gain) { controlGain_side_bend_wrist_ = gain; }
-    void setElbowControlSideGain(double gain) { controlGain_side_bend_elbow_ = gain; }
-    void setWristControlGain(double gain) { controlGainWrist_ = gain; }
-    void setWristStabGain(double gain) { p_prono_stab_ = gain; }
-    void resetTorsoReference() { roll_torso_reference_ = roll_torso_; pitch_torso_reference_ = pitch_torso_; yaw_torso_reference_ = yaw_torso_; initial_roll_torso_reference_ = roll_torso_reference_; }
-    void resetWristReference() { roll_forearm_reference_ = roll_forearm_; pitch_forearm_reference_ = pitch_forearm_; yaw_forearm_reference_ = yaw_forearm_; roll_forearm_reference_stab_ = wrist_rot_-roll_forearm_; yaw_forearm_ref_stab_ = wrist_flex_-yaw_forearm_; }
-    void setWristFlexGainSide(double gain) { p_wrist_flex_side_ = gain; }
-    void setWristFlexStabGain(double gain) { p_wrist_flex_stab_ = gain; }
-    void setElbowDeadzone(double deadzone) { deadzoneElbow_ = deadzone; }
-    void setWristDeadzone(double deadzone) { deadzoneWrist_ = deadzone; }
-    void setElbowCutoffFrequency(double frequency) { cutoffFrequencyElbow_forward_bend_ = frequency; }
-    void setWristCutoffFrequency(double frequency) { cutoffFrequencyWrist_ = frequency; }
+
+    void resetTorsoReference() { roll_torso_reference_ = roll_torso_; initial_roll_torso_reference_ = roll_torso_reference_; pitch_torso_reference_ = pitch_torso_; }
+    void resetForearmReference() { roll_forearm_reference_ = roll_forearm_;  yaw_forearm_reference_ = yaw_forearm_; }
     
     void setControlMode(int mode) { controlMode_ = mode; }
-    void setWristRotation(double rotation) { wrist_rot_ = rotation; }
-    void setWristFlexion(double flexion) { wrist_flex_ = flexion; }
-    void setExecTime(double exec_time) { exec_time_ = exec_time; }
     void setMaxElbowVel(double maxvel) { max_elbow_vel_ = maxvel;}
+    void setMaxWristVel(double maxvel) { /*max_wrist_vel_ = maxvel;*/}
+
     bool InitReferencePositions();
     void CEAC_control_Mode_2Dof(ElbowMode elbow_mode_, WristMode wrist_mode_, double &elbow_vel_,double &wrist_vel_);
-    void CEAC_control_Mode_3Dof(ElbowMode elbow_mode_, WristMode wrist_mode_, double &elbow_vel_,double &wrist_vel_, double &flex_vel_);
-    void CEAC_control_Mode_Christophe_2Dof(ElbowMode elbow_mode, WristMode wrist_mode, double &elbow_vel_,double &wrist_vel_);
-    double getTorsoRoll() const { return roll_torso_; }
-    double getTorsoInitialRoll() const { return initial_roll_torso_reference_; }
-    double getTorsoReferenceRoll() const { return roll_torso_reference_; }
-    double getTorsoPitch() const { return pitch_torso_; }
-    double getTorsoReferencePitch() const { return pitch_torso_reference_; }
-    double getTorsoYaw() const { return yaw_torso_; }
-    double getTorsoReferenceYaw() const { return yaw_torso_reference_; }
-    double getHandRoll() const { return roll_forearm_; }
-    double getHandReferenceRoll() const { return roll_forearm_reference_; }
-    double getHandReferenceRollStab() const { return roll_forearm_reference_stab_; }
-    double getHandReferenceYaw() const { return yaw_forearm_reference_; }
-    double getHandPitch() const { return pitch_forearm_; }
-    double getHandReferencePitch() const { return pitch_forearm_reference_; }
-    double getHandYaw() const { return yaw_forearm_; }
-    double getHandReferenceYawStab() const { return yaw_forearm_ref_stab_; }
-    
-    double getElbowVelocity() const { return elbowVelocity_; }
-    double getCutoffFrequencyElbow() const { return cutoffFrequencyElbow_forward_bend_; }
-    double getElbowGain() const { return controlGain_forward_bend_elbow_; }
-    void set_roll_forearm_reference_stab_(double roll) { roll_forearm_reference_stab_ = roll; }
-    void set_yaw_forearm_ref_stab_(double yaw) { yaw_forearm_ref_stab_ = yaw; }
-    // Getter functions for quaternions and translation vectors
-    Eigen::Quaterniond getQControl() const { return q_control; }
-    Eigen::Vector3d getTControl() const { return t_control; }
-    Eigen::Quaterniond getQRef() const { return q_ref; }
-    Eigen::Vector3d getTRef() const { return t_ref; }
-    void get_tracker_pos(int trackerIndex, double(&pos)[3]);
+
     void setSamplingTime(double dt) { dt_ = dt; }
 
+    // Getter functions for control parameters
     double getControlGainForwardBendElbow() const { return controlGain_forward_bend_elbow_; }
     double getControlGainSideBendElbow() const { return controlGain_side_bend_elbow_; }
     double getControlGainSideBendWrist() const { return controlGain_side_bend_wrist_; }
-    double getControlGainWrist() const { return controlGainWrist_; }
-    double getPronoStabGain() const { return p_prono_stab_; }
-    double getWristFlexSideGain() const { return p_wrist_flex_side_; }
-    double getWristFlexStabGain() const { return p_wrist_flex_stab_; }
-    double getDeadzoneElbow() const { return deadzoneElbow_; }
-    double getDeadzoneWrist() const { return deadzoneWrist_; }
-    double getCutoffFrequencyElbowForwardBend() const { return cutoffFrequencyElbow_forward_bend_; }
-    double getCutoffFrequencyElbowSideBend() const { return cutoffFrequencyElbow_side_bend_; }
-    double getCutoffFrequencyWrist() const { return cutoffFrequencyWrist_; }
+    double getControlGainForearmWrist() const { return controlGain_forearm_wrist_; }
 
+    double getDeadzoneForwardBendElbow() const { return deadzone_forward_bend_elbow_; }
+    double getDeadzoneSideBendElbow() const { return deadzone_side_bend_elbow_; }
+    double getDeadzoneForearmWrist() const { return deadzone_forearm_wrist_; }
+    double getDeadzoneSideBendWrist() const { return deadzone_side_bend_wrist_; }
+
+    double getCutoffFrequencyForwardBend() const { return cutoffFrequency_forward_bend_; }
+    double getCutoffFrequencyLateralBend() const { return cutoffFrequency_lateral_bend_; }
+    double getCutoffFrequencyForearm() const { return cutoffFrequency_forearm_; }
+
+    // Setter functions for control parameters
+    void setControlGainForwardBendElbow(double gain) { controlGain_forward_bend_elbow_ = gain; }
+    void setControlGainSideBendElbow(double gain) { controlGain_side_bend_elbow_ = gain; }
+    void setControlGainSideBendWrist(double gain) { controlGain_side_bend_wrist_ = gain; }
+    void setControlGainForearmWrist(double gain) { controlGain_forearm_wrist_ = gain; }
+
+    void setDeadzoneForwardBendElbow(double deadzone) { deadzone_forward_bend_elbow_ = deadzone; }
+    void setDeadzoneSideBendElbow(double deadzone) { deadzone_side_bend_elbow_ = deadzone; }
+    void setDeadzoneForearmWrist(double deadzone) { deadzone_forearm_wrist_ = deadzone; }
+    void setDeadzoneForwardBendWrist(double deadzone) { deadzone_forward_bend_wrist_ = deadzone; }
+    void setDeadzoneSideBendWrist(double deadzone) { deadzone_side_bend_wrist_ = deadzone; }
+
+    void setCutoffFrequencyForwardBend(double frequency) { cutoffFrequency_forward_bend_ = frequency; }
+    void setCutoffFrequencyLateralBend(double frequency) { cutoffFrequency_lateral_bend_ = frequency; }
+    void setCutoffFrequencyForearm(double frequency) { cutoffFrequency_forearm_ = frequency; }
 
 private:
-    void getVIVEData();
     void LowPassFilter(double cutoffFrequency, double input, double& output);
     void ComputeRelativeTransformation(double &x, double &y, double &z);
     double shortest_angle_diff(double angle1, double angle2)
@@ -92,61 +89,53 @@ private:
         while (diff >= 180.0) diff -= 360.0;
         return diff;
     }
-    Eigen::Quaterniond q_control;
-    Eigen::Vector3d t_control;
-    Eigen::Quaterniond q_ref;
-    Eigen::Vector3d t_ref;
 
     double roll_torso_reference_ = 0.0;
-    double pitch_torso_reference_ = 0.0; //not used for now
-    double yaw_torso_reference_ = 0.0;
     double roll_torso_ = 0.0;
-    double pitch_torso_ = 0.0; //not used for now
-    double yaw_torso_ = 0.0;
+    double pitch_torso_=0.0;
+    double pitch_torso_reference_=0.0;
     double roll_forearm_ = 0.0;
-    double pitch_forearm_ = 0.0; //not used for now
     double yaw_forearm_ = 0.0;
     double roll_forearm_reference_ = 0.0;
-    double pitch_forearm_reference_ = 0.0; //not used for now
     double yaw_forearm_reference_ = 0.0;
-    double yaw_forearm_ref_stab_ = 0.0;
-    double roll_forearm_ref_stab_ = 0.0;
     double initial_roll_torso_reference_ = 0.0;
-    double initial_y_reference_ = 0.0;
     double shoulder_rot_reference_ = 0.0;
 
-    // Control parameters
-    double controlGain_forward_bend_elbow_ = 3;
-    double controlGain_side_bend_elbow_ = 5;
-    double controlGain_side_bend_wrist_ = -12;
-    double controlGainWrist_ = 6;
-    double p_prono_stab_ = 2;
-    double p_wrist_flex_side_ = 4;
-    double p_wrist_flex_stab_ = 3;
-    double deadzoneElbow_ = 2;
-    double deadzoneWrist_ = 2;
-    double cutoffFrequencyElbow_forward_bend_ = 0.1;
-    double cutoffFrequencyElbow_side_bend_ = 0.03;
-    double cutoffFrequencyWrist_ = 0.1; 
+    // Not used for now
+    double yaw_torso_ = 0.0;
+    double pitch_forearm_= 0.0;
+    double wrist_pos_ = 0.0;
+
+    //// CONTROL PARAMETERS ////
+    // GAINS (lambda)
+    double controlGain_forward_bend_elbow_ = 6.0;
+    double controlGain_side_bend_elbow_ = 4.0;
+    double controlGain_side_bend_wrist_ = 4.0;
+    double controlGain_forearm_wrist_ = 6.0;
+    // DEADZONES (zeta)
+    double deadzone_forward_bend_elbow_ = 2;
+    double deadzone_side_bend_elbow_ = 2;
+    double deadzone_forearm_wrist_ = 2;
+    double deadzone_forward_bend_wrist_ = 2;
+    double deadzone_side_bend_wrist_ = 5;
+    // CUT OFF FREQUENCIES (f_c)
+    double cutoffFrequency_forward_bend_ = 0.1;
+    double cutoffFrequency_lateral_bend_ = 0.03;
+    double cutoffFrequency_forearm_ = 0.1; 
 
     // Elbow variables
     double elbow_pos_ = 0;
     // Velocity variables
     double elbowVelocity_ = 0;
-    double max_elbow_vel_ =35;
+    double max_elbow_vel_ = 500.0;
+    double max_wrist_vel_ = 500.0;
 
     // Reference positions and variables
     int controlMode_ = 2;
-    double exec_time_ = 0.02;
-
     int side_bend_sign_=1;
 
     double wrist_rot_ = 0.0;
-    double roll_forearm_reference_stab_ = 0.0;
     double dt_ = 0.04; //sampling time for low pass filter
-    double wrist_flex_ = 0.0;
-
-    VIVE_data_t data_;
 };
 
 #endif // LawCEAC_H

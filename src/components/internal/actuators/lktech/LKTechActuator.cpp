@@ -290,9 +290,9 @@ void LKTechActuator::calibrate(double vel, double final_pos, double velocity_thr
     }
     setEncoderZero();
     printf("Hit physical limit\n");
-    setCurrent(0);
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-    setVelocity(-6*vel);
+    setVelocity(0);
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    setVelocity(-3*vel);
     while (pos_ <= final_pos) {
         updateCANPosVel();
         printf("Current %.1f (%.1f), Position: %.1f, Velocity: %.1f (%.1f)\n",curr_mA_, curr_limit_mA, pos_,std::abs(vel_),velocity_threshold_deg_s);

@@ -42,6 +42,7 @@ public:
     bool isCalibrated() { return b_isCalibrated_; }
     double getPosition() { return pos_; }
     double getVelocity() { return vel_; }
+    double getCurrent() { return curr_mA_;}
 
 protected:
     void calibrate(double velocity_deg_s, double final_pos, double velocity_threshold_deg_s, double curr_limit_mA);
