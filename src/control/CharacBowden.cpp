@@ -56,7 +56,7 @@ void CharacBowden::cleanup()
 void CharacBowden::loop(double dt, clock::time_point now)
 {
 
-    double t = std::chrono::duration<double>(now - startTime_).count();
+    double t = std::chrono::duration<double>(now - startTime_).count()-0.01;
     double K = 60;
     double f = 1;
     double theta_d = 36*10*sin(f*2*3.14*t); // Desired angle in degrees, oscillating with time

@@ -4,7 +4,7 @@
 #include "algo/lawimu2dof.h"
 
 TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("Test BNO", 0.01)
+    : ThreadedLoop("Test BNO", 0.005)
     , robot_(robot)
     , outputFile_("control_data.txt")
     , indicator(false)
@@ -48,6 +48,7 @@ bool TestBNO::setup()
 
     roboclaw.init("/dev/ttyACM0", 115200, 0x80, RC::RoboClaw::M1);
     roboclaw.set_encoder_position(0);  
+    startTime_ = clock::now();
     return true;
 }
 
@@ -97,12 +98,12 @@ void TestBNO::tareImu()
 double TestBNO::differentiateSecondary(double h, double SecondaryAngle)
 {
     // 参数或常量可以改为类成员或传入参数（此处按你原代码中的常量使用）
-    double lamda_1 = 80 * 0.7;
-    double lamda_2 = 80 * 0.7;
-    double theta_1 = 0.6;
+    double lamda_1 = 80 * 0.7*0.7;
+    double lamda_2 = 80 * 0.7*0.7;
+    double theta_1 = 0.6;   
     double theta_2 = 0.6;
     double diff_alpha = 0.90;
-    double diff_mu = 4;
+    double diff_mu = 4*0.5;
 
     double diff_e1 = SecondaryAngle - z1;
 
@@ -177,50 +178,66 @@ double TestBNO::differentiateMain(double h, double Mainangle)
 
 void TestBNO::loop(double dt, clock::time_point now)
 {
-    double t = std::chrono::duration<double>(now - startTime_).count();
+    //double t_us = std::chrono::duration_cast<std::chrono::microseconds>(now - startTime_).count();
+    //double t = t_us * 1e-6;  
+    double t = std::chrono::duration<double>(now - startTime_).count()-0.005;
+
+    double f = 0.2; 
+    double s_a = 36*10*sin(f*2*3.14*(t));
+    double v_a = 36*10*2*3.14*f*cos(f*2*3.14*(t));
+    //double t = std::chrono::duration<double>(now-0).count();    
+
     getQuatFromImu();
-    // Compute angular velocities to compensate measured IMU orientation offset
     lawImu_.computeDiffMat(quatRecord_);
+    double imu_position = lawImu_.getFlexExtAng();
     lawImu_.computeJointAngles(0, "zy");
     lawImu_.computeJointVelocities();
  
-
-    //robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(elbow_velocity);
-    double motor_position = robot_->joints.elbow_flexion_KtechMG4005v2->pos();
+    //double motor_position = robot_->joints.elbow_flexion_KtechMG4005v2->pos();
+    double motor_position = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
     double elbow_velocity = -10*lawImu_.getFlexExtVel(); 
+
+    if (abs(imu_position)>100)
+    {
+        imu_position = prev_imu_position;
+        printf("calculate mistake");
+    }
+    prev_imu_position = imu_position;
+
+    //检查算法是不是有问题
     double abs_error = abs(elbow_velocity-elbow_prev_velocity);
     if (abs_error>3000)
     {
         elbow_velocity = elbow_prev_velocity;
         printf("calculate mistake");
     }
-    
     elbow_prev_velocity = elbow_velocity;
+
     printf("Elbow velocity: %.2f deg/s\n",  elbow_velocity); 
-    //printf("Elbow motor pos: %.2f deg\n",  motor_position); 
-    // safe condition
     int32_t encoderPosition = roboclaw.read_encoder_position();
     double SecondaryAngle = static_cast<float>(encoderPosition)*360/(2048*4);    
     printf("SecondaryAngle: %.2f deg/s\n",  SecondaryAngle); 
     double vm = 0;
-    //if (SecondaryAngle<0 && elbow_velocity<0)
-    //{
-        //robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(0);
-    //}else
-    //{  
-    robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(elbow_velocity);
 
-    //}
-    //elbow_velocity = 360*2*3.14*1*cos(1*2*3.14*(t+0.25/1));
-    //robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(elbow_velocity);
-    // 原来计算 diff_est_vel 的位置
-    double diff_est_vel_sec = differentiateSecondary(h, SecondaryAngle);
-    //double diff_est_vel_main = differentiateMain(h,motor_position);
+    if (t>=20)
+    {
+        robot_->joints.elbow_flexion_KtechMG4005v2->stop_motor();
+        exit(0); 
+    }else
+    {
+
+        robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(v_a);        
+        //double diff_est_vel_sec = differentiateSecondary(h, SecondaryAngle);
+        double filtre_alpha = 0.1;
+        //double smooth_imu = differentiateSecondary(h, imu_position);
+        double smooth_imu = (1-filtre_alpha)*prev_smooth_imu+0.1*imu_position+0.05*prev_imu_position*0;
+        prev_smooth_imu = smooth_imu;
+        prev_imu_position = imu_position;
+        outputFile_ << std::fixed << std::setprecision(3) << t << " "<< elbow_velocity <<" "<< SecondaryAngle << " "<<  v_a <<" "<< imu_position <<" "<< smooth_imu <<" "<<motor_position<< std::endl;
 
 
-
-    outputFile_ << std::fixed << std::setprecision(3) << t << " "<< elbow_velocity <<" "<< SecondaryAngle << " "<<  diff_est_vel_sec <<" "<< motor_position <<std::endl;
-
+    }
+    
 
 }
 

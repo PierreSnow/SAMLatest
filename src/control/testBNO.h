@@ -44,6 +44,8 @@ private:
     double z3_plus = 0.0;
     double z4_plus = 0.0;
 
+    double prev_imu_position = 0;
+    double prev_smooth_imu = 0;
     // differentiator 函数，返回估计速度（diff_est_vel）
     double differentiateSecondary(double h, double SecondaryAngle);
     double differentiateMain(double h, double MainAngle);
