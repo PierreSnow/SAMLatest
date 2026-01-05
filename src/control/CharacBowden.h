@@ -31,10 +31,15 @@ private:
     //const double a1 = -1.9695651140202404;
     //const double b1 = -0.93764306178331;
 
+    // 30 deg phase 
+    //const double a0 =  1.398846959200413;
+    //const double a1 = -1.3681137528550487;
+    //const double b1 = -0.9565366827711749;
 
-    const double a0 =  1.398846959200413;
-    const double a1 = -1.3681137528550487;
-    const double b1 = -0.9565366827711749;
+    // 10 deg phase lag
+    const double a0 =  1.206;
+    const double a1 = -1.174;
+    const double b1 = -0.963;
 
     //const double a0 =  1.437;
     //const double a1 = -1.405;
