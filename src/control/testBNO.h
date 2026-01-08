@@ -46,6 +46,15 @@ private:
 
     double prev_imu_position = 0;
     double prev_smooth_imu = 0;
+    double first_loop =0;
+    double delta_yaw = 0;
+
+    double delta_qy = 0;
+
+    double abs_motor_position_error= 0;
+    double prev_motor_position = 0;
+    double motor_position = 0;
+
     // differentiator 函数，返回估计速度（diff_est_vel）
     double differentiateSecondary(double h, double SecondaryAngle);
     double differentiateMain(double h, double MainAngle);

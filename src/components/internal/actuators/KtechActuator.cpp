@@ -14,7 +14,7 @@ KtechActuator::KtechActuator(std::string name)
     , _incs_per_deg(0)
     , _acc(0)
     , _motor_id(1)  // 初始化 motor_id
-    , _cob_id(0x141) // 计算 cob_id
+    , _cob_id(0x142) // 计算 cob_id
     , _tenthRev(0)
     , _prevDeg(0)
     , _currentDeg(0)
@@ -59,6 +59,8 @@ KtechActuator::KtechActuator(std::string name)
         } else {
             _connected = true;  // 复用已初始化的 CAN socket
         }
+    brake_off();
+    init_encoder();
     _menu->set_description(name); // 主菜单中加入按钮
     _menu->set_code(name);
     //_menu->set_code(name);
@@ -105,11 +107,12 @@ KtechActuator::KtechActuator(std::string name)
 //}
 
 
-void KtechActuator::set_params_technical(unsigned int incs_per_deg, float full_resolution_degree, int reduction_ratio)
+void KtechActuator::set_params_technical(unsigned int incs_per_deg, float full_resolution_degree, int reduction_ratio, int cob_id)
 {
     _incs_per_deg = incs_per_deg;
     _full_resolution_degree = full_resolution_degree;
     _reduction_ratio = reduction_ratio;
+    _cob_id = cob_id; 
 }
 
 double KtechActuator::set_velocity(double deg_s) //deg_s是啥

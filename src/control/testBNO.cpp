@@ -4,7 +4,7 @@
 #include "algo/lawimu2dof.h"
 
 TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("Test BNO", 0.005)
+    : ThreadedLoop("Test BNO", 0.01)
     , robot_(robot)
     , outputFile_("control_data.txt")
     , indicator(false)
@@ -30,7 +30,8 @@ TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("units", "Show units", [this](std::string) { robot_->sensors.bnoImu->showUnits(); });
     _menu->add_item("read", "Read register", [this](std::string arg) { robot_->sensors.bnoImu->readRegister(arg); });
 
-    lawImu_.setParams(5., 5. * M_PI / 180.);  // Parameters for IMU-based control law
+    lawImu_.setParams(3., 5. * M_PI / 180.);  // Parameters for IMU-based control law
+    robot_->joints.elbow_flexion_KtechMG4010i36->init_encoder();
 }
 
 TestBNO::~TestBNO()
@@ -57,22 +58,6 @@ void TestBNO::cleanup()
     robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();    
 }
 
-void quaternionToEulerAngles(double qw, double qx, double qy, double qz, double &roll, double &pitch, double &yaw) {
-    double sinr_cosp = 2 * (qw * qx + qy * qz);
-    double cosr_cosp = 1 - 2 * (qx * qx + qy * qy);
-    roll = std::atan2(sinr_cosp, cosr_cosp) * 180 / 3.14;
-
-
-    double sinp = 2 * (qw * qy - qz * qx);
-    if (std::abs(sinp) >= 1)
-        pitch = std::copysign(M_PI / 2, sinp) * 180 / 3.14;  // 防止超出范围
-    else
-        pitch = std::asin(sinp) * 180 / 3.14;
-
-    double siny_cosp = 2 * (qw * qz + qx * qy);
-    double cosy_cosp = 1 - 2 * (qy * qy + qz * qz);
-    yaw = std::atan2(siny_cosp, cosy_cosp) * 180 / 3.14;
-}
 
 
 void TestBNO::getQuatFromImu()
@@ -98,12 +83,12 @@ void TestBNO::tareImu()
 double TestBNO::differentiateSecondary(double h, double SecondaryAngle)
 {
     // 参数或常量可以改为类成员或传入参数（此处按你原代码中的常量使用）
-    double lamda_1 = 80 * 0.7*0.7;
-    double lamda_2 = 80 * 0.7*0.7;
+    double lamda_1 = 80 * 0.7;
+    double lamda_2 = 80 * 0.7;
     double theta_1 = 0.6;   
     double theta_2 = 0.6;
     double diff_alpha = 0.90;
-    double diff_mu = 4*0.5;
+    double diff_mu = 4;
 
     double diff_e1 = SecondaryAngle - z1;
 
@@ -143,7 +128,7 @@ double TestBNO::differentiateMain(double h, double Mainangle)
     double theta_1 = 0.6;
     double theta_2 = 0.6;
     double diff_alpha = 0.95;
-    double diff_mu = 3;
+    double diff_mu = 4;
 
     double diff_e1 = Mainangle - z3;
 
@@ -174,30 +159,61 @@ double TestBNO::differentiateMain(double h, double Mainangle)
     return z4_plus; // diff_est_vel
 }
 
+void quaternionToEulerAngles(double qw, double qx, double qy, double qz, double &roll, double &pitch, double &yaw) {
+    // 计算 Roll (X 轴旋转)
+    double sinr_cosp = 2 * (qw * qx + qy * qz);
+    double cosr_cosp = 1 - 2 * (qx * qx + qy * qy);
+    roll = std::atan2(sinr_cosp, cosr_cosp) * 180 / 3.14;
+
+    // 计算 Pitch (Y 轴旋转)
+    double sinp = 2 * (qw * qy - qz * qx);
+    if (std::abs(sinp) >= 1)
+        pitch = std::copysign(M_PI / 2, sinp) * 180 / 3.14;  // 防止超出范围
+    else
+        pitch = std::asin(sinp) * 180 / 3.14;
+
+    // 计算 Yaw (Z 轴旋转)
+    double siny_cosp = 2 * (qw * qz + qx * qy);
+    double cosy_cosp = 1 - 2 * (qy * qy + qz * qz);
+    yaw = std::atan2(siny_cosp, cosy_cosp) * 180 / 3.14;
+}
+
+
 
 
 void TestBNO::loop(double dt, clock::time_point now)
 {
     //double t_us = std::chrono::duration_cast<std::chrono::microseconds>(now - startTime_).count();
     //double t = t_us * 1e-6;  
-    double t = std::chrono::duration<double>(now - startTime_).count()-0.005;
+    double t = std::chrono::duration<double>(now - startTime_).count()-0.01;
 
-    double f = 0.2; 
+    double quat[4];
+    robot_->sensors.bnoImu->getQuat(quat);
+    double qw = quat[0];
+    double qx = quat[1];
+    double qy = quat[2];
+    double qz = quat[3];
+
+
+
+    double f = 1; 
     double s_a = 36*10*sin(f*2*3.14*(t));
     double v_a = 36*10*2*3.14*f*cos(f*2*3.14*(t));
     //double t = std::chrono::duration<double>(now-0).count();    
-
     getQuatFromImu();
     lawImu_.computeDiffMat(quatRecord_);
     double imu_position = lawImu_.getFlexExtAng();
+    //double imu_position = lawImu_.getPronoSupAng();
     lawImu_.computeJointAngles(0, "zy");
     lawImu_.computeJointVelocities();
  
     //double motor_position = robot_->joints.elbow_flexion_KtechMG4005v2->pos();
-    double motor_position = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
-    double elbow_velocity = -10*lawImu_.getFlexExtVel(); 
-
-    if (abs(imu_position)>100)
+    //double motor_position = robot_->joints.elbow_flexion_KtechMG4010i36->pos();
+    //double elbow_velocity = 10*lawImu_.getFlexExtVel(); 
+    //double elbow_velocity = 10*motor_position; 
+    
+    double abs_error_imu_pos = abs(imu_position - prev_imu_position);
+    if (abs(abs_error_imu_pos)>5)//
     {
         imu_position = prev_imu_position;
         printf("calculate mistake");
@@ -205,36 +221,64 @@ void TestBNO::loop(double dt, clock::time_point now)
     prev_imu_position = imu_position;
 
     //检查算法是不是有问题
-    double abs_error = abs(elbow_velocity-elbow_prev_velocity);
-    if (abs_error>3000)
-    {
-        elbow_velocity = elbow_prev_velocity;
-        printf("calculate mistake");
-    }
-    elbow_prev_velocity = elbow_velocity;
 
-    printf("Elbow velocity: %.2f deg/s\n",  elbow_velocity); 
     int32_t encoderPosition = roboclaw.read_encoder_position();
     double SecondaryAngle = static_cast<float>(encoderPosition)*360/(2048*4);    
     printf("SecondaryAngle: %.2f deg/s\n",  SecondaryAngle); 
     double vm = 0;
 
-    if (t>=20)
+    if (t>=6*1.0/f)
     {
-        robot_->joints.elbow_flexion_KtechMG4005v2->stop_motor();
+        robot_->joints.elbow_flexion_KtechMG4010i36->stop_motor();
+        robot_->joints.elbow_flexion_KtechMG4005v2->stop_motor();        
         exit(0); 
     }else
     {
-
+       
         robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(v_a);        
-        //double diff_est_vel_sec = differentiateSecondary(h, SecondaryAngle);
-        double filtre_alpha = 0.1;
+
+        motor_position  =  robot_->joints.elbow_flexion_KtechMG4010i36->pos();
+        abs_motor_position_error = abs(motor_position-prev_motor_position);
+        if (abs_motor_position_error>100)
+        {
+            motor_position = prev_motor_position;
+        }
+        prev_motor_position = motor_position;
+
+
+        double elbow_velocity = 3*10*motor_position;  
+
+        double abs_error = abs(elbow_velocity-elbow_prev_velocity);
+        if (abs_error>50)
+        {
+            elbow_velocity = elbow_prev_velocity;
+            printf("calculate mistake");
+        }
+        elbow_prev_velocity = elbow_velocity;
+
+        printf("Elbow velocity: %.2f deg/s\n",  elbow_velocity);         
+
+        //double error_velocity = elbow_velocity - v_a;
+
+        //robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(elbow_velocity);
+
+        //robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(error_velocity);
+
+        double diff_est_vel_sec = differentiateSecondary(h, SecondaryAngle);
+
+        double error_velocity = (elbow_velocity/10 - diff_est_vel_sec)*10*2+elbow_velocity;
+
+        //robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(elbow_velocity);
+
+        robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(error_velocity);
+
+
+        double filtre_alpha = 1;
         //double smooth_imu = differentiateSecondary(h, imu_position);
-        double smooth_imu = (1-filtre_alpha)*prev_smooth_imu+0.1*imu_position+0.05*prev_imu_position*0;
+        double smooth_imu = (1-filtre_alpha)*prev_smooth_imu+filtre_alpha*imu_position+0.05*prev_imu_position*0;
         prev_smooth_imu = smooth_imu;
         prev_imu_position = imu_position;
-        outputFile_ << std::fixed << std::setprecision(3) << t << " "<< elbow_velocity <<" "<< SecondaryAngle << " "<<  v_a <<" "<< imu_position <<" "<< smooth_imu <<" "<<motor_position<< std::endl;
-
+        outputFile_ << std::fixed << std::setprecision(3) << t << " "<< elbow_velocity <<" "<< SecondaryAngle << " "<<  v_a <<" "<< imu_position <<" "<< smooth_imu <<" "<<motor_position<< " "<<elbow_velocity<< " "<<diff_est_vel_sec<< " "<<pitch<< " "<<qx<<" "<<qy<<" "<<qz<<" "<<qw<<std::endl;
 
     }
     

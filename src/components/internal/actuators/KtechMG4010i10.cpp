@@ -18,6 +18,6 @@ KtechMG4010i10::KtechMG4010i10()
     //, currentDeg(0)
 
 {
-    set_params_technical((65536)/(360),360,10);
+    set_params_technical((65536)/(360),360,10,0x142);
     
 }
