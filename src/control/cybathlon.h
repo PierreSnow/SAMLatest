@@ -99,6 +99,9 @@ private:
                        pronosupState_ = SAM::Joints::STOP,
                        handState_ = SAM::Joints::STOP;
 
+    bool b_heldContractShortcut_ = true;
+    double shortcutGain_ = 2.2;
+
     std::vector<std::string> gripSeq_ = c_gripSeqFast;  // Currently active grip sequence
     unsigned int gripSeqIndex_;                         // Index of current grip pattern [0-9]
     TaskaHand::GRIP currentGrip_;
