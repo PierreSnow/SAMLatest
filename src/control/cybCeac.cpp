@@ -6,7 +6,8 @@
 CybCeac::CybCeac(std::shared_ptr<SAM::Components> robot)
     : ThreadedLoop("CybCeac", c_period / 1000.)
     , robot_(robot)
-    , alphaTrunk_(0.007)
+    , alphaTrunkForward_(0.01)
+    , alphaTrunkLateral_(0.01)
     , alphaForearm_(0.01)
 {
     if (!(check_ptr(robot_->joints.elbow_flexion, robot_->joints.hand_taska, robot_->sensors.ng_imu) &&
@@ -20,8 +21,9 @@ CybCeac::CybCeac(std::shared_ptr<SAM::Components> robot)
     _menu->add_item(robot_->joints.elbow_flexion->menu());
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_taska->menu());
-    _menu->add_item("trunka", "Set trunk alpha", [this](std::string arg) { if (arg.length() > 0) setAlpha(arg, true); });
-    _menu->add_item("arma", "Set arm alpha", [this](std::string arg) { if (arg.length() > 0) setAlpha(arg, false); });
+    _menu->add_item("fwa", "Set trunk forward bend alpha", [this](std::string arg) { if (arg.length() > 0) setAlpha(arg, TrunkForwardBend); });
+    _menu->add_item("lata", "Set trunk lateral bend alpha", [this](std::string arg) { if (arg.length() > 0) setAlpha(arg, TrunkLateralBend); });
+    _menu->add_item("arma", "Set arm alpha", [this](std::string arg) { if (arg.length() > 0) setAlpha(arg, ShoulderAbduction); });
     _menu->add_item("init", "Initialize arm IMU", [this](std::string) { this->initForearmImu(); });
 
     for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
@@ -137,8 +139,8 @@ void CybCeac::loop(double dt, clock::time_point time)
 
     // Console output: EMG or deviation angles depending on mode
     if (b_isCeacActive_) {
-        printf("%.2f\t%.2f\t", lawTrunkImu_.getDof1Ang(), lawTrunkImu_.getDof2Ang());
-        printf("%.2f\t%.2f\n", lawForearmImu_.getDof1Ang(), lawForearmImu_.getDof2Ang());
+        printf("%.2f\t%.2f\t", lawTrunkForward_.getDof1Ang(), lawTrunkLateral_.getDof2Ang());
+        printf("%.2f\t%.2f\n", lawForearm_.getDof1Ang(), lawForearm_.getDof2Ang());
     } else {
         std::replace(payload.begin(), payload.end(), ',', '\t');
         std::cout << payload << std::endl;
@@ -158,15 +160,16 @@ void CybCeac::processElbowMotion(uint16_t emgFlex, uint16_t emgExt)
         //  * Y pointing upward, vertically
         //  * Z pointing backward
         // XZ rotation sequence corresponds to
-        //  * Sagittal trunk bend (positive when bending backward)
+        //  * Sagittal (forward) trunk bend (positive when bending backward)
         //  * Lateral trunk bend (positive when bending left)
+        // But only rotation about X is used to drive elbow
         getQuat(true);
-        lawTrunkImu_.computeDiffMat(quatTrunk_);
-        lawTrunkImu_.computeJointAngles(0., "xz");
-        lawTrunkImu_.computeJointVelocity(3, 5., true);
+        lawTrunkForward_.computeDiffMat(quatTrunk_);
+        lawTrunkForward_.computeJointAngles(0., "xz");
+        lawTrunkForward_.computeJointVelocity(3, 5., true);
         // Sagittal trunk bend controls elbow: bending forward extends the elbow
-        robot_->joints.elbow_flexion->set_velocity_safe(lawTrunkImu_.getDof1Vel());
-        lawTrunkImu_.slerpRefQuat(quatTrunk_, alphaTrunk_);
+        robot_->joints.elbow_flexion->set_velocity_safe(lawTrunkForward_.getDof1Vel());
+        lawTrunkForward_.slerpRefQuat(quatTrunk_, alphaTrunkForward_);
     }
     // MYO
     else {
@@ -211,12 +214,22 @@ void CybCeac::processWristMotion(uint16_t emgPronat, uint16_t emgSupin)
 {
     // CEAC
     if (b_isCeacActive_) {
-        // Compute measured IMU orientation offset
+        // Trunk IMU reference frame
+        //  * X pointing right
+        //  * Y pointing upward, vertically
+        //  * Z pointing backward
+        // ZY rotation sequence corresponds to
+        //  * Lateral trunk bend (positive when bending left)
+        //  * Spinal axial rotation (positive turning left)
+        // But only rotation about Z is used to drive wrist
+        lawTrunkLateral_.computeDiffMat(quatTrunk_);  // quatTrunk_ was already updated in processElbowMotion()
+        lawTrunkLateral_.computeJointAngles(0., "zy");
+        // Then compute shoulder abduction from forearm quaternion
         getQuat(false);
-        lawForearmImu_.computeDiffMat(quatForearm_);
-        lawForearmImu_.computeJointAngles(0., "xz");
+        lawForearm_.computeDiffMat(quatForearm_);
+        lawForearm_.computeJointAngles(0., "xz");
         // Combine lateral trunk bend and shoulder abduction to get actual axial forearm rotation angle
-        double cumulAng = lawForearmImu_.getDof1Ang() - lawTrunkImu_.getDof2Ang();
+        double cumulAng = lawForearm_.getDof1Ang() - lawTrunkLateral_.getDof2Ang();
         double pronoSupVel = LawImu2Dof::computeJointVelocity(4., 4., cumulAng);
         // Without encoder, only feed-forward motor commands are available
         uint8_t absVel = static_cast<uint8_t>(std::min(127., abs(pronoSupVel) * c_velPronoSupGain));
@@ -225,7 +238,8 @@ void CybCeac::processWristMotion(uint16_t emgPronat, uint16_t emgSupin)
         } else {                // Supination
             robot_->joints.wrist_pronation->forward(absVel);
         }
-        lawForearmImu_.slerpRefQuat(quatForearm_, alphaForearm_);
+        lawTrunkLateral_.slerpRefQuat(quatTrunk_, alphaTrunkLateral_);
+        lawForearm_.slerpRefQuat(quatForearm_, alphaForearm_);
     }
     // MYO
     else {
@@ -349,7 +363,7 @@ void CybCeac::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t
                     case Cybathlon::WHITE:  // Attempt to reconnect with Taska hand
                         robot_->joints.hand_taska->connect(TaskaHand::c_TaskaRight);
                         std::this_thread::sleep_for(std::chrono::milliseconds(300));
-                        if (robot_->joints.hand_taska->isconnected()) {
+                        if (robot_->joints.hand_taska->isConnected()) {
                             robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
                         } else {
                             robot_->user_feedback.buzzer->makeNoise(Buzzer::ERROR_BUZZ);
@@ -584,16 +598,18 @@ void CybCeac::getQuat(bool fromTrunk)
 
 void CybCeac::tareBothImu()
 {
-    lawTrunkImu_.initialization();
-    lawForearmImu_.initialization();
+    lawTrunkForward_.initialization();
+    lawTrunkLateral_.initialization();
+    lawForearm_.initialization();
 
     for (int iBuf = 1; iBuf <= LawImu2Dof::c_bufferSize; iBuf++) {
         getQuat(true);
-        lawTrunkImu_.initialPositions(quatTrunk_, iBuf == LawImu2Dof::c_bufferSize);
+        lawTrunkForward_.initialPositions(quatTrunk_, iBuf == LawImu2Dof::c_bufferSize);
         getQuat(false);
-        lawForearmImu_.initialPositions(quatForearm_, iBuf == LawImu2Dof::c_bufferSize);
+        lawForearm_.initialPositions(quatForearm_, iBuf == LawImu2Dof::c_bufferSize);
         std::this_thread::sleep_for(std::chrono::milliseconds(static_cast<int>(c_period)));
     }
+    lawTrunkLateral_.setRefQuat(lawTrunkForward_.getRefQuat());
 }
 
 void CybCeac::changeGripPattern(std::string gripCode)
@@ -625,7 +641,7 @@ void CybCeac::initForearmImu()
     robot_->user_feedback.buzzer->makeNoise(Buzzer::TRIPLE_BUZZ);
 }
 
-void CybCeac::setAlpha(std::string val, bool forTrunk)
+void CybCeac::setAlpha(std::string val, CompensatoryDof dof)
 {
     double alpha;
 
@@ -636,9 +652,15 @@ void CybCeac::setAlpha(std::string val, bool forTrunk)
         return ;
     }
 
-    if (forTrunk) {
-        alphaTrunk_ = alpha;
-    } else {
+    switch (dof) {
+    case TrunkForwardBend:
+        alphaTrunkForward_ = alpha;
+        break;
+    case TrunkLateralBend:
+        alphaTrunkLateral_ = alpha;
+        break;
+    case ShoulderAbduction:
         alphaForearm_ = alpha;
+        break;
     }
 }

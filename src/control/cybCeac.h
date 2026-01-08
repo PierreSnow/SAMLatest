@@ -21,6 +21,12 @@ public:
     void cleanup() override;
 
 private:
+    enum CompensatoryDof {
+        TrunkForwardBend,
+        TrunkLateralBend,
+        ShoulderAbduction,
+    };
+
     static constexpr double c_period = 40.;  // [ms]
     static constexpr double c_velPronoSupGain = 1.27;
 
@@ -41,7 +47,7 @@ private:
     void getQuat(bool fromTrunk);
     void tareBothImu();
     void initForearmImu();
-    void setAlpha(std::string val, bool forTrunk = true);
+    void setAlpha(std::string val, CompensatoryDof dof);
 
     clock::time_point startTime_;
 
@@ -65,10 +71,12 @@ private:
          b_toggleCeacNext_ = false;
     Eigen::Quaterniond quatTrunk_;    // From external NGIMU
     Eigen::Quaterniond quatForearm_;  // From internal NGIMU
-    LawImu2Dof lawTrunkImu_;
-    LawImu2Dof lawForearmImu_;
-    double alphaTrunk_;
-    double alphaForearm_;
+    LawImu2Dof lawTrunkForward_,
+               lawTrunkLateral_,
+               lawForearm_;
+    double alphaTrunkForward_,
+           alphaTrunkLateral_,
+           alphaForearm_;
 };
 
 #endif // CYBCEAC_H

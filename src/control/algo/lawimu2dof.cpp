@@ -85,6 +85,18 @@ void LawImu2Dof::computeJointAngles(double currAngDof1, std::string seq)
         double changeBasis20 = cos(dof1rad) * diffMat_(2, 0) + sin(dof1rad) * diffMat_(2, 1);
         angDof2_ = atan2(- changeBasis20, diffMat_(2, 2)) * 180. / M_PI;
     }
+    else if (seq.compare("yz") == 0) {  // YZ sequence: Bowden-based elbow exoskeleton
+        angDof1_ = atan2(diffMat_(1, 1), diffMat_(1, 0)) * 180. / M_PI;
+        double ca = cos(dof1rad), sa = sin(dof1rad);
+        double changeBasis02 = sa * (ca * diffMat_(0, 0) - sa * diffMat_(2, 0)) + ca * (ca * diffMat_(0, 2) - sa * diffMat_(2, 2)),
+               changeBasis22 = sa * (sa * diffMat_(0, 0) + ca * diffMat_(2, 0)) + ca * (sa * diffMat_(0, 2) + ca * diffMat_(2, 2));
+        angDof2_ = atan2(changeBasis02, changeBasis22) * 180. / M_PI;
+    }
+    else if (seq.compare("yx") == 0) {  // YX sequence
+        angDof1_ = atan2(- diffMat_(2, 0), diffMat_(0, 0)) * 180. / M_PI;
+        double changeBasis12 = sin(dof1rad) * diffMat_(1, 0) + cos(dof1rad) * diffMat_(1, 2);
+        angDof2_ = atan2(- changeBasis12, diffMat_(1, 1)) * 180. / M_PI;
+    }
 }
 
 void LawImu2Dof::computeJointStab(int axisIndex)  // For drill prototype

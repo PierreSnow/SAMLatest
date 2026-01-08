@@ -21,6 +21,7 @@ public:
     void initialPositions(Eigen::Quaterniond quat, bool normalize);
     void slerpRefQuat(Eigen::Quaterniond quat, double alpha) { refQuat_ = refQuat_.slerp(alpha, quat); }
     // Similar to a leaky integrator but in the space of rotations rather than a Euclidean space
+    // newQuat ~ (1 - t) * refQuat + t * quat
 
     void computeDiffMat(Eigen::Quaterniond quat);
     void conjugateDiffMat(Eigen::Quaterniond quat);
@@ -30,12 +31,14 @@ public:
     void computeJointVelocities() { computeJointVelocity(lambdaToVel_, angThresh_, true);
                                     computeJointVelocity(lambdaToVel_, angThresh_, false); }
 
-    void printDiffQuat();
-
+    void setRefQuat(Eigen::Quaterniond quat) { refQuat_ = quat; }
+    Eigen::Quaterniond getRefQuat() { return refQuat_; }
     double getDof1Ang() { return angDof1_; }
     double getDof2Ang() { return angDof2_; }
     double getDof1Vel() { return velDof1_; }
     double getDof2Vel() { return velDof2_; }
+
+    void printDiffQuat();
 
 private:
     double lambdaToVel_;  // Gain for converting angles to velocities
