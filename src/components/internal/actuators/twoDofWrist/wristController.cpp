@@ -241,6 +241,8 @@ void TwoDofWristController::sendCommands(std::string args, bool useVelocity)
 {
     // Parse command-line arguments
     double motorCmd[2] = {0., 0.};  // Initialized with default values
+
+    bool isArgumentInvalid = false;
     std::string substring = args;
     int argIndex = 0;
     bool keepParsing = true;
@@ -250,6 +252,7 @@ void TwoDofWristController::sendCommands(std::string args, bool useVelocity)
             motorCmd[argIndex] = stod(substring.substr(0, nextPos));
         } catch (std::invalid_argument&) {
             nextPos = std::string::npos;
+            isArgumentInvalid = true;
         }
         // Keep parsing until second argument or invalid argument is found
         if ((++argIndex < 2) && (nextPos < substring.size())) {
@@ -257,6 +260,9 @@ void TwoDofWristController::sendCommands(std::string args, bool useVelocity)
         } else {
             keepParsing = false;
         }
+    }
+    if (isArgumentInvalid) {
+        std::cout << "WRIST - One or more invalid arguments in: " << args << std::endl;
     }
 
     // Send commands to both motors

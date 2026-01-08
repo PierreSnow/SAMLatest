@@ -167,7 +167,7 @@ Joints::Joints()
         hand_taska = Components::make_component<TaskaHand>("taska_hand", handDac);
         if (hand_taska) {
             hand_taska->connect(TaskaHand::c_TaskaRight);
-            if (!hand_taska->isconnected()) {
+            if (!hand_taska->isConnected()) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(200));
                 hand_taska->connect(TaskaHand::c_TaskaLeft);
             }

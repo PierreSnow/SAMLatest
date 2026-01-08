@@ -74,7 +74,7 @@ public:
 
     // Bluetooth management
     void connect(std::string address);
-    bool isconnected();
+    bool isConnected() { return _connected; }
     void enableEncoderRead();
 
     // Bluetooth commands

@@ -54,7 +54,7 @@ void Cyb39::cleanup()
 
 bool Cyb39::setup()
 {
-    if (!robot_->joints.hand_taska->isconnected()) {
+    if (!robot_->joints.hand_taska->isConnected()) {
         robot_->joints.hand_taska->connect(TaskaHand::c_TaskaRight);
     }
 

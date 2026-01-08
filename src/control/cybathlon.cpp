@@ -59,7 +59,7 @@ void Cybathlon::cleanup()
 
 bool Cybathlon::setup()
 {
-    if (!robot_->joints.hand_taska->isconnected()) {
+    if (!robot_->joints.hand_taska->isConnected()) {
         robot_->joints.hand_taska->connect(TaskaHand::c_TaskaRight);
     }
 

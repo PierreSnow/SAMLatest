@@ -46,9 +46,9 @@ Hololens::~Hololens()
 
 bool Hololens::setup()
 {
-    if (!robot_->joints.hand_taska->isconnected()) {
+    if (!robot_->joints.hand_taska->isConnected()) {
         robot_->joints.hand_taska->connect(TaskaHand::c_TaskaRight);
-        if (!robot_->joints.hand_taska->isconnected())
+        if (!robot_->joints.hand_taska->isConnected())
             robot_->joints.hand_taska->connect(TaskaHand::c_TaskaLeft);
     }
     if (!robot_->joints.elbow_flexion->is_calibrated())

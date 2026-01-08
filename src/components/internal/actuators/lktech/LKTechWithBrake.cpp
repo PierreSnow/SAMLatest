@@ -1,8 +1,5 @@
 #include "LKTechWithBrake.h"
-#include "utils/log/log.h"
 #include <iostream>
-#include <algorithm>
-#include <cmath>
 
 LKTechWithBrake::LKTechWithBrake(std::string name,
                                std::string socketName,
