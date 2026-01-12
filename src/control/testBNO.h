@@ -59,6 +59,22 @@ private:
     double differentiateSecondary(double h, double SecondaryAngle);
     double differentiateMain(double h, double MainAngle);
 
+    //const double a0 =  1.398846959200413;
+    //const double a1 = -1.3681137528550487;
+    //const double b1 = -0.9565366827711749;
+
+    const double a0 =  1.53;
+    const double a1 = -1.47;
+    const double b1 = -0.92;
+
+
+    //const double a0 =  2.136;
+    //const double a1 = -2.131;
+    //const double b1 = -0.99;
+
+    double omega_ref_prev = 0;
+    double omega_cmd_prev = 0;
+    
 };
 
 #endif // TESTBNO_H

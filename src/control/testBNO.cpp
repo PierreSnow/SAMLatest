@@ -234,7 +234,6 @@ void TestBNO::loop(double dt, clock::time_point now)
         exit(0); 
     }else
     {
-       
         robot_->joints.elbow_flexion_KtechMG4010i36->set_velocity(v_a);        
 
         motor_position  =  robot_->joints.elbow_flexion_KtechMG4010i36->pos();
@@ -266,11 +265,16 @@ void TestBNO::loop(double dt, clock::time_point now)
 
         double diff_est_vel_sec = differentiateSecondary(h, SecondaryAngle);
 
-        double error_velocity = (elbow_velocity/10 - diff_est_vel_sec)*10*2+elbow_velocity;
+        double error_velocity = (elbow_velocity/10 - diff_est_vel_sec)*10*1.5;
 
+        double omega_cmd = a0 * elbow_velocity + a1 * omega_ref_prev-b1* omega_cmd_prev;
+
+        // update states
+        omega_ref_prev = elbow_velocity;
+        omega_cmd_prev = omega_cmd;
+        
         //robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(elbow_velocity);
-
-        robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(error_velocity);
+        robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(omega_cmd +error_velocity);
 
 
         double filtre_alpha = 1;
@@ -281,7 +285,6 @@ void TestBNO::loop(double dt, clock::time_point now)
         outputFile_ << std::fixed << std::setprecision(3) << t << " "<< elbow_velocity <<" "<< SecondaryAngle << " "<<  v_a <<" "<< imu_position <<" "<< smooth_imu <<" "<<motor_position<< " "<<elbow_velocity<< " "<<diff_est_vel_sec<< " "<<pitch<< " "<<qx<<" "<<qy<<" "<<qz<<" "<<qw<<std::endl;
 
     }
-    
 
 }
 
