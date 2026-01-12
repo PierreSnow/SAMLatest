@@ -245,7 +245,8 @@ void TestBNO::loop(double dt, clock::time_point now)
         prev_motor_position = motor_position;
 
 
-        double elbow_velocity = 3*10*motor_position;  
+        //double elbow_velocity = 3*10*motor_position;  
+        double elbow_velocity = 3*10*imu_position;  
 
         double abs_error = abs(elbow_velocity-elbow_prev_velocity);
         if (abs_error>50)
