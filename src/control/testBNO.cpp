@@ -32,6 +32,7 @@ TestBNO::TestBNO(std::shared_ptr<SAM::Components> robot)
 
     lawImu_.setParams(3., 5. * M_PI / 180.);  // Parameters for IMU-based control law
     robot_->joints.elbow_flexion_KtechMG4010i36->init_encoder();
+    robot_->sensors.myoband->connected();   
 }
 
 TestBNO::~TestBNO()
@@ -181,6 +182,7 @@ void quaternionToEulerAngles(double qw, double qx, double qy, double qz, double 
 
 
 
+
 void TestBNO::loop(double dt, clock::time_point now)
 {
     //double t_us = std::chrono::duration_cast<std::chrono::microseconds>(now - startTime_).count();
@@ -196,7 +198,7 @@ void TestBNO::loop(double dt, clock::time_point now)
 
 
 
-    double f = 1; 
+    double f = 0.125; 
     double s_a = 36*10*sin(f*2*3.14*(t));
     double v_a = 36*10*2*3.14*f*cos(f*2*3.14*(t));
     //double t = std::chrono::duration<double>(now-0).count();    
@@ -224,7 +226,7 @@ void TestBNO::loop(double dt, clock::time_point now)
 
     int32_t encoderPosition = roboclaw.read_encoder_position();
     double SecondaryAngle = static_cast<float>(encoderPosition)*360/(2048*4);    
-    printf("SecondaryAngle: %.2f deg/s\n",  SecondaryAngle); 
+    //printf("SecondaryAngle: %.2f deg/s\n",  SecondaryAngle); ************
     double vm = 0;
 
     if (t>=6*1.0/f)
@@ -245,18 +247,19 @@ void TestBNO::loop(double dt, clock::time_point now)
         prev_motor_position = motor_position;
 
 
-        //double elbow_velocity = 3*10*motor_position;  
+        //double elbow_velocity = 3*10*motor_position;
+        //double elbow_velocity = 3*10*lawImu_.getFlexExtVel();   
         double elbow_velocity = 3*10*imu_position;  
 
         double abs_error = abs(elbow_velocity-elbow_prev_velocity);
-        if (abs_error>50)
+        if (abs_error>500)
         {
             elbow_velocity = elbow_prev_velocity;
             printf("calculate mistake");
         }
         elbow_prev_velocity = elbow_velocity;
 
-        printf("Elbow velocity: %.2f deg/s\n",  elbow_velocity);         
+        //printf("Elbow velocity: %.2f deg/s\n",  elbow_velocity);************         
 
         //double error_velocity = elbow_velocity - v_a;
 
@@ -283,6 +286,9 @@ void TestBNO::loop(double dt, clock::time_point now)
         double smooth_imu = (1-filtre_alpha)*prev_smooth_imu+filtre_alpha*imu_position+0.05*prev_imu_position*0;
         prev_smooth_imu = smooth_imu;
         prev_imu_position = imu_position;
+
+        emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();     
+        printf("EMG1: %d", emgs_rms_[5]);           
         outputFile_ << std::fixed << std::setprecision(3) << t << " "<< elbow_velocity <<" "<< SecondaryAngle << " "<<  v_a <<" "<< imu_position <<" "<< smooth_imu <<" "<<motor_position<< " "<<elbow_velocity<< " "<<diff_est_vel_sec<< " "<<pitch<< " "<<qx<<" "<<qy<<" "<<qz<<" "<<qw<<std::endl;
 
     }

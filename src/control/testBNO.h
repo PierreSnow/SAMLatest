@@ -71,7 +71,7 @@ private:
     //const double a0 =  2.136;
     //const double a1 = -2.131;
     //const double b1 = -0.99;
-
+    std::vector<int32_t> emgs_rms_;
     double omega_ref_prev = 0;
     double omega_cmd_prev = 0;
     
