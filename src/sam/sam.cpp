@@ -183,10 +183,11 @@ Joints::Joints()
 
     // LKTech motors
     if (!elbow_flexion && !wormGearPan) {
-        lkTechElbow = Components::make_component<MG4010Elbow>("MG4010Elbow");
-        if (!lkTechElbow) {
+        lkTechElbow = Components::make_component<MG4010Elbow>("Elbow");
+        bowden = Components::make_component<MG4010Test>("Test");
+        /*if (!lkTechElbow) {
             bowden = Components::make_component<MG4005Bowden>("MG4005Bowden");
-        }
+        }*/
     }
 
     // moteur_test = Components::make_component<MoteurTest>("moteur_test");

@@ -17,6 +17,9 @@ int main(int argc, char** argv)
     free(buf);
 
     // Check if program was called from Shell script in /etc/init.d/
+    // Actually, only checks if
+    // - exactly one command-line argument was provided
+    // - and this argument starts with "99"
     bool calledPostBoot = false;
     if (argc == 2) {
         try {
@@ -25,7 +28,7 @@ int main(int argc, char** argv)
     }
 
     SAManager sam;
-    sam.run(calledPostBoot);
+    sam.run(calledPostBoot);  // Unusual rainbow: black white grey purple blue green yellow orange red brown
     std::cout << "Exit SAM " << sam.returnValue() << std::endl;
 
     return 0;
