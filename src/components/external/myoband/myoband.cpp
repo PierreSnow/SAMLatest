@@ -3,7 +3,7 @@
 
 Myoband::Myoband()
     : ThreadedLoop("myoband", 0.0025)
-    , _serial("/dev/myoband", 115200)
+    , _serial("/dev/serial/by-id/usb-Bluegiga_Low_Energy_Dongle_1-if00", 115200)
     , _client(nullptr)
     , _acc(Eigen::Vector3f::Zero())
     , _gyro(Eigen::Vector3f::Zero())
