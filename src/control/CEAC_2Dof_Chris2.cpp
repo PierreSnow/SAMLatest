@@ -57,6 +57,14 @@ CEAC_2Dof_Chris2::CEAC_2Dof_Chris2(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("gainwr", "Set lawEMG gain for wrist in lawEMG (50)", [this](std::string arg) { double temp = std::stod(arg); lawEMG_.setEmgGainWrist(temp); });
     _menu->add_item("gainelb", "Set lawEMG gain for elbow in lawEMG (100)", [this](std::string arg) { double temp = std::stod(arg); lawEMG_.setEmgGainElbow(temp); });
 
+    // adjustment of duration for switching
+    _menu->add_item("contrmax", "Set maximum contract duration", [this](std::string arg) { double temp = std::stod(arg); contractMaxDuration = temp / c_period; });
+    _menu->add_item("contrmin", "Set minimum contract duration", [this](std::string arg) { double temp = std::stod(arg); contractMinDuration = temp / c_period; });
+    _menu->add_item("relmin", "Set minimum release duration", [this](std::string arg) { double temp = std::stod(arg); releaseMinDuration = temp / c_period; });
+    _menu->add_item("relmaxbic", "Set maximum biceps release duration", [this](std::string arg) { double temp = std::stod(arg); releaseMaxDurationBic = temp / c_period; });
+    _menu->add_item("relmaxtric", "Set maximum triceps release duration", [this](std::string arg) { double temp = std::stod(arg); releaseMaxDurationTric = temp / c_period; });
+    _menu->add_item("print_dur", "Print all durations", [this](std::string arg) { printAllDurations(); });
+
 
 }
 
@@ -338,11 +346,11 @@ void CEAC_2Dof_Chris2::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps
     const int longPressTh = 800 / c_period,   // Long button press
               gripChangeTh = 600 / c_period;  // Grip change phase
     // Valid duration ranges for contraction and release phases
-    const int contractMinDuration = 80 / c_period,
-              contractMaxDuration = 240 / c_period,
-              releaseMinDuration = 80 / c_period,
-              releaseMaxDurationBic = 120 / c_period,
-              releaseMaxDurationTric = 240 / c_period;
+    // const int contractMinDuration = 80 / c_period,
+    //           contractMaxDuration = 240 / c_period,
+    //           releaseMinDuration = 80 / c_period,
+    //           releaseMaxDurationBic = 120 / c_period,
+    //           releaseMaxDurationTric = 240 / c_period;
 
     // Current durations of specific events
     static int currStateDuration = 0,   // Ongoing state in contraction detection machine
@@ -698,6 +706,17 @@ void CEAC_2Dof_Chris2::readAllADC() // Optimized function to read all 8 electrod
         }
     }
 }
+
+void CEAC_2Dof_Chris2::printAllDurations()
+{
+    printf("\n=== Current Contraction/Release Durations ===\n");
+    printf("contractMinDuration:     %d ts (%d ms)\n", contractMinDuration, contractMinDuration * c_period);
+    printf("contractMaxDuration:     %d ts (%d ms)\n", contractMaxDuration, contractMaxDuration * c_period);
+    printf("releaseMinDuration:      %d ts (%d ms)\n", releaseMinDuration, releaseMinDuration * c_period);
+    printf("releaseMaxDurationBic:   %d ts (%d ms)\n", releaseMaxDurationBic, releaseMaxDurationBic * c_period);
+    printf("releaseMaxDurationTric:  %d ts (%d ms)\n", releaseMaxDurationTric, releaseMaxDurationTric * c_period);
+    printf("=========================================\n\n");
+} // last line of code written at ISIR.
 
 void CEAC_2Dof_Chris2::addEMG()  // push through threshold when button pressed
 {

@@ -39,7 +39,7 @@ public:
     static const bool c_applyEmgFilter = true;
     static const int c_filterOrder = 3;
     static inline const std::array<uint16_t, 8>
-        c_emgTh = { 5000, 4000, 3000, 2500, 1700, 2500, 3000, 3000 };
+        c_emgTh = { 5000, 4000, 3000, 2500, 1700, 2500, 3000, 3000 };  // BIC, TRIC, ...
 
     static inline const std::array<double, c_filterOrder + 1>
         c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
@@ -79,6 +79,7 @@ private:
     void changeGripPattern(std::string gripCode);
     void updateLeds(std::vector<uint32_t> levels = {});
     void readAllADC();
+    void printAllDurations();
     // CAPACITIVE SENSORS [deprecated 09/2022]
     void processTouch();
 
@@ -186,6 +187,14 @@ public:
     double gainEmgElbow5_ = 1.0;
     double gainEmgWrist4_ = 1.0;
     double gainEmgWrist6_ = 1.0;
+
+
+    // EMG bic/tric state machine durations:
+    int contractMinDuration = 80 / c_period;
+    int contractMaxDuration = 480 / c_period; //240 / c_period;
+    int releaseMinDuration = 80 / c_period;
+    int releaseMaxDurationBic = 240 / c_period; //120 / c_period;
+    int releaseMaxDurationTric = 240 / c_period;
 
 };
 
