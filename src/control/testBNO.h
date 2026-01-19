@@ -63,9 +63,14 @@ private:
     //const double a1 = -1.3681137528550487;
     //const double b1 = -0.9565366827711749;
 
-    const double a0 =  1.53;
-    const double a1 = -1.47;
-    const double b1 = -0.92;
+    const double a0 =  1.405;
+    const double a1 = -1.362;
+    const double b1 = -0.938;
+
+
+    //const double a0 =  1.53;********* 6 0.8
+    //const double a1 = -1.47;
+    //const double b1 = -0.92;
 
 
     //const double a0 =  2.136;

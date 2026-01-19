@@ -196,7 +196,7 @@ void TestBNO::loop(double dt, clock::time_point now)
 
 
 
-    double f = 1; 
+    double f = 0.5; 
     double s_a = 36*10*sin(f*2*3.14*(t));
     double v_a = 36*10*2*3.14*f*cos(f*2*3.14*(t));
     //double t = std::chrono::duration<double>(now-0).count();    
@@ -274,8 +274,8 @@ void TestBNO::loop(double dt, clock::time_point now)
         omega_cmd_prev = omega_cmd;
         
         //robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(elbow_velocity);
-        robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(omega_cmd +error_velocity);
-
+        //robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(omega_cmd +error_velocity);
+        robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(omega_cmd);
 
         double filtre_alpha = 1;
         //double smooth_imu = differentiateSecondary(h, imu_position);
