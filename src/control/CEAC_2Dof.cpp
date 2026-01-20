@@ -51,7 +51,7 @@ bool CEAC_2Dof::setup()
     robot_->joints.wrist_pronation->setEncoderZero();
     if (!robot_->joints.elbow_flexion->isCalibrated())
     {
-        // robot_->joints.elbow_flexion->calibrate();
+        robot_->joints.elbow_flexion->calibrate();
         std::this_thread::sleep_for(std::chrono::milliseconds(5000));
     }
     //robot_->sensors.torso_ngimu->cleanup();
@@ -66,7 +66,7 @@ bool CEAC_2Dof::setup()
         robot_->sensors.bnoImu->initDevice();
         robot_->sensors.bnoImu->tare();
         robot_->sensors.bnoImu->getEulerZYXZeroed(euler_hand_);
-        lawCEAC_.setBNO_IMUData(euler_hand_[2], euler_hand_[1], euler_hand_[0]);
+        lawCEAC_.setBNO_IMUData(euler_hand_[0], euler_hand_[1], euler_hand_[2]);
         // INIT NGIMU (torso)
         robot_->sensors.torso_ngimu->tare();
         robot_->sensors.torso_ngimu->get_euler(euler_ref_CEAC_torso_);
@@ -103,7 +103,7 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
 {
     //// BNO IMU on hand ////
     robot_->sensors.bnoImu->getEulerZYXZeroed(euler_hand_); // actually not euler angles but Twist angles
-    lawCEAC_.setBNO_IMUData(euler_hand_[2], euler_hand_[1], euler_hand_[0]);
+    lawCEAC_.setBNO_IMUData(euler_hand_[0], euler_hand_[1], euler_hand_[2]);
 
     ///// NG IMU on torso /////
     robot_->sensors.torso_ngimu->get_euler(euler_torso_); 
@@ -112,13 +112,13 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     euler_torso_[2] = euler_torso_temp[2];
     lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
 
-    try {
-        emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
-        lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
-    } catch (const std::exception& e) {
-        emgs_rms_ = std::vector<int32_t>(8, 0); // If myoband not connected, set emg to zero
-        std::cerr << "Myoband not connected." << std::endl;
-    }
+    // try {
+    //     emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
+    //     lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
+    // } catch (const std::exception& e) {
+    //     emgs_rms_ = std::vector<int32_t>(8, 0); // If myoband not connected, set emg to zero
+    //     std::cerr << "Myoband not connected." << std::endl;
+    // }
 
 
     // Update wrist positon for closed control loop for stab ///
@@ -128,7 +128,7 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     // set execution time for filters
     lawCEAC_.setExecTime(samplingPeriod);
     
-    // robot_->joints.elbow_flexion->setVelocitySafe(elbow_vel_);
+    robot_->joints.elbow_flexion->setVelocitySafe(elbow_vel_);
     robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
 
     if (hand_action_==HandAction::CLOSE) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
@@ -136,8 +136,10 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
 
     // Set LED color
     // robot_->user_feedback.leds->set(Led_color_, 11);
-    printf("Elbow velocity: %.0f (%.0f), Current in mAh: %.0f\n", robot_->joints.elbow_flexion->getVelocity(), elbow_vel_,robot_->joints.elbow_flexion->getCurrent());
+    // printf("Elbow velocity: %.0f (%.0f), Current in mAh: %.0f\n", robot_->joints.elbow_flexion->getVelocity(), elbow_vel_,robot_->joints.elbow_flexion->getCurrent());
+    // printf("Hand roll: %.2f (ref: %.2f), Hand pitch: %.2f (ref: %.2f), Hand yaw: %.2f (ref: %.2f), Torso roll: %.2f (ref: %.2f)\n", euler_hand_[0], lawCEAC_.getRollForearmReference(), euler_hand_[1], lawCEAC_.getPitchForearmReference(), euler_hand_[2], lawCEAC_.getYawForearmReference(), euler_torso_[0], lawCEAC_.getRollTorsoReference());
 
+    // printf("Hand yaw: %.2f, Torso yaw: %.2f \n", euler_hand_[2], euler_torso_[2]);
 }
 void CEAC_2Dof::SendDataMqtt()
 {   

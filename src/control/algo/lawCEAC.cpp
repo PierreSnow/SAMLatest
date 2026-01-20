@@ -60,6 +60,7 @@ void LawCEAC::CEAC_control_Mode_2Dof(ElbowMode elbow_mode, WristMode wrist_mode,
     }
     // Compute shoulder rotation out of yaw of torso and pitch of forearm (Jacobian part of the control)
     double shoulder_rot_ = shortest_angle_diff(-yaw_torso_, yaw_forearm_); //rotation of the shoulder
+    printf("Shoulder rotation: %.1f (torso yaw: %.1f, forearm yaw: %.1f)\n", shoulder_rot_, -yaw_torso_, yaw_forearm_);
     // Compute elbow velocity command
     elbowVelocity_ = controlGain_forward_bend_elbow_ * epsilon_forwardbend;
     // Saturate elbow velocity
@@ -72,6 +73,8 @@ void LawCEAC::CEAC_control_Mode_2Dof(ElbowMode elbow_mode, WristMode wrist_mode,
     //////////////////////////////////////////////////////////////////////////////
     ///////////////////////// Wrist control //////////////////////////////////////
     //////////////////////////////////////////////////////////////////////////////
+    if (std::abs(roll_forearm_-prev_roll_forearm_) > 20) { roll_forearm_=prev_roll_forearm_; printf("\nATTENTION!! Jump detected in roll_forearm_! Value ignored\n\n"); } // to avoid jumps due to magnetic disturbances
+    prev_roll_forearm_ = roll_forearm_;
 
     double epsilon_wrist = roll_forearm_ - roll_forearm_reference_;
     double epsilon_sidebend_wrist_=epsilon_sidebend;
@@ -93,7 +96,7 @@ void LawCEAC::CEAC_control_Mode_2Dof(ElbowMode elbow_mode, WristMode wrist_mode,
     }
     else //normal CEAC mode
     {
-        wrist_vel_= -0*controlGain_forearm_wrist_ * epsilon_wrist - controlGain_side_bend_wrist_*epsilon_sidebend_wrist_;
+        wrist_vel_= controlGain_forearm_wrist_ * epsilon_wrist - controlGain_side_bend_wrist_*epsilon_sidebend_wrist_;
         // printf("hand roll: %.2f (%.2f), hand pitch: %.2f(), hand yaw: %.2f, epsilon sidebend %.2f, rotation_factor: %.2f\n", roll_forearm_, roll_forearm_reference_, pitch_forearm_, yaw_forearm_, epsilon_sidebend,rotation_factor);
     }
     // printf("Torso forward bend (negative forward): %.2f (%.2f),  Torso side bend: %.2f (%.2f), Torso rotation: %.2f (%.2f), rotation_factor: %.2f\n", roll_torso_, roll_torso_reference_, pitch_torso_, pitch_torso_reference_, yaw_torso_, yaw_torso_reference_, rotation_factor);

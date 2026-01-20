@@ -21,6 +21,7 @@
 class CEAC_2Dof : public ThreadedLoop, public MqttUser {
 public:
     explicit CEAC_2Dof(std::shared_ptr<SAM::Components> robot);
+    
     ~CEAC_2Dof() override;
 
 private:

@@ -77,6 +77,14 @@ public:
     void setCutoffFrequencyLateralBend(double frequency) { cutoffFrequency_lateral_bend_ = frequency; }
     void setCutoffFrequencyForearm(double frequency) { cutoffFrequency_forearm_ = frequency; }
 
+    double getRollTorsoReference() const { return roll_torso_reference_; }
+    double getPitchTorsoReference() const { return pitch_torso_reference_; }
+    double getRollForearmReference() const { return roll_forearm_reference_; }
+    double getPitchForearmReference() const { return pitch_forearm_reference_; }
+    double getYawForearmReference() const { return yaw_forearm_reference_; }
+    double getInitialRollTorsoReference() const { return initial_roll_torso_reference_; }
+    double getShoulderRotReference() const { return shoulder_rot_reference_; }
+
 private:
     void LowPassFilter(double cutoffFrequency, double input, double& output);
     void ComputeRelativeTransformation(double &x, double &y, double &z);
@@ -95,6 +103,7 @@ private:
     double pitch_torso_=0.0;
     double pitch_torso_reference_=0.0;
     double roll_forearm_ = 0.0;
+    double prev_roll_forearm_ = 0.0;
     double yaw_forearm_ = 0.0;
     double roll_forearm_reference_ = 0.0;
     double yaw_forearm_reference_ = 0.0;
@@ -104,6 +113,7 @@ private:
     // Not used for now
     double yaw_torso_ = 0.0;
     double pitch_forearm_= 0.0;
+    double pitch_forearm_reference_=0.0;
     double wrist_pos_ = 0.0;
 
     //// CONTROL PARAMETERS ////
@@ -111,7 +121,7 @@ private:
     double controlGain_forward_bend_elbow_ = 6.0;
     double controlGain_side_bend_elbow_ = 4.0;
     double controlGain_side_bend_wrist_ = 3.5;
-    double controlGain_forearm_wrist_ = 6.0;
+    double controlGain_forearm_wrist_ = 3.0;
     // DEADZONES (zeta)
     double deadzone_forward_bend_elbow_ = 1;
     double deadzone_side_bend_elbow_ = 2;
