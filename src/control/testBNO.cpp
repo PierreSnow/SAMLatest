@@ -273,9 +273,15 @@ void TestBNO::loop(double dt, clock::time_point now)
         omega_ref_prev = elbow_velocity;
         omega_cmd_prev = omega_cmd;
         
+
+
+        double input =  error_velocity;
         //robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(elbow_velocity);
-        //robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(omega_cmd +error_velocity);
-        robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(omega_cmd);
+        robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(omega_cmd +input);
+        //robot_->joints.elbow_flexion_KtechMG4005v2->set_velocity(omega_cmd); 
+
+        double new_error = (elbow_velocity/10 - diff_est_vel_sec)*10+prev_input-input; 
+
 
         double filtre_alpha = 1;
         //double smooth_imu = differentiateSecondary(h, imu_position);
