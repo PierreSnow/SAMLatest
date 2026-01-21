@@ -92,7 +92,7 @@ mu_ = std::stod(arg);
 mode_ref_ = std::stoi(arg);
   std::cout << "Mode ref set to : " << mode_ref_ << std::endl;
 });
-  _menu->add_item("var", "Show variable value", [this](std::string arg) {
+  _menu->add_item("var", "Show variable value", [this](std::string) {
   std::cout << "Kp : " << k_ << " | Kd : " << " | Beta : " << beta_ << " | Gamma : " << gamma_ << " | Alpha : " << a_ << " | Mu : " << mu_ << " | Delta : " << delta_ << " | Delta2 : " << delta2_ << std::endl;
   });
 }
@@ -163,7 +163,7 @@ void Ganesh::loop(double dt, clock::time_point time) {
 void Ganesh::control() {
   // Observations
   clock::duration duration = clock::now() - startTime_;
-  float t = static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(duration).count()) * 0.001; // time in s
+  t_ = static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(duration).count()) * 0.001; // time in s
   current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->state_.angle; // read the current angle
   if (abs(current_angle_) > 100.0) {
     std::cout << " Control failed  : " << current_angle_ << std::endl;
@@ -240,7 +240,7 @@ void Ganesh::control() {
      data["v_consigne"] = robot_->joints.platform_acc->v_c_;
 	   data["v_platform"] = robot_->joints.platform_acc->v_platform_;
      data["trigger"] = robot_->joints.platform_acc->start_;
-     data["time"] = t;
+     data["time"] = t_;
 
      // Convert JSON to string
      json_data_ = data.dump();

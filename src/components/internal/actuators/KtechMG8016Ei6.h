@@ -22,7 +22,6 @@ private:
     double current_max_ = 75; // mA
     double current_ = 0.0; // mA
 
-    bool check_angle_limits(double deg);
 };
 
 #endif // ACTUATOR_H

@@ -22,14 +22,17 @@ class OSLControl : public ThreadedLoop {
 public:
     explicit OSLControl(std::shared_ptr<SAM::Components> robot);
     ~OSLControl() override;
-    int Mode_ = 1; // Select control mode
+    int Mode_ = 3; // Select control mode
 	float freq_;
-	float cmd_angle_ = 5.0; // degree
+	float cmd_angle_ = 0.0; // degree
 	float cmd_current_ = 20.0; // mA
-	int consigne_position_mode_ = 1;
+	int consigne_position_mode_ = 2;
 	int consigne_current_mode_ = 1;
-	float kp_position_ = 1400.0;
-	float kp_current_ = 0.1;
+	float kp_position_ = 400.0;
+	// Impedance
+	float k_ = 0.05; // Nm/degree/kg
+	float d_ = 0.003; // Nm.s/degree/kg
+	float mass_ = 60.0; // kg
 
 private:
     bool setup() override;
@@ -37,14 +40,11 @@ private:
     void cleanup() override;
     char getKeyPress();
     void calibration();
-	bool check_limits();
+	bool check_limits() const;
     void control_current();
 	void control_position();
-
-	float reduc_motor_to_osl(float m);
-	float reduc_osl_to_motor(float o);
-	float reduc_motor_to_osl_v(float m, float mv);
-	float reduc_osl_to_motor_v(float o, float ov);
+	void control_impedance();
+	float compute_cmd_current(float torque, double angle);
 
 	void set_position_consigne(float t);
 	void set_current_consigne(float t);
@@ -68,39 +68,94 @@ private:
 	double reduction_ratio_motor_ = 1.0/6.0; // reduction ratio of the motor
 	float velocity_max_motor_ = 320.0*6.0/reduction_ratio_motor_; // degree/s
 	float current_ = 0.0; // mA
+	float temp_ = 0.0; // °C
+	float temp_max_ = 100.0; // °C
 
 	// Angle limits
 	double angle_max_ = 15.0; // degree
-	double angle_min_ = -15.0; // degree
+	double angle_min_ = 0.0; // degree
 	double angle_init_ = 0.0; // degree
 	double angle_; // degree
+	double angle_ref_ = 15.0/2.0; // degree
+	double angle_old_ = 0.0; // degree
+
+	// Speed angle
+	double speed_angle_=0.0; // degree/s
 
 	// Parameter loop
 	double dt_ = 0.0125; // s (loop period)
+	bool first_ = true; // for the first loop
 
 
 	// Control variables
+	// Angle
 	float angle_consigne_;
-	float velocity_consigne_;
-	float current_consigne_;
 	float angle_consigne_motor_;
-	float velocity_consigne_motor_;
 	float error_angle_;
-	float error_current_;
 	float epsilon_position_ = 0.05; // degree
+	// Velocity
+	float velocity_consigne_;
+	float velocity_consigne_motor_;
+	double motor_velocity_;
+	// Current
+	float current_consigne_;
+	float error_current_;
 	float epsilon_current_ = 1.0; // mA
 	float current_cmd_motor_;
-	double motor_velocity_;
+	// Impedance
+	float impedance_torque_;
 
-	// Reduction osl to motor
-	float a_o_ = -4.4080943e-09;
-	float b_o_ = 1.2745988e-05;
-	float c_o_ = 0.008985043109;
+	// Reduction variables
+	float a_th2 = 3.49652092; // rad
+	float b_th2 = 1.5770328549554056; // rad
+	float a_th3 = 0.87954299; // rad
+	float b_th3 = -0.1256014; // rad
+	float c_th3 = 0.5099047275144183; // rad
+	float r2 = 14.0;  // crank mm
+	float r4 = 49.0;  // rocker mm
+	float reduc = (59.0*59.0)/(17.0*17.0);
+	float a_cmd = 1122.00708536323; // cmd/Nm
 
-	// Reduction motor to osl
-	float a_m_ = 0.053622169;
-	float b_m_ = -2.684721417;
-	float c_m_ = 85.39040191;
+	struct ButterworthLowpass {
+		double b0{0.0}, b1{0.0}, b2{0.0};
+		double a1{0.0}, a2{0.0};
+		double x1{0.0}, x2{0.0};
+		double y1{0.0}, y2{0.0};
+
+		void init(double cutoff_freq, double sample_freq) {
+			const double Q = 1.0 / std::sqrt(2.0); // Butterworth
+			double omega = 2.0 * M_PI * cutoff_freq / sample_freq;
+			double sinw = std::sin(omega);
+			double cosw = std::cos(omega);
+			double alpha = sinw / (2.0 * Q);
+
+			double a0 = 1.0 + alpha;
+
+			b0 = (1.0 - cosw) / 2.0 / a0;
+			b1 = (1.0 - cosw) / a0;
+			b2 = (1.0 - cosw) / 2.0 / a0;
+			a1 = -2.0 * cosw / a0;
+			a2 = (1.0 - alpha) / a0;
+
+			reset();
+		}
+
+		inline double process(double x) {
+			double y = b0 * x + b1 * x1 + b2 * x2
+					   - a1 * y1 - a2 * y2;
+
+			x2 = x1; x1 = x;
+			y2 = y1; y1 = y;
+
+			return y;
+		}
+
+		void reset() {
+			x1 = x2 = y1 = y2 = 0.0;
+		}
+	};
+	ButterworthLowpass speed_angle_filter_;
+
 
 
 };

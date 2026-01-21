@@ -62,6 +62,7 @@ private:
     clock::time_point startTime_;
 
 	int loop_count_ = 0;
+	float t_;
 
 	// Control ankle angle parameters
     double angle_max_ = 30.0; // degree
@@ -73,6 +74,7 @@ private:
 	double consigne_angle_= 0.0; // degree
 	double old_angle_ = 0.0; // degree
 	float speed_angle_=0.0; // degree/s
+	float speed_real_=0.0; // degree/s
 	double error_angle_int_ = 0.0;
 	bool first_ = true; // for the first loop
 	bool first_platform_ = true; // for the first loop platform

@@ -137,6 +137,9 @@ mu_ = std::stod(arg);
 mode_ref_ = std::stoi(arg);
   std::cout << "Mode ref set to : " << mode_ref_ << std::endl;
 });
+  _menu->add_item("var", "Show variable value", [this](std::string) {
+std::cout << "Kp : " << k_ << " | Kd : " << " | Beta : " << beta_ << " | Gamma : " << gamma_ << " | Alpha : " << a_ << " | Mu : " << mu_ << " | Delta : " << delta_ << " | Delta2 : " << delta2_ << std::endl;
+});
   //_menu->add_item("fp", "Set frequence of sinus for velocty platform", [this](std::string arg) {
   //  robot_->joints.platform_acc->set_freq_sinus(std::stof(arg));
   //  std::cout << "Frequency platform set to : " << arg << " Hz" << std::endl;
@@ -291,7 +294,7 @@ void AnkleControl::control_impedance_mass() {
     stop();
   }
   clock::duration duration = clock::now() - startTime_;
-  float t = static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(duration).count()) * 0.001; // time in s
+  t_ = static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(duration).count()) * 0.001; // time in s
 
   mass_b_f_ = robot_->sensors.loadcell->get_back() - mass_b_init_;
   mass_f_f_ = robot_->sensors.loadcell->get_front() - mass_f_init_;
@@ -320,14 +323,8 @@ void AnkleControl::control_impedance_mass() {
   acc_imu_platform_ = acc_platform[0];
 
   // Compute speed
-  double real_v = robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity;
-  if (abs(robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity - speed_angle_) < 100){ // to avoid spike
-    // speed_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity;
-    speed_angle_ = vangle_filter_.process(robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity);}
-  else {
-    speed_angle_ = vangle_filter_.process(robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity);;
-    std::cout << " Big gap speed " << std::endl;
-  }
+  speed_real_ = robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity;
+  speed_angle_ = vangle_filter_.process(robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity);
 
   // Compute objectif angle with slope
   objectif_angle_ = consigne_angle_ - pente_control_mode_ * theta_slope_;
@@ -373,7 +370,7 @@ void AnkleControl::control_impedance_mass() {
      data["curr_angle"] = current_angle_;
      data["err_angle"] = error_angle_;
      data["speed_angle"] = speed_angle_;
-     data["real_v"] = real_v;
+     data["real_v"] = speed_real_;
      data["k_"] = k_;
      data["d_"] = d_;
      data["slope"] = theta_slope_;
@@ -390,7 +387,7 @@ void AnkleControl::control_impedance_mass() {
 	   data["mass_front"] = mass_f_;
 	   data["mass_back_f"] = mass_b_f_;
      data["mass_front_f"] = mass_f_f_;
-      data["time"] = t;
+      data["time"] = t_;
 
 
     // std::cout << "Data to send : " << data.dump().c_str() << std::endl;
@@ -409,7 +406,7 @@ void AnkleControl::control_impedance_mass() {
 void AnkleControl::control_impedance_variable() {
   // Observations
   clock::duration duration = clock::now() - startTime_;
-  float t = static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(duration).count()) * 0.001; // time in s
+  t_ = static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(duration).count()) * 0.001; // time in s
   current_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->state_.angle; // read the current angle
   if (abs(current_angle_) > 30.0) {
     std::cout << " Control failed  : " << current_angle_ << std::endl;
@@ -417,12 +414,8 @@ void AnkleControl::control_impedance_variable() {
   }
   mass_b_f_ = robot_->sensors.loadcell->get_back() - mass_b_init_;
   mass_f_f_ = robot_->sensors.loadcell->get_front() - mass_f_init_;
-  if (abs(robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity - speed_angle_) < 100){ // to avoid spike
-    speed_angle_ = robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity;}
-  else {
-    speed_angle_ = 0.6 * speed_angle_ + 0.4 * robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity;
-    std::cout << " Big gap speed " << std::endl;
-  }
+  speed_real_ = robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity;
+  speed_angle_ = vangle_filter_.process(robot_->joints.elbow_flexion_KtechMG4010i36->state_.velocity);
 
   // Compute CoP
   cop_ = (d_f_ * mass_f_f_ - d_b_ * mass_b_f_) / (mass_f_f_ + mass_b_f_);
@@ -552,6 +545,7 @@ void AnkleControl::control_impedance_variable() {
      data["curr_angle"] = current_angle_;
      data["err_angle"] = error_angle_;
      data["speed_angle"] = speed_angle_;
+     data["real_v"] = speed_real_;
      data["k_"] = k_;
      data["d_"] = d_;
      data["acc_tibias_z"] = acceleration_avant_;
@@ -559,7 +553,7 @@ void AnkleControl::control_impedance_variable() {
      data["v_consigne"] = robot_->joints.platform_acc->v_c_;
 	   data["v_platform"] = robot_->joints.platform_acc->v_platform_;
      data["trigger"] = robot_->joints.platform_acc->start_;
-     data["time"] = t;
+     data["time"] = t_;
 
      // Convert JSON to string
      json_data_ = data.dump();

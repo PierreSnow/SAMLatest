@@ -17,7 +17,8 @@ public:
     ATM102();
     ~ATM102();
     long get_enc();
-    int ppr_ = 2048.0; // pulses per revolution
+    double get_angle();
+    int ppr_ = 5120.0; // pulses per revolution 5120
 private:
     void init();
     void loop(double dt, clock::time_point time) override;

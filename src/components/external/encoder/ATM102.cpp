@@ -4,7 +4,7 @@
 
 #include "ATM102.h"
 
-ATM102::ATM102() : ThreadedLoop("ATM102", 0.01) // Loop period of 0.1s = 10Hz
+ATM102::ATM102() : ThreadedLoop("ATM102", 0.01)
 {
     init();
     start();
@@ -36,8 +36,8 @@ void ATM102::init()
         }
 
         // Set baud rate
-        cfsetospeed(&tty, B9600);
-        cfsetispeed(&tty, B9600);
+        cfsetospeed(&tty, B230400);
+        cfsetispeed(&tty, B230400);
 
         // 8N1 Mode
         tty.c_cflag &= ~PARENB; // No parity
@@ -89,19 +89,24 @@ void ATM102::loop(double dt, clock::time_point time)
 
         // Process the line
         try {
-            enc_value_ = std::stol(line)/4; // ATM102 gives 2 counts per pulse
+            enc_value_ = std::stol(line); // ATM102 gives 2 counts per pulse
         }
         catch (...) {
             std::cerr << "Invalid data: " << line << std::endl;
             continue;
         }
     }
-    //std::cout << "Encoder value: " << enc_value_ << std::endl;
+    //std::cout << "Encoder value: " << (enc_value_ % (4 * ppr_)) * (360.0 / double(4 * ppr_)) << std::endl;
 }
 
 long ATM102::get_enc()
 {
     return enc_value_;
+}
+
+double ATM102::get_angle()
+{
+    return (enc_value_ % (2 * ppr_)) * (360.0 / double(2 * ppr_));
 }
 
 void ATM102::cleanup()

@@ -58,6 +58,7 @@ private:
     clock::time_point startTime_;
 
 	int loop_count_ = 0;
+	float t_;
 
 	// Control ankle angle parameters
     double angle_max_ = 30.0; // degree

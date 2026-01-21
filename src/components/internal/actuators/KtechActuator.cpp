@@ -322,16 +322,17 @@ double KtechActuator::set_current(int32_t ma)
     CANopen::Message can_message(_cob_id, can_command, sizeof(can_command));         
     _canSocket.send(can_message);
     int32_t act_current_ = _canSocket.read(can_message);
-    uint8_t low_byte_c = (act_current_ >> 16) & 0xFF;
-    uint8_t high_byte_c = (act_current_ >> 24) & 0xFF;
-    int32_t act_current = (high_byte_c << 8) | low_byte_c;
-
-    if (act_current>60000)
-    {
-        act_current = act_current-65536;
-    }
-    //std::cout << "Actual current: " << act_current << " mA" << std::endl;
-     return static_cast<double>(act_current);
+    uint8_t temp = (act_current_ >> 8) & 0xFF;
+    //uint8_t low_byte_c = (act_current_ >> 16) & 0xFF;
+    //uint8_t high_byte_c = (act_current_ >> 24) & 0xFF;
+    //int32_t act_current = (high_byte_c << 8) | low_byte_c;
+//
+    //if (act_current>60000)
+    //{
+    //    act_current = act_current-65536;
+    //}
+    // return static_cast<double>(act_current);
+    return static_cast<double>(temp);
 
 }
 
