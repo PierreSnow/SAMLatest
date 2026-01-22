@@ -103,7 +103,7 @@ OSLControl::OSLControl(std::shared_ptr<SAM::Components> robot)
   std::cout << "Mode control current set to : " << consigne_current_mode_ << std::endl;
   });
   _menu->add_item("q", "Set the objectif angle", [this](std::string arg) {
-    cmd_angle_ = std::stod(arg);
+    cmd_angle_ = std::stof(arg);
     std::cout << "Objectif angle set to : " << cmd_angle_ << std::endl;
   });
   _menu->add_item("temp", "Read temperature motor", [this](std::string) {
@@ -195,7 +195,7 @@ while (true) {
       error_angle_ = angle_ref_ - angle_;
     }
     robot_->joints.elbow_flexion_KtechMF6010->set_velocity(0.0);
-    robot_->joints.elbow_flexion_KtechMF6010->set_current_safe(0.0);
+    //robot_->joints.elbow_flexion_KtechMF6010->set_current_safe(0.0);
     angle_ = robot_->sensors.encoder_atm->get_angle() - angle_init_;
     std::cout << "Calibration angle foot done : Ref -> " << angle_ref_ << "° | Angle -> " << angle_ << "°" << std::endl;
     is_calib_ = true;
@@ -364,7 +364,7 @@ void OSLControl::control_impedance() {
 
   // Send command
   temp_ = robot_->joints.elbow_flexion_KtechMF6010->set_current_safe(current_cmd_motor_);
-  if (temp_ <= temp_max_) {
+  if (temp_ >= temp_max_) {
     std::cout << "Warning : temperature close to max temperature : "<< temp_ << "°C" << std::endl;
   }
 

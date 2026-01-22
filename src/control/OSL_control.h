@@ -91,7 +91,7 @@ private:
 	// Angle
 	float angle_consigne_;
 	float angle_consigne_motor_;
-	float error_angle_;
+	double error_angle_;
 	float epsilon_position_ = 0.05; // degree
 	// Velocity
 	float velocity_consigne_;
