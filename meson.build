@@ -11,6 +11,7 @@ sam_public_headers = include_directories(['src'])
 sam_src = [
     'src/main.cpp',
     'src/components/external/encoder/ATM102.cpp',
+    'src/components/external/insole/insole.cpp',
     'src/components/external/loadcell/loadcell.cpp',
     'src/components/external/ngimu/Osc99/OscAddress.c',
     'src/components/external/ngimu/Osc99/OscBundle.cpp',

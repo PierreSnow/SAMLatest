@@ -56,6 +56,8 @@ Sensors::Sensors()
     platform_ngimu = Components::make_component<NGIMU_WIFI>("platform_ngimu","platform_ngimu", "10.0.0.1", 8006);
     loadcell = Components::make_component<LOADCELL>("loadcell", "loadcell");
     encoder_atm = Components::make_component<ATM102>("encoder_atm");
+    insole_left = Components::make_component<INSOLE>("insole_left","insole_left", "10.0.0.1", 9870, "left");
+    insole_right = Components::make_component<INSOLE>("insole_right","insole_right", "10.0.0.1", 9871, "right");
 }
 
 //void Sensors::readEmgChannels(uint16_t* values)
