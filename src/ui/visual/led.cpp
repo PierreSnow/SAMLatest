@@ -9,7 +9,7 @@ Led::~Led()
 {
     // Turn off all LEDs up to address 50 to avoid edge effects
     sendOpeningBytes();
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 6; i++) {
         sendColorBytes(none);
     }
     sendClosingBytes();

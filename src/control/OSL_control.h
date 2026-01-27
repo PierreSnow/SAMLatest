@@ -22,7 +22,7 @@ class OSLControl : public ThreadedLoop {
 public:
     explicit OSLControl(std::shared_ptr<SAM::Components> robot);
     ~OSLControl() override;
-    int Mode_ = 3; // Select control mode
+    int Mode_ = 4; // Select control mode
 	float freq_;
 	float cmd_angle_ = 0.0; // degree
 	float cmd_current_ = 20.0; // mA
@@ -32,7 +32,17 @@ public:
 	// Impedance
 	float k_ = 0.05; // Nm/degree/kg
 	float d_ = 0.003; // Nm.s/degree/kg
-	float mass_ = 60.0; // kg
+	float mass_ = 10.0; // kg
+    // Impedance adaptive
+    double beta_ = 0.0000045;
+	double gamma_ = 0.0007;
+	bool mode_d_ = 0; // 1: k adaptive, 0: k and d adaptive
+	double a_ = 0.1;
+	double mu_ = 0.01;
+	bool mode_ff_ = false;
+	bool mode_ref_ = false;
+	double delta_ = 0.01;
+	double delta2_ = 0.01;
 
 private:
     bool setup() override;
@@ -44,6 +54,7 @@ private:
     void control_current();
 	void control_position();
 	void control_impedance();
+	void control_impedance_adaptive();
 	float compute_cmd_current(float torque, double angle);
 
 	void set_position_consigne(float t);
@@ -82,8 +93,29 @@ private:
 	// Speed angle
 	double speed_angle_=0.0; // degree/s
 
+	// Insole sensor
+	float cop_x_ = 0.0; // mm
+	float cop_y_ = 0.0; // mm
+	float total_force_ = 0.0; // N
+
+	// Jerk CoP variables
+	float cop_x_f_ = 0.0; // %
+	float cop_x_f_old_ = 0.0; // %
+	float cop_x_v_ = 0.0; // %/s
+	float cop_x_v_f_ = 0.0; // %/s
+	float cop_x_v_f_old_ = 0.0; // %/s
+	float cop_x_a_ = 0.0; // %/s²
+    float cop_x_a_f_ = 0.0; // %/s²
+	float cop_x_a_f_old_ = 0.0; // %/s²
+	float cop_x_j_ = 0.0; // %/s³
+	float cop_x_j_f_ = 0.0; // %/s³
+	float alpha_cop_ = 0.0125 / (0.0125 + (1/(2*M_PI*5))); // cutoff frequency of 5Hz
+	float alpha_vcop_ = 0.0125 / (0.0125 + (1/(2*M_PI*10))); // cutoff frequency of 10Hz
+	float alpha_acop_ = 0.0125 / (0.0125 + (1/(2*M_PI*15))); // cutoff frequency of 15Hz
+	float alpha_jcop_ = alpha_acop_; // cutoff frequency of 15Hz
+
 	// Parameter loop
-	double dt_ = 0.0125; // s (loop period)
+	float dt_ = 0.0125; // s (loop period)
 	bool first_ = true; // for the first loop
 
 
@@ -104,6 +136,17 @@ private:
 	float current_cmd_motor_;
 	// Impedance
 	float impedance_torque_;
+    // Impedance adaptive
+	float k_min_ = 0.05; // Nm/degree/kg
+	float k_max_ = 0.07; // Nm/degree/kg
+    float d_min_ = 0.0015 ; // Nm.s/degree/kg
+    float d_max_ = 0.02 ; // Nm.s/degree/kg
+    float k_old_ = 0.05; // Nm/degree/kg
+    float angle_imp_ref_ = 0.0; // degree
+	float objectif_angle_ = 0.0; // degree
+    float torque_consigne_; // Nm
+	float feedforward_torque_ = 0.0; // Nm
+	float feedforward_torque_old_ = 0.0; // Nm
 
 	// Reduction variables
 	float a_th2 = 3.49652092; // rad
@@ -155,6 +198,10 @@ private:
 		}
 	};
 	ButterworthLowpass speed_angle_filter_;
+	ButterworthLowpass cop_filter_;
+	ButterworthLowpass vcop_filter_;
+	ButterworthLowpass acop_filter_;
+	ButterworthLowpass jcop_filter_;
 
 
 

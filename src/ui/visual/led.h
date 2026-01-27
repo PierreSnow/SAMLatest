@@ -60,7 +60,7 @@ private:
     void sendColorBytes(color c);
 
     bool useEpos_;
-    uint32_t ledCount_ = 2;
+    uint32_t ledCount_ = 4;
     std::vector<color> currColors_;
 
 };
