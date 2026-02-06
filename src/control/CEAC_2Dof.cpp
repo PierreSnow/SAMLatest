@@ -38,6 +38,7 @@ CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("f2", "Set cutoff frequency lateral bend", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setCutoffFrequencyLateralBend(temp);});
     _menu->add_item("f3", "Set cutoff frequency forearm", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setCutoffFrequencyForearm(temp);});
 
+    
 }
 
 CEAC_2Dof::~CEAC_2Dof()
@@ -112,13 +113,8 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     euler_torso_[2] = euler_torso_temp[2];
     lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
 
-    // try {
-    //     emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
-    //     lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
-    // } catch (const std::exception& e) {
-    //     emgs_rms_ = std::vector<int32_t>(8, 0); // If myoband not connected, set emg to zero
-    //     std::cerr << "Myoband not connected." << std::endl;
-    // }
+    emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
+    lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
 
 
     // Update wrist positon for closed control loop for stab ///

@@ -115,8 +115,8 @@ HandAction LawEMG::ProcessHandAction(int currentEmgOpen, int currentEmgClose) //
 {   
     // N.B.: All durations are given in number of timesteps (ms divided by loop period)
     // base system is .02 samplingPeriod
-    const int handOpenMinDuration = 15 * (0.02/samplingPeriod_); // as accidental opening could cause objects to drop etc.
-    const int handCloseMinDuration =  10 * (0.02/samplingPeriod_);
+    const int handOpenMinDuration = 12 * (0.02/samplingPeriod_); // as accidental opening could cause objects to drop etc.
+    const int handCloseMinDuration =  8 * (0.02/samplingPeriod_);
     static int handOpenDuration = 0;
     static int handCloseDuration = 0; 
 

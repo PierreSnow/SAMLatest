@@ -61,8 +61,8 @@ public:
     void setEmgThreshCocontrHold(int emg_thresh_cocontr_hold) { emgThreshCocontrHold_ = emg_thresh_cocontr_hold; };
     
     void setEmgThreshsToDefault(){
-        emgThreshOpen_ = 20;
-        emgThreshClose_ = 20;
+        emgThreshOpen_ = 18;
+        emgThreshClose_ = 18;
         emgThreshCocontrShort_ = 100;
         emgThreshCocontrHold_ = 50;
     };
@@ -79,8 +79,8 @@ private:
     double samplingPeriod_ = 0.02;
     std::vector<int8_t> MaskOpen_  = {1, 1, 1, 0, 0, 0, 0, 0}; // channels 1,2,3
     std::vector<int8_t> MaskClose_ = {0, 0, 0, 0, 1, 1, 1, 0}; // channels 5,6,7
-    int emgThreshOpen_ = 20;
-    int emgThreshClose_ = 20;
+    int emgThreshOpen_ = 18;
+    int emgThreshClose_ = 18;
     int emgThreshCocontrShort_ = 100;
     int emgThreshCocontrHold_ = 50;
 
