@@ -89,6 +89,7 @@ private:
     std::vector<LedStrip::color> braceletColors_;
 
     uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
+    uint16_t prevEmgBicTric_[2];
     // The activation string stores the indices (as digit characters) of all
     // currently active muscle sites, according to EMG thresholds and margins.
     // N.B. muscle sites can be active even if corresponding joints are not moving
@@ -100,7 +101,7 @@ private:
                        handState_ = SAM::Joints::STOP;
 
     bool b_heldContractShortcut_ = true;
-    double shortcutGain_ = 2.2;
+    double shortcutGain_ = 0.5;
 
     std::vector<std::string> gripSeq_ = c_gripSeqFast;  // Currently active grip sequence
     unsigned int gripSeqIndex_;                         // Index of current grip pattern [0-9]

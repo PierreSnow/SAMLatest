@@ -103,6 +103,9 @@ void Cybathlon::loop(double dt, clock::time_point time)
     double timeWithDelta = std::chrono::duration_cast<std::chrono::milliseconds>(time - startTime_).count();
 
     // #### PROCESS EMG
+    // Update short-term memory
+    prevEmgBicTric_[0] = emgValues_[0];
+    prevEmgBicTric_[1] = emgValues_[1];
     // Read from ADCs
     std::vector<uint32_t> emgLevels(SAM::Sensors::c_nElectrodes, 0);
     robot_->sensors.readEmgChannels(emgValues_);
@@ -125,7 +128,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
         for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
             emgValues_[i] = emgFilt[i];
             // 4-level scale relative to corresponding threshold
-            emgLevels[i] = std::min(4, (4 * emgValues_[i]) / c_emgTh[i]);
+            emgLevels[i] = std::min(4, (4 * emgValues_[i]) / c_emgTh[i]); 
         }
     }
 
@@ -243,11 +246,11 @@ void Cybathlon::loop(double dt, clock::time_point time)
     std::string payload = "";
     for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
         payload += std::to_string(emgValues_[i]) + ",";
-        std::cout << emgValues_[i] << "\t";
     }
-    std::cout << std::endl;
     _mqtt.publish("sam/emg/values1to8", payload);
     _mqtt.publish("sam/emg/act", activationStr_);
+    std::replace(payload.begin(), payload.end(), ',', '\t');
+    std::cout << payload << std::endl;
 
     // #### UPDATE LEDS
     updateLeds(emgLevels);
@@ -284,11 +287,15 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                btnPressDuration = 0,    // Duration of current button press
                gripChangeDuration = 0;  // Ongoing grip change phase
 
-    static bool prevBtnPress = false,      // Short-term memory of button binary state (pressed or released)
+    static bool b_prevBtnPress = false,    // Short-term memory of button binary state (pressed or released)
                 b_isGripChanging = false;  // Is the hand currently ongoing a grip change
     static ButtonColor btnColor = NONE;
     // Current state in contraction detection machine
     static HandMachineState currState = NEUTRAL;
+    // Hand control
+    static uint16_t handIntensity = 0;
+
+    bool b_triggerShortcut = false;
 
     // ### ONGOING GRIP CHANGE
     if (b_isGripChanging) {
@@ -302,7 +309,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
     } else {
         // ### WRIST BUTTONS
         if (wristButtonsLevel > wristButtonsThBlue) {
-            prevBtnPress = true;
+            b_prevBtnPress = true;
             btnPressDuration++;
             // ## BUTTON JUST PRESSED
             if (btnPressDuration == 1) {
@@ -320,7 +327,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
         } else {
             bool b_isLooping;  // Is the grip sequence looping (forward or backward)
             // ## BUTTON JUST RELEASED
-            if (prevBtnPress) {
+            if (b_prevBtnPress) {
                 // # SHORT PRESS
                 if (btnPressDuration < longPressTh) {
                     switch (btnColor) {
@@ -375,14 +382,16 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
             }
             // ### CONTRACTION STATE MACHINE
             else {
-                uint16_t intensity;
                 // ## BICEPS CONTRACTING
                 if (emgBiceps > c_emgTh[0] && emgBiceps > emgTriceps) {
+                    b_triggerShortcut = (b_heldContractShortcut_ &&
+                                         emgBiceps - prevEmgBicTric_[0] > shortcutGain_* c_emgTh[0]);
                     switch (currState) {
                     case NEUTRAL:
-                        if (b_heldContractShortcut_ && emgBiceps > shortcutGain_* c_emgTh[0]) {
+                        if (b_triggerShortcut) {
                             currState = BIC_HELD_CONTRACT;
-                            gripSpeedBase_ = 9;
+                            handIntensity = 9;
+                            robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
                         } else {
                             // Start first contraction
                             currState = BIC_FIRST_CONTRACT;
@@ -395,10 +404,13 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     case BIC_THIRD_CONTRACT:
                         if (currStateDuration > contractMaxDuration) {  // Contraction is too long
                             currState = BIC_HELD_CONTRACT;
+                            // Closing speed is based on contraction intensity and grip-specific settings
+                            handIntensity = gripSpeedBase_ + gripSpeedAdd_ * (emgBiceps > c_emgTh[0] * 2.);
                         } else {
-                            if (b_heldContractShortcut_ && emgBiceps > shortcutGain_* c_emgTh[0]) {
+                            if (b_triggerShortcut) {
                                 currState = BIC_HELD_CONTRACT;
-                                gripSpeedBase_ = 9;
+                                handIntensity = 9;
+                                robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
                             } else {
                                 currStateDuration++;  // Increase current contraction duration
                             }
@@ -417,9 +429,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         break;
                     // Held contraction
                     case BIC_HELD_CONTRACT:
-                        // Closing speed is based on contraction intensity and grip-specific settings
-                        intensity = gripSpeedBase_ + gripSpeedAdd_ * (emgBiceps > c_emgTh[0] * 2.);
-                        robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, intensity);
+                        robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, handIntensity);
                         activationStr_ += "0";
                         handState_ = SAM::Joints::PRONAT_EXTEND_CLOSE;
                         break;
@@ -430,12 +440,15 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     }
                 // ## TRICEPS CONTRACTING
                 } else if (emgTriceps > c_emgTh[1] && emgTriceps > emgBiceps) {
+                    b_triggerShortcut = (b_heldContractShortcut_ &&
+                                         emgTriceps - prevEmgBicTric_[1] > shortcutGain_* c_emgTh[1]);
                     switch (currState) {
                     // Start first contraction
                     case NEUTRAL:
-                        if (b_heldContractShortcut_ && emgTriceps > shortcutGain_* c_emgTh[1]) {
+                        if (b_triggerShortcut) {
                             currState = TRIC_HELD_CONTRACT;
-                            intensity = 9;
+                            handIntensity = 9;
+                            robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
                         } else {
                             currState = TRIC_FIRST_CONTRACT;
                         }
@@ -447,10 +460,12 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     case TRIC_THIRD_CONTRACT:
                         if (currStateDuration > contractMaxDuration) {
                             currState = TRIC_HELD_CONTRACT;
+                            handIntensity = gripSpeedBase_ + gripSpeedAdd_ * (emgTriceps > c_emgTh[1] * 1.6);
                         } else {
-                            if (b_heldContractShortcut_ && emgTriceps > shortcutGain_* c_emgTh[1]) {
+                            if (b_triggerShortcut) {
                                 currState = TRIC_HELD_CONTRACT;
-                                intensity = 9;
+                                handIntensity = 9;
+                                robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
                             } else {
                                 currStateDuration++;
                             }
@@ -468,8 +483,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                         break;
                     // Held contraction
                     case TRIC_HELD_CONTRACT:
-                        intensity = gripSpeedBase_ + gripSpeedAdd_ * (emgTriceps > c_emgTh[1] * 1.6);
-                        robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, intensity);
+                        robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, handIntensity);
                         activationStr_ += "1";
                         handState_ = SAM::Joints::SUPIN_FLEX_OPEN;
                         break;
@@ -486,6 +500,7 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     case TRIC_HELD_CONTRACT:
                         currState = NEUTRAL;  // Go back to neutral state
                         currStateDuration = 0;
+                        handIntensity = 0;
                         if (handState_ != SAM::Joints::STOP) {
                             robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
                             handState_ = SAM::Joints::STOP;
@@ -549,12 +564,12 @@ void Cybathlon::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16
                     }
                 }
             }
-            prevBtnPress = false;
+            b_prevBtnPress = false;
         }
     }
-    std::string stateStr;
-    stateStr += static_cast<int>(currState) + ":" + currStateDuration;
-    _mqtt.publish("sam/emg/state", stateStr);
+    std::string stateStr = "";
+    stateStr += std::to_string(static_cast<int>(currState)) + ":" + std::to_string(currStateDuration);
+    _mqtt.publish("sam/emg/stateMachine", stateStr);
 }
 
 void Cybathlon::getQuat()

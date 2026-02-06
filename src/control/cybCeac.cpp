@@ -166,7 +166,7 @@ void CybCeac::processElbowMotion(uint16_t emgFlex, uint16_t emgExt)
         getQuat(true);
         lawTrunkForward_.computeDiffMat(quatTrunk_);
         lawTrunkForward_.computeJointAngles(0., "xz");
-        lawTrunkForward_.computeJointVelocity(3, 5., true);
+        lawTrunkForward_.computeJointVelocity(4., 3., true);
         // Sagittal trunk bend controls elbow: bending forward extends the elbow
         robot_->joints.elbow_flexion->set_velocity_safe(lawTrunkForward_.getDof1Vel());
         lawTrunkForward_.slerpRefQuat(quatTrunk_, alphaTrunkForward_);
@@ -337,8 +337,8 @@ void CybCeac::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t
                     switch (btnColor) {
                     case Cybathlon::RED: case Cybathlon::WHITE:  // Go to next (white) or previous (red) grip in current sequence
                         gripSeqIndex_ = (btnColor == Cybathlon::WHITE ?
-                                        (gripSeqIndex_ + gripSeq_.size() + 1) % gripSeq_.size() :
-                                        (gripSeqIndex_ + gripSeq_.size() - 1) % gripSeq_.size());
+                                         (gripSeqIndex_ + gripSeq_.size() + 1) % gripSeq_.size() :
+                                         (gripSeqIndex_ + gripSeq_.size() - 1) % gripSeq_.size() );
                                         // Loop over sequence if extremity is reached
                         changeGripPattern(gripSeq_[gripSeqIndex_]);
                         b_isGripChanging = true;
@@ -582,6 +582,9 @@ void CybCeac::processHandMotion(uint16_t emgBiceps, uint16_t emgTriceps, int16_t
             prevBtnPress = false;
         }
     }
+    std::string stateStr = "";
+    stateStr += static_cast<int>(currState) + ":" + currStateDuration;
+    _mqtt.publish("sam/emg/stateMachine", stateStr);
 }
 
 void CybCeac::getQuat(bool fromTrunk)
