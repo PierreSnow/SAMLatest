@@ -9,6 +9,7 @@
 #include "components/external/ngimu//wifi/ngimu_wifi.h"
 #include "components/internal/actuators/lktech/MG4005Wrist.h"
 #include "components/internal/actuators/lktech/MG4010Elbow.h"
+#include "components/internal/actuators/lktech/MG4010Shoulder.h"
 #include "components/internal/actuators/lktech/MG4010Test.h"
 
 #include "control/algo/ControlTypes.h"
@@ -103,6 +104,9 @@ public:
 
     std::unique_ptr<LKTechActuator> elbow_flexion;
     std::unique_ptr<LKTechActuator> wrist_pronation;
+    std::unique_ptr<LKTechActuator> shoulder_rotation;
+
+     // std::unique_ptr<MoteurTest> moteur_test;
 
 };
 

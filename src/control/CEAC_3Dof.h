@@ -1,5 +1,5 @@
-#ifndef CEAC_2DOF_H
-#define CEAC_2DOF_H
+#ifndef CEAC_3DOF_H
+#define CEAC_3DOF_H
 
 #include "sam/sam.h"
 #include <components/internal/gpio/gpio.h>
@@ -18,11 +18,11 @@
 #include <eigen3/Eigen/Dense>
 #include <eigen3/Eigen/Geometry>
 
-class CEAC_2Dof : public ThreadedLoop, public MqttUser {
+class CEAC_3Dof : public ThreadedLoop, public MqttUser {
 public:
-    explicit CEAC_2Dof(std::shared_ptr<SAM::Components> robot);
+    explicit CEAC_3Dof(std::shared_ptr<SAM::Components> robot);
     
-    ~CEAC_2Dof() override;
+    ~CEAC_3Dof() override;
 
 private:
     // Log data
@@ -40,6 +40,7 @@ private:
     int controlMode_ = 2;  // Default to mode 2
 
 
+    double shoulder_vel_=0;
     double elbow_vel_=0;
     double wrist_vel_=0;
     double wrist_vel_torso_=0; // wrist velocity based on torso IMU

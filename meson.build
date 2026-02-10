@@ -31,6 +31,7 @@ sam_src = [
     'src/components/internal/actuators/lktech/LKTechWithBrake.cpp',
     'src/components/internal/actuators/lktech/MG4005Wrist.cpp',
     'src/components/internal/actuators/lktech/MG4010Elbow.cpp',
+    'src/components/internal/actuators/lktech/MG4010Shoulder.cpp',
     'src/components/internal/actuators/lktech/MG4010Test.cpp',
 
 
@@ -48,7 +49,8 @@ sam_src = [
     'src/control/sensortest/testBno.cpp',
     'src/control/sensortest/testNgimuWifi.cpp',
 
-    'src/control/CEAC_2Dof.cpp',
+    'src/control/CEAC_3Dof.cpp',
+    'src/control/Remote_3Dof.cpp',
     'src/control/algo/lawCEAC.cpp',
     'src/control/algo/lawEMG.cpp',
 

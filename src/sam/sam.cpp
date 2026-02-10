@@ -137,6 +137,7 @@ Joints::Joints()
     // LKTech motors
     elbow_flexion = Components::make_component<MG4010Elbow>("MG4010Elbow");
     wrist_pronation = Components::make_component<MG4005Wrist>("MG4005Wrist");
+    shoulder_rotation = Components::make_component<MG4010Shoulder>("MG4010Shoulder");
     // moteur_test = Components::make_component<MoteurTest>("moteur_test");
 }
 

@@ -42,7 +42,7 @@ public:
     void setMaxWristVel(double maxvel) { /*max_wrist_vel_ = maxvel;*/}
 
     bool InitReferencePositions();
-    void CEAC_control_Mode_2Dof(ElbowMode elbow_mode_, WristMode wrist_mode_, double &elbow_vel_,double &wrist_vel_);
+    void CEAC_control_Mode_3Dof(ElbowMode elbow_mode_, WristMode wrist_mode_, double &shoulder_vel_, double &elbow_vel_, double &wrist_vel_);
 
     void setSamplingTime(double dt) { dt_ = dt; }
 
@@ -51,6 +51,7 @@ public:
     double getControlGainSideBendElbow() const { return controlGain_side_bend_elbow_; }
     double getControlGainSideBendWrist() const { return controlGain_side_bend_wrist_; }
     double getControlGainForearmWrist() const { return controlGain_forearm_wrist_; }
+
 
     double getDeadzoneForwardBendElbow() const { return deadzone_forward_bend_elbow_; }
     double getDeadzoneSideBendElbow() const { return deadzone_side_bend_elbow_; }
@@ -66,6 +67,7 @@ public:
     void setControlGainSideBendElbow(double gain) { controlGain_side_bend_elbow_ = gain; }
     void setControlGainSideBendWrist(double gain) { controlGain_side_bend_wrist_ = gain; }
     void setControlGainForearmWrist(double gain) { controlGain_forearm_wrist_ = gain; }
+    void setControlGainShoulder(double gain) { controlGain_torso_rotation_shoulder_ = gain; }
 
     void setDeadzoneForwardBendElbow(double deadzone) { deadzone_forward_bend_elbow_ = deadzone; }
     void setDeadzoneSideBendElbow(double deadzone) { deadzone_side_bend_elbow_ = deadzone; }
@@ -102,6 +104,8 @@ private:
     double roll_torso_ = 0.0;
     double pitch_torso_=0.0;
     double pitch_torso_reference_=0.0;
+    double yaw_torso_ = 0.0;
+    double yaw_torso_reference_ = 0.0;
     double roll_forearm_ = 0.0;
     double prev_roll_forearm_ = 0.0;
     double yaw_forearm_ = 0.0;
@@ -111,7 +115,7 @@ private:
     double shoulder_rot_reference_ = 0.0;
 
     // Not used for now
-    double yaw_torso_ = 0.0;
+
     double pitch_forearm_= 0.0;
     double pitch_forearm_reference_=0.0;
     double wrist_pos_ = 0.0;
@@ -122,16 +126,20 @@ private:
     double controlGain_side_bend_elbow_ = 4.0;
     double controlGain_side_bend_wrist_ = 3.5;
     double controlGain_forearm_wrist_ = 3.0;
+    double controlGain_torso_rotation_shoulder_ = 4.0;
     // DEADZONES (zeta)
     double deadzone_forward_bend_elbow_ = 1;
     double deadzone_side_bend_elbow_ = 2;
     double deadzone_forearm_wrist_ = 2;
     double deadzone_forward_bend_wrist_ = 2;
     double deadzone_side_bend_wrist_ = 1;
+    double deadzone_torso_rotation_shoulder_ = 2;
+
     // CUT OFF FREQUENCIES (f_c)
-    double cutoffFrequency_forward_bend_ = 0.1;
-    double cutoffFrequency_lateral_bend_ = 0.03;
-    double cutoffFrequency_forearm_ = 0.1; 
+    double cutoffFrequency_forward_bend_ = 0.1; //functional/synergy
+    double cutoffFrequency_lateral_bend_ = 0.03; //compensatory
+    double cutoffFrequency_forearm_ = 0.1;  //functional/synergy
+    double cutoffFrequency_torso_rotation_ = 0.03; //compensatory
 
     // Elbow variables
     double elbow_pos_ = 0;
@@ -146,6 +154,19 @@ private:
 
     double wrist_rot_ = 0.0;
     double dt_ = 0.04; //sampling time for low pass filter
+
+    // Pump augmenter
+    void ApplyPumpAugmentation(double &velocity);
+    // --- CEAC Ratchet / Pumping Logic ---
+    bool was_extending_ = false;       // State: did we just extend?
+    bool pumping_block_ = false;   // State: is the directional block active?
+    double t_dwell_ = 0.0;             // Timer: time spent in deadzone
+    double t_block_ = 0.0;             // Timer: time spent blocking flexion
+
+    // Tuning Parameters (adjust as needed)
+    const double kTimeCrit_ = 0.0;    // [s] Max deadzone time to trigger ratchet
+    const double kTimeBlock_ = 0.0;   // [s] Duration to block negative velocity
+
 };
 
 #endif // LawCEAC_H

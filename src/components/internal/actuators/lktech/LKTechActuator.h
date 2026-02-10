@@ -35,6 +35,7 @@ public:
     void stopActuator();
 
     void setEncoderZero();
+    void setCalibrated() { b_isCalibrated_ = true; }
     void setParamsEncoder(int resolution, double encoderRatio);
     void setMaxVelocity(double maxVel = 0.);
     void setLimits(double minAngle, double maxAngle) { minAngle_ = minAngle;

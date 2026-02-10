@@ -1,4 +1,4 @@
-#include "CEAC_2Dof.h"
+#include "CEAC_3Dof.h"
 #include "utils/check_ptr.h"
 #include <list>
 #include <numeric>
@@ -11,22 +11,24 @@
 #include <algorithm>
 #define samplingPeriod 0.04
 
-CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
-    : ThreadedLoop("CEAC_2Dof.cpp", samplingPeriod)
+CEAC_3Dof::CEAC_3Dof(std::shared_ptr<SAM::Components> robot)
+    : ThreadedLoop("CEAC_3Dof.cpp", samplingPeriod)
     , robot_(robot)
 {
 
-    if (!check_ptr(robot_->sensors.bnoImu)) {
-        throw std::runtime_error("Test BNO is missing components");
-    }
-    _menu->set_code("CEAC2");
-    _menu->set_description("CEAC control mode for FAST ARM 1.0 (1-Dof Wrist)");
+    // if (!check_ptr(robot_->sensors.bnoImu)) {
+    //     throw std::runtime_error("Test BNO is missing components");
+    // }
+    _menu->set_code("CEAC3");
+    _menu->set_description("CEAC control mode for FAST ARM 1.1 (1-Dof Wrist + elbow + shoulder)");
     _menu->add_item("pg", "Print gains.", [this](std::string) { lawCEAC_.printGains(); });
 
     _menu->add_item("g1", "Set gain CEAC ELBOW forward bend induced", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setControlGainForwardBendElbow(temp);});
     _menu->add_item("g2", "Set gain CEAC ELBOW side bend induced", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setControlGainSideBendElbow(temp);});
     _menu->add_item("g3", "Set gain CEAC WRIST side bend induced", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setControlGainSideBendWrist(temp);});
     _menu->add_item("g4", "Set gain CEAC WRIST forearm induced", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setControlGainForearmWrist(temp);});
+    _menu->add_item("g5", "Set gain CEAC Shoulder torso induced", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setControlGainShoulder(temp);});
+
     
     _menu->add_item("d1", "Set deadzone ELBOW forward bend", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setDeadzoneForwardBendElbow(temp);});
     _menu->add_item("d2", "Set deadzone WRIST forearm", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setDeadzoneForearmWrist(temp);});
@@ -41,19 +43,26 @@ CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
     
 }
 
-CEAC_2Dof::~CEAC_2Dof()
+CEAC_3Dof::~CEAC_3Dof()
 {
     stop_and_join();
 }
 
-bool CEAC_2Dof::setup()
+bool CEAC_3Dof::setup()
 {
     lawCEAC_.setSamplingTime(samplingPeriod);
-    robot_->joints.wrist_pronation->setEncoderZero();
+    if (!robot_->joints.shoulder_rotation->isCalibrated())
+    {
+        robot_->joints.shoulder_rotation->calibrate();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1100));
+    }
+    robot_->joints.shoulder_rotation->setEncoderZero(); //Manual calibration for shoulder necessary
     if (!robot_->joints.elbow_flexion->isCalibrated())
     {
         robot_->joints.elbow_flexion->calibrate();
-        std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+        while (!robot_->joints.elbow_flexion->isCalibrated()) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
     }
     //robot_->sensors.torso_ngimu->cleanup();
     std::cout << "Setup and calibration done" << std::endl;
@@ -92,15 +101,16 @@ bool CEAC_2Dof::setup()
     return true;
 }
 
-void CEAC_2Dof::cleanup()
+void CEAC_3Dof::cleanup()
 {
     robot_->joints.wrist_pronation->setCurrent(0);
+    robot_->joints.shoulder_rotation->setCurrent(0);
     robot_->joints.elbow_flexion->setVelocity(0);
     // robot_->user_feedback.leds->set(LedStrip::red, 11);
-    std::cout << "CEAC 2Dof cleanup done. Program stopped." << std::endl;
+    std::cout << "CEAC 3Dof cleanup done. Program stopped." << std::endl;
 }
 
-void CEAC_2Dof::loop(double dt, clock::time_point time)
+void CEAC_3Dof::loop(double dt, clock::time_point time)
 {
     //// BNO IMU on hand ////
     robot_->sensors.bnoImu->getEulerZYXZeroed(euler_hand_); // actually not euler angles but Twist angles
@@ -113,17 +123,18 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     euler_torso_[2] = euler_torso_temp[2];
     lawCEAC_.setNG_IMUData(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
 
-    emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
-    lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
+    // emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
+    // lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
 
 
     // Update wrist positon for closed control loop for stab ///
     lawCEAC_.updateWristPosition(robot_->joints.wrist_pronation->getPosition()); 
     // Call control law to get elbow and wirst velocities
-    lawCEAC_.CEAC_control_Mode_2Dof(elbow_mode_, wrist_mode_, elbow_vel_, wrist_vel_);    
+    lawCEAC_.CEAC_control_Mode_3Dof(elbow_mode_, wrist_mode_, shoulder_vel_,elbow_vel_, wrist_vel_);    
     // set execution time for filters
     lawCEAC_.setExecTime(samplingPeriod);
     
+    robot_->joints.shoulder_rotation->setVelocitySafe(shoulder_vel_);
     robot_->joints.elbow_flexion->setVelocitySafe(elbow_vel_);
     robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
 
@@ -137,7 +148,7 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
 
     // printf("Hand yaw: %.2f, Torso yaw: %.2f \n", euler_hand_[2], euler_torso_[2]);
 }
-void CEAC_2Dof::SendDataMqtt()
+void CEAC_3Dof::SendDataMqtt()
 {   
     // // conventions for MQTT messages (modes):
     // // 1: CEAC

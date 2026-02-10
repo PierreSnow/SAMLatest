@@ -62,7 +62,8 @@
         {
             "label": "Deploy",
             "type": "shell",
-            "command": "scp -O sam3 root@10.0.0.1:/opt",
+            //sshpass -p 'ISIR@xflr6' scp -O sam3 root@10.0.0.1:/opt
+            "command": "sshpass -p 'ISIR@xflr6' scp -O sam3 root@10.0.0.1:/opt",//"scp -O sam3 root@10.0.0.1:/opt",
             "group": "build",
             "problemMatcher": [],
             "options": {

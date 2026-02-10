@@ -4,7 +4,8 @@
 #include "control/sensortest/testAdc.h"
 #include "control/sensortest/testBno.h"
 #include "control/sensortest/testNgimuWifi.h"
-#include "control/CEAC_2Dof.h"
+#include "control/CEAC_3Dof.h"
+#include "control/Remote_3Dof.h"
 #include "sam/sam.h"
 #include "sam/system_monitor.h"
 #include "ui/menu/menu_console.h"
@@ -38,7 +39,8 @@ private:
     std::unique_ptr<TestAdc> _testAdc;
     std::unique_ptr<TestBNO> _testBno;
     std::unique_ptr<TestNgimuWifi> _testNg;
-    std::unique_ptr<CEAC_2Dof> _CEAC_2Dof;
+    std::unique_ptr<CEAC_3Dof> _CEAC_3Dof;
+    std::unique_ptr<Remote_3Dof> _Remote_3Dof;
 
     // Control sub-programs
     std::unique_ptr<SystemMonitor> _sm;
