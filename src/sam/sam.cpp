@@ -17,6 +17,7 @@ Sensors::Sensors()
     white_imu = Components::make_component<XIMU>("white_imu", "/dev/ximu_white", XIMU::XIMU_LOGLEVEL_NONE, B115200);
 
     torso_ngimu = Components::make_component<NGIMU_WIFI>("torso_ngimu","torso_ngimu", "10.0.0.1", 8004);
+    humerus_ngimu = Components::make_component<NGIMU_WIFI>("humerus_ngimu","humerus_ngimu", "10.0.0.1", 8005);
 
     try {
         bnoImu = Components::make_component<BNO055>("bno", "/dev/i2c-1", BNO055::c_i2cAddr1);

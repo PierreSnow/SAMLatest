@@ -11,7 +11,7 @@ MG4010Shoulder::MG4010Shoulder()
     _menu->add_item("cal", "Calibrate", [this](std::string) { calibrate(); });
 
 
-    setLimits(-50., 60.); //to be decided
+    setLimits(-50., 50.); //to be decided
     setParamsEncoder(65536, 1.);
     setMaxVelocity(150.);
 

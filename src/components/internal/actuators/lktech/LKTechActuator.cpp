@@ -53,6 +53,10 @@ void LKTechActuator::loop(double dt, clock::time_point time)
 {
     printf("LKTechActuator Loop running for %s\n", _name.c_str());
     // updatePosition();
+    if (safety_fault_) {
+        stopActuator();
+        return;
+    }
     if (!b_isReleased_ &&
         ((pos_ <= minAngle_ && dirVel_ < 0.) ||
          (pos_ >= maxAngle_ && dirVel_ > 0.))) {
@@ -117,6 +121,11 @@ void LKTechActuator::setVelocitySafe(double vel)  // [°/s]
 {
     // Return actual velocity if return_vel is true, otherwise return encoder position
 
+    if (safety_fault_) {
+        stopActuator();
+        return;
+    }
+
     uint8_t byteSeq[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     double absVel = std::min(fabs(vel), maxVel_);
     // Check both current position limits and predicted position after dt (important at high velocities near limits)
@@ -177,7 +186,13 @@ void LKTechActuator::release()
 
 void LKTechActuator::stopActuator()
 {
-    setVelocity(0.);
+    if (abs(curr_mA_) > 10000) {
+        setCurrent(0.);
+    }
+    else {
+        setVelocity(0.);
+    }
+
 }
 
 void LKTechActuator::setEncoderZero()
@@ -264,8 +279,25 @@ int LKTechActuator::sendCommand(uint8_t frame[])
         if (std::abs(encDiff) > halfResolution_) {
             revCounter_ += (encDiff > 0 ? -1 : 1);
         }
-        pos_ = revCounter_ * degsPerRev_
+        double new_pos = revCounter_ * degsPerRev_
                 + (enc - encOffset_) / incsPerDeg_;
+        if (b_isCalibrated_) {
+            const double max_jump = maxVel_ * (c_period / 1000.0) * pos_jump_factor_;
+            if (std::abs(new_pos - pos_) > max_jump) {
+                safety_fault_ = true;
+                new_pos = pos_;
+            }
+            if (new_pos < (minAngle_ - pos_sanity_margin_deg_)
+                || new_pos > (maxAngle_ + pos_sanity_margin_deg_)) {
+                safety_fault_ = true;
+                new_pos = pos_;
+            }
+            if (safety_fault_) {
+                vel_ = 0.0;
+                dirVel_ = 0.0;
+            }
+        }
+        pos_ = new_pos;
     }
     else if (cmd == 0x8C) {
         ans = canRep.data[1];

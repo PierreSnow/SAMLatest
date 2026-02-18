@@ -45,7 +45,7 @@ private:
     double wrist_vel_=0;
     double wrist_vel_torso_=0; // wrist velocity based on torso IMU
     float euler_torso_[3];
-    float euler_ref_CEAC_torso_[3];
+    float euler_humerus_[3];
     double euler_hand_[3];
 
     double wrist_rot_=0;

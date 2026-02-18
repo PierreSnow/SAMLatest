@@ -73,6 +73,10 @@ private:
             dirVel_;
     int prevEncVal_;
     int revCounter_;
+
+    bool safety_fault_ = false;
+    double pos_sanity_margin_deg_ = 3.0;
+    double pos_jump_factor_ = 1.2;
 };
 
 #endif // LKTECHACTUATOR_H

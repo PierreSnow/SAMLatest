@@ -41,7 +41,7 @@ bool Remote_3Dof::setup()
         std::this_thread::sleep_for(std::chrono::milliseconds(1100));
     }
     robot_->joints.shoulder_rotation->setEncoderZero(); //Manual calibration for shoulder necessary
-    robot_->joints.elbow_flexion->setCalibrated(); // No calibration necessary for elbow
+    // WARNING: robot_->joints.elbow_flexion->setCalibrated(); // No calibration necessary for elbow
     if (!robot_->joints.elbow_flexion->isCalibrated())
     {
         robot_->joints.elbow_flexion->calibrate();
@@ -59,7 +59,13 @@ bool Remote_3Dof::setup()
 
     // INIT NGIMU (torso)
     robot_->sensors.torso_ngimu->tare();
-    robot_->sensors.torso_ngimu->get_euler(euler_ref_Remote_torso_);
+    robot_->sensors.torso_ngimu->get_euler(euler_ref_torso_);
+
+    // INIT NGIMU (humerus)
+    robot_->sensors.humerus_ngimu->tare();
+    robot_->sensors.humerus_ngimu->get_euler(euler_ref_humerus_);
+
+
     startTime_ = clock::now();
     return true;
 }
@@ -84,22 +90,38 @@ void Remote_3Dof::loop(double dt, clock::time_point time)
     robot_->sensors.torso_ngimu->getEulerZYXZeroed(euler_torso_temp);
     euler_torso_[2] = euler_torso_temp[2];
 
-     std::vector<std::byte> buf = socket_.receive();
-    if (buf.size() != 6) return;                      // ignore anything else
-    size_t elbow_extension = 1;
-    size_t elbow_flexion = 0;
-    size_t wrist_prono = 3;
-    size_t wrist_supna = 2;
-    size_t shoulder_left = 5;
-    size_t shoulder_right = 4;
+    robot_->sensors.humerus_ngimu->getEulerZYXZeroed(euler_humerus_); 
+    printf("roll: %.1f, pitch: %.1f ,yaw: %.1f\n",euler_humerus_[0],euler_humerus_[1],euler_humerus_[2]);
 
-    printf("Received: ee:%d ef:%d wp:%d ws:%d sl:%d sr:%d\n",
-        static_cast<int>(buf[elbow_extension]),
-        static_cast<int>(buf[elbow_flexion]),
-        static_cast<int>(buf[wrist_prono]),
-        static_cast<int>(buf[wrist_supna]),
-        static_cast<int>(buf[shoulder_left]),
-        static_cast<int>(buf[shoulder_right]));
+    std::vector<std::byte> receivedBuf = socket_.receive();
+    if (receivedBuf.size() == 6) {
+        // Valid data received, update persistent buffer
+        buf = receivedBuf;
+        noDataCounter_ = 0;
+    } else {
+        // No valid data, keep using previous buf values
+        noDataCounter_++;
+        if (noDataCounter_ > 8) {
+            printf("WARNING: No valid data received for 5+ iterations. Resetting buffer to neutral position.\n");
+            buf = {std::byte(1), std::byte(1), std::byte(1), std::byte(1), std::byte(1), std::byte(1)};
+            noDataCounter_ = 0;
+        }
+    }
+    
+    size_t elbow_extension = 3;
+    size_t elbow_flexion = 4;
+    size_t wrist_prono = 1;
+    size_t wrist_supna = 0;
+    size_t shoulder_left = 5;
+    size_t shoulder_right = 2;
+
+    // printf("Received: ee:%d ef:%d wp:%d ws:%d sl:%d sr:%d\n",
+    //     static_cast<int>(buf[elbow_extension]),
+    //     static_cast<int>(buf[elbow_flexion]),
+    //     static_cast<int>(buf[wrist_prono]),
+    //     static_cast<int>(buf[wrist_supna]),
+    //     static_cast<int>(buf[shoulder_left]),
+    //     static_cast<int>(buf[shoulder_right]));
 
     double elbow_speed_=50;
     double wrist_speed_=50;
@@ -147,7 +169,7 @@ void Remote_3Dof::loop(double dt, clock::time_point time)
     
     robot_->joints.shoulder_rotation->setVelocitySafe(shoulder_vel_);
     robot_->joints.elbow_flexion->setVelocitySafe(elbow_vel_);
-    robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
+    // robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
 
     SendDataMqtt();
     // if (hand_action_==HandAction::CLOSE) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
@@ -156,94 +178,22 @@ void Remote_3Dof::loop(double dt, clock::time_point time)
 }
 void Remote_3Dof::SendDataMqtt()
 {   
-    // // conventions for MQTT messages (modes):
-    // // 1: Remote
-    // // -1: CECC
-    // // -10: OFF
-    // // 5: CCC
-    // // 0: STAB
-
-    // // Myoband EMG Data
-    // for (int i = 0; i < 8; i++) {
-    //     _mqtt.publish("sam/emg" + std::to_string(i), std::to_string(emgs_rms_[i]));
-    // }
-    // _mqtt.publish("sam/emg_sum", std::to_string(emgs_rms_[0] + emgs_rms_[1] + emgs_rms_[2] + emgs_rms_[3] + emgs_rms_[4] + emgs_rms_[5] + emgs_rms_[6] + emgs_rms_[7]));
-    // int emg_thresh_open, emg_thresh_close, emg_thresh_cocontr_short, emg_thresh_cocontr_hold;
-    // // lawEMG_.getEMGThresholds(emg_thresh_open, emg_thresh_close, emg_thresh_cocontr_short, emg_thresh_cocontr_hold);
-    // _mqtt.publish("sam/emg_thresh_open", std::to_string(emg_thresh_open)); // emg threshold for cocontraction
-    // _mqtt.publish("sam/emg_thresh_close", std::to_string(emg_thresh_close));
-    // _mqtt.publish("sam/emg_thresh_cocontr_short", std::to_string(emg_thresh_cocontr_short));
-    // _mqtt.publish("sam/emg_thresh_cocontr_hold", std::to_string(emg_thresh_cocontr_hold));
-
     // // IMU Data
     _mqtt.publish("sam/imu_trunk_roll", std::to_string(euler_torso_[0]));
-    // _mqtt.publish("sam/imu_trunk_roll_initial", std::to_string(lawRemote_.getTorsoInitialRoll()));
-    // _mqtt.publish("sam/imu_trunk_roll_ref", std::to_string(lawRemote_.getTorsoReferenceRoll()));
     _mqtt.publish("sam/imu_trunk_pitch", std::to_string(euler_torso_[1]));
-    // _mqtt.publish("sam/imu_trunk_pitch_ref", std::to_string(lawRemote_.getTorsoReferencePitch()));
     _mqtt.publish("sam/imu_trunk_yaw", std::to_string(euler_torso_[2]));
-    // _mqtt.publish("sam/imu_trunk_yaw_ref", std::to_string(lawRemote_.getTorsoReferenceYaw()));
-    // _mqtt.publish("sam/imu_bno_roll", std::to_string(lawRemote_.getHandRoll()));
-    // _mqtt.publish("sam/imu_bno_roll_ref", std::to_string(lawRemote_.getHandReferenceRoll()));
-    // _mqtt.publish("sam/imu_bno_roll_ref_stab", std::to_string(lawRemote_.getHandReferenceRollStab()));
-    // _mqtt.publish("sam/imu_bno_pitch", std::to_string(lawRemote_.getHandPitch()));
-    // _mqtt.publish("sam/imu_bno_pitch_ref", std::to_string(lawRemote_.getHandReferencePitch()));
-    // _mqtt.publish("sam/imu_bno_yaw", std::to_string(lawRemote_.getHandYaw()));
-    // _mqtt.publish("sam/imu_bno_yaw_ref", std::to_string(lawRemote_.getHandReferenceYaw()));
-
-    // // Control Gains
-    // _mqtt.publish("sam/gain_elbow_forward", std::to_string(lawRemote_.getControlGainForwardBendElbow()));
-    // _mqtt.publish("sam/gain_elbow_side", std::to_string(lawRemote_.getControlGainSideBendElbow()));
-    // _mqtt.publish("sam/gain_wrist_side", std::to_string(lawRemote_.getControlGainSideBendWrist()));
-    // _mqtt.publish("sam/gain_wrist", std::to_string(lawRemote_.getControlGainWrist()));
-    // _mqtt.publish("sam/gain_prono_stab", std::to_string(lawRemote_.getPronoStabGain()));
-    // _mqtt.publish("sam/gain_wrist_flex_side", std::to_string(lawRemote_.getWristFlexSideGain()));
-    // _mqtt.publish("sam/gain_wrist_flex_stab", std::to_string(lawRemote_.getWristFlexStabGain()));
-
-    // // Deadzones
-    // _mqtt.publish("sam/deadzone_elbow", std::to_string(lawRemote_.getDeadzoneElbow()));
-    // _mqtt.publish("sam/deadzone_wrist", std::to_string(lawRemote_.getDeadzoneWrist()));
-
-    // // Cutoff Frequencies
-    // _mqtt.publish("sam/cutoff_freq_elbow_forward", std::to_string(lawRemote_.getCutoffFrequencyElbowForwardBend()));
-    // _mqtt.publish("sam/cutoff_freq_elbow_side", std::to_string(lawRemote_.getCutoffFrequencyElbowSideBend()));
-    // _mqtt.publish("sam/cutoff_freq_wrist", std::to_string(lawRemote_.getCutoffFrequencyWrist()));
-
+    _mqtt.publish("sam/imu_humerus_roll", std::to_string(euler_humerus_[0]));
+    _mqtt.publish("sam/imu_humerus_pitch", std::to_string(euler_humerus_[1]));
+    _mqtt.publish("sam/imu_humerus_yaw", std::to_string(euler_humerus_[2]));
+   
     // joint Outputs
     _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
+    _mqtt.publish("sam/elbow_vel_encoder", std::to_string(robot_->joints.elbow_flexion->getVelocity()));
     // _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));
+    // _mqtt.publish("sam/wrist_vel_encoder", std::to_string(robot_->joints.wrist_pronation->getVelocity()));
     _mqtt.publish("sam/shoulder_vel", std::to_string(shoulder_vel_));
+    _mqtt.publish("sam/shoulder_vel_encoder", std::to_string(robot_->joints.shoulder_rotation->getVelocity()));
     _mqtt.publish("sam/elbow_pos", std::to_string(robot_->joints.elbow_flexion->getPosition()));
     // _mqtt.publish("sam/wrist_pos", std::to_string(robot_->joints.wrist_pronation->getPosition()));
     _mqtt.publish("sam/shoulder_pos", std::to_string(robot_->joints.shoulder_rotation->getPosition()));
-
-
-    // switch (hand_action_) {
-    // case HandAction::OPEN:
-    //     _mqtt.publish("sam/hand_mode", std::to_string(1));
-    //     break;
-    // case HandAction::CLOSE:
-    //     _mqtt.publish("sam/hand_mode", std::to_string(0));
-    //     break;
-    // }    
-    // switch (elbow_mode_) {
-    // case ElbowMode::Remote:
-    //     _mqtt.publish("sam/elbow_mode", std::to_string(5));
-    //     break;
-    // case ElbowMode::CCC:
-    //     _mqtt.publish("sam/elbow_mode", std::to_string(1));
-    //     break;
-    // case ElbowMode::CECC:
-    //     _mqtt.publish("sam/elbow_mode", std::to_string(-1));
-    //     break;
-    // }    
-    // switch (wrist_mode_)
-    // {
-    // case WristMode::Remote:
-    //     _mqtt.publish("sam/wrist_mode", std::to_string(1));
-    //     break;
-    // case WristMode::STAB:
-    //     _mqtt.publish("sam/wrist_mode", std::to_string(-1));
-    //     break;
-    // }
 }

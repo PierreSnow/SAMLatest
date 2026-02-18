@@ -45,7 +45,9 @@ private:
     double wrist_vel_=0;
     double wrist_vel_torso_=0; // wrist velocity based on torso IMU
     float euler_torso_[3];
-    float euler_ref_Remote_torso_[3];
+    float euler_humerus_[3];
+    float euler_ref_torso_[3];
+    float euler_ref_humerus_[3];
     double euler_hand_[3];
 
     double wrist_rot_=0;
@@ -53,6 +55,9 @@ private:
 
     LawEMG lawEMG_;
     Socket socket_;
+
+    std::vector<std::byte> buf = {std::byte(1), std::byte(1), std::byte(1), std::byte(1), std::byte(1), std::byte(1)}; // initialize with all 1s (no buttons pressed)
+    int noDataCounter_ = 0;  // Track consecutive iterations with no valid data
 
     HandAction hand_action_ = HandAction::STOP;
 

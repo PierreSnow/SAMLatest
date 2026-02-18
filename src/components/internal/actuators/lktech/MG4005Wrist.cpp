@@ -11,7 +11,7 @@ MG4005Wrist::MG4005Wrist()
 
     // setLimits(-100., 100.);
     setParamsEncoder(65536, 1.);
-    setMaxVelocity(8000);
+    setMaxVelocity(1000);
 
     // start();
 }
