@@ -10,7 +10,7 @@ MG4010Elbow::MG4010Elbow()
     _menu->add_item("cal", "Calibrate", [this](std::string) { calibrate(); });
 
 
-    setLimits(-35., 90.);
+    setLimits(-20., 90.);
     setParamsEncoder(65536, 1.);
     setMaxVelocity(200.);
 

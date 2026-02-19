@@ -157,6 +157,102 @@ void LKTechActuator::setVelocitySafe(double vel)  // [°/s]
     else std::cout << "Actuator not calibrated, won't use set velocity safe!" << std::endl;
 }
 
+void LKTechActuator::setPosition(double targetPos)  // [°]
+{
+    // 1. Conversion to Motor Units
+    // Angle: 0.01 degree/LSB (e.g., 360 degrees = 36000) [cite: 123]
+    // Note: We do NOT add encOffset_ here. If the actuator is not calibrated,
+    // this moves the motor to the 'targetPos' relative to the MOTOR'S internal hardware zero.
+    int32_t angleControl = static_cast<int32_t>(round(targetPos * 100.0));
+
+    // Speed Limit: 1 dps/LSB (degrees per second) [cite: 124]
+    // We use the class's maxVel_ to limit the speed of this specific move.
+    int16_t speedLimit = static_cast<int16_t>(round(std::abs(maxVel_)));
+
+    // 2. Construct Command 0xA4 (Multi loop angle control command 2)
+    // See Documentation Page 9 [cite: 121, 125]
+    uint8_t byteSeq[8];
+    byteSeq[0] = 0xA4; // Command Byte
+    byteSeq[1] = 0x00; // NULL
+
+    // DATA[2] - DATA[3]: Speed Limit (uint16_t)
+    // "maxSpeed limit the max speed... corresponding actual speed is 1dps/LSB" [cite: 124]
+    byteSeq[2] = speedLimit & 0xFF;
+    byteSeq[3] = (speedLimit >> 8) & 0xFF;
+
+    // DATA[4] - DATA[7]: Angle Control (int32_t)
+    // "angleControl is int32_t... corresponding actual position is 0.01 degree/LSB" [cite: 123]
+    byteSeq[4] = angleControl & 0xFF;
+    byteSeq[5] = (angleControl >> 8) & 0xFF;
+    byteSeq[6] = (angleControl >> 16) & 0xFF;
+    byteSeq[7] = (angleControl >> 24) & 0xFF;
+
+    // 3. Update Internal State (Visuals/Logic only)
+    // We update direction so the rest of your class knows a move is happening,
+    // even if we are ignoring safety limits.
+    dirVel_ = targetPos == 0. ? 0. : copysign(1., targetPos);
+    b_isReleased_ = false;
+
+    // 4. Send Command
+    // We do NOT check safety_fault_ or b_isCalibrated_ here.
+    sendCommand(byteSeq);
+}
+
+void LKTechActuator::setPositionSafe(double targetPos)  // [°]
+{
+    // 1. Safety and State Checks
+    if (safety_fault_) {
+        stopActuator();
+        return;
+    }
+
+    if (!b_isCalibrated_) {
+        std::cout << "Actuator not calibrated, ignoring setPositionSafe" << std::endl;
+        return;
+    }
+
+    // 2. Clamp target position to software limits
+    // This ensures we never command the motor to go beyond defined min/max
+    double clampedPos = std::max(minAngle_, std::min(targetPos, maxAngle_));
+
+    // 3. Calculate the incremental delta required
+    // Since the motor's internal zero might differ from our software 'pos_',
+    // we calculate the relative move required to get to the target.
+    double deltaDeg = clampedPos - pos_;
+
+    // 4. Conversion to Motor Units
+    // Angle: 0.01 degree/LSB (e.g., 90.00 deg = 9000)
+    int32_t angleIncrement = static_cast<int32_t>(round(deltaDeg * 100.0));
+
+    // Speed Limit: 1 dps/LSB
+    // We use the class's maxVel_ to limit the profile speed
+    int16_t speedLimit = static_cast<int16_t>(round(std::abs(maxVel_)));
+
+    // 5. Construct Command 0xA8 (Increment angle control command 2)
+    // See Documentation Page 11-12 
+    uint8_t byteSeq[8];
+    byteSeq[0] = 0xA8; // Command Byte
+    byteSeq[1] = 0x00; // NULL
+
+    // DATA[2] - DATA[3]: Speed Limit (uint16_t)
+    byteSeq[2] = speedLimit & 0xFF;
+    byteSeq[3] = (speedLimit >> 8) & 0xFF;
+
+    // DATA[4] - DATA[7]: Angle Increment (int32_t)
+    byteSeq[4] = angleIncrement & 0xFF;
+    byteSeq[5] = (angleIncrement >> 8) & 0xFF;
+    byteSeq[6] = (angleIncrement >> 16) & 0xFF;
+    byteSeq[7] = (angleIncrement >> 24) & 0xFF;
+
+    // 6. Update Internal State
+    // Update direction state for the safety loop to monitor
+    dirVel_ = deltaDeg == 0. ? 0. : copysign(1., deltaDeg);
+    b_isReleased_ = false;
+
+    // 7. Send Command
+    sendCommand(byteSeq);
+}
+
 void LKTechActuator::setCurrent(double curr)  // [mA]
 {
     uint8_t byteSeq[8] = {0xA1, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};

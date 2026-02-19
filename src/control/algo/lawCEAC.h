@@ -17,28 +17,30 @@ public:
               << std::setw(8) << std::right << controlGain_forward_bend_elbow_ 
               << " | f_c [f1]: " << std::setw(6) << cutoffFrequency_forward_bend_ 
               << " | Deadzone [d1]: " << std::setw(4) << deadzone_forward_bend_elbow_ << std::endl;
+        std::cout << std::setw(35) << std::left << "Side Bend Gain [g2]:" 
+              << std::setw(8) << std::right << controlGain_side_bend_elbow_ << std::endl;
         
         std::cout << std::endl;
-          std::cout << "SHOULDER:" << std::endl;
-          std::cout << std::setw(35) << std::left << "Torso Rotation Gain [g4]:" 
+        std::cout << "WRIST:" << std::endl;
+        std::cout << std::setw(35) << std::left << "Side Bend Gain [g3]:" 
+              << std::setw(8) << std::right << controlGain_side_bend_wrist_ 
+              << " | f_c [f2]: " << std::setw(6) << cutoffFrequency_lateral_bend_ 
+              << " | Deadzone [d3]: " << std::setw(4) << deadzone_side_bend_wrist_ << std::endl;
+        std::cout << std::setw(35) << std::left << "Forearm Rotation Gain [g4]:" 
+              << std::setw(8) << std::right << controlGain_forearm_wrist_ 
+              << " | f_c [f3]: " << std::setw(6) << cutoffFrequency_forearm_ 
+              << " | Deadzone [d2]: " << std::setw(4) << deadzone_forearm_wrist_ << std::endl;
+        
+        std::cout << std::endl;
+        std::cout << "SHOULDER:" << std::endl;
+        std::cout << std::setw(35) << std::left << "Torso Rotation Gain [g5]:" 
               << std::setw(8) << std::right << controlGain_torso_rotation_shoulder_ 
               << " | f_c [f4]: " << std::setw(6) << cutoffFrequency_torso_rotation_shoulder_ 
               << " | Deadzone [d4]: " << std::setw(4) << deadzone_torso_rotation_shoulder_ << std::endl;
-          std::cout << std::setw(35) << std::left << "Humerus Rotation Gain [g5]:" 
+        std::cout << std::setw(35) << std::left << "Humerus Rotation Gain [g6]:" 
               << std::setw(8) << std::right << controlGain_humerus_rotation_shoulder_ 
               << " | f_c [f5]: " << std::setw(6) << cutoffFrequency_humerus_rotation_shoulder_ 
               << " | Deadzone [d5]: " << std::setw(4) << deadzone_humerus_rotation_shoulder_ << std::endl;
-
-          std::cout << std::endl;
-        std::cout << "WRIST:" << std::endl;
-        std::cout << std::setw(35) << std::left << "Forearm Rotation Gain [g2]:" 
-              << std::setw(8) << std::right << controlGain_forearm_wrist_ 
-              << " | f_c [f2]: " << std::setw(6) << cutoffFrequency_forearm_ 
-              << " | Deadzone [d2]: " << std::setw(4) << deadzone_forearm_wrist_ << std::endl;
-        std::cout << std::setw(35) << std::left << "Lateral Bend Gain [g3]:" 
-              << std::setw(8) << std::right << controlGain_side_bend_wrist_ 
-              << " | f_c [f3]: " << std::setw(6) << cutoffFrequency_lateral_bend_ 
-              << " | Deadzone [d3]: " << std::setw(4) << deadzone_side_bend_wrist_ << std::endl;
     }
     void setExecTime(double exec_time) { dt_ = exec_time; }
     
@@ -178,8 +180,8 @@ private:
 
     //// CONTROL PARAMETERS ////
     // GAINS (lambda)
-    double controlGain_forward_bend_elbow_ = 6.0;
-    double controlGain_side_bend_elbow_ = 4.0;
+    double controlGain_forward_bend_elbow_ = 4;
+    double controlGain_side_bend_elbow_ = 4;
     double controlGain_side_bend_wrist_ = 3.5;
     double controlGain_forearm_wrist_ = 3.0;
     double controlGain_torso_rotation_shoulder_ = 2.0;
@@ -194,8 +196,8 @@ private:
     double deadzone_humerus_rotation_shoulder_ = 3;
 
     // CUT OFF FREQUENCIES (f_c)
-    double cutoffFrequency_forward_bend_ = 0.1; //functional/synergy
-    double cutoffFrequency_lateral_bend_ = 0.03; //compensatory
+    double cutoffFrequency_forward_bend_ = 0.1; //functional/synergy => should be shoulder_rot dependend
+    double cutoffFrequency_lateral_bend_ = 0.05; //compensatory => should be shoulder_rot dependend
     double cutoffFrequency_forearm_ = 0.1;  //functional/synergy
     double cutoffFrequency_torso_rotation_ = 0.03; //compensatory
     double cutoffFrequency_torso_rotation_shoulder_ = 0.03; //functional/synergy ??
@@ -205,7 +207,7 @@ private:
     double elbow_pos_ = 0;
     // Velocity variables
     double elbowVelocity_ = 0;
-    double max_elbow_vel_ = 600.0;
+    double max_elbow_vel_ = 200.0;
     double max_wrist_vel_ = 1000.0;
     double max_shoulder_vel_ = 150.0;
 

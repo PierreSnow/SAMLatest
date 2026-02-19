@@ -30,6 +30,9 @@ public:
     void updatePosition();
     void setVelocity(double vel);  // [°/s]
     void setVelocitySafe(double vel);  // [°/s] (with position limits)
+    void setPosition(double targetPos);  // [°]
+    void setPositionSafe(double targetPos);  // [°]
+
     void setCurrent(double curr);  // [mA]
     void release();
     void stopActuator();

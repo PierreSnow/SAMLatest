@@ -47,6 +47,7 @@ CEAC_3Dof::CEAC_3Dof(std::shared_ptr<SAM::Components> robot)
     
     _menu->add_item("r", "Reset reference positions to current positions", [this](std::string){lawCEAC_.resetReferences();});
     _menu->add_item("ri", "Reset initial reference positions to current positions", [this](std::string){lawCEAC_.resetInitialReferences();});
+    _menu->add_item("rh", "Reset humerus orientation", [this](std::string){reset_humerus_orientation();});
 }
 
 CEAC_3Dof::~CEAC_3Dof()
@@ -85,7 +86,7 @@ bool CEAC_3Dof::setup()
     
     // INIT NGIMU (humerus)
     robot_->sensors.humerus_ngimu->tare();
-    robot_->sensors.humerus_ngimu->get_euler(euler_humerus_);
+    robot_->sensors.humerus_ngimu->getEulerZYXZeroed(euler_humerus_);
     
     lawCEAC_.SetInitialTorsoOrientation(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
     // lawCEAC_.SetInitialForearmOrientation(euler_ref_forearm_[0], euler_ref_forearm_[1], euler_ref_forearm_[2]);
@@ -101,7 +102,7 @@ bool CEAC_3Dof::setup()
 void CEAC_3Dof::cleanup()
 {
     robot_->joints.wrist_pronation->setCurrent(0);
-    robot_->joints.shoulder_rotation->setCurrent(0);
+    robot_->joints.shoulder_rotation->setVelocity(0);
     robot_->joints.elbow_flexion->setVelocity(0);
     // robot_->user_feedback.leds->set(LedStrip::red, 11);
     std::cout << "CEAC 3Dof cleanup done. Program stopped." << std::endl;
@@ -172,4 +173,7 @@ void CEAC_3Dof::SendDataMqtt()
     // _mqtt.publish("sam/wrist_pos", std::to_string(robot_->joints.wrist_pronation->getPosition()));
     _mqtt.publish("sam/shoulder_pos", std::to_string(robot_->joints.shoulder_rotation->getPosition()));
 }
-
+void CEAC_3Dof::reset_humerus_orientation()
+{
+    robot_->sensors.humerus_ngimu->tare();
+}
