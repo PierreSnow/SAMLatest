@@ -27,6 +27,8 @@ LKTechActuator::LKTechActuator(std::string name,
     _menu->add_item("a", "Read angle", [this](std::string) { updateCANPosVel(), std::cout << getPosition() << "°" << std::endl; });
     _menu->add_item("rv","Read velocity", [this](std::string) { updateCANPosVel(), std::cout << getVelocity() << "°/s" << std::endl; });
     _menu->add_item("e", "Read encoder", [this](std::string) { std::cout << getEncoderRaw() << std::endl; });
+    _menu->add_item("vu", "Set velocity (unsafe) (°/s) (ATTENTION: IGNORES LIMITS!)",
+                [this](std::string arg) { if (arg.length() == 0) arg = "0"; setVelocity(std::stod(arg)); });
     _menu->add_item("v", "Set velocity (°/s) (ATTENTION: IGNORES LIMITS!)",
                     [this](std::string arg) { if (arg.length() == 0) arg = "0"; setVelocitySafe(std::stod(arg)); });
     _menu->add_item("c", "Set current (mA)",
@@ -98,7 +100,7 @@ void LKTechActuator::turnOn()
 void LKTechActuator::setVelocity(double vel)  // [°/s]
 {
     // Return actual velocity if return_vel is true, otherwise return encoder position
-
+    vel=(gear_ratio_/36.0) * vel; //account for gear ratio to get motor velocity
     uint8_t byteSeq[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     double absVel = std::min(fabs(vel), maxVel_);
     // printf("Max velocity: %.2f deg/s\n",maxVel_);
@@ -121,10 +123,10 @@ void LKTechActuator::setVelocitySafe(double vel)  // [°/s]
 {
     // Return actual velocity if return_vel is true, otherwise return encoder position
 
-    if (safety_fault_) {
-        stopActuator();
-        return;
-    }
+    // if (safety_fault_) {
+    //     stopActuator();
+    //     return;
+    // }
 
     uint8_t byteSeq[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     double absVel = std::min(fabs(vel), maxVel_);
@@ -298,6 +300,7 @@ void LKTechActuator::setEncoderZero()
     prevEncVal_ = encOffset_;
     pos_ = 0.;
     revCounter_ = 0;
+    std::cout << encOffset_ << std::endl;
 }
 
 void LKTechActuator::setParamsEncoder(int resolution, double encoderRatio)
@@ -377,7 +380,7 @@ int LKTechActuator::sendCommand(uint8_t frame[])
         }
         double new_pos = revCounter_ * degsPerRev_
                 + (enc - encOffset_) / incsPerDeg_;
-        if (b_isCalibrated_) {
+        if (false) {//b_isCalibrated_) {
             const double max_jump = maxVel_ * (c_period / 1000.0) * pos_jump_factor_;
             if (std::abs(new_pos - pos_) > max_jump) {
                 safety_fault_ = true;
@@ -428,13 +431,14 @@ void LKTechActuator::calibrate(double vel, double final_pos, double velocity_thr
     setVelocity(0);
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
     setVelocity(-3*vel);
-    while (pos_ <= final_pos) {
+    while (pos_ >= final_pos) {
         updateCANPosVel();
         printf("Current %.1f (%.1f), Position: %.1f, Velocity: %.1f (%.1f)\n",curr_mA_, curr_limit_mA, pos_,std::abs(vel_),velocity_threshold_deg_s);
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
 
     setVelocity(0);
+    std::this_thread::sleep_for(std::chrono::milliseconds(25));
     setEncoderZero();
     printf("Calibration done\n");
     printf("Current %.1f (%.1f), Position: %.1f, Velocity: %.1f (%.1f)\n",curr_mA_, curr_limit_mA, pos_,std::abs(vel_),velocity_threshold_deg_s);

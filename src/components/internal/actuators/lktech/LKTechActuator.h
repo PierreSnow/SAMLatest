@@ -43,6 +43,7 @@ public:
     void setMaxVelocity(double maxVel = 0.);
     void setLimits(double minAngle, double maxAngle) { minAngle_ = minAngle;
                                                        maxAngle_ = maxAngle; }
+    void setGearRatio(double gear_ratio) {gear_ratio_=gear_ratio;}
     bool isCalibrated() { return b_isCalibrated_; }
     double getPosition() { return pos_; }
     double getVelocity() { return vel_; }
@@ -69,6 +70,8 @@ private:
            degsPerRev_;
     int encOffset_,
         halfResolution_;
+
+    double gear_ratio_=10.0; //default value for i10 motor
 
     double curr_mA_,
             pos_,

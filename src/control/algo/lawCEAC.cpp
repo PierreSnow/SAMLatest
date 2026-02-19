@@ -23,6 +23,9 @@ LawCEAC::~LawCEAC()
 
 void LawCEAC::CEAC_control_Mode_3Dof(ElbowMode elbow_mode, WristMode wrist_mode,double &shoulder_vel_, double &elbow_vel_, double &wrist_vel_)
 {   
+    double shoulder_rot_ = 0;//(-yaw_torso_+yaw_humerus_)*(M_PI/180); 
+    // cutoffFrequency_forward_bend_= cutoffFrequency_forward_bend_functional_ + (cutoffFrequency_forward_bend_compensatory_ - cutoffFrequency_forward_bend_functional_)*pow(sin(shoulder_rot_),2);
+    // cutoffFrequency_lateral_bend_= 0.05;//cutoffFrequency_lateral_bend_compensatory_ + (cutoffFrequency_lateral_bend_functional_ - cutoffFrequency_lateral_bend_compensatory_)*pow(sin(shoulder_rot_),2);
     // Use the first tracker (index 0)
     LowPassFilter(cutoffFrequency_forward_bend_, roll_torso_, roll_torso_reference_);
     LowPassFilter(cutoffFrequency_lateral_bend_, pitch_torso_, pitch_torso_reference_); 
@@ -44,8 +47,7 @@ void LawCEAC::CEAC_control_Mode_3Dof(ElbowMode elbow_mode, WristMode wrist_mode,
     /////////////////////////////////////////////////////////////////////////////
     double epsilon_sidebend = pitch_torso_ - pitch_torso_reference_; // might need a second deadzone for the side bend for the wrist...
     // Apply deadzone for side bend
-    double epsilon_sidebend_elbow_=epsilon_sidebend;
-    epsilon_sidebend_elbow_ = ApplyDeadzone(epsilon_sidebend, deadzone_side_bend_elbow_);
+    epsilon_sidebend = ApplyDeadzone(epsilon_sidebend, deadzone_side_bend_elbow_);
 
     // Treating forward bend for elbow control
     // Ensure the reference posture does not go beyond the initial posture
@@ -56,13 +58,12 @@ void LawCEAC::CEAC_control_Mode_3Dof(ElbowMode elbow_mode, WristMode wrist_mode,
     // Apply deadzone for forward bend
     epsilon_forwardbend = ApplyDeadzone(epsilon_forwardbend, deadzone_forward_bend_elbow_);
     // Compute shoulder rotation out of yaw of torso and pitch of forearm (Jacobian part of the control)
-    double shoulder_rot_ = (-yaw_torso_+yaw_humerus_+shoulder_pos_)*(M_PI/180); 
     // printf("Shoulder rotation: %.1f, cos(shr)= %.1f, sin(shr)= %.1f\n",shoulder_rot_*(180/M_PI), cos(shoulder_rot_), sin(shoulder_rot_));
     // printf("Shoulder rotation: %.1f (torso yaw: %.1f, forearm yaw: %.1f)\n", shoulder_rot_, -yaw_torso_, yaw_forearm_);
     // Compute elbow velocity command
     // SIMPLE: elbowVelocity_ = controlGain_forward_bend_elbow_ * epsilon_forwardbend;
     // PROBEM HERE: Torso torsion is ignored... it has to be taken into account in kind of a negative way...
-    elbowVelocity_ = controlGain_forward_bend_elbow_ * epsilon_forwardbend * cos(shoulder_rot_) - controlGain_side_bend_elbow_ * epsilon_sidebend_elbow_*sin(shoulder_rot_);
+    elbowVelocity_ = controlGain_forward_bend_elbow_ * epsilon_forwardbend * cos(shoulder_rot_) - controlGain_side_bend_elbow_ * epsilon_sidebend*sin(shoulder_rot_);
     // ApplyPumpAugmentation(elbowVelocity_);
     // Saturate elbow velocity
     elbowVelocity_ = ApplySaturationAbs(elbowVelocity_, max_elbow_vel_);
@@ -75,10 +76,9 @@ void LawCEAC::CEAC_control_Mode_3Dof(ElbowMode elbow_mode, WristMode wrist_mode,
     prev_roll_forearm_ = roll_forearm_;
 
     double epsilon_wrist = roll_forearm_ - roll_forearm_reference_;
-    double epsilon_sidebend_wrist_=epsilon_sidebend;
     // Apply deadzone for wrist
     epsilon_wrist = ApplyDeadzone(epsilon_wrist, deadzone_forearm_wrist_);
-    epsilon_sidebend_wrist_ = ApplyDeadzone(epsilon_sidebend, deadzone_side_bend_wrist_);
+    // epsilon_sidebend = ApplyDeadzone(epsilon_sidebend, deadzone_side_bend_wrist_);
     if(wrist_mode==WristMode::STAB) //stabilization of wrist
     {
         wrist_vel_ = 0;//-p_prono_stab_ * (wrist_rot_ - roll_forearm_-roll_forearm_reference_stab_);
@@ -86,8 +86,9 @@ void LawCEAC::CEAC_control_Mode_3Dof(ElbowMode elbow_mode, WristMode wrist_mode,
     else //normal CEAC mode
     {
         // simple:
-        wrist_vel_= 0 * controlGain_forearm_wrist_ * epsilon_wrist;
-        // wrist_vel_= 0 * controlGain_forearm_wrist_ * epsilon_wrist * - controlGain_side_bend_wrist_*epsilon_sidebend_wrist_*sin(shoulder_rot_)+controlGain_forward_bend_wrist_*epsilon_forwardbend_wrist_*cos(shoulder_rot_);
+        // wrist_vel_= 0 * controlGain_forearm_wrist_ * epsilon_wrist;
+        // wrist_vel_= 0 * controlGain_forearm_wrist_ * epsilon_wrist * - controlGain_side_bend_wrist_*epsilon_sidebend*cos(shoulder_rot_)+controlGain_side_bend_wrist_*epsilon_forwardbend*sin(shoulder_rot_);
+        wrist_vel_= epsilon_sidebend*controlGain_side_bend_wrist_;
     }
     // Saturate wrist velocity
     wrist_vel_ = ApplySaturationAbs(wrist_vel_, max_wrist_vel_);

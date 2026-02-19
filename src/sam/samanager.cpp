@@ -87,7 +87,9 @@ void SAManager::fill_menus()
 
     // controllers
     _main_menu->add_submenu_from_user(_CEAC_3Dof);
+    _main_menu->add_submenu_from_user(_CEAC_2Dof);
     _main_menu->add_submenu_from_user(_Remote_3Dof);
+    _main_menu->add_submenu_from_user(_Remote_2Dof);
     // - LKTech
     _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion);
     _main_menu->add_submenu_from_user(_robot->joints.wrist_pronation);
@@ -135,7 +137,15 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) {
     }
     try {
+        _CEAC_2Dof = std::make_unique<CEAC_2Dof>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
         _Remote_3Dof = std::make_unique<Remote_3Dof>(_robot);
+    } catch (std::exception&) {
+    }
+    try {
+        _Remote_2Dof = std::make_unique<Remote_2Dof>(_robot);
     } catch (std::exception&) {
     }
 

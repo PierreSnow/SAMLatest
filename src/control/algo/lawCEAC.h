@@ -180,8 +180,8 @@ private:
 
     //// CONTROL PARAMETERS ////
     // GAINS (lambda)
-    double controlGain_forward_bend_elbow_ = 4;
-    double controlGain_side_bend_elbow_ = 4;
+    double controlGain_forward_bend_elbow_ = 1;
+    double controlGain_side_bend_elbow_ = 0.4;
     double controlGain_side_bend_wrist_ = 3.5;
     double controlGain_forearm_wrist_ = 3.0;
     double controlGain_torso_rotation_shoulder_ = 2.0;
@@ -197,7 +197,13 @@ private:
 
     // CUT OFF FREQUENCIES (f_c)
     double cutoffFrequency_forward_bend_ = 0.1; //functional/synergy => should be shoulder_rot dependend
+    double cutoffFrequency_forward_bend_functional_ = 0.1; //functional/synergy => should be shoulder_rot dependend
+    double cutoffFrequency_forward_bend_compensatory_ = 0.05; //functional/synergy => should be shoulder_rot dependend
+
     double cutoffFrequency_lateral_bend_ = 0.05; //compensatory => should be shoulder_rot dependend
+    double cutoffFrequency_lateral_bend_functional_ = 0.07; //functional/synergy => should be shoulder_rot dependend
+    double cutoffFrequency_lateral_bend_compensatory_ = 0.05; //functional/synergy => should be shoulder_rot dependend
+
     double cutoffFrequency_forearm_ = 0.1;  //functional/synergy
     double cutoffFrequency_torso_rotation_ = 0.03; //compensatory
     double cutoffFrequency_torso_rotation_shoulder_ = 0.03; //functional/synergy ??
@@ -207,7 +213,7 @@ private:
     double elbow_pos_ = 0;
     // Velocity variables
     double elbowVelocity_ = 0;
-    double max_elbow_vel_ = 200.0;
+    double max_elbow_vel_ = 100.0;
     double max_wrist_vel_ = 1000.0;
     double max_shoulder_vel_ = 150.0;
 

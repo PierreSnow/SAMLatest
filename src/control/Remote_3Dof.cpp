@@ -170,7 +170,7 @@ void Remote_3Dof::loop(double dt, clock::time_point time)
     
     robot_->joints.shoulder_rotation->setVelocitySafe(shoulder_vel_);
     robot_->joints.elbow_flexion->setVelocitySafe(elbow_vel_);
-    // robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
+    robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
     printf("Shoulder pos motor: %.1f, Humerus rotation: %.1f, Torso rotation: %.1f\n", robot_->joints.shoulder_rotation->getPosition(), euler_humerus_[2], euler_torso_[2]);
     SendDataMqtt();
     // if (hand_action_==HandAction::CLOSE) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);

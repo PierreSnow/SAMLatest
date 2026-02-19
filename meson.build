@@ -51,6 +51,8 @@ sam_src = [
 
     'src/control/CEAC_3Dof.cpp',
     'src/control/Remote_3Dof.cpp',
+    'src/control/CEAC_2Dof.cpp',
+    'src/control/Remote_2Dof.cpp',
     'src/control/algo/lawCEAC.cpp',
     'src/control/algo/lawEMG.cpp',
 
