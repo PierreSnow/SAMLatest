@@ -19,6 +19,7 @@
 #include "components/internal/actuators/lktech/MG4005Bowden.h"
 #include "components/internal/actuators/lktech/MG4010Elbow.h"
 #include "components/internal/actuators/lktech/MG4010Test.h"
+#include "components/internal/actuators/servo/servo.h"
 #include "components/internal/actuators/twoDofWrist/wristActuators.h"
 #include "components/internal/actuators/twoDofWrist/wristController.h"
 #include "components/internal/actuators/wormGear.h"
@@ -128,7 +129,7 @@ public:
     std::unique_ptr<Worm::WormGearPan> wormGearPan;
     std::unique_ptr<Worm::WormGearTilt> wormGearTilt;
 
-    std::unique_ptr<MoteurTest> moteur_test;
+    //std::unique_ptr<MoteurTest> moteur_test;
 };
 
 class Components {

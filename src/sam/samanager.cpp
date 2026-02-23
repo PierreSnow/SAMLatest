@@ -407,7 +407,7 @@ void SAManager::writeDacOutput(std::string args)
 
     // Write given output on given channel, after restricting values to valid ranges
     _robot->joints.handDac->analogWrite(std::max(0, std::min(values[0], 3)),
-                                        std::max(0, std::min(values[1], 5000)));
+                                        std::max(0, std::min(values[1], 3000)));
 }
 
 void SAManager::printButtonStates()

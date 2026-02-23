@@ -23,7 +23,7 @@ public:
     // Settings map attributing a color and speed to each relevant grip pattern
     static inline const std::map<std::string, GripSetting>
         c_gripMap = { {"bottle", {TaskaHand::GRIP::CUSTOM4, LedStrip::red, 9, 0, false} },        // Bottles
-                      {"oppos", {TaskaHand::GRIP::OPPOSITION, LedStrip::green, 1, 5, false} },    // Kitchen
+                      {"oppos", {TaskaHand::GRIP::OPPOSITION, LedStrip::green, 9, 0, false} },    // Kitchen
                       {"thumb", {TaskaHand::GRIP::CUSTOM5, LedStrip::purple, 1, 5, false} },      // Dishes
                       {"pincer", {TaskaHand::GRIP::CLOSEPINCER, LedStrip::blue, 9, 0, false} },   // Laundry
                       {"wireMyo", {TaskaHand::GRIP::CUSTOM3, LedStrip::yellow, 9, 0, false} },    // Wire
@@ -101,7 +101,7 @@ private:
                        handState_ = SAM::Joints::STOP;
 
     bool b_heldContractShortcut_ = true;
-    double shortcutGain_ = 0.5;
+    double shortcutGain_ = 0.4;
 
     std::vector<std::string> gripSeq_ = c_gripSeqFast;  // Currently active grip sequence
     unsigned int gripSeqIndex_;                         // Index of current grip pattern [0-9]
