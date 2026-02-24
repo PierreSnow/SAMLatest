@@ -20,7 +20,7 @@ DemoEmgPot::DemoEmgPot(std::shared_ptr<SAM::Components> robot)
     _menu->set_description("Demo EMG + pot");
     _menu->add_item(robot_->joints.wrist_pronation->menu());
     _menu->add_item(robot_->joints.hand_rsl->menu());
-    _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "4"; handSpeed_ = std::stoi(arg); });
+    _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "9"; handSpeed_ = std::stoi(arg); });
 
     // Turn off button lights
     updateBtnLights(false, false);
@@ -42,8 +42,8 @@ DemoEmgPot::~DemoEmgPot()
 
 bool DemoEmgPot::setup()
 {
-    // Always start with wrist as active joint
-    activeJoint_ = 0;
+    // Always start with hand as active joint
+    activeJoint_ = 1;
     robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
     startTime_ = clock::now();
 
@@ -77,7 +77,8 @@ void DemoEmgPot::loop(double dt, clock::time_point time)
     // Update co-contraction detection
     prevStates.pop_front();  // Remove oldest element
     prevStates.push_back(stateCh1 && stateCh2);
-    bool b_cocontractReached = (std::accumulate(prevStates.begin(), prevStates.end(), 0) >= c_nPrevCocontract);
+    // @SM Disable co-contraction toggle
+    bool b_cocontractReached = false;  // (std::accumulate(prevStates.begin(), prevStates.end(), 0) >= c_nPrevCocontract);
 
     // New co-contraction was just registered
     if (b_cocontractReached && !b_waitForRelease){

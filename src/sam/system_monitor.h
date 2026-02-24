@@ -16,8 +16,9 @@ public:
     explicit SystemMonitor(std::shared_ptr<SAM::Components> robot);
     ~SystemMonitor() override;
 
+    void setThreshold(double th);
+
 private:
-    static constexpr double c_lowBatteryThreshold = 7.4;  // [V]
     // Alternating pattern of colors to warn user
     static inline const std::vector<LedStrip::color>
         c_lowBatteryColors = {LedStrip::red, LedStrip::yellow,
@@ -35,6 +36,7 @@ private:
 
     RC::RoboClaw availableRC_;
     bool b_isRCAvailable = false;
+    double lowBatteryThreshold_ = 7.4;  // [V]
 
     Monitoring::CPUFreqMonitor _freq_mon;
     Monitoring::CPULoadMonitor _load_mon;

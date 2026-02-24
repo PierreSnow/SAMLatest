@@ -97,6 +97,11 @@ bool SAManager::autostartItem()
         flashLedStrip(LedStrip::blue);
         _main_menu->activate_item("cyb");
         _cyb->start();
+    } else if (_demoEmgPot) {
+        returnValue_ = 2;
+        flashLedStrip(LedStrip::blue);
+        _main_menu->activate_item("emgpot");
+        _demoEmgPot->start();
     } else if (_demofds2) {
         returnValue_ = 2;
         flashLedStrip(LedStrip::blue);
@@ -226,6 +231,8 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) { }
     try {
         _demoEmgPot = std::make_unique<DemoEmgPot>(_robot);
+        // Disable low battery warning, to avoid disturbing participants during experiment
+        _sm->setThreshold(5.);
     } catch (std::exception&) { }
     try {
         _demofds = std::make_unique<DemoFDS>(_robot);

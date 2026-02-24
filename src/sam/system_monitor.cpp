@@ -28,9 +28,6 @@ bool SystemMonitor::setup()
 
 void SystemMonitor::loop(double, clock::time_point)
 {
-    static bool b_isBatteryLow = false;
-    static double voltage = 8.;
-
     // VideoCore-based monitors publish CPU data through MQTT
     _load_mon.update();
     _mqtt.publish("system/cpu_load", _load_mon.formatted_output());
@@ -42,22 +39,28 @@ void SystemMonitor::loop(double, clock::time_point)
     _mqtt.publish("system/cpu_freq", _freq_mon.formatted_output());
 
     // Battery level monitor checks voltage if a Roboclaw is available
-    if (b_isRCAvailable && !b_isBatteryLow) {
-        voltage = availableRC_.read_main_battery_voltage();
-        if (voltage < c_lowBatteryThreshold) {
-            b_isBatteryLow = true;
+    if (b_isRCAvailable) {
+        double voltage = availableRC_.read_main_battery_voltage();
+        bool b_isBatteryLow = voltage < lowBatteryThreshold_;
+        if (b_isBatteryLow) {
             // LED strip is changed to alternating red-yellow
             robot_->user_feedback.leds->setBracelet(c_lowBatteryColors);
+            robot_->user_feedback.buzzer->makeNoise(Buzzer::ERROR_BUZZ);
+            printf("LOW BATTERY! %.1f V\n", voltage);
         }
-    }
-
-    // Audio cue repeats until SAM exits: five-beep burst every second
-    if (b_isBatteryLow) {
-        robot_->user_feedback.buzzer->makeNoise(Buzzer::ERROR_BUZZ);
-        printf("LOW BATTERY! %.1f V\n", voltage);
     }
 }
 
 void SystemMonitor::cleanup()
 {
+}
+
+void SystemMonitor::setThreshold(double th)
+{
+    if (th > 0.) {
+        lowBatteryThreshold_ = th;
+        printf("BATT - Threshold set to %.1f V\n", th);
+    } else {
+        throw std::runtime_error("Invalid value for low battery threshold");
+    }
 }
