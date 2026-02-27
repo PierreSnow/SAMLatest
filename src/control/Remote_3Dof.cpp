@@ -22,7 +22,7 @@ Remote_3Dof::Remote_3Dof(std::shared_ptr<SAM::Components> robot)
     _menu->set_code("Remote3");
     _menu->set_description("Remote control mode for FAST ARM 1.1 (1-Dof Wrist + elbow + shoulder)");
     _menu->add_item("rh", "Reset humerus orientation", [this](std::string){reset_humerus_orientation();});
-    _menu->add_item("ri", "Return to initial position", [this](std::string){return_to_initial_position();});
+    _menu->add_item("rp", "Return to zero position", [this](std::string){ returning_to_zero_ = true; std::cout << "Returning to zero position..." << std::endl; });
     int port = 45458;  // Bind UDP socket to listen on dedicated port
     if (!socket_.bind("0.0.0.0", port)) {
         critical() << "Failed to bind on port" << port;
@@ -92,8 +92,8 @@ void Remote_3Dof::loop(double dt, clock::time_point time)
     euler_torso_[2] = euler_torso_temp[2];
 
     robot_->sensors.humerus_ngimu->getEulerZYXZeroed(euler_humerus_); 
-    // printf("roll: %.1f, pitch: %.1f ,yaw: %.1f\n",euler_humerus_[0],euler_humerus_[1],euler_humerus_[2]);
-
+    float shoulder_pos_encoder = robot_->joints.shoulder_rotation->getPosition();
+    printf("Shoulder rotation: %.1f (humerus: %.1f, torso: %.1f, motor: %.1f)\n",euler_humerus_[2]-euler_torso_[2]+shoulder_pos_encoder,euler_humerus_[2],euler_torso_[2], shoulder_pos_encoder);
     std::vector<std::byte> receivedBuf = socket_.receive();
     if (receivedBuf.size() == 6) {
         // Valid data received, update persistent buffer
@@ -124,9 +124,9 @@ void Remote_3Dof::loop(double dt, clock::time_point time)
     //     static_cast<int>(buf[shoulder_left]),
     //     static_cast<int>(buf[shoulder_right]));
 
-    double elbow_speed_=50;
-    double wrist_speed_=50;
-    double shoulder_speed_=50;
+    double elbow_speed_=30;
+    double wrist_speed_=30;
+    double shoulder_speed_=30;
 
     if (static_cast<int>(buf[elbow_extension]) == 0) {
         elbow_vel_ = elbow_speed_;
@@ -168,10 +168,14 @@ void Remote_3Dof::loop(double dt, clock::time_point time)
     // emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
     // lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
     
-    robot_->joints.shoulder_rotation->setVelocitySafe(shoulder_vel_);
-    robot_->joints.elbow_flexion->setVelocitySafe(elbow_vel_);
-    // robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
-    printf("Shoulder pos motor: %.1f, Humerus rotation: %.1f, Torso rotation: %.1f\n", robot_->joints.shoulder_rotation->getPosition(), euler_humerus_[2], euler_torso_[2]);
+    if (returning_to_zero_) {
+        return_to_zero_position();
+        printf("Returning to zero... \n");
+    } else {
+        robot_->joints.shoulder_rotation->setVelocitySafe(shoulder_vel_);
+        robot_->joints.elbow_flexion->setVelocitySafe(elbow_vel_);
+        // robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
+    }
     SendDataMqtt();
     // if (hand_action_==HandAction::CLOSE) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
     // if (hand_action_==HandAction::OPEN) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
@@ -202,16 +206,25 @@ void Remote_3Dof::reset_humerus_orientation()
 {
     robot_->sensors.humerus_ngimu->tare();
 }
-void Remote_3Dof::return_to_initial_position()
+void Remote_3Dof::return_to_zero_position()
 {
-    stop();
-    // robot_->joints.shoulder_rotation->setPositionSafe(0);
-    // robot_->joints.elbow_flexion->setPositionSafe(0);
-    robot_->joints.wrist_pronation->setPosition(0);
-    // robot_->sensors.bnoImu->tare();
-    // while(std::abs(robot_->joints.shoulder_rotation->getPosition()) > 1 || std::abs(robot_->joints.elbow_flexion->getPosition()) > 1 || std::abs(robot_->joints.wrist_pronation->getPosition()) > 1) {
-    while(std::abs(robot_->joints.wrist_pronation->getPosition()) > 5) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(40));
+    double shoulder_pos = robot_->joints.shoulder_rotation->getPosition();
+    double elbow_pos    = robot_->joints.elbow_flexion->getPosition();
+
+    double s_vel = 0.0, e_vel = 0.0;
+
+    if      (shoulder_pos >  kReturnToZeroTol_) s_vel = -kReturnToZeroVel_;
+    else if (shoulder_pos < -kReturnToZeroTol_) s_vel =  kReturnToZeroVel_;
+
+    if      (elbow_pos >  kReturnToZeroTol_) e_vel = -kReturnToZeroVel_;
+    else if (elbow_pos < -kReturnToZeroTol_) e_vel =  kReturnToZeroVel_;
+
+    robot_->joints.shoulder_rotation->setVelocitySafe(s_vel);
+    robot_->joints.elbow_flexion->setVelocitySafe(e_vel);
+
+    if (s_vel == 0.0 && e_vel == 0.0) {
+        returning_to_zero_ = false;
+        reset_humerus_orientation();
+        printf("Returning to zero complete.\n");
     }
-    robot_->joints.wrist_pronation->setCurrent(0);
 }

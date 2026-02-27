@@ -185,7 +185,7 @@ private:
     double controlGain_side_bend_wrist_ = 3.5;
     double controlGain_forearm_wrist_ = 3.0;
     double controlGain_torso_rotation_shoulder_ = 2.0;
-    double controlGain_humerus_rotation_shoulder_ = 4.0;
+    double controlGain_humerus_rotation_shoulder_ = 3.0;
     // DEADZONES (zeta)
     double deadzone_forward_bend_elbow_ = 2;
     double deadzone_side_bend_elbow_ = 2;
@@ -200,7 +200,7 @@ private:
     double cutoffFrequency_lateral_bend_ = 0.05; //compensatory => should be shoulder_rot dependend
     double cutoffFrequency_forearm_ = 0.1;  //functional/synergy
     double cutoffFrequency_torso_rotation_ = 0.03; //compensatory
-    double cutoffFrequency_torso_rotation_shoulder_ = 0.03; //functional/synergy ??
+    double cutoffFrequency_torso_rotation_shoulder_ = 0.05; //functional/synergy ??
     double cutoffFrequency_humerus_rotation_shoulder_ = 0.2;
 
     // Elbow variables

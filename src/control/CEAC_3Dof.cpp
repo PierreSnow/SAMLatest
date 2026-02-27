@@ -48,6 +48,7 @@ CEAC_3Dof::CEAC_3Dof(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("r", "Reset reference positions to current positions", [this](std::string){lawCEAC_.resetReferences();});
     _menu->add_item("ri", "Reset initial reference positions to current positions", [this](std::string){lawCEAC_.resetInitialReferences();});
     _menu->add_item("rh", "Reset humerus orientation", [this](std::string){reset_humerus_orientation();});
+    _menu->add_item("rp", "Return to zero position", [this](std::string){ returning_to_zero_ = true; std::cout << "Returning to zero position..." << std::endl; });
 }
 
 CEAC_3Dof::~CEAC_3Dof()
@@ -83,18 +84,20 @@ bool CEAC_3Dof::setup()
     // INIT NGIMU (torso)
     robot_->sensors.torso_ngimu->tare();
     robot_->sensors.torso_ngimu->get_euler(euler_torso_);
+
+    printf("Torso NGIMU tared.\n");
+
     
     // INIT NGIMU (humerus)
     robot_->sensors.humerus_ngimu->tare();
     robot_->sensors.humerus_ngimu->getEulerZYXZeroed(euler_humerus_);
+
+    printf("Humerus NGIMU tared.\n");
     
     lawCEAC_.SetInitialTorsoOrientation(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
     // lawCEAC_.SetInitialForearmOrientation(euler_ref_forearm_[0], euler_ref_forearm_[1], euler_ref_forearm_[2]);
     lawCEAC_.SetInitialHumerusOrientation(euler_humerus_[0], euler_humerus_[1], euler_humerus_[2]);
     // INIT ALL REFERENCES (forearm + torso)        
-
-    
-
     startTime_ = clock::now();
     return true;
 }
@@ -123,7 +126,7 @@ void CEAC_3Dof::loop(double dt, clock::time_point time)
 
     robot_->sensors.humerus_ngimu->getEulerZYXZeroed(euler_humerus_); 
     lawCEAC_.set_HumerusOrientation(euler_humerus_[0], euler_humerus_[1], euler_humerus_[2]);
-    printf("roll: %.1f, pitch: %.1f ,yaw: %.1f\n",euler_humerus_[0],euler_humerus_[1],euler_humerus_[2]);
+    // printf("roll: %.1f, pitch: %.1f ,yaw: %.1f\n",euler_humerus_[0],euler_humerus_[1],euler_humerus_[2]);
 
     // emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
     // lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
@@ -137,12 +140,17 @@ void CEAC_3Dof::loop(double dt, clock::time_point time)
     // set execution time for filters
     lawCEAC_.setExecTime(samplingPeriod);
     
-    robot_->joints.shoulder_rotation->setVelocitySafe(shoulder_vel_);
-    robot_->joints.elbow_flexion->setVelocitySafe(elbow_vel_);
-    robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
+    if (returning_to_zero_) {
+        printf("Returning to zero... \n");
+        return_to_zero_position();
+    } else {
+        robot_->joints.shoulder_rotation->setVelocitySafe(shoulder_vel_);
+        robot_->joints.elbow_flexion->setVelocitySafe(elbow_vel_);
+        // robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
 
-    if (hand_action_==HandAction::CLOSE) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
-    if (hand_action_==HandAction::OPEN) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
+        // if (hand_action_==HandAction::CLOSE) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
+        // if (hand_action_==HandAction::OPEN) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
+    }
 
     // Set LED color
     // robot_->user_feedback.leds->set(Led_color_, 11);
@@ -176,4 +184,33 @@ void CEAC_3Dof::SendDataMqtt()
 void CEAC_3Dof::reset_humerus_orientation()
 {
     robot_->sensors.humerus_ngimu->tare();
+}
+void CEAC_3Dof::return_to_zero_position()
+{
+    double shoulder_pos = robot_->joints.shoulder_rotation->getPosition();
+    double elbow_pos    = robot_->joints.elbow_flexion->getPosition();
+    double wrist_pos    = robot_->joints.wrist_pronation->getPosition();
+
+    double s_vel = 0.0, e_vel = 0.0, w_vel = 0.0;
+
+    if      (shoulder_pos >  kReturnToZeroTol_) s_vel = -kReturnToZeroVel_;
+    else if (shoulder_pos < -kReturnToZeroTol_) s_vel =  kReturnToZeroVel_;
+
+    if      (elbow_pos >  kReturnToZeroTol_) e_vel = -kReturnToZeroVel_;
+    else if (elbow_pos < -kReturnToZeroTol_) e_vel =  kReturnToZeroVel_;
+
+    // if      (wrist_pos >  kReturnToZeroTol_) w_vel = -kReturnToZeroVel_;
+    // else if (wrist_pos < -kReturnToZeroTol_) w_vel =  kReturnToZeroVel_;
+
+    robot_->joints.shoulder_rotation->setVelocitySafe(s_vel);
+    robot_->joints.elbow_flexion->setVelocitySafe(e_vel);
+    // robot_->joints.wrist_pronation->setVelocity(w_vel);
+
+    if (s_vel == 0.0 && e_vel == 0.0){ //&& w_vel == 0.0) {
+        returning_to_zero_ = false;
+        lawCEAC_.resetReferences();
+        lawCEAC_.resetInitialReferences();
+        reset_humerus_orientation();
+        printf("Returning to zero complete.\n");
+    }
 }

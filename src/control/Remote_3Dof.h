@@ -64,7 +64,11 @@ private:
     void setEmgMaskOpen(); //(std::string arg);
     void setEmgMaskClose();
     void reset_humerus_orientation();
-    void return_to_initial_position();
+    void return_to_zero_position();
+
+    bool returning_to_zero_ = false;
+    static constexpr double kReturnToZeroVel_ = 10.0; // deg/s
+    static constexpr double kReturnToZeroTol_ = 2.0;  // deg
     std::vector<int32_t> emgs_rms_ = {0, 0, 0, 0, 0, 0, 0, 0};
     std::vector<int8_t> MaskOpen_  = {1, 1, 1, 0, 0, 0, 0, 0}; // channels 1,2,3
     std::vector<int8_t> MaskClose_ = {0, 0, 0, 0, 1, 1, 1, 0}; // channels 5,6,7
