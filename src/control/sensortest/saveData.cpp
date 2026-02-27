@@ -13,7 +13,8 @@ SaveData::SaveData(std::shared_ptr<SAM::Components> robot)
 
     _menu->set_code("save");
     _menu->set_description("Save Data");
-    //_menu->add_item("record", "Enregistrement data EMG", SaveData::record());
+    _menu->add_item("record", "Enregistrement data EMG",  [this](std::string) { record(); });
+    _menu->add_item("stopRecord", "Arret de l'enregistrement",  [this](std::string) { stopRecord(); });
 
     recordFile = false;
 }
@@ -45,7 +46,7 @@ bool SaveData::setup()
         return false;
     }
     // _need_to_write_header = true;
-    _start_time = clock::now();
+    //_start_time = clock::now();
 
     return true;
 }
