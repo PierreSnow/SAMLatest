@@ -8,11 +8,14 @@ SaveData::SaveData(std::shared_ptr<SAM::Components> robot)
     , robot_(robot)
 {
     if (!check_ptr(robot_)) {
-        throw std::runtime_error("New Control is missing components");
+        throw std::runtime_error("Save Data is missing components");
     }
 
     _menu->set_code("save");
     _menu->set_description("Save Data");
+    //_menu->add_item("record", "Enregistrement data EMG", SaveData::record());
+
+    recordFile = false;
 }
 
 SaveData::~SaveData()
@@ -22,6 +25,10 @@ SaveData::~SaveData()
 
 bool SaveData::setup()
 {
+    for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
+        adcValues_[i] = 0;
+    }
+
     std::string _filename("data");
     std::string suffix;
 
@@ -38,7 +45,7 @@ bool SaveData::setup()
         return false;
     }
     // _need_to_write_header = true;
-    // _start_time = clock::now();
+    _start_time = clock::now();
 
     return true;
 }
@@ -50,5 +57,28 @@ void SaveData::cleanup()
 
 void SaveData::loop(double dt, clock::time_point time)
 {
+    robot_->sensors.readEmgChannels(adcValues_);
+
+    for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
+        std::cout << adcValues_[i] << "\t";
+        if(recordFile){
+            _file << adcValues_[i] <<"\t";
+        };
+    }
+    std::cout << std::endl;
+    if(recordFile){
+        _file << std::endl;
+    }
+
+}
+
+
+void SaveData::record(){
+    recordFile = true;
+}
+
+void SaveData::stopRecord(){
+    recordFile = false;
+    _file.close();
     
 }

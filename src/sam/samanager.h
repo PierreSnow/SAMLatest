@@ -32,6 +32,7 @@
 #include "control/training_box.h"
 #include "control/voluntary_control.h"
 #include "control/sensortest/testAdc.h"
+#include "control/sensortest/saveData.h"
 #include "control/sensortest/testBno.h"
 #include "control/sensortest/testNgimu.h"
 #include "control/sensortest/testNgimuWifi.h"
@@ -67,6 +68,7 @@ private:
     std::mutex _cv_mutex;
 
     // Test sub-programs for sensors
+    std::unique_ptr<SaveData> _saveData;
     std::unique_ptr<TestAdc> _testAdc;
     std::unique_ptr<TestBNO> _testBno;
     std::unique_ptr<TestNgimu> _testNg;

@@ -14,8 +14,12 @@ public:
 
 private:
     bool setup() override;
+    uint16_t adcValues_[SAM::Sensors::c_nElectrodes];
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
+    bool recordFile;
+    void record();
+    void stopRecord();
 
     std::shared_ptr<SAM::Components> robot_;
 };

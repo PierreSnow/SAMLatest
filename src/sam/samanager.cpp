@@ -159,6 +159,7 @@ void SAManager::fill_menus()
     // Sensors
     _main_menu->add_item("btn", "Print button states", [this](std::string) { this->printButtonStates(); });
     _main_menu->add_submenu_from_user(_testAdc);
+    _main_menu->add_submenu_from_user(_saveData);
     _main_menu->add_submenu_from_user(_testBno);
     _main_menu->add_submenu_from_user(_testNg);
     _main_menu->add_submenu_from_user(_testNgWifi);
@@ -250,6 +251,9 @@ void SAManager::instantiate_controllers()
     // Test sub-programs for sensors
     try {
         _testAdc = std::make_unique<TestAdc>(_robot);
+    } catch (std::exception&) { }
+    try {
+        _saveData = std::make_unique<SaveData>(_robot);
     } catch (std::exception&) { }
     try {
         _testBno = std::make_unique<TestBNO>(_robot);
