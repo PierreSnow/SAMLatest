@@ -30,7 +30,8 @@ bool SaveData::setup()
         adcValues_[i] = 0;
     }
 
-    std::string _filename("data");
+    std::string _filename(std::filesystem::current_path().string()+"/data");
+    _file = std::ofstream(_filename);
     std::string suffix;
 
     int cnt = 0;
@@ -45,8 +46,8 @@ bool SaveData::setup()
         critical() << "Failed to open" << (_filename + suffix + extension);
         return false;
     }
-    // _need_to_write_header = true;
-    //_start_time = clock::now();
+    _need_to_write_header = true;
+    _start_time = clock::now();
 
     return true;
 }
@@ -69,6 +70,7 @@ void SaveData::loop(double dt, clock::time_point time)
     std::cout << std::endl;
     if(recordFile){
         _file << std::endl;
+
     }
 
 }
@@ -76,10 +78,13 @@ void SaveData::loop(double dt, clock::time_point time)
 
 void SaveData::record(){
     recordFile = true;
+    std::cout<<"ENREGISTREMENT\n\n\n\n\n\n\n\n"<<std::endl; // debug
 }
 
 void SaveData::stopRecord(){
     recordFile = false;
-    _file.close();
+    // _file.close();
+    // std::cout << "Fichier créé sur le Raspberry Pi : "<< std::filesystem::absolute(_filename) << "\n";
+    std::cout<<"FIN ENREGISTREMENT\n\n\n\n\n\n\n\n"<<std::endl; // debug
     
 }
