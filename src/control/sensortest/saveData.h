@@ -12,6 +12,14 @@ public:
     std::string _filename;
     clock::time_point _start_time;
 
+    static const bool c_applyEmgFilter = true;
+    static const int c_filter = 3;
+
+    static inline const std::array<double, c_filter + 1>
+        c_filterCoef = { 0.1881, 0.3428, 0.3428, 0.1881 };
+    static inline const std::array<uint16_t, SAM::Sensors::c_nElectrodes>
+        c_emgTh = { 5000, 4000, 3000, 2500, 1700, 2500, 3000, 3000 };
+
 private:
     bool setup() override;
     uint16_t adcValues_[SAM::Sensors::c_nElectrodes];

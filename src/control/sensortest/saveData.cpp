@@ -59,14 +59,52 @@ void SaveData::cleanup()
 
 void SaveData::loop(double dt, clock::time_point time)
 {
+    static double tmpEmgFilt[SAM::Sensors::c_nElectrodes] = {0.};
+    static uint16_t tmpEmg[SAM::Sensors::c_nElectrodes][c_filter + 1] = { {0} },
+                    emgFilt[SAM::Sensors::c_nElectrodes] = {0};
+    std::vector<uint32_t> emgLevels(SAM::Sensors::c_nElectrodes, 0);
     robot_->sensors.readEmgChannels(adcValues_);
 
+    for (int i=0; i<SAM::Sensors::c_nElectrodes; i++) {
+        for (int j = c_filter;j>0;j--){
+            tmpEmg[i][j] = tmpEmg[i][j-1];
+        }
+        tmpEmg[i][0] = adcValues_[i];
+        tmpEmgFilt[i] = 0.;
+    }
+    for (int i=0; i<SAM::Sensors::c_nElectrodes; i++) {
+        for (int j = 0;j<c_filter;j++){
+            tmpEmgFilt[i] = tmpEmgFilt[i]+ static_cast<double>(tmpEmg[i][j])*c_filterCoef[j];
+        }
+        emgFilt[i] = static_cast<uint16_t>(tmpEmgFilt[i]);
+    }
+
+    if (c_applyEmgFilter) {
+        for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
+            adcValues_[i] = emgFilt[i];
+            // 4-level scale relative to corresponding threshold
+            emgLevels[i] = std::min(4, (4 * adcValues_[i]) / c_emgTh[i]); 
+        }
+    }
+
+    // Donnée non filtré
+    // for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
+    //     std::cout << adcValues_[i] << "\t";
+    //     if(recordFile){
+    //         _file << adcValues_[i] <<"\t";
+    //     };
+    // }
+
+
+    // Afficher et enregistrer donnée filtrer
     for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
-        std::cout << adcValues_[i] << "\t";
+        if(emgFilt[i]<40){emgFilt[i]=0;}; // Attention pas très bien de faire ça (meilleure visualisation)
+        std::cout << emgFilt[i] << "\t";
         if(recordFile){
-            _file << adcValues_[i] <<"\t";
+            _file << emgFilt[i] <<"\t";
         };
     }
+
     std::cout << std::endl;
     if(recordFile){
         _file << std::endl;
@@ -83,8 +121,6 @@ void SaveData::record(){
 
 void SaveData::stopRecord(){
     recordFile = false;
-    // _file.close();
-    // std::cout << "Fichier créé sur le Raspberry Pi : "<< std::filesystem::absolute(_filename) << "\n";
     std::cout<<"FIN ENREGISTREMENT\n\n\n\n\n\n\n\n"<<std::endl; // debug
     
 }
