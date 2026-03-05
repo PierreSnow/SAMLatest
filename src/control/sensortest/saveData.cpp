@@ -110,6 +110,13 @@ void SaveData::loop(double dt, clock::time_point time)
         _file << std::endl;
 
     }
+    std::string payload = "";
+    for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
+        payload += std::to_string(emgFilt[i]) + ",";
+    }
+
+
+    _mqtt.publish("sam/emg/values1to8", payload);
 
 }
 

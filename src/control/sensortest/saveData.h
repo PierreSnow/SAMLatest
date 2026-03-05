@@ -1,8 +1,9 @@
 #include "sam/sam.h"
 #include "utils/threaded_loop.h"
+#include "utils/interfaces/mqtt_user.h"
 #include "testAdc.h"
 
-class SaveData : public ThreadedLoop {
+class SaveData : public ThreadedLoop, public MqttUser {
 public:
     explicit SaveData(std::shared_ptr<SAM::Components> robot);
     ~SaveData() override;
