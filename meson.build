@@ -39,7 +39,13 @@ sam_src = [
     'src/components/internal/gpio/gpio.cpp',
     'src/control/ankle_control.cpp',
     'src/control/OSL_control.cpp',
-    'src/control/ganesh.cpp',
+    'src/control/old/ganesh.cpp',
+    'src/control/tool_osl/model.cpp',
+    'src/control/tool_osl/controls_osl/control_current.cpp',
+    'src/control/tool_osl/controls_osl/control_position.cpp',
+    'src/control/tool_osl/controls_osl/control_impedance.cpp',
+    'src/control/tool_osl/controls_osl/control_impedance_adaptive.cpp',
+    'src/control/tool_osl/fsm.cpp',
     'src/sam/sam.cpp',
     'src/sam/samanager.cpp',
     'src/sam/system_monitor.cpp',
@@ -86,6 +92,7 @@ sam_src = [
     'src/components/internal/actuators/KtechMG4010i36.cpp',
     'src/components/internal/actuators/KtechMG8016Ei6.cpp',
     'src/components/internal/actuators/KtechMF6010.cpp',
+    'src/components/internal/actuators/KtechMF9010.cpp',
 ]
 
 i2c_dep = declare_dependency(link_args : ['-li2c'])

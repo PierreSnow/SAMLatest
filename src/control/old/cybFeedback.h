@@ -1,0 +1,66 @@
+#ifndef CYBFEEDBACK_H
+#define CYBFEEDBACK_H
+
+#include "sam/sam.h"
+#include "cybathlon.h"
+#include "utils/interfaces/mqtt_user.h"
+#include "utils/threaded_loop.h"
+#include <fstream>
+#include <array>
+#include <random>
+
+class CybFeedback : public ThreadedLoop, public MqttUser {
+public:
+    explicit CybFeedback(std::shared_ptr<SAM::Components> robot);
+    ~CybFeedback() override;
+
+    bool setup() override;
+    void loop(double dt, clock::time_point time) override;
+    void cleanup() override;
+
+private:
+    static const bool c_useLedMatrix = true;
+    static const int c_period = 40;  // [ms]
+
+    static inline const std::string c_logfileBase = "rec_";
+
+    static inline const std::array<std::string, SAM::Sensors::c_nElectrodes + 1>
+        c_instructArr = {"Fermer main", "Ouvrir main",
+                         "Fléchir coude", "Gauche poignet",
+                         "Étendre coude", "Droite poignet",
+                         "Allumer violet (triceps latéral)", "Allumer jaune (biceps latéral)",
+                         "Repos"};
+
+    static inline const std::array<std::string, 4>
+        c_filenameArr = {"seqSingle",
+                         "seqComb",
+                         "seqUAPairs",
+                         "seqUATrios"};
+
+    static std::string getInstruction(std::string code);
+
+    void startSeq(int ind);
+
+    clock::time_point startTime_;
+
+    std::shared_ptr<SAM::Components> robot_;
+    uint16_t emgValues_[SAM::Sensors::c_nElectrodes];
+    bool b_elbowPriority_ = true;
+
+    // Sequence of instructions, as a vector of strings
+    // Each instruction is coded as a one- or two-digit number indicating site(s) to contract
+    std::vector<std::string> instructSeq_;
+    int seqIndex_;
+    std::string logPrefix_;
+
+    // Logfile where EMG values and instructions are recorded
+    std::ofstream file_;
+
+    enum ActuatorState {
+        STOP,
+        SUPIN_FLEX_CLOSE,
+        PRONAT_EXTEND_OPEN
+    };
+};
+
+#endif // CYBFEEDBACK_H

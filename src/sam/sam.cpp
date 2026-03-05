@@ -166,7 +166,8 @@ Joints::Joints()
     //elbow_flexion_KtechMG4005v2 = Components::make_component<KtechMG4005v2>("elbow_flexion_KtechMG4005v2");
     elbow_flexion_KtechMG4010i36 = Components::make_component<KtechMG4010i36>("elbow_flexion_KtechMG4010i36");
     // elbow_flexion_KtechMG8016Ei6 = Components::make_component<KtechMG8016Ei6>("elbow_flexion_KtechMG8016Ei6");
-    elbow_flexion_KtechMF6010 = Components::make_component<KtechMF6010>("elbow_flexion_KtechMF6010");
+    //elbow_flexion_KtechMF6010 = Components::make_component<KtechMF6010>("elbow_flexion_KtechMF6010");
+    elbow_flexion_KtechMF9010 = Components::make_component<KtechMF9010>("elbow_flexion_KtechMF9010");
 
     // hand = Components::make_component<TouchBionicsHand>("touchbionics_hand");
     // if (!hand) {

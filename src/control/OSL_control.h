@@ -17,18 +17,21 @@
 #include <arpa/inet.h>
 #include <string>
 #include <eigen3/Eigen/Dense>
+#include "control/tool_osl/OSL.h"
 
 class OSLControl : public ThreadedLoop {
+friend class OSL::MODEL;
+friend class OSL::FSM;
 public:
     explicit OSLControl(std::shared_ptr<SAM::Components> robot);
     ~OSLControl() override;
-    int Mode_ = 4; // Select control mode
+    int Mode_ = 2; // Select control mode
 	float freq_;
 	float cmd_angle_ = 0.0; // degree
 	float cmd_current_ = 20.0; // mA
-	int consigne_position_mode_ = 2;
+	int consigne_position_mode_ = 1;
 	int consigne_current_mode_ = 1;
-	float kp_position_ = 400.0;
+	float kp_position_ = 2000.0;
 	// Impedance
 	float k_ = 0.05; // Nm/degree/kg
 	float d_ = 0.003; // Nm.s/degree/kg
@@ -48,17 +51,13 @@ private:
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
     void cleanup() override;
-    char getKeyPress();
     void calibration();
-	bool check_limits() const;
-    void control_current();
+	void control_current();
 	void control_position();
+	void control_impedance_init();
 	void control_impedance();
+	void control_impedance_adaptive_init();
 	void control_impedance_adaptive();
-	float compute_cmd_current(float torque, double angle);
-
-	void set_position_consigne(float t);
-	void set_current_consigne(float t);
 
 	// UDP server for plotjuggler
     int sockfd_data_;
@@ -75,9 +74,7 @@ private:
 	bool is_calib_ = false;
 
     // Ktech motor parameters
-	double kc_ = 10.4/1.01; // N.m/A (Ktech MG4010i36 cf YAO DONG)
-	double reduction_ratio_motor_ = 1.0/6.0; // reduction ratio of the motor
-	float velocity_max_motor_ = 320.0*6.0/reduction_ratio_motor_; // degree/s
+	float velocity_max_motor_ = 690*6.0; // degree/s
 	float current_ = 0.0; // mA
 	float temp_ = 0.0; // °C
 	float temp_max_ = 100.0; // °C
@@ -97,6 +94,8 @@ private:
 	float cop_x_ = 0.0; // mm
 	float cop_y_ = 0.0; // mm
 	float total_force_ = 0.0; // N
+	float F_threshold_ = 10.0 * 9.81; // N
+	float F_threshold_walking_ = mass_ * 9.81 * 0.75; // N
 
 	// Jerk CoP variables
 	float cop_x_f_ = 0.0; // %
@@ -117,7 +116,6 @@ private:
 	// Parameter loop
 	float dt_ = 0.0125; // s (loop period)
 	bool first_ = true; // for the first loop
-
 
 	// Control variables
 	// Angle
@@ -147,61 +145,14 @@ private:
     float torque_consigne_; // Nm
 	float feedforward_torque_ = 0.0; // Nm
 	float feedforward_torque_old_ = 0.0; // Nm
+	//FSM
+	OSL::FSM::State currentState;
 
-	// Reduction variables
-	float a_th2 = 3.49652092; // rad
-	float b_th2 = 1.5770328549554056; // rad
-	float a_th3 = 0.87954299; // rad
-	float b_th3 = -0.1256014; // rad
-	float c_th3 = 0.5099047275144183; // rad
-	float r2 = 14.0;  // crank mm
-	float r4 = 49.0;  // rocker mm
-	float reduc = (59.0*59.0)/(17.0*17.0);
-	float a_cmd = 1122.00708536323; // cmd/Nm
-
-	struct ButterworthLowpass {
-		double b0{0.0}, b1{0.0}, b2{0.0};
-		double a1{0.0}, a2{0.0};
-		double x1{0.0}, x2{0.0};
-		double y1{0.0}, y2{0.0};
-
-		void init(double cutoff_freq, double sample_freq) {
-			const double Q = 1.0 / std::sqrt(2.0); // Butterworth
-			double omega = 2.0 * M_PI * cutoff_freq / sample_freq;
-			double sinw = std::sin(omega);
-			double cosw = std::cos(omega);
-			double alpha = sinw / (2.0 * Q);
-
-			double a0 = 1.0 + alpha;
-
-			b0 = (1.0 - cosw) / 2.0 / a0;
-			b1 = (1.0 - cosw) / a0;
-			b2 = (1.0 - cosw) / 2.0 / a0;
-			a1 = -2.0 * cosw / a0;
-			a2 = (1.0 - alpha) / a0;
-
-			reset();
-		}
-
-		inline double process(double x) {
-			double y = b0 * x + b1 * x1 + b2 * x2
-					   - a1 * y1 - a2 * y2;
-
-			x2 = x1; x1 = x;
-			y2 = y1; y1 = y;
-
-			return y;
-		}
-
-		void reset() {
-			x1 = x2 = y1 = y2 = 0.0;
-		}
-	};
-	ButterworthLowpass speed_angle_filter_;
-	ButterworthLowpass cop_filter_;
-	ButterworthLowpass vcop_filter_;
-	ButterworthLowpass acop_filter_;
-	ButterworthLowpass jcop_filter_;
+	OSL::MODEL::ButterworthLowpass speed_angle_filter_;
+	OSL::MODEL::ButterworthLowpass cop_filter_;
+	OSL::MODEL::ButterworthLowpass vcop_filter_;
+	OSL::MODEL::ButterworthLowpass acop_filter_;
+	OSL::MODEL::ButterworthLowpass jcop_filter_;
 
 
 

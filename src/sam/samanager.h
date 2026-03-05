@@ -3,7 +3,7 @@
 
 #include "control/ankle_control.h"
 #include "control/OSL_control.h"
-#include "control/ganesh.h"
+#include "../control/old/ganesh.h"
 // #include "control/compensation_imu.h"
 // #include "control/compensation_optitrack.h"
 // #include "control/cybathlon.h"

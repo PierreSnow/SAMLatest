@@ -43,7 +43,8 @@
 //#include "components/internal/actuators/KtechMG4005v2.h"
 #include "components/internal/actuators/KtechMG4010i36.h"
 //#include "components/internal/actuators/KtechMG8016Ei6.h"
-#include "components/internal/actuators/KtechMF6010.h"
+//#include "components/internal/actuators/KtechMF6010.h"
+#include "components/internal/actuators/KtechMF9010.h"
 
 namespace SAM {
 
@@ -120,7 +121,8 @@ public:
      // std::unique_ptr<KtechMG4005v2> elbow_flexion_KtechMG4005v2;
      std::unique_ptr<KtechMG4010i36> elbow_flexion_KtechMG4010i36;
 	 //std::unique_ptr<KtechMG8016Ei6> elbow_flexion_KtechMG8016Ei6;
-    std::unique_ptr<KtechMF6010> elbow_flexion_KtechMF6010;
+    //std::unique_ptr<KtechMF6010> elbow_flexion_KtechMF6010;
+    std::unique_ptr<KtechMF9010> elbow_flexion_KtechMF9010;
 
     //std::unique_ptr<MotorPlatform> motor_platform_maxon;
 	std::unique_ptr<PLATFORMACC> platform_acc;

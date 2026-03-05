@@ -69,11 +69,34 @@ bool INSOLE::get_tot_f(float &f)
     return true;
 }
 
-void INSOLE::parseMessage(const std::string& msg, float& copx, float& copy, float& tf)
+void INSOLE::parseMessage(const std::string& msg, float& copx, float& copy, float& tf, float p[16])
 {
     std::stringstream ss(msg);
-    char comma1, comma2;
-    ss >> copx >> comma1 >> copy >> comma2 >> tf;
+    char comma1, comma2, comma3;
+    ss >> copx >> comma1 >> copy >> comma2 >> tf >> comma3 >> p[0] >> comma1 >> p[1] >> comma2 >> p[2] >> comma3 >> p[3] >> comma1 >> p[4] >> comma2 >> p[5] >> comma3 >> p[6] >> comma1 >> p[7] >> comma2 >> p[8] >> comma3 >> p[9] >> comma1 >> p[10] >> comma2 >> p[11] >> comma3 >> p[12] >> comma1 >> p[13] >> comma2 >> p[14] >> comma3 >> p[15];
+}
+
+void INSOLE::update_state() {
+    if (!calib_) {
+        std::cout << "WARNING : Insole " << side_ << " not calibrated yet" << std::endl;
+    }
+    if (H_ < H_m_ - H_m_/4.0) {
+        status_H_ = false;
+    }
+    else {
+        status_H_ = true;
+    }
+    if (T_ < T_m_ - T_m_/4.0) {
+        status_T_ = false;
+    }
+    else {
+        status_T_ = true;
+    }
+}
+
+void INSOLE::compute_H_L() {
+    H_ = 4.0 * (pressures[0] + pressures[1] +pressures[2] +pressures[3] +pressures[4] +pressures[5]) * area_H_ * 0.01 / 9.81;
+    T_ = 4.0 * (pressures[10] + pressures[11] +pressures[12] +pressures[13] +pressures[14] +pressures[15]) * area_T_ * 0.01 / 9.81;
 }
 
 void INSOLE::loop(double dt, clock::time_point time)
@@ -84,8 +107,25 @@ void INSOLE::loop(double dt, clock::time_point time)
         buffer[bytes_received] = '\0';
 
         try {
-            parseMessage(buffer, cop_x, cop_y, total_force);
-            //std::cout << "side " << side_ << " - CopX: " << cop_x << ", CopY: " << cop_y << ", TotalForce: " << total_force << "\n";
+            parseMessage(buffer, cop_x, cop_y, total_force, pressures);
+            //std::cout << "side " << side_ << " - CopX: " << cop_x << ", CopY: " << cop_y << ", TotalForce: " << total_force << ", Pressures: [" << pressures[0] << ", " << pressures[1] << ", " << pressures[2] << ", " << pressures[3] << ", " << pressures[4] << ", " << pressures[5] << ", " << pressures[6] << ", " << pressures[7] << ", " << pressures[8] << ", " << pressures[9] << ", " << pressures[10] << ", " << pressures[11] << ", " << pressures[12] << ", " << pressures[13] << ", " << pressures[14] << ", " << pressures[15] << "]\n" << std::endl;
+            compute_H_L();
+            if (calib_){update_state();}
+            if (status_calib_) {
+                //std::cout << "In progress calibration for insole " << side_ << " with H_ : " << H_ << " and T_ : "<< T_  << std::endl;
+                H_m_ += H_;
+                T_m_ += T_;
+                calib_count_ += 1;
+                if (calib_count_ > 500) {
+                    //std::cout << "Calibration time " << calib_count_ << std::endl;
+                    H_m_ /= float(calib_count_);
+                    T_m_ /= float(calib_count_);
+                    status_calib_=false;
+                    calib_count_ = 0;
+                    calib_ = true;
+                    std::cout << "Insole " << side_ << " calibrated with H_m_ : " << H_m_ << " and T_m_ : "<< T_m_  << std::endl;
+                }
+            }
         } catch (const std::exception& e) {
             std::cerr << "Error parsing message: " << e.what() << "\n";
             return;
