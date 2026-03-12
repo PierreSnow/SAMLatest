@@ -12,13 +12,13 @@ MG4010Elbow::MG4010Elbow()
 
     setLimits(-90., 30.);
     setParamsEncoder(65536, 1.);
-    setGearRatio(10.0);
-    setMaxVelocity(50.);
+    setGearRatio(36.0);
+    setMaxVelocity(200.);
 
     // start();
 }
 void MG4010Elbow::calibrate()
 {
-    LKTechActuator::calibrate(15, -51, 1.0, 4500);
+    LKTechActuator::calibrate(15, -51, 1.0, 6000);
     //move_to(0, 30, true);
 }

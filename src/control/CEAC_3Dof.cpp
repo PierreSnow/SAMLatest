@@ -47,7 +47,7 @@ CEAC_3Dof::CEAC_3Dof(std::shared_ptr<SAM::Components> robot)
     
     _menu->add_item("r", "Reset reference positions to current positions", [this](std::string){lawCEAC_.resetReferences();});
     _menu->add_item("ri", "Reset initial reference positions to current positions", [this](std::string){lawCEAC_.resetInitialReferences();});
-    _menu->add_item("rh", "Reset humerus orientation", [this](std::string){reset_humerus_orientation();});
+    // _menu->add_item("rh", "Reset humerus orientation", [this](std::string){reset_humerus_orientation();});
 }
 
 CEAC_3Dof::~CEAC_3Dof()
@@ -81,12 +81,8 @@ bool CEAC_3Dof::setup()
     // lawCEAC_.set_ForearmOrientation(euler_hand_[0], euler_hand_[1], euler_hand_[2]);
     
     // INIT NGIMU (torso)
-    robot_->sensors.torso_ngimu->tare();
-    robot_->sensors.torso_ngimu->get_euler(euler_torso_);
-    
-    // INIT NGIMU (humerus)
-    robot_->sensors.humerus_ngimu->tare();
-    robot_->sensors.humerus_ngimu->getEulerZYXZeroed(euler_humerus_);
+    // robot_->sensors.torso_ngimu->tare();
+    // robot_->sensors.torso_ngimu->get_euler(euler_torso_);
     
     lawCEAC_.SetInitialTorsoOrientation(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
     // lawCEAC_.SetInitialForearmOrientation(euler_ref_forearm_[0], euler_ref_forearm_[1], euler_ref_forearm_[2]);
@@ -121,7 +117,6 @@ void CEAC_3Dof::loop(double dt, clock::time_point time)
     euler_torso_[2] = euler_torso_temp[2];
     lawCEAC_.set_TorsoOrientation(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
 
-    robot_->sensors.humerus_ngimu->getEulerZYXZeroed(euler_humerus_); 
     lawCEAC_.set_HumerusOrientation(euler_humerus_[0], euler_humerus_[1], euler_humerus_[2]);
     printf("roll: %.1f, pitch: %.1f ,yaw: %.1f\n",euler_humerus_[0],euler_humerus_[1],euler_humerus_[2]);
 
@@ -172,8 +167,4 @@ void CEAC_3Dof::SendDataMqtt()
     _mqtt.publish("sam/elbow_pos", std::to_string(robot_->joints.elbow_flexion->getPosition()));
     // _mqtt.publish("sam/wrist_pos", std::to_string(robot_->joints.wrist_pronation->getPosition()));
     _mqtt.publish("sam/shoulder_pos", std::to_string(robot_->joints.shoulder_rotation->getPosition()));
-}
-void CEAC_3Dof::reset_humerus_orientation()
-{
-    robot_->sensors.humerus_ngimu->tare();
 }

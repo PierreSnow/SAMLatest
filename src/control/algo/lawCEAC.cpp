@@ -74,7 +74,7 @@ void LawCEAC::CEAC_control_Mode_3Dof(ElbowMode elbow_mode, WristMode wrist_mode,
     //////////////////////////////////////////////////////////////////////////////
     // if (std::abs(roll_forearm_-prev_roll_forearm_) > 20) { roll_forearm_=prev_roll_forearm_; printf("\nATTENTION!! Jump detected in roll_forearm_! Value ignored\n\n"); } // to avoid jumps due to magnetic disturbances
     prev_roll_forearm_ = roll_forearm_;
-
+    printf("forearm roll: %.1f (%.1f), pitch: %.1f, yaw: %.1f\n", roll_forearm_, roll_forearm_reference_, pitch_forearm_, yaw_forearm_);
     double epsilon_wrist = roll_forearm_ - roll_forearm_reference_;
     // Apply deadzone for wrist
     epsilon_wrist = ApplyDeadzone(epsilon_wrist, deadzone_forearm_wrist_);
@@ -88,7 +88,7 @@ void LawCEAC::CEAC_control_Mode_3Dof(ElbowMode elbow_mode, WristMode wrist_mode,
         // simple:
         // wrist_vel_= 0 * controlGain_forearm_wrist_ * epsilon_wrist;
         // wrist_vel_= 0 * controlGain_forearm_wrist_ * epsilon_wrist * - controlGain_side_bend_wrist_*epsilon_sidebend*cos(shoulder_rot_)+controlGain_side_bend_wrist_*epsilon_forwardbend*sin(shoulder_rot_);
-        wrist_vel_= epsilon_sidebend*controlGain_side_bend_wrist_;
+        wrist_vel_= epsilon_sidebend*controlGain_side_bend_wrist_+ controlGain_forearm_wrist_ * epsilon_wrist;
     }
     // Saturate wrist velocity
     wrist_vel_ = ApplySaturationAbs(wrist_vel_, max_wrist_vel_);

@@ -180,8 +180,8 @@ private:
 
     //// CONTROL PARAMETERS ////
     // GAINS (lambda)
-    double controlGain_forward_bend_elbow_ = 1;
-    double controlGain_side_bend_elbow_ = 0.4;
+    double controlGain_forward_bend_elbow_ = 4;
+    double controlGain_side_bend_elbow_ = 0;
     double controlGain_side_bend_wrist_ = 3.5;
     double controlGain_forearm_wrist_ = 3.0;
     double controlGain_torso_rotation_shoulder_ = 2.0;
@@ -213,7 +213,7 @@ private:
     double elbow_pos_ = 0;
     // Velocity variables
     double elbowVelocity_ = 0;
-    double max_elbow_vel_ = 100.0;
+    double max_elbow_vel_ = 200.0;
     double max_wrist_vel_ = 1000.0;
     double max_shoulder_vel_ = 150.0;
 

@@ -59,7 +59,7 @@ public:
     std::unique_ptr<NGIMU> ng_imu;
     std::unique_ptr<NGIMU> red_ngimu;
     std::unique_ptr<NGIMU_WIFI> torso_ngimu;
-    std::unique_ptr<NGIMU_WIFI> humerus_ngimu;
+    // std::unique_ptr<NGIMU_WIFI> humerus_ngimu;
     std::unique_ptr<BNO055> bnoImu;
     std::unique_ptr<Adafruit_ADS1115> adc0;
     std::unique_ptr<Adafruit_ADS1115> adc1;

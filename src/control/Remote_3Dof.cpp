@@ -63,8 +63,8 @@ bool Remote_3Dof::setup()
     robot_->sensors.torso_ngimu->get_euler(euler_ref_torso_);
 
     // INIT NGIMU (humerus)
-    robot_->sensors.humerus_ngimu->tare();
-    robot_->sensors.humerus_ngimu->getEulerZYXZeroed(euler_ref_humerus_);
+    // robot_->sensors.humerus_ngimu->tare();
+    // robot_->sensors.humerus_ngimu->getEulerZYXZeroed(euler_ref_humerus_);
 
 
     startTime_ = clock::now();
@@ -91,7 +91,7 @@ void Remote_3Dof::loop(double dt, clock::time_point time)
     robot_->sensors.torso_ngimu->getEulerZYXZeroed(euler_torso_temp);
     euler_torso_[2] = euler_torso_temp[2];
 
-    robot_->sensors.humerus_ngimu->getEulerZYXZeroed(euler_humerus_); 
+    // robot_->sensors.humerus_ngimu->getEulerZYXZeroed(euler_humerus_); 
     // printf("roll: %.1f, pitch: %.1f ,yaw: %.1f\n",euler_humerus_[0],euler_humerus_[1],euler_humerus_[2]);
 
     std::vector<std::byte> receivedBuf = socket_.receive();
@@ -200,7 +200,7 @@ void Remote_3Dof::SendDataMqtt()
 }
 void Remote_3Dof::reset_humerus_orientation()
 {
-    robot_->sensors.humerus_ngimu->tare();
+    // robot_->sensors.humerus_ngimu->tare();
 }
 void Remote_3Dof::return_to_initial_position()
 {
