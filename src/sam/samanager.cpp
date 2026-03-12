@@ -138,6 +138,8 @@ void SAManager::fill_menus()
     _main_menu->add_submenu_from_user(_robot->joints.twoDofWrist);
     _main_menu->add_submenu_from_user(_robot->joints.wormGearPan);
     _main_menu->add_submenu_from_user(_robot->joints.wormGearTilt);
+
+    _main_menu->add_submenu_from_user(_robot->joints.servo);
     // - EPOS-based
     //_main_menu->add_submenu_from_user(_robot->joints.moteur_test);
     // - LKTech

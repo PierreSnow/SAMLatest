@@ -129,6 +129,8 @@ public:
     std::unique_ptr<Worm::WormGearPan> wormGearPan;
     std::unique_ptr<Worm::WormGearTilt> wormGearTilt;
 
+    std::unique_ptr<Servo::ServoGpio> servo;
+
     //std::unique_ptr<MoteurTest> moteur_test;
 };
 

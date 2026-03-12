@@ -189,6 +189,7 @@ Joints::Joints()
             bowden = Components::make_component<MG4005Bowden>("MG4005Bowden");
         }*/
     }
+    servo = Components::make_component<Servo::ServoGpio>("servo", 18, 20.);
 
     // moteur_test = Components::make_component<MoteurTest>("moteur_test");
 }
