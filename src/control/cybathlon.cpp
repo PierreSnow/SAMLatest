@@ -251,6 +251,7 @@ void Cybathlon::loop(double dt, clock::time_point time)
     _mqtt.publish("sam/emg/act", activationStr_);
     std::replace(payload.begin(), payload.end(), ',', '\t');
     std::cout << payload << std::endl;
+    //std::cout << emgValues_[0] - prevEmgBicTric_[0] << " | " << emgValues_[1] - prevEmgBicTric_[1] << std::endl;
 
     // #### UPDATE LEDS
     updateLeds(emgLevels);

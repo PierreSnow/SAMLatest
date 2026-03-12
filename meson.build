@@ -74,7 +74,6 @@ sam_src = [
     'src/control/sensortest/testNgimuWifi.cpp',
     'src/control/cybathlon.cpp',
     'src/control/cybFeedback.cpp',
-    'src/control/cyb39.cpp',
     'src/control/cybCeac.cpp',
     'src/control/demoEmgPot.cpp',
     'src/control/demoFds.cpp',

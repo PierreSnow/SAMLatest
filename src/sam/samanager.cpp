@@ -81,7 +81,9 @@ void SAManager::run(bool calledPostBoot)
     }
 
     if (!abort) {
-        _robot->user_feedback.buzzer->makeNoise(calledPostBoot ? Buzzer::DOUBLE_BUZZ : Buzzer::SHORT_BUZZ);
+        if (!calledPostBoot) {
+            _robot->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+        }
         std::unique_lock lock(_cv_mutex);
         _cv.wait(lock);
     }
@@ -112,11 +114,11 @@ bool SAManager::autostartItem()
         flashLedStrip(LedStrip::blue);
         _main_menu->activate_item("demofds");
         _demofds->start();
-    } else if (_train) {
+    /*} else if (_train) {
         returnValue_ = 2;
         flashLedStrip(LedStrip::blue);
         _main_menu->activate_item("train");
-        _train->start();
+        _train->start();*/
     } else {
         returnValue_ = 3;
         flashLedStrip(LedStrip::yellow);
@@ -177,7 +179,6 @@ void SAManager::fill_menus()
     // Main controls
     _main_menu->add_submenu_from_user(_cyb);
     _main_menu->add_submenu_from_user(_cybf);
-    _main_menu->add_submenu_from_user(_cyb39);
     _main_menu->add_submenu_from_user(_cybCeac);
     _main_menu->add_submenu_from_user(_demoEmgPot);
     _main_menu->add_submenu_from_user(_demofds);
@@ -188,8 +189,8 @@ void SAManager::fill_menus()
     // Miscellaneous controls (mostly deprecated)
     std::shared_ptr<MenuBackend> misc_submenu = std::make_shared<MenuBackend>("misc", "Miscellaneous controls");
     misc_submenu->add_submenu_from_user(_test);
-    misc_submenu->add_submenu_from_user(_train);
-    /*misc_submenu->add_submenu_from_user(_sr);
+    /*misc_submenu->add_submenu_from_user(_train);
+    misc_submenu->add_submenu_from_user(_sr);
     misc_submenu->add_submenu_from_user(_recArm);
     misc_submenu->add_submenu_from_user(_rw);
     misc_submenu->add_submenu_from_user(_hololens); */
@@ -222,9 +223,6 @@ void SAManager::instantiate_controllers()
     } catch (std::exception&) { }
     try {
         _cybf = std::make_unique<CybFeedback>(_robot);
-    } catch (std::exception&) { }
-    try {
-        _cyb39 = std::make_unique<Cyb39>(_robot);
     } catch (std::exception&) { }
     try {
         _cybCeac = std::make_unique<CybCeac>(_robot);
@@ -265,10 +263,10 @@ void SAManager::instantiate_controllers()
     try {
         _test = std::make_unique<Test>(_robot);
     } catch (std::exception&) { }
-    try {
+    /*try {
         _train = std::make_unique<TrainingBox>(_robot);
     } catch (std::exception&) { }
-    /*try {
+    try {
         _sr = std::make_unique<SocketReceiver>(_robot);
     } catch (std::exception&) { }
     try {

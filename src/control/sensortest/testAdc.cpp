@@ -64,8 +64,8 @@ void TestAdc::loopAdc()
     std::string payload = "";
     for (int i = 0; i < SAM::Sensors::c_nElectrodes; i++) {
         payload += std::to_string(adcValues_[i]) + ",";
-        std::cout << adcValues_[i] << "\t";
     }
     _mqtt.publish("sam/emg/values1to8", payload);
-    std::cout << std::endl;
+    std::replace(payload.begin(), payload.end(), ',', '\t');
+    std::cout << payload << std::endl;
 }

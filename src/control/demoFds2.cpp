@@ -33,6 +33,7 @@ bool DemoFDS2::setup()
     changeGripPattern(c_gripSeq[0]);
 
     startTime_ = clock::now();
+    robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
 
     return true;
 }
@@ -89,7 +90,7 @@ void DemoFDS2::loop(double dt, clock::time_point time)
             break;
         // Held contraction
         case Cybathlon::BIC_HELD_CONTRACT:
-            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, handSpeed_);
+            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, handSpeed_);
             handState_ = SAM::Joints::PRONAT_EXTEND_CLOSE;
             break;
         default:
@@ -123,7 +124,7 @@ void DemoFDS2::loop(double dt, clock::time_point time)
             break;
         // Held contraction
         case Cybathlon::TRIC_HELD_CONTRACT:
-            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, handSpeed_);
+            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, handSpeed_);
             handState_ = SAM::Joints::SUPIN_FLEX_OPEN;
             break;
         default:
