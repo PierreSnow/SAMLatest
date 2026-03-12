@@ -33,10 +33,8 @@ public:
 
     void readRegister(std::string arg);
 
-    void tare();                          
-    void getQuatZeroed(double* quat);       
-    void getEulerZYXZeroed(double* euler); 
-    void getXYZanglesZeroed(double* angles);
+    void tare();
+    void getQuat_Tared(double* quat);
 
 private:
     int i2cPort_;
@@ -50,9 +48,7 @@ private:
     uint8_t bootloaderRevId_;
     uint16_t softwareRevId_;
 
-    bool   zero_set_ = false;
-    double q0_inv_[4] = {1.0, 0.0, 0.0, 0.0};
-
+    double q_calib_inv_[4]; // calibration quaternion inverse
 };
 
 #endif // BNO055_H

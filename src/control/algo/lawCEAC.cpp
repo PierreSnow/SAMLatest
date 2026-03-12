@@ -23,46 +23,46 @@ LawCEAC::~LawCEAC()
 
 void LawCEAC::CEAC_control_Mode_3Dof(ElbowMode elbow_mode, WristMode wrist_mode,double &shoulder_vel_, double &elbow_vel_, double &wrist_vel_)
 {   
-    // Use the first tracker (index 0)
-    LowPassFilter(cutoffFrequency_forward_bend_, roll_torso_, roll_torso_reference_);
-    LowPassFilter(cutoffFrequency_lateral_bend_, pitch_torso_, pitch_torso_reference_); 
-    LowPassFilter(cutoffFrequency_torso_rotation_shoulder_, yaw_torso_, yaw_torso_reference_);
-    LowPassFilter(cutoffFrequency_humerus_rotation_shoulder_, yaw_humerus_, yaw_humerus_reference_);
-    LowPassFilter(cutoffFrequency_forearm_, roll_forearm_, roll_forearm_reference_); 
-    /////////////////////////////////////////////////////////////////////////////
+    ComputeAnatomicalRotations();
+    printQuaternionsAndAnatomicalAngles();
+    ///////////////// REFERENCE FRAMES AND TRANSFORMATIONS ////////////////////////
+    /////// torso vector implementation ///////////
+    // parallel component that drives the elbow flexion/extension
+    double parallel_component = cos(shoulder_rot_) * roll_torso_ + sin(shoulder_rot_)*pitch_torso_;
+    // orthogonal component that drives the wrist rotation
+    double orthogonal_component = -sin(shoulder_rot_) * roll_torso_ + cos(shoulder_rot_)*pitch_torso_;
+    // fc for the parallel component depending on the shoulder rotation to switch between a compensatory and a more functional interpretation of the trunk bending
+    double fc_torso_parallel_ = fc_torso_parallel_func_+ (fc_torso_parallel_comp_-fc_torso_parallel_func_)*sin(shoulder_rot_)*sin(shoulder_rot_); // making the cut off frequency for the parallel component depend on the shoulder rotation to have a more responsive control when the shoulder is more rotated (more forward bend)
+    // printf("Parallel component: %.1f, Orthogonal component: %.1f\n   ", parallel_component, orthogonal_component);
+    
+    // Applying low-pass filters to the inputs to obtain the references
+    LowPassFilter(fc_torso_parallel_, parallel_component, parallel_component_ref_);
+    if ((parallel_component_ref_ < initial_roll_torso_ref_-8) && (shoulder_rot_<0.2)) parallel_component_ref_ = (initial_roll_torso_ref_-8);
+    LowPassFilter(fc_torso_orthoghonal_, orthogonal_component, orthogonal_component_ref_); 
+    LowPassFilter(fc_torso_rotation_, yaw_torso_, yaw_torso_ref_);
+    LowPassFilter(fc_humerus_rotation_, yaw_humerus_, yaw_humerus_ref_);
+    LowPassFilter(fc_forearm_, roll_forearm_, roll_forearm_ref_); 
+    printf("Roll forearm: %.1f (%.1f) \n", roll_forearm_, roll_forearm_ref_);
+    /////////////////////////////////////////////////////////////////////////////s
     //////////////////////////// Shoulder control ///////////////////////////////
     /////////////////////////////////////////////////////////////////////////////
-    double epsilon_torso_rotation_simple = yaw_torso_ - yaw_torso_reference_; // simple rotation of the torso not taking into account hip rotation
-    epsilon_torso_rotation_simple = ApplyDeadzone(epsilon_torso_rotation_simple, deadzone_torso_rotation_shoulder_);
-    double epsilon_humerus_rotation = yaw_humerus_ - yaw_humerus_reference_;
-    epsilon_humerus_rotation = ApplyDeadzone(epsilon_humerus_rotation, deadzone_humerus_rotation_shoulder_);
+    double e_torso_torsion_ = yaw_torso_ - yaw_torso_ref_;
+    double e_humerus_rotation = yaw_humerus_ - yaw_humerus_ref_;
+    e_humerus_rotation = ApplyDeadzone(e_humerus_rotation, deadzone_humerus_rotation_);
     
-    shoulder_vel_ = controlGain_torso_rotation_shoulder_ * epsilon_torso_rotation_simple + controlGain_humerus_rotation_shoulder_ * epsilon_humerus_rotation; //possible adding of human shoulder rotation as an input
+    shoulder_vel_ = controlGain_torso_rotation_shoulder_ * e_torso_torsion_ + controlGain_humerus_rotation_shoulder_ * e_humerus_rotation; //possible adding of human shoulder rotation as an input
     shoulder_vel_ = ApplySaturationAbs(shoulder_vel_, max_shoulder_vel_);
     /////////////////////////////////////////////////////////////////////////////
     ///////////////////////////// Elbow control /////////////////////////////////
     /////////////////////////////////////////////////////////////////////////////
-    double epsilon_sidebend = pitch_torso_ - pitch_torso_reference_; // might need a second deadzone for the side bend for the wrist...
-    // Apply deadzone for side bend
-    double epsilon_sidebend_elbow_=epsilon_sidebend;
-    epsilon_sidebend_elbow_ = ApplyDeadzone(epsilon_sidebend, deadzone_side_bend_elbow_);
-
-    // Treating forward bend for elbow control
-    // Ensure the reference posture does not go beyond the initial posture
-    if (roll_torso_reference_ <= initial_roll_torso_reference_-8) roll_torso_reference_ = (initial_roll_torso_reference_-8); // CCC for backbend
-    if (roll_torso_reference_ >= initial_roll_torso_reference_+30) roll_torso_reference_ = (initial_roll_torso_reference_+30); // CCC for extreme forward bend
-
-    double epsilon_forwardbend = roll_torso_ - roll_torso_reference_;
-    // Apply deadzone for forward bend
-    epsilon_forwardbend = ApplyDeadzone(epsilon_forwardbend, deadzone_forward_bend_elbow_);
-    // Compute shoulder rotation out of yaw of torso and pitch of forearm (Jacobian part of the control)
-    double shoulder_rot_ = (-yaw_torso_+yaw_humerus_+shoulder_pos_)*(M_PI/180); 
+    double e_parallel_torso_ = ApplyDeadzone(e_parallel_torso_, deadzone_torso_parallel_);
+    
     // printf("Shoulder rotation: %.1f, cos(shr)= %.1f, sin(shr)= %.1f\n",shoulder_rot_*(180/M_PI), cos(shoulder_rot_), sin(shoulder_rot_));
     // printf("Shoulder rotation: %.1f (torso yaw: %.1f, forearm yaw: %.1f)\n", shoulder_rot_, -yaw_torso_, yaw_forearm_);
     // Compute elbow velocity command
-    // SIMPLE: elbowVelocity_ = controlGain_forward_bend_elbow_ * epsilon_forwardbend;
+    // SIMPLE: elbowVelocity_ = controlGain_torso_elbow_ * e_forwardbend;
     // PROBEM HERE: Torso torsion is ignored... it has to be taken into account in kind of a negative way...
-    elbowVelocity_ = controlGain_forward_bend_elbow_ * epsilon_forwardbend * cos(shoulder_rot_) - controlGain_side_bend_elbow_ * epsilon_sidebend_elbow_*sin(shoulder_rot_);
+    elbowVelocity_ = controlGain_torso_elbow_ * e_parallel_torso_;
     // ApplyPumpAugmentation(elbowVelocity_);
     // Saturate elbow velocity
     elbowVelocity_ = ApplySaturationAbs(elbowVelocity_, max_elbow_vel_);
@@ -72,22 +72,19 @@ void LawCEAC::CEAC_control_Mode_3Dof(ElbowMode elbow_mode, WristMode wrist_mode,
     ///////////////////////// Wrist control //////////////////////////////////////
     //////////////////////////////////////////////////////////////////////////////
     // if (std::abs(roll_forearm_-prev_roll_forearm_) > 20) { roll_forearm_=prev_roll_forearm_; printf("\nATTENTION!! Jump detected in roll_forearm_! Value ignored\n\n"); } // to avoid jumps due to magnetic disturbances
-    prev_roll_forearm_ = roll_forearm_;
-
-    double epsilon_wrist = roll_forearm_ - roll_forearm_reference_;
-    double epsilon_sidebend_wrist_=epsilon_sidebend;
+    // prev_roll_forearm_ = roll_forearm_;
+    double e_wrist = roll_forearm_ - roll_forearm_ref_;
+    double e_orthogonal_= orthogonal_component - orthogonal_component_ref_;
     // Apply deadzone for wrist
-    epsilon_wrist = ApplyDeadzone(epsilon_wrist, deadzone_forearm_wrist_);
-    epsilon_sidebend_wrist_ = ApplyDeadzone(epsilon_sidebend, deadzone_side_bend_wrist_);
+    e_wrist = ApplyDeadzone(e_wrist, deadzone_forearm_);
+    e_orthogonal_ = ApplyDeadzone(e_orthogonal_, deadzone_torso_orthoghonal_);
     if(wrist_mode==WristMode::STAB) //stabilization of wrist
     {
-        wrist_vel_ = 0;//-p_prono_stab_ * (wrist_rot_ - roll_forearm_-roll_forearm_reference_stab_);
+        wrist_vel_ = 0;//-p_prono_stab_ * (wrist_rot_ - roll_forearm_-roll_forearm_ref_stab_);
     }
     else //normal CEAC mode
     {
-        // simple:
-        wrist_vel_= 0 * controlGain_forearm_wrist_ * epsilon_wrist;
-        // wrist_vel_= 0 * controlGain_forearm_wrist_ * epsilon_wrist * - controlGain_side_bend_wrist_*epsilon_sidebend_wrist_*sin(shoulder_rot_)+controlGain_forward_bend_wrist_*epsilon_forwardbend_wrist_*cos(shoulder_rot_);
+        wrist_vel_= 0 * controlGain_forearm_wrist_ * e_wrist * - controlGain_torso_wrist_*e_orthogonal_;
     }
     // Saturate wrist velocity
     wrist_vel_ = ApplySaturationAbs(wrist_vel_, max_wrist_vel_);
@@ -145,4 +142,88 @@ void LawCEAC::ApplyPumpAugmentation(double &velocity)
         }
     }
 }
-// TODO: APPLY OVEREXTENSION CANCELLATION
+
+void LawCEAC::ComputeAnatomicalRotations()
+{
+    // 1. Map raw double arrays to Eigen Quaternions
+    Eigen::Quaterniond q_hip(q_hip_[0], q_hip_[1], q_hip_[2], q_hip_[3]);
+    Eigen::Quaterniond q_trunk(q_torso_[0], q_torso_[1], q_torso_[2], q_torso_[3]);
+    Eigen::Quaterniond q_hum(q_humerus_[0], q_humerus_[1], q_humerus_[2], q_humerus_[3]);
+    Eigen::Quaterniond q_fa(q_forearm_[0], q_forearm_[1], q_forearm_[2], q_forearm_[3]);
+
+    // SAFEGUARD: Prevent [0,0,0,0] from destroying the math
+    if (q_hip.norm() < 0.1)   q_hip   = Eigen::Quaterniond(1.0, 0.0, 0.0, 0.0);
+    if (q_trunk.norm() < 0.1) q_trunk = Eigen::Quaterniond(1.0, 0.0, 0.0, 0.0);
+    if (q_hum.norm() < 0.1)   q_hum   = Eigen::Quaterniond(1.0, 0.0, 0.0, 0.0);
+    if (q_fa.norm() < 0.1)    q_fa    = Eigen::Quaterniond(1.0, 0.0, 0.0, 0.0);
+
+    // 2. Establish the Relative Kinematic Chain
+    Eigen::Quaterniond q_trunk2hip = q_hip.conjugate() * q_trunk;
+    Eigen::Quaterniond q_hum2trunk = q_trunk.conjugate() * q_hum;
+    Eigen::Quaterniond q_fa2trunk  = q_trunk.conjugate() * q_fa;
+
+    double w, x, y, z;
+    double rotX, rotY, rotZ;
+
+    // ---------------------------------------------------------
+    // 3. TRUNK Angles (Relative to Hip)
+    // Physical Setup: Y = Spine (Down), X = Right-to-Left, Z = Front-to-Back
+    // ---------------------------------------------------------
+    w = q_trunk2hip.w(); x = q_trunk2hip.x(); y = q_trunk2hip.y(); z = q_trunk2hip.z();
+    
+    // Pure Euler Extraction
+    roll_torso_ = std::atan2(2.0 * (w * x + y * z), 1.0 - 2.0 * (x * x + y * y)) * (180.0 / M_PI);
+    yaw_torso_ = std::asin(std::clamp(2.0 * (w * y - z * x), -1.0, 1.0)) * (180.0 / M_PI);
+    pitch_torso_ = std::atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z)) * (180.0 / M_PI);
+
+    // ---------------------------------------------------------
+    // 4. HUMERUS Angles (Relative to Trunk)
+    // Physical Setup: X = Up Arm, Y = Back, Z = Side
+    // ---------------------------------------------------------
+    w = q_hum2trunk.w(); x = q_hum2trunk.x(); y = q_hum2trunk.y(); z = q_hum2trunk.z();
+    
+    yaw_humerus_ = std::atan2(2.0 * (w * x + y * z), 1.0 - 2.0 * (x * x + y * y)) * (180.0 / M_PI);
+    roll_humerus_ = std::asin(std::clamp(2.0 * (w * y - z * x), -1.0, 1.0)) * (180.0 / M_PI);
+    pitch_humerus_ = std::atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z)) * (180.0 / M_PI);
+
+    // ---------------------------------------------------------
+    // 5. FOREARM Angles (Relative to Trunk)
+    // Assuming same physical orientation as Humerus
+    // ---------------------------------------------------------
+    w = q_fa2trunk.w(); x = q_fa2trunk.x(); y = q_fa2trunk.y(); z = q_fa2trunk.z();
+    
+    yaw_forearm_ = std::atan2(2.0 * (w * x + y * z), 1.0 - 2.0 * (x * x + y * y)) * (180.0 / M_PI);
+    roll_forearm_ = std::asin(std::clamp(2.0 * (w * y - z * x), -1.0, 1.0)) * (180.0 / M_PI);
+    pitch_forearm_ = std::atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z)) * (180.0 / M_PI);
+
+    // ---------------------------------------------------------
+    // 6. Final Control Variables
+    // ---------------------------------------------------------
+    shoulder_rot_ = (yaw_humerus_ + shoulder_pos_) * (M_PI / 180.0); 
+}
+
+void LawCEAC::printQuaternionsAndAnatomicalAngles()
+{
+    printf("\033[2J\033[H"); // Clear screen and move cursor to top
+    printf("╔═══════════════════════════════════════════════════════════╗\n");
+    printf("║          CEAC Control - Anatomical Angles (50Hz)          ║\n");
+    printf("╚═══════════════════════════════════════════════════════════╝\n\n");
+    
+    printf("Torso    │ Yaw: %7.1f° │ Pitch: %7.1f° │ Roll: %7.1f°\n", 
+           yaw_torso_, pitch_torso_, roll_torso_);
+    printf("Humerus  │ Yaw: %7.1f° │ Pitch: %7.1f° │ Roll: %7.1f°\n", 
+           yaw_humerus_, pitch_humerus_, roll_humerus_);
+    printf("Forearm  │ Yaw: %7.1f° │ Pitch: %7.1f° │ Roll: %7.1f°\n", 
+           yaw_forearm_, pitch_forearm_, roll_forearm_);
+    printf("Shoulder │ Rotation: %8.4f rad\n\n", shoulder_rot_);
+    
+    printf("Hip     │ [%6.3f, %6.3f, %6.3f, %6.3f]\n", 
+           q_hip_[0], q_hip_[1], q_hip_[2], q_hip_[3]);
+    printf("Torso   │ [%6.3f, %6.3f, %6.3f, %6.3f]\n", 
+           q_torso_[0], q_torso_[1], q_torso_[2], q_torso_[3]);
+    printf("Humerus │ [%6.3f, %6.3f, %6.3f, %6.3f]\n", 
+           q_humerus_[0], q_humerus_[1], q_humerus_[2], q_humerus_[3]);
+    printf("Forearm │ [%6.3f, %6.3f, %6.3f, %6.3f]\n", 
+           q_forearm_[0], q_forearm_[1], q_forearm_[2], q_forearm_[3]);
+}
+

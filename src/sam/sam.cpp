@@ -14,8 +14,7 @@ Sensors::Sensors()
         myoband->start();
     }
 
-    white_imu = Components::make_component<XIMU>("white_imu", "/dev/ximu_white", XIMU::XIMU_LOGLEVEL_NONE, B115200);
-
+    hip_ngimu = Components::make_component<NGIMU_WIFI>("hip_ngimu", "hip_ngimu", "10.0.0.1", 8003);
     torso_ngimu = Components::make_component<NGIMU_WIFI>("torso_ngimu","torso_ngimu", "10.0.0.1", 8004);
     humerus_ngimu = Components::make_component<NGIMU_WIFI>("humerus_ngimu","humerus_ngimu", "10.0.0.1", 8005);
 

@@ -344,94 +344,39 @@ void BNO055::readRegister(std::string arg)
     uint8_t regVal = i2c_smbus_read_byte_data(i2cPort_, reg);
     printf("Register 0x%X: %u\n", reg, regVal);
 }
-static inline double rad2deg(double r){ return r * 180.0 / M_PI; }
-static inline double clamp(double v, double lo, double hi){
-    return v < lo ? lo : (v > hi ? hi : v);
-}
-
 /////////////////////////////////////
 ///////// NEW OWN FUNCTIONS /////////
 /////////////////////////////////////
 
-// bno055.cpp (Hilfsfunktionen + neue Methoden)
-
-static inline void quat_norm(double& w, double& x, double& y, double& z){
-    double n = std::sqrt(w*w + x*x + y*y + z*z);
-    if (n == 0){ w=1; x=y=z=0; return; }
-    w/=n; x/=n; y/=n; z/=n;
-}
-static inline void quat_conj(const double q[4], double qc[4]){
-    qc[0]= q[0]; qc[1]=-q[1]; qc[2]=-q[2]; qc[3]=-q[3];
-}
-static inline void quat_mul(const double a[4], const double b[4], double out[4]){
-    out[0]=a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3];
-    out[1]=a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2];
-    out[2]=a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1];
-    out[3]=a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0];
-}
-
 void BNO055::tare()
 {
-    double q[4]; getQuat(q);                 // (w,x,y,z)
-    quat_norm(q[0], q[1], q[2], q[3]);
-    quat_conj(q, q0_inv_);                   // Inverses (bei Einheitsquat = Konjugiertes)
-    zero_set_ = true;
+    double quat_initial[4];
+    getQuat(quat_initial);
+    
+    q_calib_inv_[0] =  quat_initial[0]; // w stays positive
+    q_calib_inv_[1] = -quat_initial[1]; // negate x
+    q_calib_inv_[2] = -quat_initial[2]; // negate y
+    q_calib_inv_[3] = -quat_initial[3]; // negate z
 }
-
-void BNO055::getQuatZeroed(double* quat_rel)
+void BNO055::getQuat_Tared(double* quat)
 {
-    double q[4]; getQuat(q);
-    quat_norm(q[0], q[1], q[2], q[3]);
-    if (!zero_set_) {                        // vor tare(): einfach normiertes aktuelles q
-        quat_rel[0]=q[0]; quat_rel[1]=q[1]; quat_rel[2]=q[2]; quat_rel[3]=q[3];
-        return;
-    }
-    // Relatives Quaternion: q_rel = q0_inv ⊗ q
-    quat_mul(q0_inv_, q, quat_rel);
-}
-
-void BNO055::getEulerZYXZeroed(double* euler) // roll, pitch, yaw in deg
-{
-    double q[4]; getQuatZeroed(q);
-    double w=q[0], x=q[1], y=q[2], z=q[3];
-    // ZYX
-    double sinr_cosp = 2*(w*x + y*z);
-    double cosr_cosp = 1 - 2*(x*x + y*y);
-    double ax = std::atan2(sinr_cosp, cosr_cosp);
-
-    double sinp = 2*(w*y - z*x);
-    double ay = std::asin(clamp(sinp, -1.0, 1.0));
-
-    double yaw_rad = std::atan2(2*(w*z + x*y), 1 - 2*(y*y + z*z));
-    double yaw_deg = rad2deg(yaw_rad);
-    if (yaw_deg < 0) yaw_deg += 360.0;
-
-    euler[0] = rad2deg(ax);
-    euler[1] = rad2deg(ay);
-    euler[2] = yaw_deg;
-}
-
-static inline double twistAxisDeg(double w, double axisComp, int wrap360){
-    double n = std::sqrt(w*w + axisComp*axisComp);
-    if (n == 0.0) return 0.0;
-    w       /= n;
-    axisComp/= n;
-    double ang = 2.0 * std::atan2(axisComp, w);   // (-pi,pi]
-    double deg = rad2deg(ang);
-    if (wrap360 && deg < 0.0) deg += 360.0;
-    return deg;
-}
-
-void BNO055::getXYZanglesZeroed(double* angles)
-{
-    double q[4]; getQuatZeroed(q);          // q = (w,x,y,z)
-    double w=q[0], x=q[1], y=q[2], z=q[3];
-
-    // Enforce canonical sign to reduce flips (q and -q are same rotation)
-    if (w < 0){ w=-w; x=-x; y=-y; z=-z; }
-
-    // Twist about each body axis (swing–twist per axis, independent extractions)
-    angles[0] = twistAxisDeg(w, x, false);  // X
-    angles[1] = twistAxisDeg(w, y, true);  // Y
-    angles[2] = twistAxisDeg(w, z, false);  // Z
+    double quat_raw[4];
+    getQuat(quat_raw);
+    
+    // Create local variables for readability and slight memory access speedup
+    double aw = q_calib_inv_[0];
+    double ax = q_calib_inv_[1];
+    double ay = q_calib_inv_[2];
+    double az = q_calib_inv_[3];
+    
+    double bw = quat_raw[0];
+    double bx = quat_raw[1];
+    double by = quat_raw[2];
+    double bz = quat_raw[3];
+    
+    // Multiply: q_tared = q_calib_inv_ * quat_raw
+    quat[0] = aw*bw - ax*bx - ay*by - az*bz; // w
+    quat[1] = aw*bx + ax*bw + ay*bz - az*by; // x
+    quat[2] = aw*by - ax*bz + ay*bw + az*bx; // y
+    quat[3] = aw*bz + ax*by - ay*bx + az*bw; // z
 }

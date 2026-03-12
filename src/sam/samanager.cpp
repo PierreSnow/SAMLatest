@@ -96,13 +96,6 @@ void SAManager::fill_menus()
 
     // Sensors
     _main_menu->add_item("btn", "Print button states", [this](std::string) { this->printButtonStates(); });
-    if (_robot->sensors.ng_imu) {
-        std::shared_ptr<MenuBackend> ngimu_submenu = std::make_shared<MenuBackend>("ngimu", "NGIMU");
-        ngimu_submenu->add_item("id", "Identify", [this](std::string) { _robot->sensors.ng_imu->send_command_identify(); });
-        ngimu_submenu->add_item("init", "Initialise", [this](std::string) { _robot->sensors.ng_imu->send_command_algorithm_init(); });
-        ngimu_submenu->add_item("serial", "Get serial number", [this](std::string) { _robot->sensors.ng_imu->send_command_serial_number(); });
-        _main_menu->add_item(ngimu_submenu);
-    }
     _main_menu->add_submenu_from_user(_testAdc);
     _main_menu->add_submenu_from_user(_testBno);
     _main_menu->add_submenu_from_user(_testNg);

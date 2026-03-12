@@ -44,9 +44,10 @@ private:
     double elbow_vel_=0;
     double wrist_vel_=0;
     double wrist_vel_torso_=0; // wrist velocity based on torso IMU
+    float euler_hip_[3];
     float euler_torso_[3];
     float euler_humerus_[3];
-    double euler_hand_[3];
+    double euler_forearm_[3];
 
     double wrist_rot_=0;
     LedStrip::color Led_color_= LedStrip::white;

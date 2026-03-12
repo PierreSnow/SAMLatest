@@ -41,8 +41,7 @@ public:
     void getXYZanglesZeroed(float* angles);
 
     void tare();
-    void getQuatZeroed(float* quat);
-    void getEulerZYXZeroed(float* euler);
+    void getQuat_Tared(float* quat);
 
     enum NGIMU_LOGLEVEL {
         NGIMU_LOGLEVEL_NONE,
@@ -64,6 +63,7 @@ private:
     sockaddr_in sender_address;
     socklen_t sender_address_len = sizeof(sender_address);
     float imudata_quat[4]; // w, x, y, z
+    float q_calib_inv_[4]; // calibration quaternion inverse
     float imudata_acc[3]; // x, y, z
     float imudata_acc_l[3]; // x, y, z
     float imudata_gyro[3]; // x, y, z
@@ -79,9 +79,6 @@ private:
     float Q = 0.1; // process noise covariance
     float R = 0.1; // measurement noise covariance
 	float P = 1.0; // estimation error covariance
-
-    bool zero_set_ = false;
-    float q0_inv_[4] = {1.0, 0.0, 0.0, 0.0};
     float euler_ref_[3] = {0.0, 0.0, 0.0}; // Add this for direct Euler tare
 };
 

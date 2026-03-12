@@ -56,8 +56,8 @@ public:
     void readEmgChannels(uint16_t* values);
 
     std::unique_ptr<Myoband> myoband;
-    std::unique_ptr<NGIMU> ng_imu;
-    std::unique_ptr<NGIMU> red_ngimu;
+   
+    std::unique_ptr<NGIMU_WIFI> hip_ngimu;
     std::unique_ptr<NGIMU_WIFI> torso_ngimu;
     std::unique_ptr<NGIMU_WIFI> humerus_ngimu;
     std::unique_ptr<BNO055> bnoImu;

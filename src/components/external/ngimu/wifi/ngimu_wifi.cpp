@@ -259,92 +259,35 @@ void NGIMU_WIFI::loop(double dt, clock::time_point time)
 /////////////////////////////////////
 ///////// NEW OWN FUNCTIONS /////////
 /////////////////////////////////////
-
-static inline float rad2deg(float r){ return r * 180.0f / M_PI; }
-static inline double clamp(double v, double lo, double hi){
-    return v < lo ? lo : (v > hi ? hi : v);
-}
-static inline void quat_norm(float& w, float& x, float& y, float& z){
-    float n = std::sqrt(w*w + x*x + y*y + z*z);
-    if (n == 0){ w=1; x=y=z=0; return; }
-    w/=n; x/=n; y/=n; z/=n;
-}
-static inline void quat_conj(const float q[4], float qc[4]){
-    qc[0]= q[0]; qc[1]=-q[1]; qc[2]=-q[2]; qc[3]=-q[3];
-}
-static inline void quat_mul(const float a[4], const float b[4], float out[4]){
-    out[0]=a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3];
-    out[1]=a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2];
-    out[2]=a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1];
-    out[3]=a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0];
-}
-
 void NGIMU_WIFI::tare()
 {
-    float q[4]; get_quat(q);                 // (w,x,y,z)
-    quat_norm(q[0], q[1], q[2], q[3]);
-    quat_conj(q, q0_inv_);                   // Inverses (bei Einheitsquat = Konjugiertes)
-    // Store current Euler angles as reference
-    euler_ref_[0] = imudata_euler[0];
-    euler_ref_[1] = imudata_euler[1]; 
-    euler_ref_[2] = imudata_euler[2];
-    zero_set_ = true;
+    float quat_initial[4];
+    get_quat(quat_initial);
+    
+    q_calib_inv_[0] =  quat_initial[0]; // w stays positive
+    q_calib_inv_[1] = -quat_initial[1]; // negate x
+    q_calib_inv_[2] = -quat_initial[2]; // negate y
+    q_calib_inv_[3] = -quat_initial[3]; // negate z
 }
-
-void NGIMU_WIFI::getQuatZeroed(float* quat_rel)
+void NGIMU_WIFI::getQuat_Tared(float* quat)
 {
-    float q[4]; get_quat(q);
-    quat_norm(q[0], q[1], q[2], q[3]);
-    // if (!zero_set_) {                        // vor tare(): einfach normiertes aktuelles q
-    //     quat_rel[0]=q[0]; quat_rel[1]=q[1]; quat_rel[2]=q[2]; quat_rel[3]=q[3];
-    //     return;
-    // }
-    // Relatives Quaternion: q_rel = q0_inv ⊗ q
-    quat_mul(q0_inv_, q, quat_rel);
-}
-
-void NGIMU_WIFI::getEulerZYXZeroed(float* euler) // roll, pitch, yaw in deg
-{
-    float q[4]; getQuatZeroed(q);
-    float w=q[0], x=q[1], y=q[2], z=q[3];
-    // ZYX
-    float sinr_cosp = 2*(w*x + y*z);
-    float cosr_cosp = 1 - 2*(x*x + y*y);
-    float ax = std::atan2(sinr_cosp, cosr_cosp);
-
-    float sinp = 2*(w*y - z*x);
-    float ay = std::asin(clamp(sinp, -1.0f, 1.0f));
-
-    float siny_cosp = 2*(w*z + x*y);
-    float cosy_cosp = 1 - 2*(y*y + z*z);
-    float az = std::atan2(siny_cosp, cosy_cosp);
-
-    euler[0] = rad2deg(ax);
-    euler[1] = rad2deg(ay);
-    euler[2] = rad2deg(az);
-}
-
-static inline float twistAxisDeg(float w, float axisComp){
-    float n = std::sqrt(w*w + axisComp*axisComp);
-    if (n == 0.0) return 0.0;
-    w       /= n;
-    axisComp/= n;
-    float ang = 2.0 * std::atan2(axisComp, w);   // (-pi,pi]
-    float deg = rad2deg(ang);
-    //if (deg < 0.0) deg += 360.0;
-    return deg;
-}
-
-void NGIMU_WIFI::getXYZanglesZeroed(float* angles)
-{
-    float q[4]; getQuatZeroed(q);          // q = (w,x,y,z)
-    float w=q[0], x=q[1], y=q[2], z=q[3];
-
-    // Enforce canonical sign to reduce flips (q and -q are same rotation)
-    if (w < 0){ w=-w; x=-x; y=-y; z=-z; }
-
-    // Twist about each body axis (swing–twist per axis, independent extractions)
-    angles[0] = twistAxisDeg(w, x);  // X
-    angles[1] = twistAxisDeg(w, y);  // Y
-    angles[2] = twistAxisDeg(w, z);  // Z
+    float quat_raw[4];
+    get_quat(quat_raw);
+    
+    // Create local variables for readability and slight memory access speedup
+    float aw = q_calib_inv_[0];
+    float ax = q_calib_inv_[1];
+    float ay = q_calib_inv_[2];
+    float az = q_calib_inv_[3];
+    
+    float bw = quat_raw[0];
+    float bx = quat_raw[1];
+    float by = quat_raw[2];
+    float bz = quat_raw[3];
+    
+    // Multiply: q_tared = q_calib_inv_ * quat_raw
+    quat[0] = aw*bw - ax*bx - ay*by - az*bz; // w
+    quat[1] = aw*bx + ax*bw + ay*bz - az*by; // x
+    quat[2] = aw*by - ax*bz + ay*bw + az*bx; // y
+    quat[3] = aw*bz + ax*by - ay*bx + az*bw; // z
 }
