@@ -183,7 +183,7 @@ private:
     double controlGain_forward_bend_elbow_ = 4;
     double controlGain_side_bend_elbow_ = 0;
     double controlGain_side_bend_wrist_ = 3.5;
-    double controlGain_forearm_wrist_ = 3.0;
+    double controlGain_forearm_wrist_ = 0;
     double controlGain_torso_rotation_shoulder_ = 2.0;
     double controlGain_humerus_rotation_shoulder_ = 4.0;
     // DEADZONES (zeta)

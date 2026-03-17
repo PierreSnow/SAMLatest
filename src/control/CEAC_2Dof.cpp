@@ -40,6 +40,9 @@ CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("r", "Reset reference positions to current positions", [this](std::string){lawCEAC_.resetReferences();});
     _menu->add_item("ri", "Reset initial reference positions to current positions", [this](std::string){lawCEAC_.resetInitialReferences();});
     // _menu->add_item("rz", "Return to initial position", [this](std::string){return_to_initial_position();});
+
+    _menu->add_item("e1", "Set EMG0 threshold", [this](std::string arg){emgThresholdClose_ = static_cast<uint16_t>(std::stoi(arg)); printf("EMG0 threshold (close) set to %u\n", emgThresholdClose_);});
+    _menu->add_item("e2", "Set EMG1 threshold", [this](std::string arg){emgThresholdOpen_  = static_cast<uint16_t>(std::stoi(arg)); printf("EMG1 threshold (open) set to %u\n", emgThresholdOpen_);});
 }
 
 CEAC_2Dof::~CEAC_2Dof()
@@ -120,7 +123,44 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     // set execution time for filters
     lawCEAC_.setExecTime(samplingPeriod);
     
-    printf("elbow_vel: %.2f, wrist_vel: %.2f\n", elbow_vel_, wrist_vel_);
+    // printf("elbow_vel: %.2f, wrist_vel: %.2f\n", elbow_vel_, wrist_vel_);
+
+    // Read EMG0/EMG1 and drive hand similarly to Cybathlon logic:
+    // highest active channel wins.
+    robot_->sensors.readEmgChannels(emgRawValues_);
+    uint16_t emg0_raw = emgRawValues_[0]; // ADC0 channel 0
+    uint16_t emg1_raw = emgRawValues_[1]; // ADC0 channel 1
+
+    // 4-tap FIR (same coefficients as legacy Cybathlon code)
+    static const std::array<double, 4> emgFilterCoef = {0.1881, 0.3428, 0.3428, 0.1881};
+    static uint16_t emgHist[2][4] = {{0}};
+
+    for (int j = 3; j > 0; --j) {
+        emgHist[0][j] = emgHist[0][j - 1];
+        emgHist[1][j] = emgHist[1][j - 1];
+    }
+    emgHist[0][0] = emg0_raw;
+    emgHist[1][0] = emg1_raw;
+
+    double emg0_filt_d = 0.0;
+    double emg1_filt_d = 0.0;
+    for (int j = 0; j < 4; ++j) {
+        emg0_filt_d += static_cast<double>(emgHist[0][j]) * emgFilterCoef[j];
+        emg1_filt_d += static_cast<double>(emgHist[1][j]) * emgFilterCoef[j];
+    }
+    uint16_t emg0 = static_cast<uint16_t>(emg0_filt_d);
+    uint16_t emg1 = static_cast<uint16_t>(emg1_filt_d);
+
+    // printf("EMG0 raw/filt: %u/%u, EMG1 raw/filt: %u/%u\n", emg0_raw, emg0, emg1_raw, emg1);
+
+    if (emg0 > emgThresholdClose_ && emg0 > emg1) {
+        robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
+    } else if (emg1 > emgThresholdOpen_ && emg1 > emg0) {
+        robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
+    }
+    else{
+        robot_->joints.hand_rsl->makeContraction(RSLHand::STOP);
+    }
 
     robot_->joints.elbow_flexion->setVelocitySafe(-elbow_vel_);
     robot_->joints.wrist_pronation->setVelocity(-wrist_vel_);
@@ -149,8 +189,8 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     //     }
     // }
 
-    // if (hand_action_==HandAction::CLOSE) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
-    // if (hand_action_==HandAction::OPEN) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
+    if (hand_action_ == HandAction::CLOSE) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
+    if (hand_action_ == HandAction::OPEN)  robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
 
     // Set LED color
     // robot_->user_feedback.leds->set(Led_color_, 11);

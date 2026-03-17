@@ -63,8 +63,6 @@ public:
     std::unique_ptr<BNO055> bnoImu;
     std::unique_ptr<Adafruit_ADS1115> adc0;
     std::unique_ptr<Adafruit_ADS1115> adc1;
-    std::unique_ptr<Adafruit_ADS1115> adc2;
-    std::unique_ptr<Adafruit_ADS1115> adc3;
     std::unique_ptr<OptiListener> optitrack;
     std::unique_ptr<ViveListener> vive;
 

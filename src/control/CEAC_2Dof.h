@@ -67,6 +67,10 @@ private:
     std::vector<int8_t> MaskOpen_  = {1, 1, 1, 0, 0, 0, 0, 0}; // channels 1,2,3
     std::vector<int8_t> MaskClose_ = {0, 0, 0, 0, 1, 1, 1, 0}; // channels 5,6,7
 
+    uint16_t emgRawValues_[8] = {0};
+    uint16_t emgThresholdOpen_  = 3000; // EMG1 (channel 1) threshold to open hand
+    uint16_t emgThresholdClose_ = 3000; // EMG0 (channel 0) threshold to close hand
+
     WristMode previous_wrist_mode_ = WristMode::CEAC;
     ElbowMode previous_elbow_mode_ = ElbowMode::CEAC;
 
