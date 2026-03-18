@@ -70,7 +70,7 @@ bool CEAC_3Dof::setup()
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
     }
-    //robot_->sensors.torso_ngimu->cleanup();
+    // robot_->sensors.torso_ngimu->cleanup();
     std::cout << "Setup and calibration done" << std::endl;
 
     printf("Taring sensors and setting initial reference orientations...\n");
@@ -103,6 +103,7 @@ bool CEAC_3Dof::setup()
     lawCEAC_.SetInitialForearmOrientation(q_initial_forearm_);
     printf("Forearm (BNO) IMU tared.\n");
     
+    lawCEAC_.resetReferences();
 
     // INIT ALL REFERENCES (forearm + torso)        s
     startTime_ = clock::now();
@@ -153,14 +154,20 @@ void CEAC_3Dof::loop(double dt, clock::time_point time)
     lawCEAC_.CEAC_control_Mode_3Dof(elbow_mode_, wrist_mode_, shoulder_vel_,elbow_vel_, wrist_vel_);    
     // set execution time for filters
     
+    // if (!robot_->sensors.humerus_ngimu->isTared()) {
+    //     robot_->joints.shoulder_rotation->setVelocitySafe(0);
+    //     robot_->joints.elbow_flexion->setVelocitySafe(0);
+    //     robot_->joints.wrist_pronation->setVelocity(0);
+    //     return;
+    // }
+
     if (returning_to_zero_) {
         printf("Returning to zero... \n");
         return_to_zero_position();
     } else {
-        robot_->joints.shoulder_rotation->setVelocitySafe(0*shoulder_vel_);
-        robot_->joints.elbow_flexion->setVelocitySafe(0*elbow_vel_);
-        robot_->joints.wrist_pronation->setVelocity(0*wrist_vel_);
-
+        robot_->joints.shoulder_rotation->setVelocitySafe(shoulder_vel_);
+        robot_->joints.elbow_flexion->setVelocitySafe(elbow_vel_);
+        robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
         // if (hand_action_==HandAction::CLOSE) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
         // if (hand_action_==HandAction::OPEN) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
     }
@@ -171,7 +178,7 @@ void CEAC_3Dof::loop(double dt, clock::time_point time)
     // printf("Hand roll: %.2f (ref: %.2f), Hand pitch: %.2f (ref: %.2f), Hand yaw: %.2f (ref: %.2f), Torso roll: %.2f (ref: %.2f)\n", euler_forearm_[0], lawCEAC_.getRollForearmReference(), euler_forearm_[1], lawCEAC_.getPitchForearmReference(), euler_forearm_[2], lawCEAC_.getYawForearmReference(), euler_torso_[0], lawCEAC_.getRollTorsoReference());
 
     // printf("Hand yaw: %.2f, Torso yaw: %.2f \n", euler_forearm_[2], euler_torso_[2]);
-    CEAC_3Dof::SendDataMqtt();
+    // CEAC_3Dof::SendDataMqtt();
 }
 void CEAC_3Dof::SendDataMqtt()
 {   
@@ -202,7 +209,7 @@ void CEAC_3Dof::SendDataMqtt()
 }
 void CEAC_3Dof::reset_humerus_orientation()
 {
-    robot_->sensors.humerus_ngimu->tare();
+    robot_->sensors.humerus_ngimu->startTare();
 }
 void CEAC_3Dof::return_to_zero_position()
 {
@@ -233,3 +240,4 @@ void CEAC_3Dof::return_to_zero_position()
         printf("Returning to zero complete.\n");
     }
 }
+

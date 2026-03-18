@@ -32,6 +32,7 @@ NGIMU_WIFI::~NGIMU_WIFI()
 {
     shutdown(sockfd, 0);
     stop_and_join();
+    if (tare_thread_.joinable()) tare_thread_.join();
     close(sockfd);
 }
 
@@ -259,15 +260,106 @@ void NGIMU_WIFI::loop(double dt, clock::time_point time)
 /////////////////////////////////////
 ///////// NEW OWN FUNCTIONS /////////
 /////////////////////////////////////
+#include <cmath>
+#include <chrono>
+#include <thread>
+
+void NGIMU_WIFI::startTare()
+{
+    if (taring_) return;
+    if (tare_thread_.joinable()) tare_thread_.join();
+    taring_ = true;
+    tare_thread_ = std::thread([this]() {
+        tare();
+        taring_ = false;
+    });
+}
+
 void NGIMU_WIFI::tare()
 {
-    float quat_initial[4];
-    get_quat(quat_initial);
+    double sum_w = 0.0, sum_x = 0.0, sum_y = 0.0, sum_z = 0.0;
+    const int num_samples = 50; // 50 valid samples = ~1 second of data
+    double q_first[4] = {0.0};
+    double q_prev[4] = {0.0};
     
-    q_calib_inv_[0] =  quat_initial[0]; // w stays positive
-    q_calib_inv_[1] = -quat_initial[1]; // negate x
-    q_calib_inv_[2] = -quat_initial[2]; // negate y
-    q_calib_inv_[3] = -quat_initial[3]; // negate z
+    printf("NGIMU (Port %d): Taring... Please hold still.\n", port_);
+
+    int samples_collected = 0;
+    
+    while (samples_collected < num_samples) {
+        float q_current[4];
+        get_quat(q_current);
+
+        // UDP SAFETY CHECK: Did we already read this exact packet?
+        if (samples_collected > 0 && 
+            q_current[0] == q_prev[0] && q_current[1] == q_prev[1] && 
+            q_current[2] == q_prev[2] && q_current[3] == q_prev[3]) 
+        {
+            // Data hasn't updated yet. Sleep a tiny bit and try again.
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            continue; 
+        }
+
+        // Save this valid sample to check against the next loop
+        q_prev[0] = q_current[0]; q_prev[1] = q_current[1];
+        q_prev[2] = q_current[2]; q_prev[3] = q_current[3];
+
+        // Store the very first valid sample to handle hemisphere flipping
+        if (samples_collected == 0) {
+            q_first[0] = q_current[0]; q_first[1] = q_current[1];
+            q_first[2] = q_current[2]; q_first[3] = q_current[3];
+        } 
+        else {
+            // Check for quaternion hemisphere flip
+            float dot = q_first[0]*q_current[0] + q_first[1]*q_current[1] + 
+                         q_first[2]*q_current[2] + q_first[3]*q_current[3];
+            
+            // Negate to keep on the same hemisphere before adding
+            if (dot < 0.0) {
+                q_current[0] = -q_current[0];
+                q_current[1] = -q_current[1];
+                q_current[2] = -q_current[2];
+                q_current[3] = -q_current[3];
+            }
+        }
+
+        // Add to the running total
+        sum_w += q_current[0];
+        sum_x += q_current[1];
+        sum_y += q_current[2];
+        sum_z += q_current[3];
+
+        samples_collected++;
+
+        // Standard wait for the next 50Hz packet
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+
+    // Calculate the arithmetic mean
+    sum_w /= num_samples;
+    sum_x /= num_samples;
+    sum_y /= num_samples;
+    sum_z /= num_samples;
+
+    // Normalize to return the averaged quaternion to the unit sphere
+    float norm = std::sqrt(sum_w*sum_w + sum_x*sum_x + sum_y*sum_y + sum_z*sum_z);
+    
+    if (norm > 0.0) {
+        sum_w /= norm;
+        sum_x /= norm;
+        sum_y /= norm;
+        sum_z /= norm;
+    } else {
+        sum_w = 1.0; sum_x = 0.0; sum_y = 0.0; sum_z = 0.0; 
+    }
+
+    // Store the conjugate (inverse) of the averaged baseline
+    q_calib_inv_[0] =  sum_w; 
+    q_calib_inv_[1] = -sum_x; 
+    q_calib_inv_[2] = -sum_y; 
+    q_calib_inv_[3] = -sum_z;
+
+    printf("NGIMU (Port %d): Tare complete.\n", port_);
 }
 void NGIMU_WIFI::getQuat_Tared(float* quat)
 {

@@ -16,6 +16,8 @@
 #include <components/external/ngimu/wifi/osc/OscReceivedElements.h>
 #include <termios.h>
 #include <mutex>
+#include <atomic>
+#include <thread>
 #include <iostream>
 #include <stdint.h>
 #include <cmath>
@@ -40,7 +42,9 @@ public:
 	void set_R(float r);
     void getXYZanglesZeroed(float* angles);
 
-    void tare();
+    void tare();        // blocking — safe to use before loop starts
+    void startTare();   // non-blocking — safe to call while loop is running
+    bool isTared() const { return !taring_; }
     void getQuat_Tared(float* quat);
 
     enum NGIMU_LOGLEVEL {
@@ -80,6 +84,8 @@ private:
     float R = 0.1; // measurement noise covariance
 	float P = 1.0; // estimation error covariance
     float euler_ref_[3] = {0.0, 0.0, 0.0}; // Add this for direct Euler tare
+    std::atomic<bool> taring_{false};
+    std::thread tare_thread_;
 };
 
 

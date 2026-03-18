@@ -191,8 +191,8 @@ private:
 
     //// CONTROL PARAMETERS ////
     // GAINS (lambda)
-    double controlGain_torso_elbow_ = 4;
-    double controlGain_torso_wrist_ = 3.5;
+    double controlGain_torso_elbow_ = -4;
+    double controlGain_torso_wrist_ = -3.5;
     double controlGain_forearm_wrist_ = 3.0;
     double controlGain_torso_rotation_shoulder_ = 2.0;
     double controlGain_humerus_rotation_shoulder_ = 3.0;
@@ -200,8 +200,8 @@ private:
     double deadzone_torso_parallel_ = 2;
     double deadzone_torso_orthoghonal_ = 1;
     double deadzone_forearm_ = 2;
-    double deadzone_torso_rotation_ = 10;
-    double deadzone_humerus_rotation_ = 3;
+    double deadzone_torso_rotation_ = 15;
+    double deadzone_humerus_rotation_ = 6;
 
     // CUT OFF FREQUENCIES (f_c)
     double fc_torso_parallel_func_ = 0.1; // trunk bending interpreted as functional 
@@ -215,6 +215,8 @@ private:
     double elbow_pos_ = 0;
     // Velocity variables
     double elbowVelocity_ = 0;
+    double shoulder_velocity_=0;
+    double wrist_velocity_=0;
     double max_elbow_vel_ = 200.0;
     double max_wrist_vel_ = 1000.0;
     double max_shoulder_vel_ = 150.0;

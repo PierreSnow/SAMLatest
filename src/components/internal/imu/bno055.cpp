@@ -350,13 +350,74 @@ void BNO055::readRegister(std::string arg)
 
 void BNO055::tare()
 {
-    double quat_initial[4];
-    getQuat(quat_initial);
+    double sum_w = 0.0, sum_x = 0.0, sum_y = 0.0, sum_z = 0.0;
+    const int num_samples = 50; // 50 samples at 20ms = 1 second of data
+    double q_first[4];
+
+    printf("BNO055: Taring... Please hold still.\n");
+
+    for (int i = 0; i < num_samples; ++i) {
+        double q_current[4];
+        getQuat(q_current);
+
+        // Store the very first sample to compare against
+        if (i == 0) {
+            q_first[0] = q_current[0];
+            q_first[1] = q_current[1];
+            q_first[2] = q_current[2];
+            q_first[3] = q_current[3];
+        } 
+        else {
+            // Check for quaternion hemisphere flip to prevent averaging to zero
+            double dot = q_first[0]*q_current[0] + q_first[1]*q_current[1] + 
+                         q_first[2]*q_current[2] + q_first[3]*q_current[3];
+            
+            // If dot product is negative, they are on opposite hemispheres. 
+            // Negate the current quaternion to align it before summing.
+            if (dot < 0.0) {
+                q_current[0] = -q_current[0];
+                q_current[1] = -q_current[1];
+                q_current[2] = -q_current[2];
+                q_current[3] = -q_current[3];
+            }
+        }
+
+        // Add to the running total
+        sum_w += q_current[0];
+        sum_x += q_current[1];
+        sum_y += q_current[2];
+        sum_z += q_current[3];
+
+        // Wait 20ms to poll at 50Hz
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+
+    // Calculate the arithmetic mean
+    sum_w /= num_samples;
+    sum_x /= num_samples;
+    sum_y /= num_samples;
+    sum_z /= num_samples;
+
+    // The averaged quaternion MUST be normalized to return it to the unit sphere
+    double norm = std::sqrt(sum_w*sum_w + sum_x*sum_x + sum_y*sum_y + sum_z*sum_z);
     
-    q_calib_inv_[0] =  quat_initial[0]; // w stays positive
-    q_calib_inv_[1] = -quat_initial[1]; // negate x
-    q_calib_inv_[2] = -quat_initial[2]; // negate y
-    q_calib_inv_[3] = -quat_initial[3]; // negate z
+    if (norm > 0.0) {
+        sum_w /= norm;
+        sum_x /= norm;
+        sum_y /= norm;
+        sum_z /= norm;
+    } else {
+        // Fallback safety in case of bizarre sensor failure during tare
+        sum_w = 1.0; sum_x = 0.0; sum_y = 0.0; sum_z = 0.0; 
+    }
+
+    // Finally, store the conjugate (inverse) of the averaged baseline
+    q_calib_inv_[0] =  sum_w; 
+    q_calib_inv_[1] = -sum_x; 
+    q_calib_inv_[2] = -sum_y; 
+    q_calib_inv_[3] = -sum_z;
+
+    printf("BNO055: Tare complete.\n");
 }
 void BNO055::getQuat_Tared(double* quat)
 {
