@@ -19,7 +19,7 @@ CEAC_3Dof::CEAC_3Dof(std::shared_ptr<SAM::Components> robot)
     // if (!check_ptr(robot_->sensors.bnoImu)) {
     //     throw std::runtime_error("Test BNO is missing components");
     // }
-    _menu->set_code("CEAC3");
+    _menu->set_code("DONTUSE1");
     _menu->set_description("CEAC control mode for FAST ARM 1.1 (1-Dof Wrist + elbow + shoulder)");
     _menu->add_item("pg", "Print gains.", [this](std::string) { lawCEAC_.printGains(); });
 

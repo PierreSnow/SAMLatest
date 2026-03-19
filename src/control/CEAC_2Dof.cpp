@@ -23,7 +23,12 @@ CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
     _menu->set_description("CEAC control mode for FAST ARM 1.1 (1-Dof Wrist + elbow + shoulder)");
     _menu->add_item("pg", "Print gains.", [this](std::string) { lawCEAC_.printGains(); });
 
-    _menu->add_item("g1", "Set gain CEAC ELBOW forward bend induced", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setControlGainForwardBendElbow(temp);});
+    _menu->add_item("g1", "Set gain CEAC ELBOW forward bend induced", [this](std::string arg){
+        double temp = std::stod(arg);
+        lawCEAC_.setControlGainForwardBendElbow(temp);
+        nominalElbowForwardGain_ = temp;
+        lawEMG2_.parametersMutable().nominalElbowForwardGain = temp;
+    });
     _menu->add_item("g2", "Set gain CEAC ELBOW side bend induced", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setControlGainSideBendElbow(temp);});
     _menu->add_item("g3", "Set gain CEAC WRIST side bend induced", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setControlGainSideBendWrist(temp);});
     _menu->add_item("g4", "Set gain CEAC WRIST forearm induced", [this](std::string arg){double temp = std::stod(arg); lawCEAC_.setControlGainForearmWrist(temp);});
@@ -41,8 +46,20 @@ CEAC_2Dof::CEAC_2Dof(std::shared_ptr<SAM::Components> robot)
     _menu->add_item("ri", "Reset initial reference positions to current positions", [this](std::string){lawCEAC_.resetInitialReferences();});
     // _menu->add_item("rz", "Return to initial position", [this](std::string){return_to_initial_position();});
 
-    _menu->add_item("e1", "Set EMG0 threshold", [this](std::string arg){emgThresholdClose_ = static_cast<uint16_t>(std::stoi(arg)); printf("EMG0 threshold (close) set to %u\n", emgThresholdClose_);});
-    _menu->add_item("e2", "Set EMG1 threshold", [this](std::string arg){emgThresholdOpen_  = static_cast<uint16_t>(std::stoi(arg)); printf("EMG1 threshold (open) set to %u\n", emgThresholdOpen_);});
+    _menu->add_item("e1", "Set emg_bizeps threshold for CLOSE", [this](std::string arg){
+        const auto value = static_cast<uint16_t>(std::stoi(arg));
+        lawEMG2_.parametersMutable().emgThresholdClose = value;
+        printf("emg_bizeps threshold (close) set to %u\n", value);
+    });
+    _menu->add_item("e2", "Set emg_triceps threshold for OPEN", [this](std::string arg){
+        const auto value = static_cast<uint16_t>(std::stoi(arg));
+        lawEMG2_.parametersMutable().emgThresholdOpen = value;
+        printf("emg_triceps threshold (open) set to %u\n", value);
+    });
+    int port = 45458;  // Bind UDP socket to listen on dedicated port
+    if (!socket_.bind("0.0.0.0", port)) {
+        critical() << "Failed to bind on port" << port;
+    }
 }
 
 CEAC_2Dof::~CEAC_2Dof()
@@ -53,6 +70,26 @@ CEAC_2Dof::~CEAC_2Dof()
 bool CEAC_2Dof::setup()
 {
     lawCEAC_.setSamplingTime(samplingPeriod);
+    nominalElbowForwardGain_ = lawCEAC_.getControlGainForwardBendElbow();
+
+    auto &emgParams = lawEMG2_.parametersMutable();
+    emgParams.nominalElbowForwardGain = nominalElbowForwardGain_;
+    emgParams.boostElbowForwardGain = 10.0;
+    emgParams.boostOpenSpeed = 9;
+    emgParams.boostActivationDelaySec = 2.0;
+    emgParams.boostDurationSec = 3.0;
+    emgParams.boostRetriggerCooldownSec = 2.0;
+    emgParams.doubleBicepsHighThreshold = 3600;
+    emgParams.doubleBicepsReleaseThreshold = 1500;
+    emgParams.contractMinSec = 0.06;
+    emgParams.contractMaxSec = 0.45;
+    emgParams.releaseMinSec = 0.04;
+    emgParams.releaseMaxSec = 0.50;
+    emgParams.filterOutsideBoost = true;
+    emgParams.detectDoubleOnFilteredSignal = false;
+
+    lawEMG2_.resetState();
+
     if (!robot_->joints.elbow_flexion->isCalibrated())
     {
         robot_->joints.elbow_flexion->calibrate();
@@ -109,61 +146,44 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     euler_torso_[2] = euler_torso_temp[2];
     lawCEAC_.set_TorsoOrientation(euler_torso_[0], euler_torso_[1], euler_torso_[2]);
     // printf("Torso IMU - roll: %.1f, pitch: %.1f ,yaw: %.1f\n",euler_torso_[0],euler_torso_[1],euler_torso_[2]);
-
-    lawCEAC_.set_HumerusOrientation(euler_humerus_[0], euler_humerus_[1], euler_humerus_[2]);
     // printf("roll: %.1f, pitch: %.1f ,yaw: %.1f\n",euler_humerus_[0],euler_humerus_[1],euler_humerus_[2]);
 
+    // Read EMGs and delegate all EMG interpretation to lawEMG2.
+    // robot_->sensors.readEmgChannels(emgRawValues_);
+    simulateEMG_Remote(emgRawValues_); // Simulate EMG values based on button presses on the remote, for testing without electrodes
 
+    LawEMG2::Output emgOut;
+    // Use configured loop period to keep gesture timing deterministic.
+    lawEMG2_.process(emgRawValues_[0], emgRawValues_[1], samplingPeriod, emgOut);
+    boostPending_ = emgOut.boostPending;
+    boostActive_ = emgOut.boostActive;
 
-    // Update wrist positon for closed control loop for stab ///
-    lawCEAC_.updateWristPosition(robot_->joints.wrist_pronation->getPosition()); 
-    // lawCEAC_.updateShoulderPosition(robot_->joints.shoulder_rotation->getPosition());
-    // Call control law to get elbow and wirst velocities
-    lawCEAC_.CEAC_control_Mode_3Dof(elbow_mode_, wrist_mode_, shoulder_vel_,elbow_vel_, wrist_vel_);    
-    // set execution time for filters
-    lawCEAC_.setExecTime(samplingPeriod);
-    
-    // printf("elbow_vel: %.2f, wrist_vel: %.2f\n", elbow_vel_, wrist_vel_);
+    updateBoostBeepSequence(samplingPeriod, emgOut.triggerBoostPendingBeep, emgOut.triggerBoostStartBeep);
 
-    // Read EMG0/EMG1 and drive hand similarly to Cybathlon logic:
-    // highest active channel wins.
-    robot_->sensors.readEmgChannels(emgRawValues_);
-    uint16_t emg0_raw = emgRawValues_[0]; // ADC0 channel 0
-    uint16_t emg1_raw = emgRawValues_[1]; // ADC0 channel 1
+    lawCEAC_.setControlGainForwardBendElbow(emgOut.elbowForwardGain);
 
-    // 4-tap FIR (same coefficients as legacy Cybathlon code)
-    static const std::array<double, 4> emgFilterCoef = {0.1881, 0.3428, 0.3428, 0.1881};
-    static uint16_t emgHist[2][4] = {{0}};
-
-    for (int j = 3; j > 0; --j) {
-        emgHist[0][j] = emgHist[0][j - 1];
-        emgHist[1][j] = emgHist[1][j - 1];
-    }
-    emgHist[0][0] = emg0_raw;
-    emgHist[1][0] = emg1_raw;
-
-    double emg0_filt_d = 0.0;
-    double emg1_filt_d = 0.0;
-    for (int j = 0; j < 4; ++j) {
-        emg0_filt_d += static_cast<double>(emgHist[0][j]) * emgFilterCoef[j];
-        emg1_filt_d += static_cast<double>(emgHist[1][j]) * emgFilterCoef[j];
-    }
-    uint16_t emg0 = static_cast<uint16_t>(emg0_filt_d);
-    uint16_t emg1 = static_cast<uint16_t>(emg1_filt_d);
-
-    // printf("EMG0 raw/filt: %u/%u, EMG1 raw/filt: %u/%u\n", emg0_raw, emg0, emg1_raw, emg1);
-
-    if (emg0 > emgThresholdClose_ && emg0 > emg1) {
-        robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
-    } else if (emg1 > emgThresholdOpen_ && emg1 > emg0) {
+    if (emgOut.handCommand == LawEMG2::HandCommand::OPEN) {
+        robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, emgOut.handSpeed);
+    } else if (emgOut.handCommand == LawEMG2::HandCommand::CLOSE) {
         robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
-    }
-    else{
+    } else {
         robot_->joints.hand_rsl->makeContraction(RSLHand::STOP);
     }
 
+    // Update wrist positon for closed control loop for stab ///
+    lawCEAC_.updateWristPosition(robot_->joints.wrist_pronation->getPosition());
+    // lawCEAC_.updateShoulderPosition(robot_->joints.shoulder_rotation->getPosition());
+    // Call control law to get elbow and wrist velocities
+    lawCEAC_.CEAC_control_Mode_3Dof(elbow_mode_, wrist_mode_, shoulder_vel_, elbow_vel_, wrist_vel_);
+    // set execution time for filters
+    lawCEAC_.setExecTime(samplingPeriod);
+
     robot_->joints.elbow_flexion->setVelocitySafe(-elbow_vel_);
-    robot_->joints.wrist_pronation->setVelocity(-wrist_vel_);
+    if (!emgOut.boostActive) robot_->joints.wrist_pronation->setVelocity(-wrist_vel_);
+    else robot_->joints.wrist_pronation->setVelocity(0);
+
+    printQuaternionsAndAnatomicalAngles();
+    
 
     // if (!go_to_zero_)
     // {
@@ -188,9 +208,6 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     //         go_to_zero_ = false;
     //     }
     // }
-
-    if (hand_action_ == HandAction::CLOSE) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
-    if (hand_action_ == HandAction::OPEN)  robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
 
     // Set LED color
     // robot_->user_feedback.leds->set(Led_color_, 11);
@@ -225,3 +242,130 @@ void CEAC_2Dof::SendDataMqtt()
 // {
 //     go_to_zero_ = true;
 // }
+void CEAC_2Dof::simulateEMG_Remote(uint16_t* values) //(std::string arg)
+{
+    std::vector<std::byte> receivedBuf = socket_.receive();
+    if (receivedBuf.size() == 6) {
+        // Valid data received, update persistent buffer
+        buf = receivedBuf;
+        noDataCounter_ = 0;
+    } else {
+        // No valid data, keep using previous buf values
+        noDataCounter_++;
+        if (noDataCounter_ > 8) {
+            printf("WARNING: No valid data received for 5+ iterations. Resetting buffer to neutral position.\n");
+            buf = {std::byte(1), std::byte(1), std::byte(1), std::byte(1), std::byte(1), std::byte(1)};
+            noDataCounter_ = 0;
+        }
+    }
+    if (static_cast<int>(buf[0]) == 0) {
+        values[0] = 0; // biceps
+        values[1] = 4000; // triceps
+    }
+    else if (static_cast<int>(buf[1]) == 0) {
+        values[0] = 4000; // biceps
+        values[1] = 0;    // triceps
+    }
+    else 
+    {
+        values[0] = 0; // biceps
+        values[1] = 0; // triceps
+    }
+}
+
+void CEAC_2Dof::updateBoostBeepSequence(double dt, bool startAnnouncement, bool boostStarted)
+{
+    if (startAnnouncement) {
+        // Immediate user feedback when the double contraction is detected.
+        //robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ, boostBeepToneHz_);
+        boostShortBeepsRemaining_ = boostShortBeepsCount_;
+        boostBeepState_ = BoostBeepState::WAIT_NEXT_SHORT_BEEP;
+        boostBeepTimerSec_ = boostBeepPauseSec_;
+    }
+
+    if (boostStarted) {
+        robot_->user_feedback.buzzer->makeNoise(Buzzer::LONG_BUZZ, boostActivationLongBeepFreqHz_);
+        boostBeepState_ = BoostBeepState::IDLE;
+        boostBeepTimerSec_ = 0.0;
+        return;
+    }
+
+    if (boostBeepState_ == BoostBeepState::IDLE) {
+        return;
+    }
+
+    boostBeepTimerSec_ = std::max(0.0, boostBeepTimerSec_ - dt);
+    if (boostBeepTimerSec_ > 0.0) {
+        return;
+    }
+
+    switch (boostBeepState_) {
+    case BoostBeepState::WAIT_NEXT_SHORT_BEEP:
+        if (boostShortBeepsRemaining_ > 0) {
+            robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ, boostBeepToneHz_);
+            --boostShortBeepsRemaining_;
+            boostBeepTimerSec_ = boostBeepPauseSec_;
+        }
+
+        if (boostShortBeepsRemaining_ <= 0) {
+            boostBeepState_ = BoostBeepState::WAIT_BOOST_START;
+            boostBeepTimerSec_ = 0.0;
+        }
+        break;
+
+    case BoostBeepState::WAIT_BOOST_START:
+        // Keep waiting for boostStarted event from lawEMG2.
+        break;
+
+    case BoostBeepState::IDLE:
+    default:
+        break;
+    }
+}
+
+void CEAC_2Dof::printQuaternionsAndAnatomicalAngles()
+{
+    const auto &emgParams = lawEMG2_.parameters();
+
+    const double trunkRoll = euler_torso_[0];
+    const double trunkPitch = euler_torso_[1];
+    const double trunkRollRef = lawCEAC_.getRollTorsoReference();
+    const double trunkPitchRef = lawCEAC_.getPitchTorsoReference();
+
+    const bool bicepsContracted = (emgRawValues_[0] > emgParams.emgThresholdClose);
+    const bool tricepsContracted = (emgRawValues_[1] > emgParams.emgThresholdOpen);
+
+    const double elbowMeasuredVel = robot_->joints.elbow_flexion->getVelocity();
+    const double elbowCmdVel = -elbow_vel_;
+    const double wristMeasuredVel = robot_->joints.wrist_pronation->getVelocity();
+    const double wristCmdVel = boostActive_ ? 0.0 : -wrist_vel_;
+
+    const char *boostState = "IDLE";
+    if (boostActive_) {
+        boostState = "BOOST";
+    } else if (boostPending_) {
+        boostState = "ARMING BOOST";
+    }
+
+    printf("\033[2J\033[H");
+    printf("============================================================\n");
+    printf("CEAC Control - Active Variables (50Hz)\n");
+    printf("============================================================\n\n");
+
+    printf("Boost state      : %s\n", boostState);
+    printf("Biceps           : %s (%5u)\n", bicepsContracted ? "CONTRACTED" : "relaxed", emgRawValues_[0]);
+    printf("Triceps          : %s (%5u)\n\n", tricepsContracted ? "CONTRACTED" : "relaxed", emgRawValues_[1]);
+
+    printf("Trunk roll [deg] : %7.2f (ref: %7.2f)\n", trunkRoll, trunkRollRef);
+    printf("Trunk pitch[deg] : %7.2f (ref: %7.2f)\n\n", trunkPitch, trunkPitchRef);
+
+    printf("Elbow gain       : %7.3f\n", lawCEAC_.getControlGainForwardBendElbow());
+    printf("Wrist gain       : %7.3f\n", lawCEAC_.getControlGainSideBendWrist());
+    printf("Elbow deadzone   : %7.3f\n", lawCEAC_.getDeadzoneForwardBendElbow());
+    printf("Wrist deadzone   : %7.3f\n", lawCEAC_.getDeadzoneSideBendWrist());
+    printf("Elbow cutoff [Hz]: %7.3f\n", lawCEAC_.getCutoffFrequencyForwardBend());
+    printf("Wrist cutoff [Hz]: %7.3f\n\n", lawCEAC_.getCutoffFrequencyLateralBend());
+
+    printf("Elbow vel [deg/s]: %7.2f (cmd: %7.2f)\n", elbowMeasuredVel, elbowCmdVel);
+    printf("Wrist vel [deg/s]: %7.2f (cmd: %7.2f)\n", wristMeasuredVel, wristCmdVel);
+}

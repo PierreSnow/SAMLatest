@@ -57,6 +57,10 @@ void Buzzer::makeNoise(BUZZ_TYPE buzz_type, int freq)
         return;
     case STANDARD_BUZZ:
         break;
+    case LONG_BUZZ:
+        // Approx. 300 ms single tone.
+        _cfg.n_pulses = static_cast<int>(freq * 0.3);
+        break;
     case DOUBLE_BUZZ:
         _cfg.n_buzzes = 2;
         break;

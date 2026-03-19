@@ -19,7 +19,7 @@ Remote_3Dof::Remote_3Dof(std::shared_ptr<SAM::Components> robot)
     // if (!check_ptr(robot_->sensors.bnoImu)) {
     //     throw std::runtime_error("Test BNO is missing components");
     // }
-    _menu->set_code("Remote3");
+    _menu->set_code("DONTUSE2");
     _menu->set_description("Remote control mode for FAST ARM 1.1 (1-Dof Wrist + elbow + shoulder)");
     _menu->add_item("rh", "Reset humerus orientation", [this](std::string){reset_humerus_orientation();});
     _menu->add_item("ri", "Return to initial position", [this](std::string){return_to_initial_position();});

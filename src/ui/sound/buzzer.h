@@ -12,6 +12,7 @@ public:
     enum BUZZ_TYPE {
         NO_BUZZ,
         STANDARD_BUZZ,
+        LONG_BUZZ,
         DOUBLE_BUZZ,
         TRIPLE_BUZZ,
         SHORT_BUZZ,

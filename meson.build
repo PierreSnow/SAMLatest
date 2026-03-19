@@ -55,6 +55,7 @@ sam_src = [
     'src/control/Remote_2Dof.cpp',
     'src/control/algo/lawCEAC.cpp',
     'src/control/algo/lawEMG.cpp',
+    'src/control/algo/lawEMG2.cpp',
 
     'src/sam/sam.cpp',
     'src/sam/samanager.cpp',
