@@ -24,7 +24,7 @@ DemoFDS::DemoFDS(std::shared_ptr<SAM::Components> robot)
 
     wristActions_ = { [this]() { robot_->joints.wrist_pronation->forward(80); },   // Turn right (supination)
                       [this]() { robot_->joints.wrist_pronation->backward(80); },  // Turn left (pronation)
-                      [this]() { robot_->joints.wrist_pronation->forward(0); } };       // Stop
+                      [this]() { robot_->joints.wrist_pronation->forward(0); } };  // Stop
     handActions_ = { [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, handSpeed_); },  // Open
                      [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, handSpeed_); },  // Close
                      [this]() { robot_->joints.hand_rsl->makeContraction(RSLHand::STOP); } };                      // Stop

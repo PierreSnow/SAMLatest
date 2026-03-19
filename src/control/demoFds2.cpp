@@ -1,5 +1,4 @@
 #include "demoFds2.h"
-#include "cybathlon.h"
 #include "utils/check_ptr.h"
 #include <list>
 #include <numeric>
@@ -21,6 +20,14 @@ DemoFDS2::DemoFDS2(std::shared_ptr<SAM::Components> robot)
     _menu->set_description("Demo 2 Fête de la Science");
     _menu->add_item(robot_->joints.hand_taska->menu());
     _menu->add_item("handvel", "Set hand speed", [this](std::string arg) { if (arg.length() != 1) arg = "6"; handSpeed_ = std::stoi(arg); });
+
+    wristActions_ = { [this]() { robot_->joints.wrist_pronation->forward(127); },   // Turn right (supination)
+                      [this]() { robot_->joints.wrist_pronation->backward(127); },  // Turn left (pronation)
+                      [this]() { robot_->joints.wrist_pronation->forward(0); } };   // Stop
+    handActions_ = { [this]() { robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, handSpeed_); },  // Close
+                     [this]() { robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, handSpeed_); },  // Open
+                     [this]() { robot_->joints.hand_taska->makeContraction(TaskaHand::STOP); } };                      // Stop
+    actionsArray_ = { wristActions_, handActions_ };
 }
 
 DemoFDS2::~DemoFDS2()
@@ -30,7 +37,9 @@ DemoFDS2::~DemoFDS2()
 
 bool DemoFDS2::setup()
 {
-    changeGripPattern(c_gripSeq[0]);
+    // Start with hand as active joint
+    activeJoint_ = 1;
+    robot_->user_feedback.leds->setBracelet(c_activeJointColors[1]);
 
     startTime_ = clock::now();
     robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
@@ -40,162 +49,70 @@ bool DemoFDS2::setup()
 
 void DemoFDS2::cleanup()
 {
-    // Stop hand
-    robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
+    // Stop all actuators
+    wristActions_[2]();
+    handActions_[2]();
     robot_->user_feedback.leds->setBracelet(LedStrip::white);
 }
 
 void DemoFDS2::loop(double dt, clock::time_point time)
 {
-    // Read pin states (LOW pin state means button is pressed)
-    bool b_rightBtnPressed = !robot_->btn1, b_leftBtnPressed = !robot_->btn2;
+    // Short-term memory
+    static std::list<int> prevConsecCopress(c_nPrevCopress);  // Store multiple previous copress states
+    static bool b_waitForRelease = false;  // Signal to wait for both buttons to be released after copress
 
-    // N.B.: All durations are given in number of timesteps (ms divided by loop period)
-    // Valid duration ranges for contraction and release phases
-    const int contractMinDuration = 80 / c_period,
-              contractMaxDuration = 200 / c_period,
-              releaseMinDuration = 80 / c_period,
-              releaseMaxDuration = 200 / c_period;
+    // Read pin states and detect rising edge
+    int rightPbValue = robot_->btn1, leftPbValue = robot_->btn2;
+    // Update copress detection
+    bool b_isCopress = (1 - rightPbValue) && (1 - leftPbValue);
+    prevConsecCopress.pop_front();  // Remove oldest element
+    prevConsecCopress.push_back(b_isCopress);
+    bool b_copressCountReached = (std::accumulate(prevConsecCopress.begin(), prevConsecCopress.end(), 0) >= c_nPrevCopress);
 
-    // Current state in contraction detection machine
-    static Cybathlon::HandMachineState currState = Cybathlon::NEUTRAL;
-    static int currStateDuration = 0;
-
-    // ## BICEPS CONTRACTING
-    if (b_rightBtnPressed && !b_leftBtnPressed) {
-        switch (currState) {
-        case Cybathlon::NEUTRAL:
-            // Start first contraction
-            currState = Cybathlon::Cybathlon::BIC_FIRST_CONTRACT;
-            currStateDuration = 1;
-            break;
-        // Contraction ongoing (first, second or third)
-        case Cybathlon::BIC_FIRST_CONTRACT:
-        case Cybathlon::BIC_SECOND_CONTRACT:
-            if (currStateDuration > contractMaxDuration) {  // Contraction is too long
-                currState = Cybathlon::BIC_HELD_CONTRACT;
+    if (b_copressCountReached && !b_waitForRelease){  // Toggle active joint
+        actionsArray_[activeJoint_][2]();  // Stop previously active joint
+        activeJoint_ = 1 - activeJoint_;   // Change to next active joint
+        robot_->user_feedback.leds->setBracelet(c_activeJointColors[activeJoint_]);
+        // Reset short-term memory
+        std::fill(prevConsecCopress.begin(), prevConsecCopress.end(), 0);
+        b_waitForRelease = true;
+        // Indicate copress detection 
+        robot_->user_feedback.buzzer->makeNoise(Buzzer::SHORT_BUZZ);
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    } else {
+        if (b_waitForRelease) {
+            b_waitForRelease = (rightPbValue * leftPbValue != 1);  // Both pins at HIGH means both buttons released
+        } else {
+            if (b_isCopress) {  // Do not put joint in motion if both buttons are pressed
+                actionsArray_[activeJoint_][2]();
             } else {
-                currStateDuration++;  // Increase current contraction duration
+                driveJoint(rightPbValue, leftPbValue, actionsArray_[activeJoint_]);
             }
-            break;
-        // Release just stopped (first or second)
-        case Cybathlon::BIC_FIRST_RELEASE:
-            if (currStateDuration < releaseMinDuration) {  // Release was too short
-                currState = Cybathlon::NEUTRAL;
-                currStateDuration = 0;
-            } else {
-                currStateDuration = 1;  // Start next contraction
-                currState = Cybathlon::BIC_SECOND_CONTRACT;
-            }
-            break;
-        // Held contraction
-        case Cybathlon::BIC_HELD_CONTRACT:
-            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 2, handSpeed_);
-            handState_ = SAM::Joints::PRONAT_EXTEND_CLOSE;
-            break;
-        default:
-            currState = Cybathlon::NEUTRAL;
-            currStateDuration = 0;
-            break;
-        }
-    // ## TRICEPS CONTRACTING
-    } else if (b_leftBtnPressed && !b_rightBtnPressed) {
-        switch (currState) {
-        case Cybathlon::NEUTRAL:
-            currState = Cybathlon::TRIC_FIRST_CONTRACT;
-            currStateDuration = 1;
-            break;
-        case Cybathlon::TRIC_FIRST_CONTRACT:
-        case Cybathlon::TRIC_SECOND_CONTRACT:
-            if (currStateDuration > contractMaxDuration) {
-                currState = Cybathlon::TRIC_HELD_CONTRACT;
-            } else {
-                currStateDuration++;
-            }
-            break;
-        case Cybathlon::TRIC_FIRST_RELEASE:
-            if (currStateDuration < releaseMinDuration) {
-                currState = Cybathlon::NEUTRAL;
-                currStateDuration = 0;
-            } else {
-                currStateDuration = 1;
-                currState = Cybathlon::TRIC_SECOND_CONTRACT;
-            }
-            break;
-        // Held contraction
-        case Cybathlon::TRIC_HELD_CONTRACT:
-            robot_->joints.hand_taska->makeContraction(TaskaHand::CONTRACTION, 1, handSpeed_);
-            handState_ = SAM::Joints::SUPIN_FLEX_OPEN;
-            break;
-        default:
-            currState = Cybathlon::NEUTRAL;
-            currStateDuration = 0;
-            break;
-        }
-    // ## NO CONTRACTION
-    } else if (!b_leftBtnPressed && !b_rightBtnPressed) {
-        switch (currState) {
-        // Held contraction just stopped
-        case Cybathlon::BIC_HELD_CONTRACT:
-        case Cybathlon::TRIC_HELD_CONTRACT:
-            currState = Cybathlon::NEUTRAL;  // Go back to neutral state
-            currStateDuration = 0;
-            if (handState_ != SAM::Joints::STOP) {
-                robot_->joints.hand_taska->makeContraction(TaskaHand::STOP);
-                handState_ = SAM::Joints::STOP;
-            }
-            break;
-        // Contraction just stopped (first or second)
-        case Cybathlon::BIC_FIRST_CONTRACT: case Cybathlon::TRIC_FIRST_CONTRACT:
-        case Cybathlon::BIC_SECOND_CONTRACT: case Cybathlon::TRIC_SECOND_CONTRACT:
-            if (currStateDuration < contractMinDuration) {  // Contraction was too short
-                currState = Cybathlon::NEUTRAL;  // Go back to neutral state
-                currStateDuration = 0;
-            } else {
-                currStateDuration = 1;  // Start next release
-                currState = static_cast<Cybathlon::HandMachineState>(static_cast<int>(currState) + 1);
-            }
-            break;
-        // First release ongoing
-        case Cybathlon::BIC_FIRST_RELEASE:
-        case Cybathlon::TRIC_FIRST_RELEASE:
-            if (currStateDuration > releaseMaxDuration) {
-                currState = Cybathlon::NEUTRAL;
-                currStateDuration = 0;
-            } else {
-                currStateDuration++;
-            }
-            break;
-        // Second single-contraction release ongoing
-        case Cybathlon::BIC_SECOND_RELEASE:
-        case Cybathlon::TRIC_SECOND_RELEASE:
-            if (currStateDuration > releaseMaxDuration) {
-                // Go forward (triceps) or backward (biceps) along current grip sequence
-                gripSeqIndex_ = (currState == Cybathlon::TRIC_SECOND_RELEASE ?
-                                (gripSeqIndex_ + c_gripSeq.size() + 1) % c_gripSeq.size() :
-                                (gripSeqIndex_ + c_gripSeq.size() - 1) % c_gripSeq.size());
-                std::cout << "Grip #" << gripSeqIndex_ << std::endl;
-                changeGripPattern(c_gripSeq[gripSeqIndex_]);
-                robot_->user_feedback.buzzer->makeNoise(Buzzer::DOUBLE_BUZZ);
-                currState = Cybathlon::NEUTRAL;
-                currStateDuration = 0;
-            } else {
-                currStateDuration++;
-            }
-            break;
-        default:
-            currState = Cybathlon::NEUTRAL;
-            currStateDuration = 0;
-            break;
         }
     }
 }
 
-void DemoFDS2::changeGripPattern(std::string gripCode)
+void DemoFDS2::driveJoint(int rightValue, int leftValue, std::array<std::function<void(void)>, 3> jointActions)
 {
-    std::map<std::string, Cybathlon::GripSetting>::const_iterator keyVal = Cybathlon::c_gripMap.find(gripCode);
-    if (keyVal != Cybathlon::c_gripMap.end()) {
-        robot_->user_feedback.leds->setBracelet(keyVal->second.col);
-        robot_->joints.hand_taska->setGripPattern(keyVal->second.grip);
+    // Short-term memory
+    static int prevRightValue = 1, prevLeftValue = 1;  // HIGH state when button not pressed (default)
+
+    // Detect falling and rising edges
+    bool b_rightPbEdge = (rightValue == 0 && prevRightValue == 1);
+    bool b_leftPbEdge = (leftValue == 0 && prevLeftValue == 1);
+    bool b_justReleased = (rightValue == 1 && leftValue == 1 && (prevRightValue == 0 || prevLeftValue == 0));
+
+    if (b_rightPbEdge) {
+        jointActions[0]();
+        std::cout << "Right" << std::endl;
+    } else if (b_leftPbEdge) {
+        jointActions[1]();
+        std::cout << "Left" << std::endl;
+    } else if (b_justReleased) {
+        jointActions[2]();
+        std::cout << "Release" << std::endl;
     }
+
+    // Update short-term memory
+    prevRightValue = rightValue, prevLeftValue = leftValue;
 }
