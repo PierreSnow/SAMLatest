@@ -47,6 +47,10 @@ ServoGpio::ServoGpio(int pin, double period_ms)
     , outputPin_(pin, GPIO::DIR_OUTPUT, GPIO::PULL_NONE)
 {
     outputPin_ = 0;
+
+    _menu->set_code("servo");
+    _menu->set_description("GPIO-based servomotor");
+    _menu->add_item("pos", "Set position", [this](std::string arg) { setPosition(stod(arg)); std::cout << currentPulseWidth_ << std::endl; });
 }
 
 ServoGpio::~ServoGpio()
