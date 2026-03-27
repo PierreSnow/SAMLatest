@@ -183,14 +183,11 @@ Joints::Joints()
 
     // LKTech motors
     if (!elbow_flexion && !wormGearPan) {
-        lkTechElbow = Components::make_component<MG4010Elbow>("Elbow");
-        bowden = Components::make_component<MG4010Test>("Test");
-        /*if (!lkTechElbow) {
-            bowden = Components::make_component<MG4005Bowden>("MG4005Bowden");
-        }*/
+        lk1 = Components::make_component<MG4010Elbow>("Elbow");
+        if (lk1) {
+            lk2 = Components::make_component<MG4010Test>("Test");
+        }
     }
-
-    // moteur_test = Components::make_component<MoteurTest>("moteur_test");
 }
 
 Components::Components()
@@ -239,8 +236,8 @@ Components::Components()
             // associated with the same pin
         } else {
             // 02/09/25 Quick fix after DAC1 was replaced with DAC0 on this prototype's shield
-            joints.handDac->changeAddress(0);
-            std::cout << "DAC - Changed address to access DAC0" << std::endl;
+            //joints.handDac->changeAddress(0);
+            //std::cout << "DAC - Changed address to access DAC0" << std::endl;
         }
     }
 }

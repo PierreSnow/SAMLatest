@@ -16,7 +16,6 @@
 #include "components/internal/actuators/wrist_flexor.h"
 #include "components/internal/actuators/wrist_rotator.h"
 #include "components/internal/actuators/epos/moteur_test.h"
-#include "components/internal/actuators/lktech/MG4005Bowden.h"
 #include "components/internal/actuators/lktech/MG4010Elbow.h"
 #include "components/internal/actuators/lktech/MG4010Test.h"
 #include "components/internal/actuators/servo/servo.h"
@@ -123,13 +122,13 @@ public:
     // Serial-based hands
     std::unique_ptr<TouchBionicsHand> hand;
 
-    std::unique_ptr<LKTechActuator> lkTechElbow;
-    std::unique_ptr<LKTechActuator> bowden;
+    std::unique_ptr<LKTechActuator> lk1;
+    std::unique_ptr<LKTechActuator> lk2;
 
     std::unique_ptr<Worm::WormGearPan> wormGearPan;
     std::unique_ptr<Worm::WormGearTilt> wormGearTilt;
 
-    //std::unique_ptr<MoteurTest> moteur_test;
+    std::unique_ptr<Servo::ServoGpio> servo;
 };
 
 class Components {

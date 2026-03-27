@@ -143,8 +143,8 @@ void SAManager::fill_menus()
     // - EPOS-based
     //_main_menu->add_submenu_from_user(_robot->joints.moteur_test);
     // - LKTech
-    _main_menu->add_submenu_from_user(_robot->joints.lkTechElbow);
-    _main_menu->add_submenu_from_user(_robot->joints.bowden);
+    _main_menu->add_submenu_from_user(_robot->joints.lk1);
+    _main_menu->add_submenu_from_user(_robot->joints.lk2);
     // - Hands
     _main_menu->add_submenu_from_user(_robot->joints.hand_taska);
     _main_menu->add_submenu_from_user(_robot->joints.hand_rsl);
@@ -157,6 +157,8 @@ void SAManager::fill_menus()
     dacSubmenu->add_item("c", "Output on DAC channel", [this](std::string arg) { writeDacOutput(arg); });
     dacSubmenu->add_item("s", "Stop all channels", [this](std::string) { _robot->joints.handDac->analogWrite(0, 0, 0, 0); });
     _main_menu->add_item(dacSubmenu);
+    // Servomotor
+    _main_menu->add_submenu_from_user(_robot->joints.servo);
 
     // Sensors
     _main_menu->add_item("btn", "Print button states", [this](std::string) { this->printButtonStates(); });
