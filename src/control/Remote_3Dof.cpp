@@ -92,7 +92,7 @@ void Remote_3Dof::loop(double dt, clock::time_point time)
 //     euler_torso_[2] = euler_torso_temp[2];
 
 //     robot_->sensors.humerus_ngimu->getEulerZYXZeroed(euler_humerus_); 
-//     float shoulder_pos_encoder = robot_->joints.shoulder_rotation->getPosition();
+//     float shoulder_pos_encoder = robot_->joints.shoulder_rotation->getPos();
 //     printf("Shoulder rotation: %.1f (humerus: %.1f, torso: %.1f, motor: %.1f)\n",euler_humerus_[2]-euler_torso_[2]+shoulder_pos_encoder,euler_humerus_[2],euler_torso_[2], shoulder_pos_encoder);
 //     std::vector<std::byte> receivedBuf = socket_.receive();
 //     if (receivedBuf.size() == 6) {
@@ -193,14 +193,14 @@ void Remote_3Dof::loop(double dt, clock::time_point time)
    
 //     // joint Outputs
 //     _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
-//     _mqtt.publish("sam/elbow_vel_encoder", std::to_string(robot_->joints.elbow_flexion->getVelocity()));
+//     _mqtt.publish("sam/elbow_vel_encoder", std::to_string(robot_->joints.elbow_flexion->getVel()));
 //     // _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));
-//     // _mqtt.publish("sam/wrist_vel_encoder", std::to_string(robot_->joints.wrist_pronation->getVelocity()));
+//     // _mqtt.publish("sam/wrist_vel_encoder", std::to_string(robot_->joints.wrist_pronation->getVel()));
 //     _mqtt.publish("sam/shoulder_vel", std::to_string(shoulder_vel_));
-//     _mqtt.publish("sam/shoulder_vel_encoder", std::to_string(robot_->joints.shoulder_rotation->getVelocity()));
-//     _mqtt.publish("sam/elbow_pos", std::to_string(robot_->joints.elbow_flexion->getPosition()));
-//     // _mqtt.publish("sam/wrist_pos", std::to_string(robot_->joints.wrist_pronation->getPosition()));
-//     _mqtt.publish("sam/shoulder_pos", std::to_string(robot_->joints.shoulder_rotation->getPosition()));
+//     _mqtt.publish("sam/shoulder_vel_encoder", std::to_string(robot_->joints.shoulder_rotation->getVel()));
+//     _mqtt.publish("sam/elbow_pos", std::to_string(robot_->joints.elbow_flexion->getPos()));
+//     // _mqtt.publish("sam/wrist_pos", std::to_string(robot_->joints.wrist_pronation->getPos()));
+//     _mqtt.publish("sam/shoulder_pos", std::to_string(robot_->joints.shoulder_rotation->getPos()));
 }
 void Remote_3Dof::reset_humerus_orientation()
 {
@@ -208,8 +208,8 @@ void Remote_3Dof::reset_humerus_orientation()
 }
 void Remote_3Dof::return_to_zero_position()
 {
-    double shoulder_pos = robot_->joints.shoulder_rotation->getPosition();
-    double elbow_pos    = robot_->joints.elbow_flexion->getPosition();
+    double shoulder_pos = robot_->joints.shoulder_rotation->getPos();
+    double elbow_pos    = robot_->joints.elbow_flexion->getPos();
 
     double s_vel = 0.0, e_vel = 0.0;
 
@@ -219,8 +219,8 @@ void Remote_3Dof::return_to_zero_position()
     if      (elbow_pos >  kReturnToZeroTol_) e_vel = -kReturnToZeroVel_;
     else if (elbow_pos < -kReturnToZeroTol_) e_vel =  kReturnToZeroVel_;
 
-    robot_->joints.shoulder_rotation->setVelocitySafe(s_vel);
-    robot_->joints.elbow_flexion->setVelocitySafe(e_vel);
+    robot_->joints.shoulder_rotation->setVelSafe(s_vel);
+    robot_->joints.elbow_flexion->setVelSafe(e_vel);
 
     if (s_vel == 0.0 && e_vel == 0.0) {
         returning_to_zero_ = false;

@@ -10,7 +10,6 @@
 #include "components/internal/actuators/lktech/MG4005Wrist.h"
 #include "components/internal/actuators/lktech/MG4010Elbow.h"
 #include "components/internal/actuators/lktech/MG4010Shoulder.h"
-#include "components/internal/actuators/lktech/MG4010Test.h"
 
 #include "control/algo/ControlTypes.h"
 

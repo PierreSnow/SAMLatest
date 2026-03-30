@@ -32,8 +32,6 @@ sam_src = [
     'src/components/internal/actuators/lktech/MG4005Wrist.cpp',
     'src/components/internal/actuators/lktech/MG4010Elbow.cpp',
     'src/components/internal/actuators/lktech/MG4010Shoulder.cpp',
-    'src/components/internal/actuators/lktech/MG4010Test.cpp',
-
 
 
     'src/components/internal/adc/adafruit_ads1115.cpp',
