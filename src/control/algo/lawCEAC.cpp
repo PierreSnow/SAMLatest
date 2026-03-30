@@ -27,6 +27,9 @@ void LawCEAC::CEAC_control_Mode_3Dof(ElbowMode elbow_mode, WristMode wrist_mode,
     // cutoffFrequency_forward_bend_= cutoffFrequency_forward_bend_functional_ + (cutoffFrequency_forward_bend_compensatory_ - cutoffFrequency_forward_bend_functional_)*pow(sin(shoulder_rot_),2);
     // cutoffFrequency_lateral_bend_= 0.05;//cutoffFrequency_lateral_bend_compensatory_ + (cutoffFrequency_lateral_bend_functional_ - cutoffFrequency_lateral_bend_compensatory_)*pow(sin(shoulder_rot_),2);
     // Use the first tracker (index 0)
+    if(abs(elbowVelocity_)>60) LowPassFilter(0, roll_torso_, roll_torso_reference_);
+    else LowPassFilter(cutoffFrequency_forward_bend_, roll_torso_, roll_torso_reference_);
+
     LowPassFilter(cutoffFrequency_forward_bend_, roll_torso_, roll_torso_reference_);
     LowPassFilter(cutoffFrequency_lateral_bend_, pitch_torso_, pitch_torso_reference_); 
     LowPassFilter(cutoffFrequency_torso_rotation_shoulder_, yaw_torso_, yaw_torso_reference_);
@@ -51,7 +54,7 @@ void LawCEAC::CEAC_control_Mode_3Dof(ElbowMode elbow_mode, WristMode wrist_mode,
 
     // Treating forward bend for elbow control
     // Ensure the reference posture does not go beyond the initial posture
-    if (roll_torso_reference_ <= initial_roll_torso_reference_-8) roll_torso_reference_ = (initial_roll_torso_reference_-8); // CCC for backbend
+    if (roll_torso_reference_ <= initial_roll_torso_reference_-6) roll_torso_reference_ = (initial_roll_torso_reference_-6); // CCC for backbend
     if (roll_torso_reference_ >= initial_roll_torso_reference_+30) roll_torso_reference_ = (initial_roll_torso_reference_+30); // CCC for extreme forward bend
 
     double epsilon_forwardbend = roll_torso_ - roll_torso_reference_;

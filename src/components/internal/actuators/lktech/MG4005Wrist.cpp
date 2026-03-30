@@ -1,8 +1,7 @@
 #include "MG4005Wrist.h"
 
 MG4005Wrist::MG4005Wrist()
-    :LKTechActuator("MG4005_Wrist",
-                    "can0",
+    :LKTechActuator("can0",
                     1)
 {
     _menu->set_description("MG4005 Wrist");
@@ -10,10 +9,8 @@ MG4005Wrist::MG4005Wrist()
     //_menu->add_item("cal", "Calibrate", [this](std::string) { calibrate(); });
 
     // setLimits(-100., 100.);
-    setParamsEncoder(65536, 1.);
-    setMaxVelocity(1000);
-    setGearRatio(36.0);
-    // start();
+    setParams(65536, true, 10);
+    setMaxVelocity(1000.);
 }
 
 void MG4005Wrist::calibrate()

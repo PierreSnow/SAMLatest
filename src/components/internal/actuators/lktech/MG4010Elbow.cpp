@@ -1,8 +1,7 @@
 #include "MG4010Elbow.h"
 
 MG4010Elbow::MG4010Elbow()
-    :LKTechActuator("MG4010_Elbow",
-                    "can0",
+    :LKTechActuator("can0",
                     2)
 {
     _menu->set_description("MG4010 Elbow");
@@ -10,9 +9,10 @@ MG4010Elbow::MG4010Elbow()
     _menu->add_item("cal", "Calibrate", [this](std::string) { calibrate(); });
 
 
-    setLimits(-90., 30.);
-    setParamsEncoder(65536, 1.);
-    setGearRatio(36.0);
+    // setLimits(-90., 40.);
+
+    setParams(65536, true, 36);
+    setLimits(-90., 30., 49115); // 49115 this value needs to correspond to -90° for the elbow, and is found by trial and error (moving elbow to -90° position and reading encoder value)
     setMaxVelocity(200.);
 
     // start();

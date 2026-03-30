@@ -1,410 +1,302 @@
 #include "LKTechActuator.h"
-#include "utils/log/log.h"
 #include <iostream>
+#include <sstream>
 #include <algorithm>
 #include <cmath>
 
-LKTechActuator::LKTechActuator(std::string name,
-                               std::string socketName,
+LKTechActuator::LKTechActuator(std::string socketName,
                                uint8_t motorId)  // ID is set with 3 switches on back of motor
-    : ThreadedLoop(name, c_period / 1000.)
+    : MenuUser("", "", [this]() { stopActuator(); })
     , cobId_(0x140 + motorId)
     , sockName_(socketName)
 {
     sock_ = CanFactory::getSocket(socketName);
-    CanFactory::makeMsgQueue(cobId_);
 
-    // Loop should always be running in the background, with no ability to start or stop it manually
-    _menu->removeItem("start");
-    _menu->removeItem("stop");
-    // Loop should not even be stopped when exiting menu
-    _menu->clearExitCallback();
+    _menu->add_item("ra", "Read angular position", [this](std::string) { updateSensorData(); std::cout << pos_ << "°" << std::endl; });
+    _menu->add_item("re", "Read encoder", [this](std::string) { updateSensorData(); std::cout << enc_ << std::endl; });
+    _menu->add_item("rv", "Read velocity", [this](std::string) { updateSensorData(); std::cout << vel_ << "°/s" << std::endl; });
+    _menu->add_item("rc", "Read current", [this](std::string) { updateSensorData(); std::cout << curr_ << "mA" << std::endl; });
 
-    _menu->add_item("cmd", "Send command", [this](std::string arg) { sendCmdRaw(arg); });
+    _menu->add_item("z", "Set zero", [this](std::string) { setZero(); });
     _menu->add_item("s", "Stop", [this](std::string) { stopActuator(); });
     _menu->add_item("r", "Release", [this](std::string) { release(); });
-    _menu->add_item("z", "Set encoder zero", [this](std::string) { setEncoderZero(); });
-    _menu->add_item("a", "Read angle", [this](std::string) { updateCANPosVel(), std::cout << getPosition() << "°" << std::endl; });
-    _menu->add_item("rv","Read velocity", [this](std::string) { updateCANPosVel(), std::cout << getVelocity() << "°/s" << std::endl; });
-    _menu->add_item("e", "Read encoder", [this](std::string) { std::cout << getEncoderRaw() << std::endl; });
-    _menu->add_item("vu", "Set velocity (unsafe) (°/s) (ATTENTION: IGNORES LIMITS!)",
-                [this](std::string arg) { if (arg.length() == 0) arg = "0"; setVelocity(std::stod(arg)); });
-    _menu->add_item("v", "Set velocity (°/s) (ATTENTION: IGNORES LIMITS!)",
-                    [this](std::string arg) { if (arg.length() == 0) arg = "0"; setVelocitySafe(std::stod(arg)); });
     _menu->add_item("c", "Set current (mA)",
-                    [this](std::string arg) { if (arg.length() == 0) arg = "0"; setCurrent(std::stoi(arg)); });
-    _menu->add_item("reset", "Reset internal controller", [this](std::string) { turnOn(); });
+                    [this](std::string arg) { if (arg.length() == 0) arg = "0"; setCurrent(std::stod(arg)); });
+    _menu->add_item("v", "Set velocity (°/s)",
+                    [this](std::string arg) { if (arg.length() == 0) arg = "0"; setVelSafe(std::stod(arg)); });
+    _menu->add_item("vu", "Set velocity UNSAFE (°/s)",
+                    [this](std::string arg) { if (arg.length() == 0) arg = "0"; setVelocity(std::stod(arg)); });
+
+    std::shared_ptr<MenuBackend> debugSubmenu = std::make_shared<MenuBackend>("debug", "Debug features");
+    debugSubmenu->add_item("reset", "Reset internal controller", [this](std::string) { resetDevice(); });
+    debugSubmenu->add_item("cmd", "Send CAN command", [this](std::string arg) { sendCmdRaw(arg); });
+    debugSubmenu->add_item("rcnt", "Reset rev counter", [this](std::string) { resetRevCounter(); });
+    debugSubmenu->add_item("mla", "Read multi loop angle", [this](std::string) { std::cout << getMultiLoopAngle() << std::endl; });
+    _menu->add_item(debugSubmenu);
 }
 
 LKTechActuator::~LKTechActuator()
 {
-    stop_and_join();
 }
 
-bool LKTechActuator::setup()
+double LKTechActuator::getPosFromEnc(int enc)
 {
-    setEncoderZero();
-    return true;
-}
-
-void LKTechActuator::cleanup()
-{
-}
-
-void LKTechActuator::loop(double dt, clock::time_point time)
-{
-    printf("LKTechActuator Loop running for %s\n", _name.c_str());
-    // updatePosition();
-    if (safety_fault_) {
-        stopActuator();
-        return;
+    int delta = (enc - encMinPos_) * encSign_;
+    if (delta < 0) {
+        delta += encResolution_;
     }
-    if (!b_isReleased_ &&
-        ((pos_ <= minAngle_ && dirVel_ < 0.) ||
-         (pos_ >= maxAngle_ && dirVel_ > 0.))) {
-        stopActuator();
-    }
+
+    return delta / incsPerDeg_ + minPos_;
 }
-
-void LKTechActuator::turnOn()
-{
-    uint8_t byteSeq[8] = {0x88, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    sendCommand(byteSeq);
-}
-
-// void LKTechActuator::updatePosition()
-// {
-//     if (b_isCalibrated_) {
-//         int encVal = getEncoderRaw();
-//         int encDiff = encVal - prevEncVal_;
-//         prevEncVal_ = encVal;
-
-//         // Internal encoder resets after each revolution of its shaft.
-//         // So computing actual angular position requires to count how many
-//         // such complete revolutions occurred since latest calibration.
-//         // A complete revolution is detected when a value jump happens
-//         // between current and previous encoder measurements.
-//         // The jump threshold is set as half the encoder's resolution,
-//         // which offers the best compromise to avoid both false positives
-//         // and false negatives.
-//         // Revolution counter is incremented or decremented depending
-//         // on sign of value jump.
-//         if (abs(encDiff) > halfResolution_) {
-//             revCounter_ += (encDiff > 0 ? -1 : 1);
-//         }
-
-//         pos_ = revCounter_ * degsPerRev_ + (encVal - encOffset_) / incsPerDeg_;
-//     }
-// }
 
 void LKTechActuator::setVelocity(double vel)  // [°/s]
 {
-    // Return actual velocity if return_vel is true, otherwise return encoder position
-    vel=(gear_ratio_/36.0) * vel; //account for gear ratio to get motor velocity
     uint8_t byteSeq[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
     double absVel = std::min(fabs(vel), maxVel_);
-    // printf("Max velocity: %.2f deg/s\n",maxVel_);
-    
-    // Use signed 32-bit integer to handle values > 65.535 deg/s and negative numbers correctly (2's complement)
-    double clampedVel = (vel >= 0) ? absVel : -absVel;
-    int32_t velAsInt = static_cast<int32_t>(round(1000.*3.6* clampedVel));
+    // Velocity must be expressed as absolute angular
+    // velocity of motor shaft (before gearhead)
+    // Conversion: 100 LSB = 1°/s
+    int cmdVel = static_cast<int>(round(100. * gearRatio_ * copysign(absVel, vel * encSign_)));
+    byteSeq[4] = cmdVel & 0xFF;
+    byteSeq[5] = (cmdVel >> 8) & 0xFF;
+    byteSeq[6] = (cmdVel >> 16) & 0xFF;
+    byteSeq[7] = (cmdVel >> 24) & 0xFF;
 
-    byteSeq[4] = velAsInt & 0xFF;
-    byteSeq[5] = (velAsInt >> 8) & 0xFF;
-    byteSeq[6] = (velAsInt >> 16) & 0xFF;
-    byteSeq[7] = (velAsInt >> 24) & 0xFF;
-
-    dirVel_ = vel == 0. ? 0. : copysign(1., vel);
-    b_isReleased_ = false;
     sendCommand(byteSeq);
 }
 
-void LKTechActuator::setVelocitySafe(double vel)  // [°/s]
-{
-    // Return actual velocity if return_vel is true, otherwise return encoder position
-
-    // if (safety_fault_) {
-    //     stopActuator();
-    //     return;
-    // }
-
-    uint8_t byteSeq[8] = {0xA2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    double absVel = std::min(fabs(vel), maxVel_);
-    // Check both current position limits and predicted position after dt (important at high velocities near limits)
-    if ((pos_ <= minAngle_ && vel < 0) || (pos_ >= maxAngle_ && vel > 0))
-    {
-        absVel = 0.;
-    }
-    else if (vel < 0 && pos_ + c_period/1000.0 * vel <= minAngle_) {
-        // Half the velocity magnitude that would reach the limit within one sampling period.
-        absVel = abs((pos_ - minAngle_) * (1000.0/c_period) * 0.5);
-    }
-    else if (vel > 0 && pos_ + (c_period/1000.0) * vel >= maxAngle_) {
-        absVel = abs((maxAngle_ - pos_) * (1000.0/c_period) * 0.5);
-    }
-
-    
-    // Use signed 32-bit integer to handle values > 65.535 deg/s and negative numbers correctly (2's complement)
-    double clampedVel = (vel >= 0) ? absVel : -absVel;
-    int32_t velAsInt = static_cast<int32_t>(round(1000. *3.6* clampedVel));
-
-    byteSeq[4] = velAsInt & 0xFF;
-    byteSeq[5] = (velAsInt >> 8) & 0xFF;
-    byteSeq[6] = (velAsInt >> 16) & 0xFF;
-    byteSeq[7] = (velAsInt >> 24) & 0xFF;
-
-    dirVel_ = clampedVel == 0. ? 0. : copysign(1., clampedVel);
-    b_isReleased_ = false;
-    if (b_isCalibrated_) sendCommand(byteSeq);
-    else std::cout << "Actuator not calibrated, won't use set velocity safe!" << std::endl;
-}
-
-void LKTechActuator::setPosition(double targetPos)  // [°]
-{
-    // 1. Conversion to Motor Units
-    // Angle: 0.01 degree/LSB (e.g., 360 degrees = 36000) [cite: 123]
-    // Note: We do NOT add encOffset_ here. If the actuator is not calibrated,
-    // this moves the motor to the 'targetPos' relative to the MOTOR'S internal hardware zero.
-    int32_t angleControl = static_cast<int32_t>(round(targetPos * 100.0));
-
-    // Speed Limit: 1 dps/LSB (degrees per second) [cite: 124]
-    // We use the class's maxVel_ to limit the speed of this specific move.
-    int16_t speedLimit = static_cast<int16_t>(round(std::abs(maxVel_)));
-
-    // 2. Construct Command 0xA4 (Multi loop angle control command 2)
-    // See Documentation Page 9 [cite: 121, 125]
-    uint8_t byteSeq[8];
-    byteSeq[0] = 0xA4; // Command Byte
-    byteSeq[1] = 0x00; // NULL
-
-    // DATA[2] - DATA[3]: Speed Limit (uint16_t)
-    // "maxSpeed limit the max speed... corresponding actual speed is 1dps/LSB" [cite: 124]
-    byteSeq[2] = speedLimit & 0xFF;
-    byteSeq[3] = (speedLimit >> 8) & 0xFF;
-
-    // DATA[4] - DATA[7]: Angle Control (int32_t)
-    // "angleControl is int32_t... corresponding actual position is 0.01 degree/LSB" [cite: 123]
-    byteSeq[4] = angleControl & 0xFF;
-    byteSeq[5] = (angleControl >> 8) & 0xFF;
-    byteSeq[6] = (angleControl >> 16) & 0xFF;
-    byteSeq[7] = (angleControl >> 24) & 0xFF;
-
-    // 3. Update Internal State (Visuals/Logic only)
-    // We update direction so the rest of your class knows a move is happening,
-    // even if we are ignoring safety limits.
-    dirVel_ = targetPos == 0. ? 0. : copysign(1., targetPos);
-    b_isReleased_ = false;
-
-    // 4. Send Command
-    // We do NOT check safety_fault_ or b_isCalibrated_ here.
-    sendCommand(byteSeq);
-}
-
-void LKTechActuator::setPositionSafe(double targetPos)  // [°]
-{
-    // 1. Safety and State Checks
-    if (safety_fault_) {
-        stopActuator();
-        return;
-    }
-
-    if (!b_isCalibrated_) {
-        std::cout << "Actuator not calibrated, ignoring setPositionSafe" << std::endl;
-        return;
-    }
-
-    // 2. Clamp target position to software limits
-    // This ensures we never command the motor to go beyond defined min/max
-    double clampedPos = std::max(minAngle_, std::min(targetPos, maxAngle_));
-
-    // 3. Calculate the incremental delta required
-    // Since the motor's internal zero might differ from our software 'pos_',
-    // we calculate the relative move required to get to the target.
-    double deltaDeg = clampedPos - pos_;
-
-    // 4. Conversion to Motor Units
-    // Angle: 0.01 degree/LSB (e.g., 90.00 deg = 9000)
-    int32_t angleIncrement = static_cast<int32_t>(round(deltaDeg * 100.0));
-
-    // Speed Limit: 1 dps/LSB
-    // We use the class's maxVel_ to limit the profile speed
-    int16_t speedLimit = static_cast<int16_t>(round(std::abs(maxVel_)));
-
-    // 5. Construct Command 0xA8 (Increment angle control command 2)
-    // See Documentation Page 11-12 
-    uint8_t byteSeq[8];
-    byteSeq[0] = 0xA8; // Command Byte
-    byteSeq[1] = 0x00; // NULL
-
-    // DATA[2] - DATA[3]: Speed Limit (uint16_t)
-    byteSeq[2] = speedLimit & 0xFF;
-    byteSeq[3] = (speedLimit >> 8) & 0xFF;
-
-    // DATA[4] - DATA[7]: Angle Increment (int32_t)
-    byteSeq[4] = angleIncrement & 0xFF;
-    byteSeq[5] = (angleIncrement >> 8) & 0xFF;
-    byteSeq[6] = (angleIncrement >> 16) & 0xFF;
-    byteSeq[7] = (angleIncrement >> 24) & 0xFF;
-
-    // 6. Update Internal State
-    // Update direction state for the safety loop to monitor
-    dirVel_ = deltaDeg == 0. ? 0. : copysign(1., deltaDeg);
-    b_isReleased_ = false;
-
-    // 7. Send Command
-    sendCommand(byteSeq);
-}
-
-void LKTechActuator::setCurrent(double curr)  // [mA]
+void LKTechActuator::setCurrent(double curr)  // [mA] ?
 {
     uint8_t byteSeq[8] = {0xA1, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    int absCurr = abs(static_cast<int>(round(curr)));
+    double absCurr = std::min(fabs(curr), 2048.);
+    // Conversion: 2048 LSB = 33000 mA
+    int16_t cmdCurr = static_cast<int16_t>(round(2048. / 33000. * copysign(absCurr, curr * encSign_)));
+    byteSeq[4] = cmdCurr & 0xFF;
+    byteSeq[5] = (cmdCurr >> 8) & 0xFF;
+
+    /*int absCurr = abs(static_cast<int>(round(curr)));
     uint8_t highByte = (absCurr >> 8) & 0xFF;
     uint8_t lowByte = absCurr & 0xFF;
 
-    if (curr >= 0) {
+    if (curr * encSign_ >= 0) {
         byteSeq[4] = lowByte;
         byteSeq[5] = highByte;
     } else {
         byteSeq[4] = 0xFF - lowByte;
         byteSeq[5] = 0xFF - highByte;
-    }
+    }*/
 
-    dirVel_ = curr == 0. ? 0. : copysign(1., curr);
-    b_isReleased_ = false;
     sendCommand(byteSeq);
+}
+
+void LKTechActuator::setGoal(double goal, double vel)
+{
+    double boundedVel = std::min(fabs(vel), maxVel_);
+
+    // "Multi loop angle control 2"
+    uint8_t byteSeq[8] = {0xA4, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    // Speed limit must be expressed as absolute angular
+    // velocity of motor shaft (before gearhead)
+    // Conversion: 1 LSB = 1°/s
+    uint16_t velLimit = static_cast<uint16_t>(round(gearRatio_ * boundedVel));
+    byteSeq[2] = velLimit & 0xFF;
+    byteSeq[3] = (velLimit >> 8) & 0xFF;
+    // Angular goal must be expressed as signed incremental (multi-loop)
+    // angular position of motor shaft (before gearhead)
+    // Conversion: 100 LSB = 1°
+    int cmdGoal = static_cast<int>(round(100. * goal));
+    byteSeq[4] = cmdGoal & 0xFF;
+    byteSeq[5] = (cmdGoal >> 8) & 0xFF;
+    byteSeq[6] = (cmdGoal >> 16) & 0xFF;
+    byteSeq[7] = (cmdGoal >> 24) & 0xFF;
+
+    sendCommand(byteSeq);
+}
+
+void LKTechActuator::setVelSafe(double vel)  // [°/s]
+{
+    if (vel == 0.) {
+        setVelocity(0.);
+    } else {
+        // Cancel command if not calibrated
+        if (!b_isCalibrated_) {
+            return;
+        }
+        double goal = vel > 0 ? goalMaxPos_ : goalMinPos_;
+        setGoal(goal, vel);
+    }
+}
+
+void LKTechActuator::moveToPos(double pos, double vel)  // [°], [°/s]
+{
+    // Restrict actual command to angular bounds
+    double boundedPos = std::min(std::max(minPos_, pos), maxPos_);
+    // Translate to corresponding goal
+    double goal = gearRatio_ * encSign_ * (boundedPos - minPos_) + goalMinPos_;
+    setGoal(goal, vel);
 }
 
 void LKTechActuator::release()
 {
     uint8_t byteSeq[8] = {0x81, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    b_isReleased_ = true;
     sendCommand(byteSeq);
 }
 
 void LKTechActuator::stopActuator()
 {
-    if (abs(curr_mA_) > 10000) {
-        setCurrent(0.);
-    }
-    else {
-        setVelocity(0.);
-    }
-
+    setVelocity(0.);
 }
 
-void LKTechActuator::setEncoderZero()
+void LKTechActuator::updateSensorData()
+{
+    uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    sendCommand(byteSeq);
+}
+
+void LKTechActuator::setZero()
 {
     // Set current encoder value as offset
-    encOffset_ = getEncoderRaw();
-    prevEncVal_ = encOffset_;
+    updateSensorData();
+    encMinPos_ = static_cast<int>(enc_ + encSign_ * minPos_ * incsPerDeg_);
+    if (encMinPos_ < 0) {
+        encMinPos_ += encResolution_;
+    }
     pos_ = 0.;
-    revCounter_ = 0;
-    std::cout << encOffset_ << std::endl;
+    computeGoalLimits();
+
+    b_isCalibrated_ = true;
 }
 
-void LKTechActuator::setParamsEncoder(int resolution, double encoderRatio)
+void LKTechActuator::calibrate(double vel, double finalPos, double velThresh, double currThresh)
 {
-    // On certain models, the encoder is not mounted on the output shaft,
-    // (most likely on the motor shaft instead). In this case, the encoder
-    // resets more than once per output shaft revolution.
-    // To account for this case in the calculations, encoderRatio is the
-    // gear ratio between the encoder's shaft and output shaft (equals to
-    // 1 if encoder is mounted on output shaft).
-    halfResolution_ = resolution / 2;
-    incsPerDeg_ = resolution * encoderRatio / 360.;
-    degsPerRev_ = 360. / encoderRatio;
+    setVelocity(vel);  // Will update sensor data "in the background"
+    do {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        updateSensorData();
+    } while (abs(vel_) > velThresh && abs(curr_) < currThresh);
+
+    stopActuator();
+
+    encMinPos_ = static_cast<int>(enc_ + encSign_ * (minPos_ - finalPos) * incsPerDeg_);
+    if (encMinPos_ < 0) {
+        encMinPos_ += encResolution_;
+    }
+    computeGoalLimits();
+
+    b_isCalibrated_ = true;
+}
+
+void LKTechActuator::setParams(int resolution, bool invert, int gearRatio)
+{
+    if (resolution > 1) {
+        encResolution_ = resolution;
+        incsPerDeg_ = resolution / 360.;
+    } else {
+        throw std::runtime_error("LK - Invalid value for encoder resolution");
+    }
+
+    encSign_ = invert ? -1 : 1;
+
+    if (gearRatio > 0) {
+        gearRatio_ = gearRatio;
+    } else {
+        throw std::runtime_error("LK - Invalid value for gear ratio");
+    }
+}
+
+void LKTechActuator::setLimits(double minPos, double maxPos, int encMinPos)
+{
+    if (minPos < maxPos &&
+        maxPos - minPos <= 360.)
+    {
+        minPos_ = minPos;
+        maxPos_ = maxPos;
+    } else {
+        throw std::runtime_error("LK - Invalid values for position range");
+    }
+
+    if (encMinPos != 0) {
+        if (encMinPos > 0 && encMinPos < encResolution_) {
+            encMinPos_ = encMinPos;
+            computeGoalLimits();
+            b_isCalibrated_ = true;
+        }
+    } else {
+        b_isCalibrated_ = false;
+    }
+
 }
 
 void LKTechActuator::setMaxVelocity(double maxVel)
 {
-    if (maxVel == 0.) {
-        // Default max velocity ensures background loop does
-        // not miss any encoder reset (with 5% margin)
-        maxVel_ = degsPerRev_ / 0.5 * 1000. / 2. * 0.95;
-    } else {
+    if (maxVel > 0.) {
         maxVel_ = maxVel;
+    } else {
+        throw std::runtime_error("LK - Invalid value for max velocity");
     }
 }
 
-int LKTechActuator::getEncoderRaw()
+void LKTechActuator::computeGoalLimits()
 {
-    uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    int res = sendCommand(byteSeq);
+    goalMinPos_ = gearRatio_ * encMinPos_ / incsPerDeg_;
+    goalMaxPos_ = goalMinPos_ + encSign_ * gearRatio_ * (maxPos_ - minPos_);
+}
 
-    return res;
+double LKTechActuator::getMultiLoopAngle()
+{
+    uint8_t byteSeq[8] = {0x92, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    int ans = sendCommand(byteSeq);
+    // Conversion: 100 LSB = 1°
+
+    return 0.01 * ans;
+}
+
+void LKTechActuator::resetRevCounter()
+{
+    uint8_t byteSeq[8] = {0x93, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    sendCommand(byteSeq);
+    // After resetting revolution counter, multi loop angle should lie in
+    // [-180 * gearRatio_ ; 180 * gearRatio_] range
+}
+
+void LKTechActuator::resetDevice()
+{
+    uint8_t byteSeq[8] = {0x88, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    sendCommand(byteSeq);
+    updateSensorData();
 }
 
 int LKTechActuator::sendCommand(uint8_t frame[])
 {
-    CANopen::Message canMsg(cobId_, frame, 8), canRep;
+    CANopen::Message canMsg(cobId_, frame, 8),  // Message to send
+                     canRep;                    // Reply message
+
     canMsg.can_dlc = 8;
     bool res = sock_->send(canMsg);
     int ans = static_cast<int>(res);
 
+    // This short pause between sending the message and reading the reply
+    // seems to solve most cases of reply mismatch when multiple LKTech
+    // actuators are communicating through the same CAN socket
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
     sock_->read(canRep);
-
+    // Extra safety: check CAN ID to ensure message is coming from right device
     if (canRep.can_id != cobId_) {
-        CanFactory::pushMessage(canRep);
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-        canRep = CanFactory::pullMessage(cobId_);
-        std::cout << "CAN - 0x" << std::hex << cobId_
-                  << " Reply pulled from queue" << std::endl;
+        std::cout << "CAN - Device 0x" << std::hex << cobId_ << " received message with ID 0x";
+        std::cout << std::hex << canRep.can_id << " instead" << std::endl;
     }
 
-    const uint8_t cmd = frame[0];
-
-    // Commands that return temp, iq, speed, encoder in the standard A0/A1/A2 layout
-    if (cmd == 0xA0 || cmd == 0xA1 || cmd == 0xA2
-        || cmd == 0xA3 || cmd == 0xA4 || cmd == 0xA5
-        || cmd == 0xA6 || cmd == 0xA7 || cmd == 0xA8
-        || cmd == 0x9C)   // 0x9C has the same speed/encoder fields
-    {
-        int16_t rawIq = (canRep.data[3] << 8) | canRep.data[2];
-        curr_mA_  = static_cast<double>(rawIq) * 33000.0 / 2048.0;
-        // speed
-        int16_t rawSpeed = (canRep.data[5] << 8) | canRep.data[4];
-        // adjust scale factor to what you measured (your 0x9C code uses /10.0)
-        vel_ = static_cast<double>(rawSpeed) / 36.0;
-
-        // encoder
-        uint16_t enc = (canRep.data[7] << 8) | canRep.data[6];
-        ans = enc;
-
-        // optionally update your multi-turn position here instead of via 0x9C:
-        int encDiff = static_cast<int>(enc) - prevEncVal_;
-        prevEncVal_ = enc;
-        if (std::abs(encDiff) > halfResolution_) {
-            revCounter_ += (encDiff > 0 ? -1 : 1);
-        }
-        double new_pos = revCounter_ * degsPerRev_
-                + (enc - encOffset_) / incsPerDeg_;
-        if (false) {//b_isCalibrated_) {
-            const double max_jump = maxVel_ * (c_period / 1000.0) * pos_jump_factor_;
-            if (std::abs(new_pos - pos_) > max_jump) {
-                safety_fault_ = true;
-                new_pos = pos_;
-            }
-            if (new_pos < (minAngle_ - pos_sanity_margin_deg_)
-                || new_pos > (maxAngle_ + pos_sanity_margin_deg_)) {
-                safety_fault_ = true;
-                new_pos = pos_;
-            }
-            if (safety_fault_) {
-                vel_ = 0.0;
-                dirVel_ = 0.0;
-            }
-        }
-        pos_ = new_pos;
-    }
-    else if (cmd == 0x8C) {
-        ans = canRep.data[1];
+    if (frame[0] == 0x9C || (frame[0] >= 0xA0 && frame[0] <= 0xA8)) {
+        // Reply from these command codes contain all sensor data
+        ans = unpackSensorData(canRep.data);
+    } else if (frame[0] == 0x92) {
+        ans = unpackMultiLoopAngle(canRep.data);
+    } else if (frame[0] == 0x8C) {  // Reading brake status requires
+        ans = canRep.data[1];       // only one byte from reply
     }
 
     return ans;
 }
-
 
 void LKTechActuator::sendCmdRaw(std::string byteSeqStr)
 {
@@ -415,42 +307,35 @@ void LKTechActuator::sendCmdRaw(std::string byteSeqStr)
     system(cmd.str().c_str());
 }
 
-void LKTechActuator::calibrate(double vel, double final_pos, double velocity_threshold_deg_s, double curr_limit_mA)
+int LKTechActuator::unpackSensorData(uint8_t frame[])
 {
-
-    setVelocity(vel);
-    std::this_thread::sleep_for(std::chrono::milliseconds(25));
-    vel_=velocity_threshold_deg_s+5;
-    while ((std::abs(vel_) > velocity_threshold_deg_s) && (std::abs(curr_mA_)<curr_limit_mA)) {
-        updateCANPosVel();
-        printf("Current %.1f (%.1f), Position: %.1f, Velocity: %.1f (%.1f)\n",curr_mA_, curr_limit_mA, pos_,std::abs(vel_),velocity_threshold_deg_s);
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
-    }
-    setEncoderZero();
-    printf("Hit physical limit\n");
-    setVelocity(0);
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    setVelocity(-3*vel);
-    while (pos_ >= final_pos) {
-        updateCANPosVel();
-        printf("Current %.1f (%.1f), Position: %.1f, Velocity: %.1f (%.1f)\n",curr_mA_, curr_limit_mA, pos_,std::abs(vel_),velocity_threshold_deg_s);
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    // Current
+    int16_t rawCurr = (frame[3] << 8) | frame[2];
+    curr_ = static_cast<double>(rawCurr) * 33000. / 2048. * encSign_;
+    // Velocity
+    int16_t rawVel = (frame[5] << 8) | frame[4];
+    vel_ = static_cast<double>(rawVel) / gearRatio_ * encSign_;
+    // Raw encoder value
+    enc_ = (frame[7] << 8) | frame[6];
+    // Update angular position accordingly
+    if (b_isCalibrated_) {
+        pos_ = getPosFromEnc(enc_);
+    } else {
+        pos_ = 0;
     }
 
-    setVelocity(0);
-    std::this_thread::sleep_for(std::chrono::milliseconds(25));
-    setEncoderZero();
-    printf("Calibration done\n");
-    printf("Current %.1f (%.1f), Position: %.1f, Velocity: %.1f (%.1f)\n",curr_mA_, curr_limit_mA, pos_,std::abs(vel_),velocity_threshold_deg_s);
-    b_isCalibrated_ = true;
+    return enc_;
 }
-void LKTechActuator::updateCANPosVel()
+
+int LKTechActuator::unpackMultiLoopAngle(uint8_t frame[])
 {
-    uint8_t byteSeq[8] = {0x9C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-    // sendCommand will:
-    //  - read the reply
-    //  - update vel_
-    //  - update pos_ if b_isCalibrated_ is true
-    //  - return encoder value, which we ignore here
-    (void)sendCommand(byteSeq);
+    int res = (frame[1] |
+               (frame[2] << 8) |
+               (frame[3] << 16) |
+               (frame[4] << 24) |
+               (frame[5] << 32) |
+               (frame[6] << 40) |
+               (frame[7] << 48));
+
+    return res;
 }

@@ -180,7 +180,7 @@ private:
 
     //// CONTROL PARAMETERS ////
     // GAINS (lambda)
-    double controlGain_forward_bend_elbow_ = 4;
+    double controlGain_forward_bend_elbow_ = 8;
     double controlGain_side_bend_elbow_ = 0;
     double controlGain_side_bend_wrist_ = 3.5;
     double controlGain_forearm_wrist_ = 0;
@@ -200,7 +200,7 @@ private:
     double cutoffFrequency_forward_bend_functional_ = 0.1; //functional/synergy => should be shoulder_rot dependend
     double cutoffFrequency_forward_bend_compensatory_ = 0.05; //functional/synergy => should be shoulder_rot dependend
 
-    double cutoffFrequency_lateral_bend_ = 0.05; //compensatory => should be shoulder_rot dependend
+    double cutoffFrequency_lateral_bend_ = 0.08; //compensatory => should be shoulder_rot dependend
     double cutoffFrequency_lateral_bend_functional_ = 0.07; //functional/synergy => should be shoulder_rot dependend
     double cutoffFrequency_lateral_bend_compensatory_ = 0.05; //functional/synergy => should be shoulder_rot dependend
 

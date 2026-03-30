@@ -58,19 +58,6 @@ CEAC_3Dof::~CEAC_3Dof()
 bool CEAC_3Dof::setup()
 {
     lawCEAC_.setSamplingTime(samplingPeriod);
-    if (!robot_->joints.shoulder_rotation->isCalibrated())
-    {
-        robot_->joints.shoulder_rotation->calibrate();
-        std::this_thread::sleep_for(std::chrono::milliseconds(1100));
-    }
-    robot_->joints.shoulder_rotation->setEncoderZero(); //Manual calibration for shoulder necessary
-    if (!robot_->joints.elbow_flexion->isCalibrated())
-    {
-        robot_->joints.elbow_flexion->calibrate();
-        while (!robot_->joints.elbow_flexion->isCalibrated()) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        }
-    }
     //robot_->sensors.torso_ngimu->cleanup();
     std::cout << "Setup and calibration done" << std::endl;
     
@@ -132,8 +119,8 @@ void CEAC_3Dof::loop(double dt, clock::time_point time)
     // set execution time for filters
     lawCEAC_.setExecTime(samplingPeriod);
     
-    robot_->joints.shoulder_rotation->setVelocitySafe(shoulder_vel_);
-    robot_->joints.elbow_flexion->setVelocitySafe(elbow_vel_);
+    robot_->joints.shoulder_rotation->setVelSafe(shoulder_vel_);
+    robot_->joints.elbow_flexion->setVelSafe(elbow_vel_);
     robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
 
     if (hand_action_==HandAction::CLOSE) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
@@ -159,12 +146,12 @@ void CEAC_3Dof::SendDataMqtt()
    
     // joint Outputs
     _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
-    _mqtt.publish("sam/elbow_vel_encoder", std::to_string(robot_->joints.elbow_flexion->getVelocity()));
+    _mqtt.publish("sam/elbow_vel_encoder", std::to_string(robot_->joints.elbow_flexion->getVel()));
     // _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));
     // _mqtt.publish("sam/wrist_vel_encoder", std::to_string(robot_->joints.wrist_pronation->getVelocity()));
     _mqtt.publish("sam/shoulder_vel", std::to_string(shoulder_vel_));
-    _mqtt.publish("sam/shoulder_vel_encoder", std::to_string(robot_->joints.shoulder_rotation->getVelocity()));
-    _mqtt.publish("sam/elbow_pos", std::to_string(robot_->joints.elbow_flexion->getPosition()));
-    // _mqtt.publish("sam/wrist_pos", std::to_string(robot_->joints.wrist_pronation->getPosition()));
-    _mqtt.publish("sam/shoulder_pos", std::to_string(robot_->joints.shoulder_rotation->getPosition()));
+    _mqtt.publish("sam/shoulder_vel_encoder", std::to_string(robot_->joints.shoulder_rotation->getVel()));
+    _mqtt.publish("sam/elbow_pos", std::to_string(robot_->joints.elbow_flexion->getPos()));
+    // _mqtt.publish("sam/wrist_pos", std::to_string(robot_->joints.wrist_pronation->getPos()));
+    _mqtt.publish("sam/shoulder_pos", std::to_string(robot_->joints.shoulder_rotation->getPos()));
 }

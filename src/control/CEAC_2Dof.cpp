@@ -90,14 +90,6 @@ bool CEAC_2Dof::setup()
 
     lawEMG2_.resetState();
 
-    if (!robot_->joints.elbow_flexion->isCalibrated())
-    {
-        robot_->joints.elbow_flexion->calibrate();
-        while (!robot_->joints.elbow_flexion->isCalibrated()) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        }
-    }
-
     //robot_->sensors.torso_ngimu->cleanup();
     std::cout << "Setup and calibration done" << std::endl;
     
@@ -149,12 +141,12 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     // printf("roll: %.1f, pitch: %.1f ,yaw: %.1f\n",euler_humerus_[0],euler_humerus_[1],euler_humerus_[2]);
 
     // Read EMGs and delegate all EMG interpretation to lawEMG2.
-    // robot_->sensors.readEmgChannels(emgRawValues_);
-    simulateEMG_Remote(emgRawValues_); // Simulate EMG values based on button presses on the remote, for testing without electrodes
+    robot_->sensors.readEmgChannels(emgRawValues_);
+    //simulateEMG_Remote(emgRawValues_); // Simulate EMG values based on button presses on the remote, for testing without electrodes
 
     LawEMG2::Output emgOut;
     // Use configured loop period to keep gesture timing deterministic.
-    lawEMG2_.process(emgRawValues_[0], emgRawValues_[1], samplingPeriod, emgOut);
+    lawEMG2_.process(emgRawValues_[1], emgRawValues_[0], samplingPeriod, emgOut);
     boostPending_ = emgOut.boostPending;
     boostActive_ = emgOut.boostActive;
 
@@ -162,23 +154,31 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
 
     lawCEAC_.setControlGainForwardBendElbow(emgOut.elbowForwardGain);
 
-    if (emgOut.handCommand == LawEMG2::HandCommand::OPEN) {
-        robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, emgOut.handSpeed);
-    } else if (emgOut.handCommand == LawEMG2::HandCommand::CLOSE) {
-        robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
+    // if (emgOut.handCommand == LawEMG2::HandCommand::OPEN) {
+    //     robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 9); //emgOut.handSpeed
+    // } else if (emgOut.handCommand == LawEMG2::HandCommand::CLOSE) {
+    //     robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 9);
+    // } else {
+    //     robot_->joints.hand_rsl->makeContraction(RSLHand::STOP);
+    // }
+
+    if ((emgRawValues_[1] >3000) && (emgRawValues_[1] >emgRawValues_[0])) {
+        robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 9); //emgOut.handSpeed
+    } else if ((emgRawValues_[0] >3000) && (emgRawValues_[0] >emgRawValues_[1])) {
+        robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 9);
     } else {
         robot_->joints.hand_rsl->makeContraction(RSLHand::STOP);
     }
 
     // Update wrist positon for closed control loop for stab ///
-    lawCEAC_.updateWristPosition(robot_->joints.wrist_pronation->getPosition());
-    // lawCEAC_.updateShoulderPosition(robot_->joints.shoulder_rotation->getPosition());
+    lawCEAC_.updateWristPosition(robot_->joints.wrist_pronation->getPos());
+    // lawCEAC_.updateShoulderPosition(robot_->joints.shoulder_rotation->getPos());
     // Call control law to get elbow and wrist velocities
     lawCEAC_.CEAC_control_Mode_3Dof(elbow_mode_, wrist_mode_, shoulder_vel_, elbow_vel_, wrist_vel_);
     // set execution time for filters
     lawCEAC_.setExecTime(samplingPeriod);
 
-    robot_->joints.elbow_flexion->setVelocitySafe(-elbow_vel_);
+    robot_->joints.elbow_flexion->setVelSafe(-elbow_vel_);
     if (!emgOut.boostActive) robot_->joints.wrist_pronation->setVelocity(-wrist_vel_);
     else robot_->joints.wrist_pronation->setVelocity(0);
 
@@ -196,14 +196,14 @@ void CEAC_2Dof::loop(double dt, clock::time_point time)
     //     const double TOLERANCE = 3.0; // degrees
         
     //     // Set velocity direction based on current position
-    //     double elbow_vel_direction = (robot_->joints.elbow_flexion->getPosition() > TOLERANCE) ? -CONSTANT_VELOCITY : CONSTANT_VELOCITY;
-    //     double wrist_vel_direction = (robot_->joints.wrist_pronation->getPosition() > TOLERANCE) ? -CONSTANT_VELOCITY : CONSTANT_VELOCITY;
+    //     double elbow_vel_direction = (robot_->joints.elbow_flexion->getPos() > TOLERANCE) ? -CONSTANT_VELOCITY : CONSTANT_VELOCITY;
+    //     double wrist_vel_direction = (robot_->joints.wrist_pronation->getPos() > TOLERANCE) ? -CONSTANT_VELOCITY : CONSTANT_VELOCITY;
         
     //     robot_->joints.elbow_flexion->setVelocitySafe(elbow_vel_direction);
     //     robot_->joints.wrist_pronation->setVelocity(wrist_vel_direction);
         
-    //     if (std::abs(robot_->joints.elbow_flexion->getPosition()) < TOLERANCE && 
-    //         std::abs(robot_->joints.wrist_pronation->getPosition()) < TOLERANCE)
+    //     if (std::abs(robot_->joints.elbow_flexion->getPos()) < TOLERANCE && 
+    //         std::abs(robot_->joints.wrist_pronation->getPos()) < TOLERANCE)
     //         {
     //         go_to_zero_ = false;
     //     }
@@ -229,14 +229,14 @@ void CEAC_2Dof::SendDataMqtt()
    
     // joint Outputs
     _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
-    _mqtt.publish("sam/elbow_vel_encoder", std::to_string(robot_->joints.elbow_flexion->getVelocity()));
+    _mqtt.publish("sam/elbow_vel_encoder", std::to_string(robot_->joints.elbow_flexion->getVel()));
     // _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));
     // _mqtt.publish("sam/wrist_vel_encoder", std::to_string(robot_->joints.wrist_pronation->getVelocity()));
     _mqtt.publish("sam/shoulder_vel", std::to_string(shoulder_vel_));
     // _mqtt.publish("sam/shoulder_vel_encoder", std::to_string(robot_->joints.shoulder_rotation->getVelocity()));
-    _mqtt.publish("sam/elbow_pos", std::to_string(robot_->joints.elbow_flexion->getPosition()));
-    // _mqtt.publish("sam/wrist_pos", std::to_string(robot_->joints.wrist_pronation->getPosition()));
-    // _mqtt.publish("sam/shoulder_pos", std::to_string(robot_->joints.shoulder_rotation->getPosition()));
+    _mqtt.publish("sam/elbow_pos", std::to_string(robot_->joints.elbow_flexion->getPos()));
+    // _mqtt.publish("sam/wrist_pos", std::to_string(robot_->joints.wrist_pronation->getPos()));
+    // _mqtt.publish("sam/shoulder_pos", std::to_string(robot_->joints.shoulder_rotation->getPos()));
 }
 // void CEAC_2Dof::return_to_initial_position()
 // {
@@ -335,9 +335,9 @@ void CEAC_2Dof::printQuaternionsAndAnatomicalAngles()
     const bool bicepsContracted = (emgRawValues_[0] > emgParams.emgThresholdClose);
     const bool tricepsContracted = (emgRawValues_[1] > emgParams.emgThresholdOpen);
 
-    const double elbowMeasuredVel = robot_->joints.elbow_flexion->getVelocity();
+    const double elbowMeasuredVel = robot_->joints.elbow_flexion->getVel();
     const double elbowCmdVel = -elbow_vel_;
-    const double wristMeasuredVel = robot_->joints.wrist_pronation->getVelocity();
+    const double wristMeasuredVel = robot_->joints.wrist_pronation->getVel();
     const double wristCmdVel = boostActive_ ? 0.0 : -wrist_vel_;
 
     const char *boostState = "IDLE";
@@ -353,8 +353,8 @@ void CEAC_2Dof::printQuaternionsAndAnatomicalAngles()
     printf("============================================================\n\n");
 
     printf("Boost state      : %s\n", boostState);
-    printf("Biceps           : %s (%5u)\n", bicepsContracted ? "CONTRACTED" : "relaxed", emgRawValues_[0]);
-    printf("Triceps          : %s (%5u)\n\n", tricepsContracted ? "CONTRACTED" : "relaxed", emgRawValues_[1]);
+    printf("Biceps           : %s (%5u)\n", bicepsContracted ? "CONTRACTED" : "relaxed", emgRawValues_[1]);
+    printf("Triceps          : %s (%5u)\n\n", tricepsContracted ? "CONTRACTED" : "relaxed", emgRawValues_[0]);
 
     printf("Trunk roll [deg] : %7.2f (ref: %7.2f)\n", trunkRoll, trunkRollRef);
     printf("Trunk pitch[deg] : %7.2f (ref: %7.2f)\n\n", trunkPitch, trunkPitchRef);
@@ -368,4 +368,6 @@ void CEAC_2Dof::printQuaternionsAndAnatomicalAngles()
 
     printf("Elbow vel [deg/s]: %7.2f (cmd: %7.2f)\n", elbowMeasuredVel, elbowCmdVel);
     printf("Wrist vel [deg/s]: %7.2f (cmd: %7.2f)\n", wristMeasuredVel, wristCmdVel);
+
+    if(abs(elbowCmdVel)) printf("RECONFIGURATION MODE ATIVE!!!!\n");
 }

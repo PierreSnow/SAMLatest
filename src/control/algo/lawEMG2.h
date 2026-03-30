@@ -36,17 +36,17 @@ public:
 
         // Boost timing [s]
         double boostActivationDelaySec = 2.0;
-        double boostDurationSec = 3.0;
+        double boostDurationSec = 10.0;
         double boostRetriggerCooldownSec = 2.0;
 
         // Hand command speeds
         int normalOpenSpeed = 9;
-        int normalCloseSpeed = 4;
+        int normalCloseSpeed = 9;
         int boostOpenSpeed = 9;
 
         // Elbow forward-bend gain
-        double nominalElbowForwardGain = 4.0;
-        double boostElbowForwardGain = 10.0;
+        double nominalElbowForwardGain = 8.0;
+        double boostElbowForwardGain = 12.0;
 
         // 4-tap FIR filtering (legacy coefficients)
         bool filterOutsideBoost = true;
@@ -56,7 +56,7 @@ public:
     struct Output {
         HandCommand handCommand = HandCommand::STOP;
         int handSpeed = 4;
-        double elbowForwardGain = 4.0;
+        double elbowForwardGain = 8.0;
 
         bool boostPending = false;
         bool boostActive = false;

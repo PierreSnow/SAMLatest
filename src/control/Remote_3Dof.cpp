@@ -36,20 +36,8 @@ Remote_3Dof::~Remote_3Dof()
 }
 bool Remote_3Dof::setup()
 {
-    if (!robot_->joints.shoulder_rotation->isCalibrated())
-    {
-        robot_->joints.shoulder_rotation->calibrate();
-        std::this_thread::sleep_for(std::chrono::milliseconds(1100));
-    }
-    robot_->joints.shoulder_rotation->setEncoderZero(); //Manual calibration for shoulder necessary
+    robot_->joints.shoulder_rotation->setZero(); //Manual calibration for shoulder necessary
     // WARNING: robot_->joints.elbow_flexion->setCalibrated(); // No calibration necessary for elbow
-    if (!robot_->joints.elbow_flexion->isCalibrated())
-    {
-        robot_->joints.elbow_flexion->calibrate();
-        while (!robot_->joints.elbow_flexion->isCalibrated()) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        }
-    }
     //robot_->sensors.torso_ngimu->cleanup();
     std::cout << "Setup and calibration done" << std::endl;
     // INIT BNO (forearm)
@@ -168,10 +156,10 @@ void Remote_3Dof::loop(double dt, clock::time_point time)
     // emgs_rms_ = robot_->sensors.myoband->get_emgs_rms();
     // lawEMG_.ComputeStates(emgs_rms_, hand_action_, wrist_mode_, elbow_mode_, Led_color_);
     
-    robot_->joints.shoulder_rotation->setVelocitySafe(shoulder_vel_);
-    robot_->joints.elbow_flexion->setVelocitySafe(elbow_vel_);
+    robot_->joints.shoulder_rotation->setVelSafe(shoulder_vel_);
+    robot_->joints.elbow_flexion->setVelSafe(elbow_vel_);
     robot_->joints.wrist_pronation->setVelocity(wrist_vel_);
-    printf("Shoulder pos motor: %.1f, Humerus rotation: %.1f, Torso rotation: %.1f\n", robot_->joints.shoulder_rotation->getPosition(), euler_humerus_[2], euler_torso_[2]);
+    printf("Shoulder pos motor: %.1f, Humerus rotation: %.1f, Torso rotation: %.1f\n", robot_->joints.shoulder_rotation->getPos(), euler_humerus_[2], euler_torso_[2]);
     SendDataMqtt();
     // if (hand_action_==HandAction::CLOSE) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 2, 4);
     // if (hand_action_==HandAction::OPEN) robot_->joints.hand_rsl->makeContraction(RSLHand::CONTRACTION, 1, 4);
@@ -189,14 +177,14 @@ void Remote_3Dof::SendDataMqtt()
    
     // joint Outputs
     _mqtt.publish("sam/elbow_vel", std::to_string(elbow_vel_));
-    _mqtt.publish("sam/elbow_vel_encoder", std::to_string(robot_->joints.elbow_flexion->getVelocity()));
+    _mqtt.publish("sam/elbow_vel_encoder", std::to_string(robot_->joints.elbow_flexion->getVel()));
     // _mqtt.publish("sam/wrist_vel", std::to_string(wrist_vel_));
-    // _mqtt.publish("sam/wrist_vel_encoder", std::to_string(robot_->joints.wrist_pronation->getVelocity()));
+    // _mqtt.publish("sam/wrist_vel_encoder", std::to_string(robot_->joints.wrist_pronation->getVel()));
     _mqtt.publish("sam/shoulder_vel", std::to_string(shoulder_vel_));
-    _mqtt.publish("sam/shoulder_vel_encoder", std::to_string(robot_->joints.shoulder_rotation->getVelocity()));
-    _mqtt.publish("sam/elbow_pos", std::to_string(robot_->joints.elbow_flexion->getPosition()));
-    // _mqtt.publish("sam/wrist_pos", std::to_string(robot_->joints.wrist_pronation->getPosition()));
-    _mqtt.publish("sam/shoulder_pos", std::to_string(robot_->joints.shoulder_rotation->getPosition()));
+    _mqtt.publish("sam/shoulder_vel_encoder", std::to_string(robot_->joints.shoulder_rotation->getVel()));
+    _mqtt.publish("sam/elbow_pos", std::to_string(robot_->joints.elbow_flexion->getPos()));
+    // _mqtt.publish("sam/wrist_pos", std::to_string(robot_->joints.wrist_pronation->getPos()));
+    _mqtt.publish("sam/shoulder_pos", std::to_string(robot_->joints.shoulder_rotation->getPos()));
 }
 void Remote_3Dof::reset_humerus_orientation()
 {
@@ -205,12 +193,11 @@ void Remote_3Dof::reset_humerus_orientation()
 void Remote_3Dof::return_to_initial_position()
 {
     stop();
-    // robot_->joints.shoulder_rotation->setPositionSafe(0);
-    // robot_->joints.elbow_flexion->setPositionSafe(0);
-    robot_->joints.wrist_pronation->setPosition(0);
+    robot_->joints.shoulder_rotation->setGoal(0,20);
+    robot_->joints.elbow_flexion->setGoal(0,20);
+    robot_->joints.wrist_pronation->setGoal(0,20);
     // robot_->sensors.bnoImu->tare();
-    // while(std::abs(robot_->joints.shoulder_rotation->getPosition()) > 1 || std::abs(robot_->joints.elbow_flexion->getPosition()) > 1 || std::abs(robot_->joints.wrist_pronation->getPosition()) > 1) {
-    while(std::abs(robot_->joints.wrist_pronation->getPosition()) > 5) {
+    while(std::abs(robot_->joints.shoulder_rotation->getPos()) > 1 || std::abs(robot_->joints.elbow_flexion->getPos()) > 1 || std::abs(robot_->joints.wrist_pronation->getPos()) > 1) {
         std::this_thread::sleep_for(std::chrono::milliseconds(40));
     }
     robot_->joints.wrist_pronation->setCurrent(0);
