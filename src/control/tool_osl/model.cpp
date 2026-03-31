@@ -77,6 +77,10 @@ ctrl->robot_->joints.elbow_flexion_KtechMF9010->stop_motor();
     ctrl->d_ = std::stof(arg);
     std::cout << "d_ set to : " << ctrl->d_ << std::endl;
     });
+    ctrl->_menu->add_item("i", "Set gain i for control impedance + integral", [ctrl](std::string arg) {
+    ctrl->i_ = std::stof(arg);
+    std::cout << "i_ set to : " << ctrl->i_ << std::endl;
+    });
     ctrl->_menu->add_item("ff", "Set feedforward mode -> 1: active 0: remove", [ctrl](std::string arg) {
     ctrl->mode_ff_ = std::stoi(arg);
     });
@@ -112,6 +116,7 @@ ctrl->robot_->joints.elbow_flexion_KtechMF9010->stop_motor();
       std::cout << "kp_position_ : " << ctrl->kp_position_ << std::endl;
       std::cout << "k_ : " << ctrl->k_ << std::endl;
       std::cout << "d_ : " << ctrl->d_ << std::endl;
+      std::cout << "i_ : " << ctrl->i_ << std::endl;
     std::cout << "mass_ : " << ctrl->mass_ << std::endl;
       std::cout << "mode control : " << ctrl->Mode_ << std::endl;
       std::cout << "mode d : " << ctrl->mode_d_ << std::endl;
@@ -140,6 +145,14 @@ ctrl->robot_->joints.elbow_flexion_KtechMF9010->stop_motor();
     ctrl->consigne_current_mode_ = std::stoi(arg);
     std::cout << "Mode control current set to : " << ctrl->consigne_current_mode_ << std::endl;
     });
+    ctrl->_menu->add_item("btn", "Set button mode -> 1: active 0: remove", [ctrl](std::string arg) {
+    ctrl->btn_mode_ = std::stoi(arg);
+std::cout << "Mode button set to : " << ctrl->btn_mode_ << std::endl;
+});
+    ctrl->_menu->add_item("insole_mode", "Set insole mode -> 1: active 0: remove", [ctrl](std::string arg) {
+    ctrl->mode_insole_ = std::stoi(arg);
+std::cout << "Mode insole set to : " << ctrl->mode_insole_ << std::endl;
+});
     ctrl->_menu->add_item("q", "Set the objectif angle", [ctrl](std::string arg) {
       ctrl->cmd_angle_ = std::stof(arg);
       std::cout << "Objectif angle set to : " << ctrl->cmd_angle_ << std::endl;
@@ -268,4 +281,20 @@ ctrl->robot_->joints.elbow_flexion_KtechMF9010->stop_motor();
     }
 
   }
+
+  void MODEL::update_external_sensor(OSLControl* ctrl) {
+    // IMU data
+    ctrl->robot_->sensors.tibias_ngimu->get_acc_l(ctrl->imu_tibia_acc_);
+    ctrl->robot_->sensors.foot_ngimu->get_acc_l(ctrl->imu_treadmill_acc_);
+
+    // treadmill
+    ctrl->treadmill_data_ = ctrl->robot_->sensors.treadmill->get_data_treadmill();
+
+    // Optitrack
+    auto data = ctrl->robot_->sensors.optitrack->get_last_data();
+    for (auto& rb : data.rigidBodies) {
+      ctrl->optitrack_[rb.ID] = {{"x", rb.x}, {"y", rb.y}, {"z", rb.z}, {"qx", rb.qx}, {"qy", rb.qy}, {"qz", rb.qz}, {"qw", rb.qw}};
+    }
+  }
+
 }

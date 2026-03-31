@@ -31,6 +31,7 @@ namespace OSL {
         static void setupUDPServer(OSLControl* ctrl);
         static void set_position_consigne(float t, OSLControl* ctrl);
         static void set_current_consigne(float t, OSLControl* ctrl);
+        static void update_external_sensor(OSLControl* ctrl);
 
         // Filters
         struct ButterworthLowpass {

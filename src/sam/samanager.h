@@ -1,9 +1,9 @@
 #ifndef SAMANAGER_H
 #define SAMANAGER_H
 
-#include "control/ankle_control.h"
+// #include "control/ankle_control.h"
 #include "control/OSL_control.h"
-#include "../control/old/ganesh.h"
+//#include "../control/old/ganesh.h"
 // #include "control/compensation_imu.h"
 // #include "control/compensation_optitrack.h"
 // #include "control/cybathlon.h"
@@ -27,7 +27,7 @@
 // #include "control/readEmg.h"
 // #include "control/recorddata.h"
 // #include "control/remote_computer_control.h"
-// #include "control/test.h"
+#include "control/test.h"
 // #include "control/testBNO.h"
 // #include "control/training_box.h"
 // #include "control/hololens.h"
@@ -76,10 +76,10 @@ private:
     // std::unique_ptr<TestBNO> _testBno;
     //std::unique_ptr<ReadEmg> _read;
     //std::unique_ptr<SocketReceiver> _sr;
-    std::unique_ptr<AnkleControl> _ankle;
+    //std::unique_ptr<AnkleControl> _ankle;
     //std::unique_ptr<MoteurTests> _moteurTests;
     std::unique_ptr<OSLControl> _osl;
-    std::unique_ptr<Ganesh> _ganesh;
+    //std::unique_ptr<Ganesh> _ganesh;
 
     // Older control sub-programs
     //std::unique_ptr<VoluntaryControl> _vc;
@@ -97,7 +97,7 @@ private:
     //std::unique_ptr<DemoIMU2dof> _demoimu2dof;
     std::unique_ptr<SystemMonitor> _sm;
     //std::unique_ptr<CompensationIMU> _imu;
-    //std::unique_ptr<Test> _test;
+    std::unique_ptr<Test> _test;
     //std::unique_ptr<ControleBretelles> _bretelles;
     //std::unique_ptr<Hololens> _hololens;
     //std::unique_ptr<ImpedanceBowden> _impendancebowden;

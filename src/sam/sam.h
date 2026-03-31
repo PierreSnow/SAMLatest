@@ -4,12 +4,13 @@
 #include "components/external/encoder/ATM102.h"
 #include "components/external/insole/insole.h"
 // #include "components/external/myoband/myoband.h"
-// #include "components/external/optitrack/optitrack_listener.h"
+#include "components/external/optitrack/optitrack_listener.h"
 #include "components/external/platformacc/platformacc.h"
 #include "components/external/loadcell/loadcell.h"
 // #include "components/external/ximu/ximu.h"
 // #include "components/external/ngimu/ngimu.h"
 #include "components/external/ngimu/wifi/ngimu_wifi.h"
+#include "components/external/treadmill/treadmill_listener.h"
 #include "components/internal/actuators/actuator.h"
 // #include "components/internal/actuators/custom_elbow.h"
 #include "components/internal/actuators/motor_platform.h"
@@ -87,12 +88,13 @@ public:
     std::unique_ptr<Adafruit_ADS1115> adc1;
     std::unique_ptr<Adafruit_ADS1115> adc2;
     std::unique_ptr<Adafruit_ADS1115> adc3;
-    // std::unique_ptr<OptiListener> optitrack;
+    std::unique_ptr<OptiListener> optitrack;
     // std::unique_ptr<AT42QT1070> touchsensor;
     std::unique_ptr<LOADCELL> loadcell;
     std::unique_ptr<ATM102> encoder_atm;
     std::unique_ptr<INSOLE> insole_left;
     std::unique_ptr<INSOLE> insole_right;
+    std::unique_ptr<treadmill_listener> treadmill;
 
 };
 
@@ -119,13 +121,13 @@ public:
     // std::unique_ptr<TwoDofWristController> twoDofWrist;
     //std::unique_ptr<KtechActuator> elbow_flexion_Ktech;
      // std::unique_ptr<KtechMG4005v2> elbow_flexion_KtechMG4005v2;
-     std::unique_ptr<KtechMG4010i36> elbow_flexion_KtechMG4010i36;
+     //std::unique_ptr<KtechMG4010i36> elbow_flexion_KtechMG4010i36;
 	 //std::unique_ptr<KtechMG8016Ei6> elbow_flexion_KtechMG8016Ei6;
     //std::unique_ptr<KtechMF6010> elbow_flexion_KtechMF6010;
     std::unique_ptr<KtechMF9010> elbow_flexion_KtechMF9010;
 
     //std::unique_ptr<MotorPlatform> motor_platform_maxon;
-	std::unique_ptr<PLATFORMACC> platform_acc;
+	//std::unique_ptr<PLATFORMACC> platform_acc;
 
     // std::unique_ptr<Actuator> elbow_flexion;
     // std::unique_ptr<ShoulderRotator> shoulder_medial_rotation;
@@ -155,6 +157,9 @@ public:
     GPIO shield076Epos;
     GPIO autoStart;
     GPIO runPostBoot;
+
+
+
     GPIO btn1;
     GPIO btn2;
     GPIO btn3;

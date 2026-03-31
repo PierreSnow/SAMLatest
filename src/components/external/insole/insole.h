@@ -30,6 +30,7 @@ public:
     bool is_H() const { return status_H_; }
     bool is_T() const { return status_T_; }
     void set_calib_status(bool status) { status_calib_ = status;}
+    bool is_connected() const { return connected_; }
 
 private:
     void init();
@@ -40,6 +41,7 @@ private:
     void update_state();
 
     clock::time_point startTime_;
+    bool connected_ = true;
 
     int sockfd;
     struct sockaddr_in localAddr;

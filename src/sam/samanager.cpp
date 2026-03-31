@@ -51,7 +51,7 @@ void SAManager::run(bool runPostBoot)
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
     // Abort immediately if SAM is running post-boot but autostart switch is OFF
     // (jumper switch 3 or btn1)
-    bool abort = (runPostBoot && _robot->runPostBoot && _robot->btn1);
+    bool abort = (runPostBoot && _robot->runPostBoot);
     if (abort) {
         returnValue_ = 1;
         //flashLedStrip(LedStrip::red);
@@ -206,10 +206,10 @@ bool SAManager::autostartItem(bool isRunningPostBoot)
 
 void SAManager::testButtons()
 {
-    int val1 = _robot->btn1,
-        val2 = _robot->btn2,
-        val3 = _robot->btn3;
-    std::cout << val1 << "\t" << val2 << "\t" << val3 << std::endl;
+    int val1 = _robot->btn1;
+        //val2 = _robot->btn2,
+        //val3 = _robot->btn3;
+    std::cout << "button : " << val1 << std::endl;
 }
 
 void SAManager::fill_menus()
@@ -229,12 +229,12 @@ void SAManager::fill_menus()
 
    //_main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_Ktech);
    //_main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4005v2);
-   _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4010i36);
+   //_main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG4010i36);
    // _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMG8016Ei6);
     //_main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMF6010);
     _main_menu->add_submenu_from_user(_robot->joints.elbow_flexion_KtechMF9010);
 
-   _main_menu->add_submenu_from_user(_robot->joints.platform_acc);
+   //_main_menu->add_submenu_from_user(_robot->joints.platform_acc);
 
     //_main_menu->add_submenu_from_user(_robot->joints.moteur_test);
 
@@ -270,9 +270,10 @@ void SAManager::fill_menus()
     //_main_menu->add_submenu_from_user(_read);
     //_main_menu->add_submenu_from_user(_testBno);
     //_main_menu->add_submenu_from_user(_drillCcc);
-    _main_menu->add_submenu_from_user(_ankle);
+    //_main_menu->add_submenu_from_user(_ankle);
     _main_menu->add_submenu_from_user(_osl);
-    _main_menu->add_submenu_from_user(_ganesh);
+    _main_menu->add_submenu_from_user(_test);
+    //_main_menu->add_submenu_from_user(_ganesh);
     //_main_menu->add_submenu_from_user(_moteurTests);
     //_main_menu->add_submenu_from_user(_impendancebowden);
 
@@ -350,10 +351,10 @@ void SAManager::instantiate_controllers()
     //     _testBno = std::make_unique<TestBNO>(_robot);
     // } catch (std::exception&) {
     // }
-    try {
-        _ankle = std::make_unique<AnkleControl>(_robot);
-    } catch (std::exception&) {
-    }
+    //try {
+    //    _ankle = std::make_unique<AnkleControl>(_robot);
+    //} catch (std::exception&) {
+    //}
     //try {
     //    _moteurTests = std::make_unique<MoteurTests>(_robot);
     //} catch (std::exception&) {
@@ -362,10 +363,10 @@ void SAManager::instantiate_controllers()
         _osl = std::make_unique<OSLControl>(_robot);
     } catch (std::exception&) {
     }
-    try {
-        _ganesh = std::make_unique<Ganesh>(_robot);
-    } catch (std::exception&) {
-    }
+    //try {
+    //    _ganesh = std::make_unique<Ganesh>(_robot);
+    //} catch (std::exception&) {
+    //}
 
     // Older control sub-programs
     // try {
@@ -412,10 +413,10 @@ void SAManager::instantiate_controllers()
     //     _demoimu2dof = std::make_unique<DemoIMU2dof>(_robot);
     // } catch (std::exception&) {
     // }
-    // try {
-    //     _test = std::make_unique<Test>(_robot);
-    // } catch (std::exception&) {
-    // }
+    try {
+         _test = std::make_unique<Test>(_robot);
+     } catch (std::exception&) {
+     }
     // try {
     //     _hololens = std::make_unique<Hololens>(_robot);
     // } catch (std::exception&) {

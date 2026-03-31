@@ -1,194 +1,168 @@
 #include "optitrack_listener.h"
 #include "utils/log/log.h"
+#include <arpa/inet.h>
 #include <inttypes.h>
 #include <iostream>
+#include <netinet/in.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
 
+// ─────────────────────────────────────────────
+//  Constructor / Destructor
+// ─────────────────────────────────────────────
 OptiListener::OptiListener()
 {
 }
 
 OptiListener::~OptiListener()
 {
-    if(!_socket.close()) {
-        critical() << "OptiListener: Failed to close socket";
-    }
+    disconnect();
 }
 
-void OptiListener::begin(int port)
+// ─────────────────────────────────────────────
+//  begin()
+//
+//  Multicast setup — three steps:
+//
+//  1. Bind _dataSocket to 0.0.0.0:dataPort
+//     Must bind to INADDR_ANY (not the multicast address) so the
+//     kernel accepts multicast packets arriving on this port.
+//
+//  2. Join the NatNet multicast group (239.255.42.99 by default)
+//     on the local NIC. This sends an IGMP membership report so
+//     the network switch/router forwards multicast frames to us.
+//
+//  No connect packet needed — Motive streams continuously to the
+//  multicast group as soon as "Broadcast Frame Data" is ON.
+// ─────────────────────────────────────────────
+void OptiListener::begin(const std::string& motiveIP,
+                         const std::string& localIP,
+                         int  dataPort,
+                         const std::string& multicastGroup)
 {
-    if (!_socket.bind("0.0.0.0", port)) {
-        critical() << "OptiListener: Failed to bind socket";
+    (void)motiveIP; // not needed for multicast receive, kept for API consistency
+
+    // Step 1 — bind on all interfaces, port 1511
+    if (!_dataSocket.bind("0.0.0.0", dataPort)) {
+        critical() << "OptiListener: Failed to bind data socket on port " << dataPort;
+        return;
+    }
+
+    // Step 2 — join the NatNet multicast group on our local NIC
+    // If localIP is "0.0.0.0" the kernel picks the default interface.
+    // Pass the actual NIC IP (e.g. "10.0.0.1") to force the right interface.
+    if (!_dataSocket.joinMulticast(multicastGroup, localIP)) {
+        critical() << "OptiListener: Failed to join multicast group " << multicastGroup;
+        return;
+    }
+
+    info() << "OptiListener: Listening on multicast " << multicastGroup
+           << ":" << dataPort << " via " << localIP;
+}
+
+// ─────────────────────────────────────────────
+//  disconnect()
+// ─────────────────────────────────────────────
+void OptiListener::disconnect()
+{
+    if (!_dataSocket.close()) {
+        critical() << "OptiListener: Failed to close data socket";
     }
 }
 
+// ─────────────────────────────────────────────
+//  update() — drain all pending packets
+// ─────────────────────────────────────────────
 void OptiListener::update()
 {
     std::vector<std::byte> packet;
-    while (_socket.available()) {
-        packet = _socket.receive();
-        _last_data = unpack(reinterpret_cast<char*>(packet.data()));
-        //        debug() << packet.size();
+    while (_dataSocket.available()) {
+        packet = _dataSocket.receive();
+        if (!packet.empty()) {
+            int16_t msgID;
+            memcpy(&msgID, packet.data(), 2);
+            printf("[update] packet %zu bytes msgID=%d\n", packet.size(), (int)msgID);
+            _last_data = unpack(reinterpret_cast<char*>(packet.data()));
+        }
     }
 }
 
+// ─────────────────────────────────────────────
+//  unpack() — parse raw NatNet binary into optitrack_data_t
+// ─────────────────────────────────────────────
 optitrack_data_t OptiListener::unpack(char* pData)
 {
-    // Checks for NatNet Version number. Used later in function. Packets may be different depending on NatNet version.
-    int major = 3;
+    int major = 2;
     int minor = 0;
 
     char* ptr = pData;
     optitrack_data_t tmpData;
 
-    // First 2 Bytes is message ID
-    tmpData.messageID = 0;
-    memcpy(&tmpData.messageID, ptr, 2);
-    ptr += 2;
-    //qDebug("Message ID : %d", tmpData.messageID);
+    memcpy(&tmpData.messageID, ptr, 2); ptr += 2;
+    memcpy(&tmpData.nBytes,    ptr, 2); ptr += 2;
 
-    // Second 2 Bytes is the size of the packet
-    tmpData.nBytes = 0;
-    memcpy(&tmpData.nBytes, ptr, 2);
-    ptr += 2;
-    //qDebug("Byte count : %d", tmpData.nBytes);
-
-    if (tmpData.messageID == 7) // FRAME OF MOCAP DATA packet
+    if (tmpData.messageID == 7) // FRAME OF MOCAP DATA
     {
-        // Next 4 Bytes is the frame number
-        tmpData.frameNumber = 0;
-        memcpy(&tmpData.frameNumber, ptr, 4);
-        ptr += 4;
-        //qDebug("Frame # : %d", tmpData.frameNumber);
+        memcpy(&tmpData.frameNumber,  ptr, 4); ptr += 4;
+        memcpy(&tmpData.nMarkerSets,  ptr, 4); ptr += 4;
 
-        // Next 4 Bytes is the number of data sets (markersets, rigidbodies, etc)
-        tmpData.nMarkerSets = 0;
-        memcpy(&tmpData.nMarkerSets, ptr, 4);
-        ptr += 4;
-        //qDebug("Marker Set Count : %d", tmpData.nMarkerSets);
-
-        // Loop through number of marker sets and get name and data
         for (int i = 0; i < tmpData.nMarkerSets; i++) {
             optitrack_market_set_t tmpMarkerSet;
-            // Markerset name
             strcpy(tmpMarkerSet.name, ptr);
-            unsigned int nDataBytes = strlen(tmpMarkerSet.name) + 1;
-            ptr += nDataBytes;
-            //qDebug("Model Name: %s", tmpMarkerSet.name);
+            ptr += strlen(tmpMarkerSet.name) + 1;
 
-            // marker data
-            tmpMarkerSet.nMarkers = 0;
-            memcpy(&tmpMarkerSet.nMarkers, ptr, 4);
-            ptr += 4;
-            //qDebug("Marker Count : %d", tmpMarkerSet.nMarkers);
-
+            memcpy(&tmpMarkerSet.nMarkers, ptr, 4); ptr += 4;
             for (int j = 0; j < tmpMarkerSet.nMarkers; j++) {
-                optitrack_marker_t tmpMarker;
-                tmpMarker.posx = 0;
-                memcpy(&tmpMarker.posx, ptr, 4);
-                ptr += 4;
-                tmpMarker.posy = 0;
-                memcpy(&tmpMarker.posy, ptr, 4);
-                ptr += 4;
-                tmpMarker.posz = 0;
-                memcpy(&tmpMarker.posz, ptr, 4);
-                ptr += 4;
-                tmpMarkerSet.markers.push_back(tmpMarker);
-                //qDebug("\tMarker %d : [x=%3.2f,y=%3.2f,z=%3.2f]",j,tmpMarker.posx,tmpMarker.posy,tmpMarker.posz);
+                optitrack_marker_t m;
+                memcpy(&m.posx, ptr, 4); ptr += 4;
+                memcpy(&m.posy, ptr, 4); ptr += 4;
+                memcpy(&m.posz, ptr, 4); ptr += 4;
+                tmpMarkerSet.markers.push_back(m);
             }
             tmpData.markerSets.push_back(tmpMarkerSet);
         }
 
-        // Loop through unlabeled markers
-        tmpData.nOtherMarkers = 0;
-        memcpy(&tmpData.nOtherMarkers, ptr, 4);
-        ptr += 4;
-        // OtherMarker list is Deprecated
-        //printf("Unidentified Marker Count : %d\n", nOtherMarkers);
+        memcpy(&tmpData.nOtherMarkers, ptr, 4); ptr += 4;
         for (int j = 0; j < tmpData.nOtherMarkers; j++) {
-            optitrack_marker_t tmpMarker;
-            tmpMarker.posx = 0.0f;
-            memcpy(&tmpMarker.posx, ptr, 4);
-            ptr += 4;
-            tmpMarker.posy = 0.0f;
-            memcpy(&tmpMarker.posy, ptr, 4);
-            ptr += 4;
-            tmpMarker.posz = 0.0f;
-            memcpy(&tmpMarker.posz, ptr, 4);
-            ptr += 4;
-            tmpData.otherMarkers.push_back(tmpMarker);
-            // Deprecated
-            //printf("\tMarker %d : pos = [%3.2f,%3.2f,%3.2f]\n",j,x,y,z);
+            optitrack_marker_t m;
+            memcpy(&m.posx, ptr, 4); ptr += 4;
+            memcpy(&m.posy, ptr, 4); ptr += 4;
+            memcpy(&m.posz, ptr, 4); ptr += 4;
+            tmpData.otherMarkers.push_back(m);
         }
 
-        // Loop through rigidbodies
-        tmpData.nRigidBodies = 0;
-        memcpy(&tmpData.nRigidBodies, ptr, 4);
-        ptr += 4;
-        //qDebug("Rigid Body Count : %d", tmpData.nRigidBodies);
+        memcpy(&tmpData.nRigidBodies, ptr, 4); ptr += 4;
         for (unsigned int j = 0; j < tmpData.nRigidBodies; j++) {
-            optitrack_rigibody_t tmpRigidBody;
-            // Rigid body position and orientation
-            tmpRigidBody.ID = 0;
-            memcpy(&tmpRigidBody.ID, ptr, 4);
-            ptr += 4;
-            tmpRigidBody.x = 0.0f;
-            memcpy(&tmpRigidBody.x, ptr, 4);
-            ptr += 4;
-            tmpRigidBody.y = 0.0f;
-            memcpy(&tmpRigidBody.y, ptr, 4);
-            ptr += 4;
-            tmpRigidBody.z = 0.0f;
-            memcpy(&tmpRigidBody.z, ptr, 4);
-            ptr += 4;
-            tmpRigidBody.qx = 0;
-            memcpy(&tmpRigidBody.qx, ptr, 4);
-            ptr += 4;
-            tmpRigidBody.qy = 0;
-            memcpy(&tmpRigidBody.qy, ptr, 4);
-            ptr += 4;
-            tmpRigidBody.qz = 0;
-            memcpy(&tmpRigidBody.qz, ptr, 4);
-            ptr += 4;
-            tmpRigidBody.qw = 0;
-            memcpy(&tmpRigidBody.qw, ptr, 4);
-            ptr += 4;
-            //qDebug("ID : %d", tmpRigidBody.ID);
-            //qDebug("pos: [%3.2f,%3.2f,%3.2f]", tmpRigidBody.x,tmpRigidBody.y,tmpRigidBody.z);
-            //qDebug("ori: [%3.2f,%3.2f,%3.2f,%3.2f]", tmpRigidBody.qx,tmpRigidBody.qy,tmpRigidBody.qz,tmpRigidBody.qw);
+            optitrack_rigibody_t rb;
+            memcpy(&rb.ID, ptr, 4); ptr += 4;
+            memcpy(&rb.x,  ptr, 4); ptr += 4;
+            memcpy(&rb.y,  ptr, 4); ptr += 4;
+            memcpy(&rb.z,  ptr, 4); ptr += 4;
+            memcpy(&rb.qx, ptr, 4); ptr += 4;
+            memcpy(&rb.qy, ptr, 4); ptr += 4;
+            memcpy(&rb.qz, ptr, 4); ptr += 4;
+            memcpy(&rb.qw, ptr, 4); ptr += 4;
 
-            // NatNet version 2.0 and later
             if (major >= 2) {
-                // Mean marker error
-                tmpRigidBody.fError = 0.0f;
-                memcpy(&tmpRigidBody.fError, ptr, 4);
-                ptr += 4;
-                //qDebug("Mean marker error: %3.2f", tmpRigidBody.fError);
+                memcpy(&rb.fError, ptr, 4); ptr += 4;
             }
-
-            // NatNet version 2.6 and later
             if (((major == 2) && (minor >= 6)) || (major > 2) || (major == 0)) {
-                // params
-                tmpRigidBody.params = 0;
-                memcpy(&tmpRigidBody.params, ptr, 2);
-                ptr += 2;
-                tmpRigidBody.bTrackingValid = tmpRigidBody.params & 0x01; // 0x01 : rigid body was successfully tracked in this frame
+                memcpy(&rb.params, ptr, 2); ptr += 2;
+                rb.bTrackingValid = rb.params & 0x01;
             }
+            tmpData.rigidBodies.push_back(rb);
+        }
 
-            tmpData.rigidBodies.push_back(tmpRigidBody);
-        } // Go to next rigid body
-    } else if (tmpData.messageID == 5) // Data Descriptions
-    {
-        warning() << "WARNING ID message : 5 -- Not yet integrated";
-    } else if (tmpData.messageID == 2) // skeleton
-    {
-        warning() << "WARNING ID message : 2 -- Not yet integrated";
+    } else if (tmpData.messageID == 5) {
+        warning() << "OptiListener: Data Descriptions packet (ID=5) -- not parsed";
+    } else if (tmpData.messageID == 2) {
+        warning() << "OptiListener: Skeleton packet (ID=2) -- not parsed";
+    } else if (tmpData.messageID == 1) {
+        info() << "OptiListener: ServerInfo reply (ID=1)";
     } else {
-        warning() << "Unrecognized Packet Type: " << tmpData.messageID;
+        warning() << "OptiListener: Unrecognized packet type: " << tmpData.messageID;
     }
 
-    //    printf("From listener : nRB : %d\n", tmpData.nRigidBodies);
     return tmpData;
 }

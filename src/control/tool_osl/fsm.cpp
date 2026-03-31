@@ -20,7 +20,7 @@ namespace OSL {
 
     void FSM::fsm_simple(OSLControl* ctrl) {
         ctrl->robot_->sensors.insole_right->get_tot_f(ctrl->total_force_);
-        update_state_simple(ctrl, ctrl->robot_->sensors.insole_right->is_H(), ctrl->robot_->sensors.insole_right->is_T(), ctrl->total_force_/2.0, ctrl->F_threshold_);
+        update_state_simple(ctrl, ctrl->robot_->sensors.insole_right->is_H(), ctrl->robot_->sensors.insole_right->is_T(), ctrl->total_force_, ctrl->F_threshold_);
         switch (ctrl->currentState.actual) {
             case IDLE:
                 if (ctrl->currentState.from == STANDING) {
@@ -30,9 +30,11 @@ namespace OSL {
                 break;
             case STANDING:
                 if (ctrl->currentState.from == IDLE) {
-                    ctrl->control_impedance_adaptive_init();
+                    ctrl->control_impedance_init();
+                    //ctrl->control_impedance_adaptive_init();
                 }
-                ctrl->control_impedance_adaptive();
+                ctrl->control_impedance();
+                //ctrl->control_impedance_adaptive();
                 break;
             default:
                 break;
@@ -41,7 +43,7 @@ namespace OSL {
 
         void FSM::update_state_simple(OSLControl* ctrl, bool H, bool T, float F, float F_threshold) {
             ctrl->currentState.from = ctrl->currentState.actual;
-        std::cout << "H: " << H << " T: " << T << " F: " << F << " F_thres: " << F_threshold << std::endl;
+        //std::cout << "H: " << H << " T: " << T << " F: " << F << " F_thres: " << F_threshold << std::endl;
             if ((H or T) && F >= F_threshold) {
                 if (ctrl->currentState.from == IDLE) {
                     ctrl->currentState.actual = STANDING;

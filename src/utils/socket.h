@@ -14,6 +14,9 @@ public:
     std::vector<std::byte> receive();
     std::vector<std::byte> receive(struct sockaddr& addr);
 
+    bool joinMulticast(const std::string& multicastGroup,
+                       const std::string& localInterface = "0.0.0.0");
+
     bool send(const char* message, size_t message_length, const struct sockaddr_in dest_addr);
 
     bool close();
@@ -22,7 +25,7 @@ private:
     int _sock_fd;
     int _new_fd;
 
-    static const std::size_t _buf_sz = 1024;
+    static const std::size_t _buf_sz = 20000;
     std::byte _buf[_buf_sz];
 };
 

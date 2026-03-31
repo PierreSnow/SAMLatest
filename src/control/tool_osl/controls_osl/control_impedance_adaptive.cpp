@@ -8,8 +8,8 @@ void OSLControl::control_impedance_adaptive_init() {
   if (first_) {
     angle_ = robot_->sensors.encoder_atm->get_angle() - angle_init_;
     angle_old_ = angle_;
-    k_ = 0.05;
-    d_ = 0.003;
+    k_ = k_min_;
+    d_ = d_min_;
     angle_consigne_ = cmd_angle_ + angle_ref_; // remap consigne
     angle_imp_ref_ = angle_consigne_;
     objectif_angle_ = angle_consigne_;
@@ -94,7 +94,7 @@ void OSLControl::control_impedance_adaptive() {
   feedforward_torque_old_ = feedforward_torque_;
 
   // Send command
-  //temp_ = robot_->joints.elbow_flexion_KtechMF9010->set_current_safe(current_cmd_motor_);
+  temp_ = robot_->joints.elbow_flexion_KtechMF9010->set_current_safe(current_cmd_motor_);
   if (temp_ >= temp_max_) {
     robot_->user_feedback.leds->setLedColor(3, Led::red);
     std::cout << "Warning : temperature close to max temperature : "<< temp_ << "°C" << std::endl;
@@ -129,6 +129,10 @@ void OSLControl::control_impedance_adaptive() {
     data["d"] = d_;
     data["State"] = currentState.actual;
     data["State_from"] = currentState.from;
+    data["imu_tibia"] = imu_tibia_acc_;
+    data["imu_treadmill"] = imu_treadmill_acc_;
+    data["treadmill"] = treadmill_data_;
+    data["optitrack"] = optitrack_;
 
     // Convert JSON to string
     json_data_ = data.dump();

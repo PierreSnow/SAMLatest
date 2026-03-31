@@ -11,6 +11,8 @@ INSOLE::INSOLE(std::string filename, const char* DEST_IP, int PORT, std::string 
         throw std::runtime_error("UDP server creation failed");
     }
 
+    int flags = fcntl(sockfd, F_GETFL, 0);
+    fcntl(sockfd, F_SETFL, flags | O_NONBLOCK);
     side_ = side;
     port_ = PORT;
     dest_ip_ = DEST_IP;
@@ -104,7 +106,9 @@ void INSOLE::loop(double dt, clock::time_point time)
     ssize_t bytes_received = recvfrom(sockfd, buffer, sizeof(buffer) - 1, 0, (sockaddr*)&sender_address, &sender_address_len);
 
     if (bytes_received > 0) {
+        connected_ = true;
         buffer[bytes_received] = '\0';
+        //std::cout << "Received data from insole " << side_ << ": " << buffer << std::endl;
 
         try {
             parseMessage(buffer, cop_x, cop_y, total_force, pressures);
@@ -127,11 +131,11 @@ void INSOLE::loop(double dt, clock::time_point time)
                 }
             }
         } catch (const std::exception& e) {
-            std::cerr << "Error parsing message: " << e.what() << "\n";
+            //std::cerr << "Error parsing message: " << e.what() << "\n";
             return;
         }
-    } else {
-        //std::cerr << "Error receiving data\n";
+    } else if (bytes_received < 0) {
+        connected_ = false;
     }
 }
 

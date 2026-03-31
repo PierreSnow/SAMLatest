@@ -44,17 +44,20 @@ Sensors::Sensors()
     adc2 = Components::make_component<Adafruit_ADS1115>("adc2", "/dev/i2c-1", 0x4B);
     adc3 = Components::make_component<Adafruit_ADS1115>("adc3", "/dev/i2c-1", 0x4A);
 
-    // optitrack = Components::make_component<OptiListener>("optitrack");
-    // if (optitrack) {
-    //     optitrack->begin(1511);
-    // }
+    optitrack = Components::make_component<OptiListener>("optitrack");
+    if (optitrack) {
+        std::cout << "Optitrack initialized successfully, starting listener thread..." << std::endl;
+        optitrack->begin("10.0.0.79", "10.0.0.1");
+    }
+
+    treadmill = Components::make_component<treadmill_listener>("treadmill", "treadmill", "10.0.0.1", 5005);
 
     //touchsensor = Components::make_component<AT42QT1070>("touch", "/dev/i2c-1");
 
     tibias_ngimu = Components::make_component<NGIMU_WIFI>("tibias_ngimu","tibias_ngimu", "10.0.0.1", 8005);
     foot_ngimu = Components::make_component<NGIMU_WIFI>("foot_ngimu","foot_ngimu", "10.0.0.1", 8004);
-    platform_ngimu = Components::make_component<NGIMU_WIFI>("platform_ngimu","platform_ngimu", "10.0.0.1", 8006);
-    loadcell = Components::make_component<LOADCELL>("loadcell", "loadcell");
+    //platform_ngimu = Components::make_component<NGIMU_WIFI>("platform_ngimu","platform_ngimu", "10.0.0.1", 8006);
+    //loadcell = Components::make_component<LOADCELL>("loadcell", "loadcell");
     encoder_atm = Components::make_component<ATM102>("encoder_atm");
     insole_left = Components::make_component<INSOLE>("insole_left","insole_left", "10.0.0.1", 9870, "left");
     insole_right = Components::make_component<INSOLE>("insole_right","insole_right", "10.0.0.1", 9871, "right");
@@ -164,7 +167,7 @@ Joints::Joints()
 
     //elbow_flexion_Ktech = Components::make_component<KtechActuator>("elbow_flexion_Ktech","snow");
     //elbow_flexion_KtechMG4005v2 = Components::make_component<KtechMG4005v2>("elbow_flexion_KtechMG4005v2");
-    elbow_flexion_KtechMG4010i36 = Components::make_component<KtechMG4010i36>("elbow_flexion_KtechMG4010i36");
+    //elbow_flexion_KtechMG4010i36 = Components::make_component<KtechMG4010i36>("elbow_flexion_KtechMG4010i36");
     // elbow_flexion_KtechMG8016Ei6 = Components::make_component<KtechMG8016Ei6>("elbow_flexion_KtechMG8016Ei6");
     //elbow_flexion_KtechMF6010 = Components::make_component<KtechMF6010>("elbow_flexion_KtechMF6010");
     elbow_flexion_KtechMF9010 = Components::make_component<KtechMF9010>("elbow_flexion_KtechMF9010");
@@ -190,7 +193,7 @@ Joints::Joints()
 
     //moteur_test = Components::make_component<MoteurTest>("Test Moteur");
     //motor_platform_maxon = Components::make_component<MotorPlatform>("motor_platform_maxon");
-    platform_acc = Components::make_component<PLATFORMACC>("platform_acc");
+    //platform_acc = Components::make_component<PLATFORMACC>("platform_acc");
 }
 
 Components::Components()
@@ -199,6 +202,7 @@ Components::Components()
     , runPostBoot(22, GPIO::DIR_INPUT, GPIO::PULL_UP)    // Jumper switch 3
 {
     if (shield076Epos) {  // Jumper switch 1 OFF means shield v0.76 (designed for EPOS) is used
+        std::cout << "SAM - Detected shield v0.76Epos" << std::endl;
         mosfet_gpio = GPIO(18, GPIO::DIR_OUTPUT, GPIO::PULL_DOWN);
         btn1 = GPIO(12, GPIO::DIR_INPUT, GPIO::PULL_UP);
         //btn2 = GPIO(6, GPIO::DIR_INPUT, GPIO::PULL_UP);

@@ -25,17 +25,20 @@ friend class OSL::FSM;
 public:
     explicit OSLControl(std::shared_ptr<SAM::Components> robot);
     ~OSLControl() override;
-    int Mode_ = 2; // Select control mode
+    int Mode_ = 5; // Select control mode
 	float freq_;
 	float cmd_angle_ = 0.0; // degree
 	float cmd_current_ = 20.0; // mA
 	int consigne_position_mode_ = 1;
 	int consigne_current_mode_ = 1;
 	float kp_position_ = 2000.0;
+	bool mode_insole_ = true;
 	// Impedance
-	float k_ = 0.05; // Nm/degree/kg
-	float d_ = 0.003; // Nm.s/degree/kg
-	float mass_ = 10.0; // kg
+	float k_ = 0.2; // Nm/degree/kg
+	float d_ = 0.003; // Nm/s/degree/kg
+	float mass_ = 80.0; // kg
+	// Integral
+	float i_ = 0.5; // Nm.s/degree/kg
     // Impedance adaptive
     double beta_ = 0.0000045;
 	double gamma_ = 0.0007;
@@ -46,6 +49,15 @@ public:
 	bool mode_ref_ = false;
 	double delta_ = 0.01;
 	double delta2_ = 0.01;
+	bool start_ = false;
+
+	struct button {
+		int old_state=1;
+		int state;
+		bool changed = false;
+	};
+	button btn_osl_;
+	bool btn_mode_ = true;
 
 private:
     bool setup() override;
@@ -72,6 +84,7 @@ private:
 
 	// Calibration
 	bool is_calib_ = false;
+	bool first_btn_warn_ = false;
 
     // Ktech motor parameters
 	float velocity_max_motor_ = 690*6.0; // degree/s
@@ -134,6 +147,9 @@ private:
 	float current_cmd_motor_;
 	// Impedance
 	float impedance_torque_;
+	// Integral
+	float integral_torque_ = 0.0; // Nm.s
+	float total_torque_;
     // Impedance adaptive
 	float k_min_ = 0.05; // Nm/degree/kg
 	float k_max_ = 0.07; // Nm/degree/kg
@@ -153,6 +169,12 @@ private:
 	OSL::MODEL::ButterworthLowpass vcop_filter_;
 	OSL::MODEL::ButterworthLowpass acop_filter_;
 	OSL::MODEL::ButterworthLowpass jcop_filter_;
+
+	// External sensor
+	float imu_tibia_acc_[3];
+	float imu_treadmill_acc_[3];
+	nlohmann::json_abi_v3_11_3::json treadmill_data_;
+	nlohmann::json_abi_v3_11_3::json optitrack_;
 
 
 

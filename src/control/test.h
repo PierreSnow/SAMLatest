@@ -12,14 +12,13 @@ public:
     Test(std::shared_ptr<SAM::Components> robot);
     ~Test() override;
 
+private:
     bool setup() override;
     void loop(double dt, clock::time_point time) override;
-    void cleanup() override;
 
-private:
     std::shared_ptr<SAM::Components> _robot;
     clock::time_point _start_time;
-    std::ofstream _file;
+
 };
 
 #endif // TEST_H
