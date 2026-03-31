@@ -82,7 +82,7 @@ void OptiListener::update()
         if (!packet.empty()) {
             int16_t msgID;
             memcpy(&msgID, packet.data(), 2);
-            printf("[update] packet %zu bytes msgID=%d\n", packet.size(), (int)msgID);
+            // printf("[update] packet %zu bytes msgID=%d\n", packet.size(), (int)msgID);
             _last_data = unpack(reinterpret_cast<char*>(packet.data()));
         }
     }
@@ -93,7 +93,7 @@ void OptiListener::update()
 // ─────────────────────────────────────────────
 optitrack_data_t OptiListener::unpack(char* pData)
 {
-    int major = 2;
+    int major = 3;
     int minor = 0;
 
     char* ptr = pData;

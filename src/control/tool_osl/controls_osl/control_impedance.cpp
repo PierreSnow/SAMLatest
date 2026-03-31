@@ -82,7 +82,7 @@ void OSLControl::control_impedance() {
       sendto(sockfd_data_, json_data_.c_str(), json_data_.size(), 0, (const struct sockaddr *)&serverAddr_, sizeof(serverAddr_));
     }
     catch (...) {
-      std::cerr << "Error sending UDP data" << std::endl;
+      std::cout << "Error sending UDP data" << std::endl;
     }
   }
 }

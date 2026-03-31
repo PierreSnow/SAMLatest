@@ -25,7 +25,7 @@ friend class OSL::FSM;
 public:
     explicit OSLControl(std::shared_ptr<SAM::Components> robot);
     ~OSLControl() override;
-    int Mode_ = 5; // Select control mode
+    int Mode_ = 3; // Select control mode
 	float freq_;
 	float cmd_angle_ = 0.0; // degree
 	float cmd_current_ = 20.0; // mA
@@ -74,7 +74,7 @@ private:
 	// UDP server for plotjuggler
     int sockfd_data_;
     bool send_mode_ = true;
-    char buffer_[1024];
+    char buffer_[20000];
     std::string json_data_;
     struct sockaddr_in serverAddr_;
 

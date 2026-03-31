@@ -15,6 +15,8 @@ treadmill_listener::treadmill_listener(std::string filename, const char *DEST_IP
     port_ = PORT;
     dest_ip_ = DEST_IP;
 
+    data_treadmill_ = {{"Time", 0.0}, {"Time init", 0.0}, {"Velocity measured", 0.0}, {"Velocity consigne", 0.0}};
+
     std::cout << "Treadmill PC : " << PORT << std::endl;
 
     init();
